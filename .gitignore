@@ -1,0 +1,8 @@
+# Lokalna zaloha pred migraciou (nie je sucast projektu)
+.backup-*/
+
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp

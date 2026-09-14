@@ -1,0 +1,71 @@
+function dajHviezdyHtml(pocet = 5) {
+            let p = Math.max(1, Math.min(5, parseInt(pocet) || 5));
+            return `<span style="color: #f59e0b; letter-spacing: 2px;">${'★'.repeat(p)}</span><span style="color: #ddd; letter-spacing: 2px;">${'☆'.repeat(5 - p)}</span>`;
+        }
+
+        async function nacitajVsetko() {
+            const { data: logaData } = await _supabase.from('eshopy').select('*');
+            nacitaneLoga = {};
+            (logaData || []).forEach(e => { nacitaneLoga[e.nazov.toLowerCase()] = e.logo_url; });
+
+            const { data: recenzie, error } = await _supabase
+                .from('eshop_recenzie')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            const kontajner = document.getElementById('kontajner-recenzii');
+
+            if (error || !recenzie || recenzie.length === 0) {
+                kontajner.innerHTML = "<p style='color: #666;'>Zatiaľ nie sú pridané žiadne záznamy overenia e-shopov.</p>";
+                return;
+            }
+
+            let html = "";
+            recenzie.forEach(r => {
+                const logoUrl = nacitaneLoga[(r.eshop || '').toLowerCase()];
+                let logoHtml = logoUrl 
+                    ? `<div class="eshop-logo-kocka"><img src="${logoUrl}" alt="${r.eshop}"></div>`
+                    : `<div class="eshop-logo-kocka"><div class="eshop-logo-fallback">${r.eshop ? r.eshop.charAt(0).toUpperCase() : '?'}</div></div>`;
+
+                let plusyHtml = r.plusy 
+                    ? r.plusy.split(',').map(p => `<span class="rec-stitok plus">✓ ${p.trim()}</span>`).join('') 
+                    : '';
+                let minusyHtml = r.minusy 
+                    ? `<span class="rec-stitok minus">⚠️ ${r.minusy}</span>` 
+                    : '';
+
+                let screenshotHtml = r.screenshot_url ? `
+                    <div class="rec-screenshot-obal">
+                        <span style="font-size: 0.8em; color: #666; display: block; margin-bottom: 6px; font-weight: 600;">Dôkaz z objednávky (klikni pre zväčšenie):</span>
+                        <img src="${r.screenshot_url}" class="rec-nahlad-img" onclick="otvorLightbox('${r.screenshot_url}')" alt="Objednávka ${r.eshop}">
+                    </div>
+                ` : '';
+
+                html += `
+                    <div class="recenzia-karta">
+                        <div class="recenzia-header">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                ${logoHtml}
+                                <h2 style="margin: 0; font-size: 1.3em;">${r.eshop}</h2>
+                            </div>
+                        </div>
+
+                        <!-- 4 KATEGÓRIE HVIEZDIČIEK -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #fff8fc; padding: 14px; border-radius: 8px; margin: 12px 0; border: 1px solid var(--farba-hranic); font-size: 0.88em;">
+                            <div>⚡ <strong>Rýchlosť doručenia:</strong><br>${dajHviezdyHtml(r.rychlost_dorucenia)}</div>
+                            <div>💰 <strong>Cena doručenia:</strong><br>${dajHviezdyHtml(r.cena_dorucenia)}</div>
+                            <div>🔄 <strong>Vrátenie tovaru & reklamácie:</strong><br>${dajHviezdyHtml(r.reklamacie)}</div>
+                            <div>💬 <strong>Komunikácia a podpora:</strong><br>${dajHviezdyHtml(r.podpora)}</div>
+                        </div>
+
+                        <div class="rec-stitky-box">
+                            ${plusyHtml}
+                            ${minusyHtml}
+                        </div>
+                        ${screenshotHtml}
+                    </div>
+                `;
+            });
+
+            kontajner.innerHTML = html;
+        }

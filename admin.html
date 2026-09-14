@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="sk">
+  <head>
+    <meta charset="UTF-8">
+    <title>Admin Panel | Bohatí bez peňazí</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+      const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
+      const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
+      const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+    </script>
+
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800;900&display=swap');
+
+      :root {
+        --farba-pozadia: #fef6fa;
+        --farba-kategorii: #fce8f3;
+        --farba-textu: #111111;
+        --farba-chyba: #d32f2f;
+        --farba-modra: #1976d2;
+        --farba-oranzova: #f57c00;
+        --farba-bannera: #ff309b;
+        --farba-hranic: #f9dbe8;
+      }
+
+      body {
+        background-color: var(--farba-pozadia);
+        color: var(--farba-textu);
+        font-family: 'Poppins', sans-serif;
+        margin: 0;
+        padding: 30px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body.modal-otvoreny { overflow: hidden; }
+
+      h1, h2, h3 { font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+
+      input, select, textarea {
+        width: 100%;
+        padding: 11px 14px;
+        margin-top: 5px;
+        margin-bottom: 16px;
+        border-radius: 8px;
+        border: 1px solid var(--farba-hranic);
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.9em;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+        background: #fff;
+      }
+      input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: var(--farba-bannera);
+      }
+
+      label { font-weight: 600; font-size: 0.88em; color: #333; }
+
+      button {
+        background-color: var(--farba-textu);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        transition: 0.2s;
+      }
+      button:hover { background-color: var(--farba-bannera); }
+
+      /* 3 HORNÉ DLAŽDICE */
+      .top-dlazdice-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-top: 20px;
+      }
+      .karta-dlazdica {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid var(--farba-hranic);
+        box-shadow: 0 4px 12px rgba(255, 48, 155, 0.04);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .karta-dlazdica h3 { margin: 0 0 8px 0; font-size: 1.05em; }
+      .karta-dlazdica p { margin: 0 0 15px 0; font-size: 0.82em; color: #666; line-height: 1.4; }
+      .btn-otvorit-pop {
+        background: var(--farba-kategorii);
+        color: var(--farba-textu);
+        border: 1px solid var(--farba-hranic);
+        padding: 9px 14px;
+        font-size: 0.85em;
+        font-weight: 700;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: center;
+        transition: 0.2s;
+      }
+      .btn-otvorit-pop:hover { background: var(--farba-bannera); color: #fff; border-color: var(--farba-bannera); }
+
+      /* HLAVNÝ DVOJSTĹPEC PRE ZADÁVANIE */
+      .admin-layout-dva-stlpce {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+        margin-top: 25px;
+      }
+      .form-blok {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        border: 1px solid var(--farba-hranic);
+        box-shadow: 0 4px 12px rgba(255, 48, 155, 0.04);
+      }
+
+      hr { border: 0; border-top: 1px solid var(--farba-hranic); margin: 35px 0; }
+
+      /* TABUĽKY */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+        background-color: white;
+        border: 1px solid var(--farba-hranic);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      th, td { border-bottom: 1px solid var(--farba-hranic); padding: 10px 12px; text-align: left; font-size: 0.86em; }
+      th { background-color: var(--farba-kategorii); font-weight: 800; }
+      .bunk-nazov { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .akcie-bunka { white-space: nowrap; }
+
+      .btn-vymazat { background-color: var(--farba-chyba); padding: 6px 10px; font-size: 0.8em; border-radius: 6px; }
+      .btn-upravit { background-color: var(--farba-modra); padding: 6px 10px; font-size: 0.8em; border-radius: 6px; margin-right: 4px; }
+      .btn-stav { background-color: var(--farba-oranzova); padding: 6px 10px; font-size: 0.8em; border-radius: 6px; margin-right: 4px; }
+      .stav-neaktivna { opacity: 0.5; background-color: #f9f9f9; }
+
+      /* LIŠTY FILTROV PRE ZOZNAMY */
+      .filter-panel-box {
+        background: white;
+        border: 1px solid var(--farba-hranic);
+        padding: 16px;
+        border-radius: 10px;
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 1.2fr 2fr;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 15px;
+      }
+      .filter-panel-box select, .filter-panel-box input { margin: 0; padding: 9px 12px; }
+
+      .checkbox-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 10px;
+        margin-top: 6px;
+        margin-bottom: 16px;
+        background: #fafafa;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--farba-hranic);
+      }
+      .checkbox-grid label { display: flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; font-size: 0.85em; }
+      .checkbox-grid input { width: auto; margin: 0; }
+
+      .variant-item {
+        background: #fff;
+        border: 1px solid #f2c7de;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 8px;
+      }
+      .variant-item-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr auto;
+        gap: 8px;
+        align-items: center;
+      }
+      .variant-item-grid input { margin-top: 0; margin-bottom: 4px; padding: 8px; }
+      .btn-del-variant { background: var(--farba-chyba); padding: 6px 10px; font-size: 0.8em; border-radius: 6px; }
+
+      /* MODÁLNE POP-UP OKNÁ */
+      .admin-modal-bg {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100vw; height: 100vh;
+        background: rgba(0, 0, 0, 0.65);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      .admin-modal-box {
+        background: white;
+        border-radius: 14px;
+        max-width: 650px;
+        width: 100%;
+        padding: 30px;
+        position: relative;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        box-sizing: border-box;
+      }
+      .admin-modal-close {
+        position: absolute;
+        right: 18px; top: 18px;
+        background: #fdf5f9;
+        border: none;
+        width: 32px; height: 32px;
+        border-radius: 50%;
+        font-size: 1.2em;
+        font-weight: bold;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .admin-modal-close:hover { background: #f9dbe8; }
+
+      @media (max-width: 900px) {
+        .top-dlazdice-grid { grid-template-columns: 1fr; }
+        .admin-layout-dva-stlpce { grid-template-columns: 1fr; }
+        .filter-panel-box { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <div id="login-box" style="max-width: 400px; margin: 100px auto; padding: 40px; background: white; border-radius: 12px; border: 1px solid #f9dbe8; box-shadow: 0 10px 30px rgba(255,48,155,0.1); text-align: center;">
+      <h2 style="margin-top: 0;">Prihlásenie administrátora</h2>
+      <input type="email" id="admin-email" placeholder="Tvoj e-mail" style="margin-bottom: 16px;">
+      <input type="password" id="admin-heslo" placeholder="Tvoje heslo" style="margin-bottom: 20px;">
+      <button type="button" id="btn-prihlasenie" onclick="prihlasSaAdmina()" style="width: 100%;">Prihlásiť sa</button>
+      <p id="login-error" style="color: var(--farba-chyba); display: none; margin-top: 15px; font-weight: bold;">Nesprávny e-mail alebo heslo!</p>
+    </div>
+
+    <div id="admin-obsah" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1 style="margin: 0;">Správa zliav & akcií</h1>
+        <button type="button" onclick="odhlasit()" style="background-color: #757575;">Odhlásiť sa</button>
+      </div>
+
+      <!-- 3 KOMPAKTNÉ HORNÉ DLAŽDICE -->
+      <div class="top-dlazdice-grid">
+        <div class="karta-dlazdica">
+          <div>
+            <h3>Horný banner</h3>
+            <p>Nastavenie textu a cieľového odkazu pre bežiaci banner na webe.</p>
+          </div>
+          <button type="button" class="btn-otvorit-pop" onclick="otvorAdminModal('modal-sprava-banner')">Otvoriť banner ➔</button>
+        </div>
+
+        <div class="karta-dlazdica">
+          <div>
+            <h3>Logá e-shopov</h3>
+            <p>Správa ikoniek a log pre obchody (Notino, Alza, Vivantis...).</p>
+          </div>
+          <button type="button" class="btn-otvorit-pop" onclick="otvorAdminModal('modal-sprava-loga')">Otvoriť logá ➔</button>
+        </div>
+
+        <div class="karta-dlazdica">
+          <div>
+            <h3>Overené e-shopy</h3>
+            <p>Hodnotenia rýchlosti, ceny doručenia, reklamácií a screenshoty nákupov.</p>
+          </div>
+          <button type="button" class="btn-otvorit-pop" onclick="otvorAdminModal('modal-sprava-recenzie')">Otvoriť overenia ➔</button>
+        </div>
+      </div>
+
+      <hr>
+
+      <!-- HLAVNÝ FORMULÁROVÝ DVOJSTĹPEC -->
+      <div class="admin-layout-dva-stlpce">
+        
+        <!-- PRODUKTOVÁ ZĽAVA -->
+        <div class="form-blok">
+          <h3 id="nadpis-form-produkt">Produktová zľava</h3>
+          <form id="form-produkt">
+            <input type="hidden" id="edit-id" value="">
+
+            <label>E-shop:</label>
+            <input type="text" id="produkt-eshop" placeholder="Napr. Notino, Vivantis, Alza" list="zoznam-eshopov-napoveda" required>
+            <datalist id="zoznam-eshopov-napoveda"></datalist>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div>
+                <label>Hlavná kategória:</label>
+                <input type="text" id="produkt-kategoria" placeholder="Napr. Pleť, Vlasy" list="zoznam-kategorii-napoveda" oninput="aktualizujNapoveduPodkategorii()" required>
+                <datalist id="zoznam-kategorii-napoveda"></datalist>
+              </div>
+              <div>
+                <label>Podkategória (voliteľné):</label>
+                <input type="text" id="produkt-podkategoria" placeholder="Napr. Séra, Šampóny" list="zoznam-podkategorii-napoveda">
+                <datalist id="zoznam-podkategorii-napoveda"></datalist>
+              </div>
+            </div>
+
+            <label for="produkt-naviazana-akcia">Súvisí s akciou e-shopu? (voliteľné):</label>
+            <select id="produkt-naviazana-akcia">
+              <option value="">-- Samostatná produktová zľava --</option>
+            </select>
+
+            <label>Názov produktu / modelového radu:</label>
+            <input type="text" id="produkt" placeholder="Napr. La Roche-Posay sérum" required>
+
+            <label>URL obrázka:</label>
+            <input type="text" id="obrazok">
+
+            <label>Hlavný odkaz do obchodu:</label>
+            <input type="text" id="odkaz">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div>
+                <label>Pôvodná cena (€) / od:</label>
+                <input type="number" id="povodna_cena" step="0.01">
+              </div>
+              <div>
+                <label>Nová cena (€) / od:</label>
+                <input type="number" id="nova_cena" step="0.01">
+              </div>
+            </div>
+
+            <label>Dokedy platí (voliteľné):</label>
+            <input type="date" id="platna_do">
+
+            <label>Insider tip (postup, kód alebo podmienky):</label>
+            <textarea id="verdikt" rows="3" placeholder="Sem napíš postup, ako získať túto cenu..."></textarea>
+
+            <div style="margin: 15px 0; background: #fff8fc; padding: 14px; border-radius: 8px; border: 1.5px dashed var(--farba-bannera);">
+              <label style="display: block; font-weight: 800; margin-bottom: 4px; color: var(--farba-bannera);">📋 Zoznam viacerých druhov / modelov tohto produktu (voliteľné):</label>
+              <div id="kontajner-variantov"></div>
+              <button type="button" onclick="pridajVariantRiadok()" style="background-color: var(--farba-bannera); padding: 7px 14px; font-size: 0.82em; margin-top: 6px;">+ Pridať ďalší druh / model</button>
+            </div>
+
+            <button type="button" id="btn-ulozit-produkt" onclick="ulozProduktZlavu()">Uložiť produkt</button>
+            <button type="button" id="btn-zrusit-edit-produkt" onclick="zrusUpravuProduktu()" style="display: none; background-color: #757575;">Zrušiť</button>
+          </form>
+        </div>
+
+        <!-- AKCIA E-SHOPU -->
+        <div class="form-blok">
+          <h3 id="nadpis-form-akcia">Akcia e-shopu</h3>
+          <form id="form-akcia">
+            <input type="hidden" id="edit-akcia-id" value="">
+
+            <label>E-shop:</label>
+            <input type="text" id="akcia-eshop" placeholder="Napr. Notino" list="zoznam-eshopov-napoveda" required>
+
+            <label>Názov akcie:</label>
+            <input type="text" id="akcia-nazov" placeholder="Napr. -50% na kórejskú kozmetiku" required>
+
+            <label>Zľava / Kód:</label>
+            <input type="text" id="akcia-zlava" placeholder="Napr. kód NSHALF18">
+
+            <label>Kategórie, ktorých sa týka:</label>
+            <div class="checkbox-grid" id="akcia-kategorie-checkboxy"></div>
+
+            <label>Odkaz na akciu:</label>
+            <input type="text" id="akcia-odkaz">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div>
+                <label>Platí od:</label>
+                <input type="date" id="akcia-od">
+              </div>
+              <div>
+                <label>Platí do:</label>
+                <input type="date" id="akcia-do">
+              </div>
+            </div>
+
+            <label>Insider tip (podmienky akcie):</label>
+            <textarea id="akcia-info" rows="3"></textarea>
+
+            <button type="button" id="btn-ulozit-akciu" onclick="ulozEshopAkciu()">Uložiť akciu</button>
+            <button type="button" id="btn-zrusit-edit-akcia" onclick="zrusUpravuAkcie()" style="display: none; background-color: #757575;">Zrušiť</button>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- ZOZNAM AKCIÍ E-SHOPOV S FILTRAMI (PREDVOLENE LEN 5 NAJNOVŠÍCH) -->
+      <hr>
+      <h2>Zoznam akcií e-shopov</h2>
+      
+      <div class="filter-panel-box">
+        <div>
+          <label>Stav:</label>
+          <select id="admin-filter-akcia-stav" onchange="zobrazUlozeneAkcie()">
+            <option value="vsetky">Všetky stavy</option>
+            <option value="aktivne">Iba platné</option>
+            <option value="neaktivne">Skončené</option>
+          </select>
+        </div>
+        <div>
+          <label>Kategória:</label>
+          <select id="admin-filter-akcia-kat" onchange="zobrazUlozeneAkcie()">
+            <option value="vsetky">Všetky kategórie</option>
+          </select>
+        </div>
+        <div>
+          <label>E-shop:</label>
+          <select id="admin-filter-akcia-eshop" onchange="zobrazUlozeneAkcie()">
+            <option value="vsetky">Všetky e-shopy</option>
+          </select>
+        </div>
+        <div>
+          <label>Hľadať akciu:</label>
+          <input type="text" id="vyhladavanie-akcie" placeholder="Začni písať názov..." onkeyup="zobrazUlozeneAkcie()">
+        </div>
+      </div>
+
+      <div id="admin-akcie-zoznam"></div>
+
+      <!-- ZOZNAM PRODUKTOVÝCH ZLIAV S FILTRAMI (PREDVOLENE LEN 5 NAJNOVŠÍCH) -->
+      <hr>
+      <h2>Zoznam produktových zliav</h2>
+      
+      <div class="filter-panel-box">
+        <div>
+          <label>Stav:</label>
+          <select id="admin-filter-stav" onchange="zobrazUlozeneProdukty()">
+            <option value="vsetky">Všetky stavy</option>
+            <option value="aktivne">Iba platné</option>
+            <option value="neaktivne">Vypršané</option>
+          </select>
+        </div>
+        <div>
+          <label>Kategória:</label>
+          <select id="admin-filter-kat" onchange="zobrazUlozeneProdukty()">
+            <option value="vsetky">Všetky kategórie</option>
+          </select>
+        </div>
+        <div>
+          <label>E-shop:</label>
+          <select id="admin-filter-eshop" onchange="zobrazUlozeneProdukty()">
+            <option value="vsetky">Všetky e-shopy</option>
+          </select>
+        </div>
+        <div>
+          <label>Hľadať produkt:</label>
+          <input type="text" id="vyhladavanie" placeholder="Začni písať názov..." onkeyup="zobrazUlozeneProdukty()">
+        </div>
+      </div>
+
+      <div id="admin-zoznam"></div>
+    </div>
+
+    <!-- POP-UP MODAL: HORNÝ BANNER -->
+    <div class="admin-modal-bg" id="modal-sprava-banner" onclick="zatvorAdminModal(event, 'modal-sprava-banner')">
+      <div class="admin-modal-box">
+        <button type="button" class="admin-modal-close" onclick="zatvorAdminModalNasilu('modal-sprava-banner')">✕</button>
+        <h3 style="margin-top: 0;">Nastavenie horného bannera</h3>
+        <label>Text bežiaceho bannera:</label>
+        <input type="text" id="admin-banner-text" placeholder="Napr. NAJLEPŠIA AKCIA DŇA: -50% na Notino!">
+        <label>URL odkaz po kliknutí na banner:</label>
+        <input type="text" id="admin-banner-url" placeholder="https://...">
+        <button type="button" onclick="ulozBannerDoCloudu()">Uložiť banner</button>
+      </div>
+    </div>
+
+    <!-- POP-UP MODAL: LOGÁ E-SHOPOV -->
+    <div class="admin-modal-bg" id="modal-sprava-loga" onclick="zatvorAdminModal(event, 'modal-sprava-loga')">
+      <div class="admin-modal-box">
+        <button type="button" class="admin-modal-close" onclick="zatvorAdminModalNasilu('modal-sprava-loga')">✕</button>
+        <h3 style="margin-top: 0;">Správa log e-shopov</h3>
+        <label>Názov e-shopu:</label>
+        <input type="text" id="logo-eshop-nazov" placeholder="Napr. Notino" list="zoznam-eshopov-napoveda">
+        <label>URL adresa loga (transparentné PNG):</label>
+        <input type="text" id="logo-eshop-url" placeholder="https://.../logo.png">
+        <button type="button" onclick="ulozLogoEshopu()">Uložiť logo</button>
+        <div id="zoznam-log-nahlad" style="margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
+      </div>
+    </div>
+
+    <!-- POP-UP MODAL: OVERENÉ E-SHOPY (HVIEZDIČKY) -->
+    <div class="admin-modal-bg" id="modal-sprava-recenzie" onclick="zatvorAdminModal(event, 'modal-sprava-recenzie')">
+      <div class="admin-modal-box" style="max-width: 780px;">
+        <button type="button" class="admin-modal-close" onclick="zatvorAdminModalNasilu('modal-sprava-recenzie')">✕</button>
+        <h3 style="margin-top: 0;">Overené e-shopy (Zákaznícke skúsenosti)</h3>
+
+        <form id="form-recenzia">
+          <input type="hidden" id="edit-recenzia-id" value="">
+
+          <label>E-shop:</label>
+          <input type="text" id="rec-eshop" placeholder="Napr. Alza alebo About You" list="zoznam-eshopov-napoveda" required>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #fff8fc; padding: 14px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--farba-hranic);">
+            <div>
+              <label>⚡ Rýchlosť doručenia:</label>
+              <select id="rec-hviezd-rychlost">
+                <option value="5">★★★★★ (5/5 Bleskové)</option>
+                <option value="4">★★★★☆ (4/5 Rýchle)</option>
+                <option value="3">★★★☆☆ (3/5 Priemerné)</option>
+                <option value="2">★★☆☆☆ (2/5 Pomalé)</option>
+                <option value="1">★☆☆☆☆ (1/5 Veľmi pomalé)</option>
+              </select>
+            </div>
+            <div>
+              <label>💰 Cena doručenia (výhodnosť):</label>
+              <select id="rec-hviezd-cena">
+                <option value="5">★★★★★ (5/5 Zadarmo / veľmi lacná)</option>
+                <option value="4">★★★★☆ (4/5 Výhodná)</option>
+                <option value="3">★★★☆☆ (3/5 Štandardná cena)</option>
+                <option value="2">★★☆☆☆ (2/5 Drahšia)</option>
+                <option value="1">★☆☆☆☆ (1/5 Príliš drahé doručenie)</option>
+              </select>
+            </div>
+            <div>
+              <label>🔄 Vrátenie tovaru & reklamácie:</label>
+              <select id="rec-hviezd-reklamacie">
+                <option value="5">★★★★★ (5/5 Bezproblémové / zadarmo)</option>
+                <option value="4">★★★★☆ (4/5 Jednoduché)</option>
+                <option value="3">★★★☆☆ (3/5 Bežný proces)</option>
+                <option value="2">★★☆☆☆ (2/5 Komplikovanejšie)</option>
+                <option value="1">★☆☆☆☆ (1/5 Problémové)</option>
+              </select>
+            </div>
+            <div>
+              <label>💬 Komunikácia a podpora:</label>
+              <select id="rec-hviezd-podpora">
+                <option value="5">★★★★★ (5/5 Ochotná a rýchla)</option>
+                <option value="4">★★★★☆ (4/5 Dobrá)</option>
+                <option value="3">★★★☆☆ (3/5 Štandard)</option>
+                <option value="2">★★☆☆☆ (2/5 Pomalá odozva)</option>
+                <option value="1">★☆☆☆☆ (1/5 Zlá komunikácia)</option>
+              </select>
+            </div>
+          </div>
+
+          <label>Stručné plusy (oddelené čiarkou):</label>
+          <input type="text" id="rec-plusy" placeholder="Napr. Vrátenie 100 dní zadarmo, Vyzdvihnutie kuriérom">
+
+          <label>Na čo si dať pozor / Mínusy:</label>
+          <input type="text" id="rec-minusy" placeholder="Napr. Kódy neplatia na prémiové značky">
+
+          <label>URL screenshotu objednávky / faktúry:</label>
+          <input type="text" id="rec-screenshot" placeholder="https://.../screenshot.jpg">
+
+          <button type="button" id="btn-ulozit-recenziu" onclick="ulozRecenziu()">Uložiť overenie</button>
+          <button type="button" id="btn-zrusit-recenziu" onclick="zrusUpravuRecenzie()" style="display: none; background-color: #757575;">Zrušiť</button>
+        </form>
+
+        <div id="admin-recenzie-zoznam" style="margin-top: 25px;"></div>
+      </div>
+    </div>
+
+    <script>
+      // Prihlasovanie cez Supabase Auth (zadna hardcoded hesla v kode).
+      let nacitaneProdukty = [];
+      let nacitaneAkcie = [];
+      let nacitaneLoga = {};
+      let nacitaneRecenzie = [];
+
+      const odporucanePodkategorie = {
+        "pleť": ["Séra a oleje", "Denné krémy", "Nočné krémy", "SPF ochrana", "Čistenie a odlíčenie", "Očné okolie a pery", "Masky a peelingy"],
+        "vlasy": ["Šampóny", "Kondicionéry", "Masky a kúry", "Olejčeky na vlasy", "Styling", "Tepelná ochrana", "Elektronika na vlasy"],
+        "parfémy": ["Dámske vône", "Pánske vône", "Niche parfémy", "Unisex vône", "Vzorky a sety"],
+        "hygiena": ["Sprchové gély", "Telové mlieka", "Ústna hygiena", "Dezodoranty", "Holenie a depilácia"],
+        "technika": ["Kancelária a ergonómia", "Slúchadlá a audio", "Foto a gadgety", "Herné stoly", "PC príslušenstvo"],
+        "móda": ["Batohy a tašky", "Dámske oblečenie", "Pánske oblečenie", "Obuv"]
+      };
+
+      function zobrazChybuSupabase(error, kontext) {
+        if (!error) return false;
+        console.error(kontext, error);
+        alert(`${kontext} zlyhalo.\n\n${error.message || 'Neočakávaná chyba.'}`);
+        return true;
+      }
+
+      async function prihlasSaAdmina() {
+        const email = document.getElementById('admin-email').value.trim();
+        const heslo = document.getElementById('admin-heslo').value;
+        const tlacidlo = document.getElementById('btn-prihlasenie');
+        const errorEl = document.getElementById('login-error');
+
+        if (!email || !heslo) {
+          errorEl.innerText = 'Zadaj e-mail aj heslo.';
+          errorEl.style.display = 'block';
+          return;
+        }
+        errorEl.style.display = 'none';
+        tlacidlo.disabled = true;
+        tlacidlo.innerText = 'Prihlasujem...';
+
+        const { error } = await _supabase.auth.signInWithPassword({ email, password: heslo });
+
+        tlacidlo.disabled = false;
+        tlacidlo.innerText = 'Prihlásiť sa';
+
+        if (error) {
+          console.error('Auth error:', error.message);
+          const hlasenie = /invalid login credentials/i.test(error.message)
+            ? 'Nesprávny e-mail alebo heslo.'
+            : 'Prihlásenie zlyhalo: ' + error.message;
+          errorEl.innerText = hlasenie;
+          errorEl.style.display = 'block';
+          return;
+        }
+
+        zobrazAdminRozhranie();
+      }
+
+      async function zobrazAdminRozhranie() {
+        document.getElementById('login-box').style.display = 'none';
+        document.getElementById('admin-obsah').style.display = 'block';
+        nacitajBannerZCloudu();
+        await nacitajLoga();
+        await nacitajUlozeneAkciePreSelect();
+        await synchronizujAutocompleteDatalisty();
+        zobrazUlozeneAkcie();
+        zobrazUlozeneProdukty();
+        zobrazUlozeneRecenzie();
+      }
+
+      async function odhlasit() {
+        await _supabase.auth.signOut();
+        location.reload();
+      }
+
+      // MODÁLY PRE HORNÉ 3 DLAŽDICE
+      function otvorAdminModal(id) {
+        document.getElementById(id).style.display = 'flex';
+        document.body.classList.add('modal-otvoreny');
+      }
+      function zatvorAdminModal(e, id) {
+        if (e.target.id === id) zatvorAdminModalNasilu(id);
+      }
+      function zatvorAdminModalNasilu(id) {
+        document.getElementById(id).style.display = 'none';
+        document.body.classList.remove('modal-otvoreny');
+      }
+
+      function pridajVariantRiadok(nazov = '', stara = '', nova = '', url = '') {
+        const wrapper = document.getElementById('kontajner-variantov');
+        const div = document.createElement('div');
+        div.className = 'variant-item';
+        div.innerHTML = `
+          <div class="variant-item-grid">
+            <input type="text" placeholder="Presný model (napr. White / Black)" class="var-nazov" value="${nazov}">
+            <input type="number" step="0.01" placeholder="Pôvodná €" class="var-stara" value="${stara}">
+            <input type="number" step="0.01" placeholder="Nová €" class="var-nova" value="${nova}">
+            <button type="button" class="btn-del-variant" onclick="this.closest('.variant-item').remove()">✕</button>
+          </div>
+          <input type="text" placeholder="Presná URL adresa na tento konkrétny model" class="var-url" value="${url}" style="margin-bottom: 0;">
+        `;
+        wrapper.appendChild(div);
+      }
+
+      function zozbierajVarianty() {
+        const items = document.querySelectorAll('.variant-item');
+        let varianty = [];
+        items.forEach(it => {
+          const nazov = it.querySelector('.var-nazov').value.trim();
+          const stara = parseFloat(it.querySelector('.var-stara').value) || null;
+          const nova = parseFloat(it.querySelector('.var-nova').value) || null;
+          const url = it.querySelector('.var-url').value.trim();
+          if (nazov) varianty.push({ nazov, stara, nova, url });
+        });
+        return varianty;
+      }
+
+      function vycistiVarianty() {
+        document.getElementById('kontajner-variantov').innerHTML = '';
+      }
+
+      // LOGÁ
+      async function nacitajLoga() {
+        const { data } = await _supabase.from('eshopy').select('*');
+        nacitaneLoga = {};
+        const nahladDiv = document.getElementById('zoznam-log-nahlad');
+        nahladDiv.innerHTML = '';
+        (data || []).forEach(e => {
+          nacitaneLoga[e.nazov.toLowerCase()] = e.logo_url;
+          nahladDiv.innerHTML += `
+            <div style="border:1px solid #f9dbe8; padding:6px 12px; border-radius:8px; background:#fff; display:flex; align-items:center; gap:8px; font-size:0.85em;">
+              <img src="${e.logo_url}" style="height:22px; max-width:45px; object-fit:contain;">
+              <span>${e.nazov}</span>
+            </div>
+          `;
+        });
+      }
+
+      async function ulozLogoEshopu() {
+        const nazov = document.getElementById('logo-eshop-nazov').value.trim();
+        const url = document.getElementById('logo-eshop-url').value.trim();
+        if (!nazov || !url) return alert('Vyplň názov aj URL loga.');
+        const { error: chybaLoga } = await _supabase.from('eshopy').upsert({ nazov: nazov, logo_url: url }, { onConflict: 'nazov' });
+        if (zobrazChybuSupabase(chybaLoga, 'Uloženie loga')) return;
+        alert('Logo uložené!');
+        document.getElementById('logo-eshop-nazov').value = '';
+        document.getElementById('logo-eshop-url').value = '';
+        await nacitajLoga();
+        await synchronizujAutocompleteDatalisty();
+      }
+
+      // BANNER
+      async function nacitajBannerZCloudu() {
+        const { data: bText } = await _supabase.from('nastavenia').select('hodnota').eq('kluc', 'banner_text').single();
+        if (bText) document.getElementById('admin-banner-text').value = bText.hodnota;
+        const { data: bUrl } = await _supabase.from('nastavenia').select('hodnota').eq('kluc', 'banner_url').single();
+        if (bUrl) document.getElementById('admin-banner-url').value = bUrl.hodnota;
+      }
+
+      async function ulozBannerDoCloudu() {
+        const text = document.getElementById('admin-banner-text').value;
+        const url = document.getElementById('admin-banner-url').value;
+        const { error: chybaBannerText } = await _supabase.from('nastavenia').upsert({ kluc: 'banner_text', hodnota: text });
+        if (zobrazChybuSupabase(chybaBannerText, 'Uloženie bannera (text)')) return;
+        const { error: chybaBannerUrl } = await _supabase.from('nastavenia').upsert({ kluc: 'banner_url', hodnota: url });
+        if (zobrazChybuSupabase(chybaBannerUrl, 'Uloženie bannera (url)')) return;
+        alert('Banner uložený!');
+        zatvorAdminModalNasilu('modal-sprava-banner');
+      }
+
+      async function nacitajUlozeneAkciePreSelect() {
+        const { data } = await _supabase.from('eshop_akcie').select('*').order('created_at', { ascending: false });
+        nacitaneAkcie = data || [];
+        aktualizujSelectAkciiVProduktoch();
+      }
+
+      function aktualizujSelectAkciiVProduktoch() {
+        const select = document.getElementById('produkt-naviazana-akcia');
+        select.innerHTML = '<option value="">-- Samostatná produktová zľava --</option>';
+        nacitaneAkcie.forEach(a => {
+          select.appendChild(new Option(`[${a.eshop}] ${a.nazov_akcie}`, a.id));
+        });
+      }
+
+      async function synchronizujAutocompleteDatalisty() {
+        const defaultEshopy = ["Notino", "Vivantis", "Pilulka", "Douglas", "Stylevana", "About You", "ASOS", "Zalando", "DM drogéria", "Alza", "Lookfantastic"];
+        let vsetkyEshopy = [...new Set([...defaultEshopy, ...Object.keys(nacitaneLoga).map(n => n.charAt(0).toUpperCase() + n.slice(1))])];
+        document.getElementById('zoznam-eshopov-napoveda').innerHTML = vsetkyEshopy.map(e => `<option value="${e}">`).join('');
+
+        const { data: zlavy } = await _supabase.from('zlavy').select('kategoria, podkategoria');
+        let unikatneKats = ["Pleť", "Vlasy", "Parfémy", "Hygiena", "Móda", "Jedlo", "Domácnosť", "Technika", "Šport", "Zdravie"];
+        (zlavy || []).forEach(z => {
+          if (z.kategoria) {
+            let k = z.kategoria.trim().charAt(0).toUpperCase() + z.kategoria.trim().slice(1);
+            if (!unikatneKats.some(x => x.toLowerCase() === k.toLowerCase())) unikatneKats.push(k);
+          }
+        });
+        document.getElementById('zoznam-kategorii-napoveda').innerHTML = unikatneKats.map(k => `<option value="${k}">`).join('');
+
+        document.getElementById('akcia-kategorie-checkboxy').innerHTML = unikatneKats.map(k => `
+          <label><input type="checkbox" name="akcia_kategorie" value="${k.toLowerCase()}"> ${k}</label>
+        `).join('');
+
+        // Filtre pre zoznam produktov
+        const filterKatSel = document.getElementById('admin-filter-kat');
+        filterKatSel.innerHTML = '<option value="vsetky">Všetky kategórie</option>' + unikatneKats.map(k => `<option value="${k.toLowerCase()}">${k}</option>`).join('');
+
+        const filterEshopSel = document.getElementById('admin-filter-eshop');
+        filterEshopSel.innerHTML = '<option value="vsetky">Všetky e-shopy</option>' + vsetkyEshopy.map(e => `<option value="${e.toLowerCase()}">${e}</option>`).join('');
+
+        // Filtre pre zoznam akcií e-shopov
+        const filterAkciaKatSel = document.getElementById('admin-filter-akcia-kat');
+        filterAkciaKatSel.innerHTML = '<option value="vsetky">Všetky kategórie</option>' + unikatneKats.map(k => `<option value="${k.toLowerCase()}">${k}</option>`).join('');
+
+        const filterAkciaEshopSel = document.getElementById('admin-filter-akcia-eshop');
+        filterAkciaEshopSel.innerHTML = '<option value="vsetky">Všetky e-shopy</option>' + vsetkyEshopy.map(e => `<option value="${e.toLowerCase()}">${e}</option>`).join('');
+
+        aktualizujNapoveduPodkategorii();
+      }
+
+      function aktualizujNapoveduPodkategorii() {
+        const zvolenaKat = document.getElementById('produkt-kategoria').value.trim().toLowerCase();
+        let navrhy = odporucanePodkategorie[zvolenaKat] || [];
+
+        nacitaneProdukty.forEach(z => {
+          if ((z.kategoria || '').toLowerCase() === zvolenaKat && z.podkategoria) {
+            let p = z.podkategoria.trim();
+            if (!navrhy.some(x => x.toLowerCase() === p.toLowerCase())) navrhy.push(p);
+          }
+        });
+
+        document.getElementById('zoznam-podkategorii-napoveda').innerHTML = navrhy.map(sub => `<option value="${sub}">`).join('');
+      }
+
+      // PRODUKTOVÉ ZĽAVY
+      async function ulozProduktZlavu() {
+        const editId = document.getElementById('edit-id').value;
+        const eshop = document.getElementById('produkt-eshop').value.trim();
+        const kat = document.getElementById('produkt-kategoria').value.trim();
+        const podkat = document.getElementById('produkt-podkategoria').value.trim() || null;
+        const prod = document.getElementById('produkt').value.trim();
+        const naviazanaAkciaId = document.getElementById('produkt-naviazana-akcia').value || null;
+
+        if (!eshop || !kat || !prod) return alert("Vyplň e-shop, kategóriu aj názov produktu.");
+
+        const stara = parseFloat(document.getElementById('povodna_cena').value) || 0;
+        const nova = parseFloat(document.getElementById('nova_cena').value) || 0;
+        let perc = stara > 0 && nova > 0 ? Math.round(((stara - nova) / stara) * 100) : 0;
+        const zoznamVariantov = zozbierajVarianty();
+
+        const dataObj = {
+          eshop: eshop,
+          kategoria: kat,
+          podkategoria: podkat,
+          produkt: prod,
+          povodna_cena: stara,
+          nova_cena: nova,
+          zlavnene_percento: perc,
+          obrazok_url: document.getElementById('obrazok').value.trim(),
+          odkaz_url: document.getElementById('odkaz').value.trim(),
+          verdikt: document.getElementById('verdikt').value.trim(),
+          platna_do: document.getElementById('platna_do').value || null,
+          eshop_akcia_id: naviazanaAkciaId,
+          varianty: zoznamVariantov
+        };
+
+        if (editId) {
+          const { error } = await _supabase.from('zlavy').update(dataObj).eq('id', editId);
+          if (zobrazChybuSupabase(error, 'Úprava produktu')) return;
+          alert("Produkt upravený!");
+          zrusUpravuProduktu();
+        } else {
+          dataObj.je_aktivna = true;
+          const { error } = await _supabase.from('zlavy').insert([dataObj]);
+          if (zobrazChybuSupabase(error, 'Uloženie produktu')) return;
+          alert("Produkt uložený!");
+          document.getElementById('form-produkt').reset();
+          vycistiVarianty();
+        }
+
+        await synchronizujAutocompleteDatalisty();
+        zobrazUlozeneProdukty();
+      }
+
+      function zacniUpravuProduktu(id) {
+        const z = nacitaneProdukty.find(p => p.id === id);
+        if (!z) return;
+        document.getElementById('edit-id').value = z.id;
+        document.getElementById('nadpis-form-produkt').innerText = `Úprava produktu (ID: ${z.id})`;
+        document.getElementById('btn-ulozit-produkt').innerText = "Aktualizovať produkt";
+        document.getElementById('btn-zrusit-edit-produkt').style.display = "inline-block";
+
+        document.getElementById('produkt-eshop').value = z.eshop || '';
+        document.getElementById('produkt-kategoria').value = z.kategoria || '';
+        document.getElementById('produkt-podkategoria').value = z.podkategoria || '';
+        document.getElementById('produkt-naviazana-akcia').value = z.eshop_akcia_id || '';
+        document.getElementById('produkt').value = z.produkt || '';
+        document.getElementById('obrazok').value = z.obrazok_url || '';
+        document.getElementById('odkaz').value = z.odkaz_url || '';
+        document.getElementById('povodna_cena').value = z.povodna_cena || '';
+        document.getElementById('nova_cena').value = z.nova_cena || '';
+        document.getElementById('platna_do').value = z.platna_do || '';
+        document.getElementById('verdikt').value = z.verdikt || '';
+
+        vycistiVarianty();
+        if (z.varianty && Array.isArray(z.varianty)) {
+          z.varianty.forEach(v => pridajVariantRiadok(v.nazov, v.stara, v.nova, v.url));
+        }
+
+        aktualizujNapoveduPodkategorii();
+        window.scrollTo({ top: 350, behavior: 'smooth' });
+      }
+
+      function zrusUpravuProduktu() {
+        document.getElementById('edit-id').value = "";
+        document.getElementById('form-produkt').reset();
+        document.getElementById('nadpis-form-produkt').innerText = "Produktová zľava";
+        document.getElementById('btn-ulozit-produkt').innerText = "Uložiť produkt";
+        document.getElementById('btn-zrusit-edit-produkt').style.display = "none";
+        vycistiVarianty();
+      }
+
+      async function prepniStavProduktu(id, akt) {
+        const { error } = await _supabase.from('zlavy').update({ je_aktivna: !akt }).eq('id', id);
+        if (zobrazChybuSupabase(error, 'Zmena stavu produktu')) return;
+        zobrazUlozeneProdukty();
+      }
+
+      async function vymazProdukt(id) {
+        if (confirm("Naozaj vymazať produkt?")) {
+          const { error } = await _supabase.from('zlavy').delete().eq('id', id);
+          if (zobrazChybuSupabase(error, 'Zmazanie produktu')) return;
+          zobrazUlozeneProdukty();
+        }
+      }
+
+      // ZOZNAM PRODUKTOV S FILTRAMI (PREDVOLENE LEN 5 NAJNOVŠÍCH)
+      async function zobrazUlozeneProdukty() {
+        const { data } = await _supabase.from('zlavy').select('*').order('created_at', { ascending: false });
+        nacitaneProdukty = data || [];
+
+        const stavFilter = document.getElementById('admin-filter-stav').value;
+        const katFilter = document.getElementById('admin-filter-kat').value;
+        const eshopFilter = document.getElementById('admin-filter-eshop').value;
+        const textFilter = document.getElementById('vyhladavanie').value.toLowerCase().trim();
+
+        const jeZapnutyFilter = (stavFilter !== 'vsetky') || (katFilter !== 'vsetky') || (eshopFilter !== 'vsetky') || (textFilter !== '');
+
+        let filtrovane = nacitaneProdukty.filter(z => {
+          let zhodaText = (z.produkt || '').toLowerCase().includes(textFilter) || (z.eshop || '').toLowerCase().includes(textFilter);
+          let zhodaKat = katFilter === 'vsetky' || (z.kategoria || '').toLowerCase() === katFilter;
+          let zhodaEshop = eshopFilter === 'vsetky' || (z.eshop || '').toLowerCase() === eshopFilter;
+          let zhodaStav = true;
+          if (stavFilter === 'aktivne') zhodaStav = z.je_aktivna !== false;
+          if (stavFilter === 'neaktivne') zhodaStav = z.je_aktivna === false;
+          return zhodaText && zhodaKat && zhodaEshop && zhodaStav;
+        });
+
+        let zobrazovanyPocet = filtrovane.length;
+        if (!jeZapnutyFilter) {
+          filtrovane = filtrovane.slice(0, 5);
+        }
+
+        let oznamHtml = !jeZapnutyFilter 
+          ? `<p style="font-size: 0.82em; color: #777; margin: 4px 0 10px 0;">Zobrazuje sa <strong>posledných 5 najnovších produktov</strong>. Pre nájdenie ďalších použi filtre vyššie.</p>`
+          : `<p style="font-size: 0.82em; color: #777; margin: 4px 0 10px 0;">Nájdených <strong>${zobrazovanyPocet} produktov</strong> podľa zvolených filtrov.</p>`;
+
+        let html = oznamHtml + `<table><tr><th>Stav</th><th>Kategória</th><th>Podkategória</th><th>E-shop</th><th>Produkt</th><th>Typ</th><th>Akcie</th></tr>`;
+        
+        filtrovane.forEach(z => {
+          const akt = z.je_aktivna !== false;
+          let typZlavy = (z.varianty && z.varianty.length > 0) ? `📋 ${z.varianty.length} modelov` : '1 produkt';
+
+          html += `<tr class="${akt ? '' : 'stav-neaktivna'}">
+            <td>${akt ? '🟢' : '🔴'}</td>
+            <td>${z.kategoria || ''}</td>
+            <td><strong>${z.podkategoria || '-'}</strong></td>
+            <td>${z.eshop || ''}</td>
+            <td class="bunk-nazov" title="${z.produkt || ''}">${z.produkt || ''}</td>
+            <td><small><strong>${typZlavy}</strong></small></td>
+            <td class="akcie-bunka">
+              <button class="btn-upravit" onclick="zacniUpravuProduktu(${z.id})">Upraviť</button>
+              <button class="btn-stav" onclick="prepniStavProduktu(${z.id}, ${akt})">${akt ? 'Ukončiť' : 'Aktivovať'}</button>
+              <button class="btn-vymazat" onclick="vymazProdukt(${z.id})">Zmazať</button>
+            </td>
+          </tr>`;
+        });
+        document.getElementById('admin-zoznam').innerHTML = html + `</table>`;
+      }
+
+      // PLOŠNÉ AKCIE E-SHOPOV
+      async function ulozEshopAkciu() {
+        const editAkciaId = document.getElementById('edit-akcia-id').value;
+        const dataObj = {
+          eshop: document.getElementById('akcia-eshop').value.trim(),
+          nazov_akcie: document.getElementById('akcia-nazov').value.trim(),
+          zlava_text: document.getElementById('akcia-zlava').value.trim(),
+          odkaz_url: document.getElementById('akcia-odkaz').value.trim(),
+          platna_od: document.getElementById('akcia-od').value || null,
+          platna_do: document.getElementById('akcia-do').value || null,
+          info: document.getElementById('akcia-info').value.trim(),
+          kategorie: Array.from(document.querySelectorAll('input[name="akcia_kategorie"]:checked')).map(cb => cb.value)
+        };
+
+        if (!dataObj.eshop || !dataObj.nazov_akcie) return alert("Zadaj e-shop a názov akcie.");
+
+        if (editAkciaId) {
+          const { error } = await _supabase.from('eshop_akcie').update(dataObj).eq('id', editAkciaId);
+          if (zobrazChybuSupabase(error, 'Úprava akcie')) return;
+          alert("Akcia e-shopu upravená!");
+          zrusUpravuAkcie();
+        } else {
+          dataObj.je_aktivna = true;
+          const { error } = await _supabase.from('eshop_akcie').insert([dataObj]);
+          if (zobrazChybuSupabase(error, 'Uloženie akcie')) return;
+          alert("Akcia e-shopu uložená!");
+          document.getElementById('form-akcia').reset();
+        }
+
+        await nacitajUlozeneAkciePreSelect();
+        zobrazUlozeneAkcie();
+      }
+
+      function zacniUpravuAkcie(id) {
+        const a = nacitaneAkcie.find(item => item.id === id);
+        if (!a) return;
+        document.getElementById('edit-akcia-id').value = a.id;
+        document.getElementById('nadpis-form-akcia').innerText = `Úprava akcie (ID: ${a.id})`;
+        document.getElementById('btn-ulozit-akciu').innerText = "Aktualizovať akciu";
+        document.getElementById('btn-zrusit-edit-akcia').style.display = "inline-block";
+
+        document.getElementById('akcia-eshop').value = a.eshop || '';
+        document.getElementById('akcia-nazov').value = a.nazov_akcie || '';
+        document.getElementById('akcia-zlava').value = a.zlava_text || '';
+        document.getElementById('akcia-odkaz').value = a.odkaz_url || '';
+        document.getElementById('akcia-od').value = a.platna_od || '';
+        document.getElementById('akcia-do').value = a.platna_do || '';
+        document.getElementById('akcia-info').value = a.info || '';
+
+        const checkedList = a.kategorie || [];
+        document.querySelectorAll('input[name="akcia_kategorie"]').forEach(cb => {
+          cb.checked = checkedList.includes(cb.value);
+        });
+        window.scrollTo({ top: 350, behavior: 'smooth' });
+      }
+
+      function zrusUpravuAkcie() {
+        document.getElementById('edit-akcia-id').value = "";
+        document.getElementById('form-akcia').reset();
+        document.getElementById('nadpis-form-akcia').innerText = "Akcia e-shopu";
+        document.getElementById('btn-ulozit-akciu').innerText = "Uložiť akciu";
+        document.getElementById('btn-zrusit-edit-akcia').style.display = "none";
+      }
+
+      async function prepniStavAkcie(id, akt) {
+        const { error } = await _supabase.from('eshop_akcie').update({ je_aktivna: !akt }).eq('id', id);
+        if (zobrazChybuSupabase(error, 'Zmena stavu akcie')) return;
+        await nacitajUlozeneAkciePreSelect();
+        zobrazUlozeneAkcie();
+      }
+
+      async function vymazAkciu(id) {
+        if (confirm("Naozaj vymazať akciu e-shopu?")) {
+          const { error } = await _supabase.from('eshop_akcie').delete().eq('id', id);
+          if (zobrazChybuSupabase(error, 'Zmazanie akcie')) return;
+          await nacitajUlozeneAkciePreSelect();
+          zobrazUlozeneAkcie();
+        }
+      }
+
+      // ZOZNAM AKCIÍ E-SHOPOV S FILTRAMI (PREDVOLENE LEN 5 NAJNOVŠÍCH)
+      async function zobrazUlozeneAkcie() {
+        const { data } = await _supabase.from('eshop_akcie').select('*').order('created_at', { ascending: false });
+        nacitaneAkcie = data || [];
+        aktualizujSelectAkciiVProduktoch();
+
+        const stavFilter = document.getElementById('admin-filter-akcia-stav').value;
+        const katFilter = document.getElementById('admin-filter-akcia-kat').value;
+        const eshopFilter = document.getElementById('admin-filter-akcia-eshop').value;
+        const textFilter = document.getElementById('vyhladavanie-akcie').value.toLowerCase().trim();
+
+        const jeZapnutyFilter = (stavFilter !== 'vsetky') || (katFilter !== 'vsetky') || (eshopFilter !== 'vsetky') || (textFilter !== '');
+
+        let filtrovane = nacitaneAkcie.filter(a => {
+          let zhodaText = (a.nazov_akcie || '').toLowerCase().includes(textFilter) || 
+                          (a.eshop || '').toLowerCase().includes(textFilter) ||
+                          (a.zlava_text || '').toLowerCase().includes(textFilter);
+          
+          let zhodaEshop = eshopFilter === 'vsetky' || (a.eshop || '').toLowerCase() === eshopFilter;
+          
+          let zhodaKat = true;
+          if (katFilter !== 'vsetky') {
+            zhodaKat = a.kategorie && Array.isArray(a.kategorie) && a.kategorie.map(k => k.toLowerCase()).includes(katFilter);
+          }
+
+          let zhodaStav = true;
+          if (stavFilter === 'aktivne') zhodaStav = a.je_aktivna !== false;
+          if (stavFilter === 'neaktivne') zhodaStav = a.je_aktivna === false;
+
+          return zhodaText && zhodaEshop && zhodaKat && zhodaStav;
+        });
+
+        let zobrazovanyPocet = filtrovane.length;
+        if (!jeZapnutyFilter) {
+          filtrovane = filtrovane.slice(0, 5);
+        }
+
+        let oznamHtml = !jeZapnutyFilter 
+          ? `<p style="font-size: 0.82em; color: #777; margin: 4px 0 10px 0;">Zobrazuje sa <strong>posledných 5 najnovších akcií e-shopov</strong>. Pre nájdenie ďalších použi filtre vyššie.</p>`
+          : `<p style="font-size: 0.82em; color: #777; margin: 4px 0 10px 0;">Nájdených <strong>${zobrazovanyPocet} akcií</strong> podľa zvolených filtrov.</p>`;
+
+        let html = oznamHtml + `<table><tr><th>Stav</th><th>E-shop</th><th>Názov</th><th>Kód/Zľava</th><th>Akcie</th></tr>`;
+        
+        filtrovane.forEach(a => {
+          const akt = a.je_aktivna !== false;
+          html += `<tr class="${akt ? '' : 'stav-neaktivna'}">
+            <td>${akt ? '🟢' : '🔴'}</td>
+            <td><strong>${a.eshop || ''}</strong></td>
+            <td>${a.nazov_akcie || ''}</td>
+            <td>${a.zlava_text || ''}</td>
+            <td class="akcie-bunka">
+              <button class="btn-upravit" onclick="zacniUpravuAkcie(${a.id})">Upraviť</button>
+              <button class="btn-stav" onclick="prepniStavAkcie(${a.id}, ${akt})">${akt ? 'Ukončiť' : 'Aktivovať'}</button>
+              <button class="btn-vymazat" onclick="vymazAkciu(${a.id})">Zmazať</button>
+            </td>
+          </tr>`;
+        });
+        document.getElementById('admin-akcie-zoznam').innerHTML = html + `</table>`;
+      }
+
+      // OVERENÉ E-SHOPY (HVIEZDIČKY)
+      async function ulozRecenziu() {
+        const editId = document.getElementById('edit-recenzia-id').value;
+        const eshop = document.getElementById('rec-eshop').value.trim();
+        const rychlost = parseInt(document.getElementById('rec-hviezd-rychlost').value) || 5;
+        const cena = parseInt(document.getElementById('rec-hviezd-cena').value) || 5;
+        const reklamacie = parseInt(document.getElementById('rec-hviezd-reklamacie').value) || 5;
+        const podpora = parseInt(document.getElementById('rec-hviezd-podpora').value) || 5;
+        const plusy = document.getElementById('rec-plusy').value.trim();
+        const minusy = document.getElementById('rec-minusy').value.trim();
+        const screenshot = document.getElementById('rec-screenshot').value.trim();
+
+        if (!eshop) return alert("Vyplň názov e-shopu.");
+
+        const dataObj = {
+          eshop: eshop,
+          rychlost_dorucenia: rychlost,
+          cena_dorucenia: cena,
+          reklamacie: reklamacie,
+          podpora: podpora,
+          plusy: plusy,
+          minusy: minusy,
+          screenshot_url: screenshot
+        };
+
+        if (editId) {
+          const { error } = await _supabase.from('eshop_recenzie').update(dataObj).eq('id', editId);
+          if (zobrazChybuSupabase(error, 'Úprava overenia')) return;
+          alert("Overenie e-shopu bolo upravené!");
+          zrusUpravuRecenzie();
+        } else {
+          const { error } = await _supabase.from('eshop_recenzie').insert([dataObj]);
+          if (zobrazChybuSupabase(error, 'Uloženie overenia')) return;
+          alert("Overenie e-shopu bolo uložené!");
+          document.getElementById('form-recenzia').reset();
+        }
+
+        zobrazUlozeneRecenzie();
+      }
+
+      async function zobrazUlozeneRecenzie() {
+        const { data } = await _supabase.from('eshop_recenzie').select('*').order('created_at', { ascending: false });
+        nacitaneRecenzie = data || [];
+
+        let html = `<table><tr><th>E-shop</th><th>Rýchlosť</th><th>Cena dopravy</th><th>Reklamácie</th><th>Podpora</th><th>Screenshot</th><th>Akcie</th></tr>`;
+        nacitaneRecenzie.forEach(r => {
+          let fotka = r.screenshot_url ? `<a href="${r.screenshot_url}" target="_blank">Otvoriť</a>` : '-';
+          html += `<tr>
+            <td><strong>${r.eshop || ''}</strong></td>
+            <td>${'★'.repeat(r.rychlost_dorucenia || 5)}${'☆'.repeat(5 - (r.rychlost_dorucenia || 5))}</td>
+            <td>${'★'.repeat(r.cena_dorucenia || 5)}${'☆'.repeat(5 - (r.cena_dorucenia || 5))}</td>
+            <td>${'★'.repeat(r.reklamacie || 5)}${'☆'.repeat(5 - (r.reklamacie || 5))}</td>
+            <td>${'★'.repeat(r.podpora || 5)}${'☆'.repeat(5 - (r.podpora || 5))}</td>
+            <td>${fotka}</td>
+            <td class="akcie-bunka">
+              <button class="btn-upravit" onclick="zacniUpravuRecenzie(${r.id})">Upraviť</button>
+              <button class="btn-vymazat" onclick="vymazRecenziu(${r.id})">Zmazať</button>
+            </td>
+          </tr>`;
+        });
+        document.getElementById('admin-recenzie-zoznam').innerHTML = html + `</table>`;
+      }
+
+      function zacniUpravuRecenzie(id) {
+        const r = nacitaneRecenzie.find(item => item.id === id);
+        if (!r) return;
+        document.getElementById('edit-recenzia-id').value = r.id;
+        document.getElementById('rec-eshop').value = r.eshop || '';
+        document.getElementById('rec-hviezd-rychlost').value = r.rychlost_dorucenia || 5;
+        document.getElementById('rec-hviezd-cena').value = r.cena_dorucenia || 5;
+        document.getElementById('rec-hviezd-reklamacie').value = r.reklamacie || 5;
+        document.getElementById('rec-hviezd-podpora').value = r.podpora || 5;
+        document.getElementById('rec-plusy').value = r.plusy || '';
+        document.getElementById('rec-minusy').value = r.minusy || '';
+        document.getElementById('rec-screenshot').value = r.screenshot_url || '';
+
+        document.getElementById('btn-ulozit-recenziu').innerText = "Aktualizovať overenie";
+        document.getElementById('btn-zrusit-recenziu').style.display = "inline-block";
+        otvorAdminModal('modal-sprava-recenzie');
+      }
+
+      function zrusUpravuRecenzie() {
+        document.getElementById('edit-recenzia-id').value = "";
+        document.getElementById('form-recenzia').reset();
+        document.getElementById('btn-ulozit-recenziu').innerText = "Uložiť overenie";
+        document.getElementById('btn-zrusit-recenziu').style.display = "none";
+      }
+
+      async function vymazRecenziu(id) {
+        if (confirm("Naozaj vymazať toto overenie e-shopu?")) {
+          const { error } = await _supabase.from('eshop_recenzie').delete().eq('id', id);
+          if (zobrazChybuSupabase(error, 'Zmazanie overenia')) return;
+          zobrazUlozeneRecenzie();
+        }
+      }
+
+      window.onload = async function() {
+        const { data } = await _supabase.auth.getSession();
+        if (data && data.session) {
+          zobrazAdminRozhranie();
+        } else {
+          document.getElementById('login-box').style.display = 'block';
+        }
+      };
+    </script>
+  </body>
+</html>
