@@ -242,9 +242,12 @@
     </div>
 
     <div id="admin-obsah" style="display: none;">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
         <h1 style="margin: 0;">Správa zliav & akcií</h1>
-        <button type="button" onclick="odhlasit()" style="background-color: #757575;">Odhlásiť sa</button>
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <span id="admin-pouzivatel-email" style="font-size: 0.9em; font-weight: 600; color: #555;"></span>
+          <button type="button" onclick="odhlasit()" style="background-color: #757575;">Odhlásiť sa</button>
+        </div>
       </div>
 
       <!-- 3 KOMPAKTNÉ HORNÉ DLAŽDICE -->
