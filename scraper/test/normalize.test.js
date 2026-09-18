@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePrice, parseKupon, cenaPoKupone, zlavnenePercento, mapKategorie } from '../src/normalize.js';
+import { parsiPocetKusov } from '../src/adapters/alza.js';
 
 test('parsePrice: format SK "7,92"', () => {
   assert.equal(parsePrice('7,92'), 7.92);
@@ -43,4 +44,14 @@ test('mapKategorie: mapovane a nezaradene', () => {
   const neznamy = mapKategorie('Vytvarne potreby', null, m);
   assert.equal(neznamy.potrebuje_kategoriu, true);
   assert.equal(neznamy.kategoria, null);
+});
+
+test('parsiPocetKusov: skladove stavy Alza', () => {
+  assert.equal(parsiPocetKusov('Na sklade > 5 ks'), 5);
+  assert.equal(parsiPocetKusov('Na sklade > 100 ks'), 100);
+  assert.equal(parsiPocetKusov('Posledné 3 kusy'), 3);
+  assert.equal(parsiPocetKusov('Posledný kus'), 1);
+  assert.equal(parsiPocetKusov('Vypredané'), 0);
+  assert.equal(parsiPocetKusov('Na objednávku'), 0);
+  assert.equal(parsiPocetKusov('neznamy text'), null);
 });

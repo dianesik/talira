@@ -104,6 +104,7 @@ async function main() {
             kupon_kod: p.kupon_kod,
             kupon_zlava_perc: p.kupon_zlava_perc,
             cena_po_kupone: p.cena_po_kupone,
+            pocet_kusov: p.pocet_kusov ?? null,
             status: 'new'
           };
         });

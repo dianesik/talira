@@ -92,9 +92,21 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     cena_po_kupone: kupon_kod ? nova_cena : null,
     kupon_kod,
     kupon_zlava_perc,
+    pocet_kusov: parsiPocetKusov(text),
     dostupnost,
     objednavaciKod
   };
+}
+
+// Pocet kusov zo skladovej info na karte Alza.
+export function parsiPocetKusov(text) {
+  if (/Vypredan|Na objedn\u00e1vku|Nedostupn|na dopln\u011bn/i.test(text)) return 0;
+  const presny = text.match(/Posledn[ýé]\s+(\d+)\s*kus/i);
+  if (presny) return parseInt(presny[1], 10);
+  if (/Posledn[ýé]\s+kus/i.test(text)) return 1;
+  const naSklade = text.match(/Na sklade\s*>\s*(\d+)\s*ks/i);
+  if (naSklade) return parseInt(naSklade[1], 10);
+  return null;
 }
 
 export function extrahujZoStranky(html, eshop = 'Alza') {

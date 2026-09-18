@@ -458,7 +458,7 @@
       <!-- SCRAPER ALZA (ALZADNI) -->
       <hr>
       <h2>Skener Alza.sk (AlzaDni)</h2>
-      <p style="font-size: 0.85em; color: #777; margin: 4px 0 12px 0;">Produkty z tabuľky <code>scraper_produkty</code> — načíta ich CLI (<code>npm run scrape</code> v <code>scraper/</code>). Riadky s kupónom <strong>ALZADNI50</strong> publikuješ jedným klikom do zliav.</p>
+      <p style="font-size: 0.85em; color: #777; margin: 4px 0 12px 0;">Produkty z tabuľky <code>scraper_produkty</code> — načíta ich CLI (<code>npm run scrape</code> v <code>scraper/</code>). Uprav názov, kategóriu, naviazanú kampaň (Alza Dni) a platnosť, potom <strong>Publikovať</strong> (presun do <code>zlavy</code>) alebo <strong>Zamietnuť</strong>. Stav „schválené“ a „publikované“ sú to isté.</p>
 
       <div class="filter-panel-box">
         <div>
@@ -466,9 +466,8 @@
           <select id="scraper-filter-status" onchange="zobrazScraperProdukty()">
             <option value="vsetky">Všetky stavy</option>
             <option value="new">nové ♻️</option>
-            <option value="approved">schválené ✅</option>
-            <option value="rejected">zamietnuté ⛔</option>
             <option value="published">publikované 📦</option>
+            <option value="rejected">zamietnuté ⛔</option>
           </select>
         </div>
         <div>
@@ -1222,6 +1221,7 @@
       }
 
       let nacitaneScraper = [];
+      let scraperAkcieAlza = [];
 
       // SCRAPER ALZA (ALZADNI)
       function escAttr(s) {
@@ -1232,10 +1232,42 @@
         return c == null ? '—' : c.toFixed(2).replace('.', ',') + ' €';
       }
 
+      // Aktivne kampane eshopu Alza pre naviazanie produktu.
+      async function nacitajScraperAkcie() {
+        const { data } = await _supabase.from('eshop_akcie')
+          .select('id, nazov_akcie, platna_do')
+          .eq('eshop', 'Alza')
+          .eq('je_aktivna', true)
+          .order('created_at', { ascending: false });
+        scraperAkcieAlza = data || [];
+      }
+
+      // Kupony ALZADNIxx automaticky smeruju na kampan Alza Dni, ak existuje.
+      function autoAkciaId(x) {
+        if (x.eshop_akcia_id) return x.eshop_akcia_id;
+        if (!x.kupon_kod) return '';
+        const dni = scraperAkcieAlza.find(a => /dni/i.test(a.nazov_akcie || ''));
+        return dni ? dni.id : (scraperAkcieAlza[0] ? scraperAkcieAlza[0].id : '');
+      }
+
+      function platnaDoPreRiadok(x, akciaId) {
+        if (x.platna_do) return x.platna_do;
+        const a = scraperAkcieAlza.find(ak => ak.id === akciaId);
+        return a && a.platna_do ? a.platna_do : '';
+      }
+
+      function skladInfo(x) {
+        if (x.pocet_kusov == null) return null;
+        if (x.pocet_kusov <= 0) return { text: 'Vypredané v Alze.', farba: '#c0392b', ikona: '🚫' };
+        if (x.pocet_kusov < 5) return { text: `Posledné kusy na sklade! (${x.pocet_kusov} ks)`, farba: '#c0392b', ikona: '🔥' };
+        return { text: `Na sklade: ${x.pocet_kusov} ks`, farba: '#2e7d32', ikona: '✅' };
+      }
+
       async function zobrazScraperProdukty() {
         const { data, error } = await _supabase.from('scraper_produkty').select('*').order('created_at', { ascending: false });
         if (zobrazChybuSupabase(error, 'Načítanie skenera')) return;
         nacitaneScraper = data || [];
+        await nacitajScraperAkcie();
 
         const kuponEl = document.getElementById('scraper-filter-kupon');
         const statyKuponov = [...new Set(nacitaneScraper.map(x => x.kupon_kod).filter(Boolean))].sort();
@@ -1250,7 +1282,9 @@
         let filtrovane = nacitaneScraper.filter(x => {
           const zhodaText = (x.produkt || '').toLowerCase().includes(textFilter) || (x.alza_url || '').toLowerCase().includes(textFilter);
           const zhodaKupon = kuponFilter === 'vsetky' || x.kupon_kod === kuponFilter;
-          const zhodaStatus = statusFilter === 'vsetky' || x.status === statusFilter;
+          const jePubl = x.status === 'published' || x.status === 'approved';
+          const zhodaStatus = statusFilter === 'vsetky'
+            || (statusFilter === 'published' ? jePubl : x.status === statusFilter);
           let zhodaKat = true;
           if (katFilter === 'chyba') zhodaKat = x.potrebuje_kategoriu !== false;
           if (katFilter === 'mapovana') zhodaKat = x.potrebuje_kategoriu === false;
@@ -1263,40 +1297,53 @@
           return;
         }
 
+        const akciaOptions = (vybrany) => '<option value="">— samostatná zľava (bez kampane) —</option>' +
+          (scraperAkcieAlza.length
+            ? scraperAkcieAlza.map(a => `<option value="${a.id}"${a.id === vybrany ? ' selected' : ''}>${escAttr(a.nazov_akcie)}${a.platna_do ? ' (do ' + a.platna_do + ')' : ''}</option>`).join('')
+            : '<option value="" disabled>(žiadna aktívna kampaň Alza)</option>');
+
         let html = `<p style="font-size: 0.82em; color: #777; margin: 4px 0 10px 0;">Nájdených <strong>${filtrovane.length} produktov</strong>.</p>
-          <table><tr><th>Stav</th><th>Kupón</th><th>Produkt</th><th>Kategória → Podkategória</th><th>Ceny</th><th>Verdikt (insider tip)</th><th>Akcie</th></tr>`;
+          <table><tr><th>Stav</th><th>Kupón</th><th>Produkt (upraviteľný)</th><th>Kategória → Podkategória</th><th>Kampaň / Platnosť</th><th>Ceny a sklad</th><th>Verdikt (insider tip)</th><th>Akcie</th></tr>`;
 
         filtrovane.forEach(x => {
-          const jePublished = x.status === 'published';
+          const jePubl = x.status === 'published' || x.status === 'approved';
           const jeRejected = x.status === 'rejected';
-          const stavZnakka = jePublished ? '📦' : jeRejected ? '⛔' : x.status === 'approved' ? '✅' : '♻️';
+          const stavZnakka = jePubl ? '📦' : jeRejected ? '⛔' : '♻️';
           const fotka = x.obrazok_url
             ? `<img src="${escAttr(x.obrazok_url)}" style="height:46px; max-width:56px; object-fit:cover; border-radius:6px; border:1px solid #f9dbe8;">` : '';
           const chybaKategorii = x.potrebuje_kategoriu !== false
-            ? '<br><span style="color:#b26a00; font-size:0.8em; font-weight:600;">⚠️ chýba kategória — vytvor ju vo formulári vyššie</span>' : '';
-          const percento = x.zlavnene_percento != null ? `· −${x.zlavnene_percento}%` : '';
+            ? '<br><span style="color:#b26a00; font-size:0.8em; font-weight:600;">⚠️ chýba kategória</span>' : '';
+          const percento = x.zlavnene_percento != null ? `zľava −${x.zlavnene_percento}%` : '';
+          const sklad = skladInfo(x);
+          const akciaId = autoAkciaId(x);
+          const platna = platnaDoPreRiadok(x, akciaId);
+          const lowStockVerdikt = sklad && x.pocet_kusov != null && x.pocet_kusov < 5 && !x.verdikt ? sklad.text : '';
+          const verdiktVal = x.verdikt || lowStockVerdikt;
 
           html += `<tr class="${jeRejected ? 'stav-neaktivna' : ''}">
             <td>${stavZnakka}</td>
             <td><span style="display:inline-block; background:#fff3cd; border:1px solid #f1c40f; color:#7a5c00; font-weight:700; padding:2px 8px; border-radius:999px; font-size:0.78em;">🎟️ ${escAttr(x.kupon_kod || '—')}${x.kupon_zlava_perc ? ' · −' + x.kupon_zlava_perc + '%' : ''}</span></td>
             <td class="bunk-nazov">
               ${fotka}
-              <a href="${escAttr(x.alza_url)}" target="_blank"><strong>${escAttr(x.produkt)}</strong></a>
-              <br><small style="color:#888;">Alza: ${escAttr(x.alza_kategoria || '')}${x.alza_podkategoria ? ' › ' + escAttr(x.alza_podkategoria) : ''}${chybaKategorii}</small>
+              <input id="spnazov-${x.id}" value="${escAttr(x.produkt || '')}" style="width:100%; margin-bottom:4px; font-weight:600;">
+              <a href="${escAttr(x.alza_url)}" target="_blank"><small style="color:#888;">Alza: ${escAttr(x.alza_kategoria || '')}${x.alza_podkategoria ? ' › ' + escAttr(x.alza_podkategoria) : ''}</small></a>${chybaKategorii}
             </td>
             <td>
               <input id="spkat-${x.id}" value="${escAttr(x.kategoria || '')}" list="zoznam-kategorii-napoveda" placeholder="kategória" style="margin-bottom:4px;">
               <input id="sppod-${x.id}" value="${escAttr(x.podkategoria || '')}" list="zoznam-podkategorii-napoveda" placeholder="podkategória" style="margin-bottom:0;">
-              <button class="btn-upravit" onclick="ulozScraperTaxonomiu('${x.id}')" title="Uložiť zaradenie">✓</button>
             </td>
-            <td><s>${fmtCena(x.povodna_cena)}</s> → <strong>${fmtCena(x.cena_po_kupone != null ? x.cena_po_kupone : x.nova_cena)}</strong><br><small>${percento.replace('· ', 'zľava ')}</small></td>
-            <td><input id="spverdikt-${x.id}" value="${escAttr(x.verdikt || '')}" placeholder="nepovinné" style="margin-bottom:0;"></td>
+            <td>
+              <select id="spakcia-${x.id}" style="margin-bottom:4px;">${akciaOptions(akciaId)}</select>
+              <input type="date" id="spplatna-${x.id}" value="${escAttr(platna)}" title="Platnosť do" style="margin-bottom:0;">
+            </td>
+            <td><s>${fmtCena(x.povodna_cena)}</s> → <strong>${fmtCena(x.cena_po_kupone != null ? x.cena_po_kupone : x.nova_cena)}</strong><br><small>${percento}</small>${sklad ? `<br><small style="color:${sklad.farba}; font-weight:700;">${sklad.ikona} ${escAttr(sklad.text)}</small>` : ''}</td>
+            <td><input id="spverdikt-${x.id}" value="${escAttr(verdiktVal)}" placeholder="nepovinné" style="margin-bottom:0;"></td>
             <td class="akcie-bunka">
-              <button class="btn-stav" ${jePublished ? 'disabled' : ''} onclick="publikujScraperProdukt('${x.id}')">📦 Publikovať</button>
-              ${jePublished ? '' : `<button class="btn-upravit" onclick="schvalScraperProdukt('${x.id}')">✅ Schváliť</button>`}
+              <button class="btn-upravit" onclick="ulozScraperUpravy('${x.id}')" title="Uložiť všetky úpravy">✓ Uložiť</button>
+              <button class="btn-stav" ${jePubl ? 'disabled' : ''} onclick="publikujScraperProdukt('${x.id}')">📦 Publikovať</button>
               ${jeRejected
                 ? `<button class="btn-upravit" onclick="vratScraperProdukt('${x.id}')">♻️ Vrátiť</button>`
-                : jePublished ? '' : `<button class="btn-stav" onclick="zamietniScraperProdukt('${x.id}')">⛔ Zamietnuť</button>`}
+                : jePubl ? '' : `<button class="btn-stav" onclick="zamietniScraperProdukt('${x.id}')">⛔ Zamietnuť</button>`}
               <button class="btn-vymazat" onclick="vymazScraperProdukt('${x.id}')">🗑</button>
             </td>
           </tr>`;
@@ -1305,26 +1352,27 @@
         document.getElementById('admin-scraper-zoznam').innerHTML = html + '</table>';
       }
 
-      async function ulozScraperTaxonomiu(id) {
+      async function ulozScraperUpravy(id) {
+        const produkt = document.getElementById('spnazov-' + id).value.trim();
         const kategoria = document.getElementById('spkat-' + id).value.trim();
         const podkategoria = document.getElementById('sppod-' + id).value.trim() || null;
+        const eshop_akcia_id = document.getElementById('spakcia-' + id).value || null;
+        const platna_do = document.getElementById('spplatna-' + id).value || null;
+        if (!produkt) return alert('Názov produktu nemôže byť prázdny.');
         const { error } = await _supabase.from('scraper_produkty')
           .update({
+            produkt,
             kategoria: kategoria || null,
             podkategoria,
+            eshop_akcia_id,
+            platna_do,
             potrebuje_kategoriu: kategoria.length === 0
           })
           .eq('id', id);
-        if (zobrazChybuSupabase(error, 'Uloženie zaradenia')) return;
+        if (zobrazChybuSupabase(error, 'Uloženie úprav')) return;
         await synchronizujAutocompleteDatalisty();
         zobrazScraperProdukty();
-        alert('Zaradenie uložené.');
-      }
-
-      async function schvalScraperProdukt(id) {
-        const { error } = await _supabase.from('scraper_produkty').update({ status: 'approved' }).eq('id', id);
-        if (zobrazChybuSupabase(error, 'Schválenie')) return;
-        zobrazScraperProdukty();
+        alert('Úpravy uložené.');
       }
 
       async function zamietniScraperProdukt(id) {
@@ -1342,35 +1390,41 @@
       async function publikujScraperProdukt(id) {
         const p = nacitaneScraper.find(x => x.id === id);
         if (!p) return;
+        const produkt = document.getElementById('spnazov-' + id).value.trim();
         const kategoria = document.getElementById('spkat-' + id).value.trim();
         const podkategoria = document.getElementById('sppod-' + id).value.trim() || null;
+        const eshop_akcia_id = document.getElementById('spakcia-' + id).value || null;
+        const platna_do = document.getElementById('spplatna-' + id).value || null;
         const verdikt = document.getElementById('spverdikt-' + id).value.trim();
+        if (!produkt) return alert('Názov produktu nemôže byť prázdny.');
         if (!kategoria) {
-          return alert('Vyplň hlavnú kategóriu (ak chýba, vytvor si ju v úvodnom formulári, napr. "Technika").');
+          return alert('Vyplň hlavnú kategóriu (ak chýba, vytvor si ju v úvodnom formulári, napr. "Domácnosť").');
         }
-        if (!confirm(`Publikovať do zliav?\n\n${p.produkt}\n${fmtCena(p.povodna_cena)} → ${fmtCena(p.cena_po_kupone != null ? p.cena_po_kupone : p.nova_cena)}`)) return;
-
         const stara = p.povodna_cena;
         const nova = p.cena_po_kupone != null ? p.cena_po_kupone : p.nova_cena;
+        if (!confirm(`Publikovať do zliav?\n\n${produkt}\n${fmtCena(stara)} → ${fmtCena(nova)}`)) return;
+
         let perc = stara > 0 && nova > 0 ? Math.round(((stara - nova) / stara) * 100) : 0;
 
         const { error: eZlavy } = await _supabase.from('zlavy').insert([{
           eshop: p.eshop || 'Alza',
           kategoria,
           podkategoria,
-          produkt: p.produkt,
+          produkt,
           povodna_cena: stara,
           nova_cena: nova,
           zlavnene_percento: perc,
           obrazok_url: p.obrazok_url,
           odkaz_url: p.odkaz_url,
           verdikt,
+          platna_do,
+          eshop_akcia_id,
           je_aktivna: true
         }]);
         if (zobrazChybuSupabase(eZlavy, 'Publikovanie')) return;
 
         const { error: eScraper } = await _supabase.from('scraper_produkty')
-          .update({ status: 'published', published_at: new Date().toISOString(), kategoria, podkategoria, potrebuje_kategoriu: false })
+          .update({ status: 'published', published_at: new Date().toISOString(), produkt, kategoria, podkategoria, eshop_akcia_id, platna_do, potrebuje_kategoriu: false })
           .eq('id', id);
         if (zobrazChybuSupabase(eScraper, 'Označenie publikované')) return;
 

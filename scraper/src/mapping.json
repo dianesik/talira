@@ -5,6 +5,8 @@
   "notebooky": { "kategoria": "Technika", "podkategoria": "Notebooky" },
   "televízie": { "kategoria": "Technika", "podkategoria": "Televízie" },
   "parfuméria": { "kategoria": "Parfémy", "podkategoria": null },
+  "značkové a luxusné parfémy (alza dni)": { "kategoria": "Parfémy", "podkategoria": null },
+  "pracie prostriedky (alza dni)": { "kategoria": "Domácnosť", "podkategoria": "Pracie prostriedky" },
   "drogéria a domácnosť": { "kategoria": "Domácnosť", "podkategoria": null },
   "šport": { "kategoria": "Šport", "podkategoria": null },
   "zdravie": { "kategoria": "Zdravie", "podkategoria": null }

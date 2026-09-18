@@ -3,11 +3,11 @@ export const CONFIG = {
   // Jedine kupony, ktore nas zaujimaju (AlzaDni). Len ALZADNI50.
   coupons: ['ALZADNI50'],
   // Kategorie Alza, ktore prechadzame. Eventova stranka AlzaDni pre
-  // znackove a luxusne parfemy.
+  // pracie prostriedky (drogéria a domácnosť).
   categories: [
     {
-      nazov: 'Značkové a luxusné parfémy (Alza Dni)',
-      url: 'https://www.alza.sk/beauty/znackove-a-luxusne-parfemy/alza-dni/18868937-e39.htm'
+      nazov: 'Pracie prostriedky (Alza Dni)',
+      url: 'https://www.alza.sk/maxi/pracie-prostriedky/alza-dni/18855767-e39.htm'
     }
   ],
   // Prechadzame vsetky stranky - bezne ~15. Toto je iba poistka proti
