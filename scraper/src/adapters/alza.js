@@ -56,16 +56,27 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     .replace(/[ \t]+/g, ' ')
     .trim();
 
-  // Ceny v karte zoradene vzostupne. Alza uz zobrazuje cenu po kupone
-  // ako najnizsiu -> nova_cena = min, povodna_cena = max.
-  const ceny = [...new Set((text.match(/\d{1,3}(?:[ .]\d{3})*,\d{2}\s*€/g) || []).map(parsePrice))]
+  // Ceny v karte zoradene vzostupne. Vyradime splatkove sumy
+  // ("Od 2,06 € mesačne"), ktore Alza pripina ku karte.
+  const ceny = [...new Set(
+    (text.match(/\d{1,3}(?:[ .]\d{3})*,\d{2}\s*€(?!\s*(?:mesačne|na mesiac))/gi) || [])
+      .map(parsePrice)
+  )]
     .filter(p => p !== null)
     .sort((a, b) => a - b);
 
   if (!produkt || ceny.length === 0) return null;
 
+  // nova_cena = najnizsia realna cena (= cena po kupone, Alza ju takto ukazuje).
+  // povodna_cena = cena, z ktorej kupon pocita zlavu (spatne z percenta),
+  // inak najvyssia cena v karte.
   const nova_cena = ceny[0];
-  const povodna_cena = ceny[ceny.length - 1];
+  let povodna_cena = ceny[ceny.length - 1];
+  if (kupon_kod && kupon_zlava_perc) {
+    const zaklad = Math.round((nova_cena * 100 / (100 - kupon_zlava_perc)) * 100) / 100;
+    const presny = ceny.find(p => Math.abs(p - zaklad) < 0.015);
+    if (presny) povodna_cena = presny;
+  }
 
   const dostupnost = /Na sklade/i.test(text);
   const objednavaciKod = (text.match(/Objedn\u00e1vac\u00ed k\u00f3d:\s*(\S+)/i) || [])[1] || null;

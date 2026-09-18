@@ -59,11 +59,17 @@ drop policy if exists "admin mazanie scraper" on public.scraper_produkty;
 create policy "admin mazanie scraper" on public.scraper_produkty
     for delete using (public.is_admin());
 
--- Realtime sa nepouziva.
+-- Realtime sa nepouziva - bezpecne vyradenie tabulky z publikacie
 do $$
 begin
-    if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-        alter publication supabase_realtime drop table if exists public.scraper_produkty;
+    if exists (
+        select 1 
+        from pg_publication_rel pr
+        join pg_class c on c.oid = pr.prrelid
+        join pg_publication p on p.oid = pr.prpubid
+        where p.pubname = 'supabase_realtime' and c.relname = 'scraper_produkty'
+    ) then
+        execute 'alter publication supabase_realtime drop table public.scraper_produkty';
     end if;
 end $$;
 

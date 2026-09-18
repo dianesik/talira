@@ -3,10 +3,15 @@ import { chromium } from 'playwright';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
+function nahodneZdrzanie(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
 export class Fetcher {
-  constructor({ baseUrl, delayMs = 4000, maxRetries = 3, retryBaseMs = 8000 } = {}) {
+  constructor({ baseUrl, delayMinMs = 30000, delayMaxMs = 40000, maxRetries = 3, retryBaseMs = 8000 } = {}) {
     this.baseUrl = baseUrl;
-    this.delayMs = delayMs;
+    this.delayMinMs = delayMinMs;
+    this.delayMaxMs = delayMaxMs;
     this.maxRetries = maxRetries;
     this.retryBaseMs = retryBaseMs;
     this.browser = null;
@@ -35,8 +40,11 @@ export class Fetcher {
 
   async tempo() {
     const now = Date.now();
-    const cakanie = Math.max(0, this.lastFetchAt + this.delayMs - now);
-    if (cakanie > 0) await new Promise(r => setTimeout(r, cakanie));
+    const zdrzanie = nahodneZdrzanie(this.delayMinMs, this.delayMaxMs);
+    const odPosledneho = now - this.lastFetchAt;
+    if (odPosledneho < zdrzanie) {
+      await new Promise(r => setTimeout(r, zdrzanie - odPosledneho));
+    }
     this.lastFetchAt = Date.now();
   }
 

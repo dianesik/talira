@@ -10,7 +10,8 @@ export function createStore() {
     async upsertProdukty(rows) {
       const { data, error } = await supabase
         .from('scraper_produkty')
-        .upsert(rows, { onConflict: 'alza_url' });
+        .upsert(rows, { onConflict: 'alza_url' })
+        .select('id, produkt, alza_url');
       if (error) throw error;
       return data || [];
     }
