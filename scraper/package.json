@@ -1,0 +1,17 @@
+{
+  "name": "bohati-alza-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Alza.sk ALZADNI coupon scraper -> Supabase staging queue",
+  "scripts": {
+    "scrape": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.5",
+    "playwright": "^1.45.0"
+  }
+}

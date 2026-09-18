@@ -1,0 +1,93 @@
+import * as cheerio from 'cheerio';
+import { parsePrice } from '../normalize.js';
+
+const ODKAZ_PRODUKTU = /<a[^>]+href="([^"]+-d(\d+)\.htm)"[^>]*>/gi;
+
+// Rozdeli HTML na segmenty produktovych kariet. Karta zacina pri prvom
+// vyskytu produktoveho odkazu (-dID.htm) daneho id a konci pri prvom
+// vyskytu odkazu nasledujuceho produktu. Odolne voci hashovanym classom,
+// lae citlive na HTML strukturu - over zive.
+export function rozdelKarty(html) {
+  const znamky = [];
+  for (const m of html.matchAll(ODKAZ_PRODUKTU)) {
+    znamky.push({ id: m[2], href: m[1], index: m.index });
+  }
+  const unikatne = [];
+  const videno = new Set();
+  for (const z of znamky) {
+    if (!videno.has(z.id)) {
+      videno.add(z.id);
+      unikatne.push(z);
+    }
+  }
+  const karty = [];
+  for (let i = 0; i < unikatne.length; i++) {
+    const z = unikatne[i];
+    const koniec = i + 1 < unikatne.length ? unikatne[i + 1].index : html.length;
+    karty.push({ id: z.id, href: z.href, html: html.slice(z.index, koniec) });
+  }
+  return karty;
+}
+
+export function extrahujProdukt(segment, eshop = 'Alza') {
+  const $ = cheerio.load(segment.html);
+
+  const menoEl = $(`a.name[href*="-d${segment.id}.htm"]`).first();
+  const produkt = (menoEl.text() || '').trim() || null;
+
+  const obrazok_url = $('img[src*="image.alza.cz/products"]').first().attr('src') || null;
+
+  const alzaUrl = segment.href.startsWith('http') ? segment.href : `https://www.alza.sk${segment.href}`;
+
+  // Kupony (AlzaDni): data-coupon-code je stabilny atribut.
+  const kuponEl = $('[data-coupon-code]').first();
+  const kupon_kod = (kuponEl.attr('data-coupon-code') || '').trim().toUpperCase() || null;
+  let kupon_zlava_perc = null;
+  if (kuponEl.length) {
+    const opis =
+      (kuponEl.find('.js-coupon-description').text() || kuponEl.text()).match(/z\u013eavu\s+(\d+)\s*%/i);
+    if (opis) kupon_zlava_perc = parseInt(opis[1], 10);
+  }
+
+  const text = segment.html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\u00a0/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+
+  // Ceny v karte zoradene vzostupne. Alza uz zobrazuje cenu po kupone
+  // ako najnizsiu -> nova_cena = min, povodna_cena = max.
+  const ceny = [...new Set((text.match(/\d{1,3}(?:[ .]\d{3})*,\d{2}\s*€/g) || []).map(parsePrice))]
+    .filter(p => p !== null)
+    .sort((a, b) => a - b);
+
+  if (!produkt || ceny.length === 0) return null;
+
+  const nova_cena = ceny[0];
+  const povodna_cena = ceny[ceny.length - 1];
+
+  const dostupnost = /Na sklade/i.test(text);
+  const objednavaciKod = (text.match(/Objedn\u00e1vac\u00ed k\u00f3d:\s*(\S+)/i) || [])[1] || null;
+
+  return {
+    eshop,
+    produkt,
+    alza_url: alzaUrl,
+    obrazok_url,
+    odkaz_url: alzaUrl,
+    povodna_cena,
+    nova_cena,
+    cena_po_kupone: kupon_kod ? nova_cena : null,
+    kupon_kod,
+    kupon_zlava_perc,
+    dostupnost,
+    objednavaciKod
+  };
+}
+
+export function extrahujZoStranky(html, eshop = 'Alza') {
+  return rozdelKarty(html)
+    .map(s => extrahujProdukt(s, eshop))
+    .filter(Boolean);
+}
