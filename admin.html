@@ -14,6 +14,7 @@
 
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
       :root {
         --farba-pozadia: #f4f4f5;
@@ -142,6 +143,8 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+        font-weight: 500;
       }
       .sb-nav {
         flex: 1;
@@ -202,7 +205,16 @@
         font-weight: 800;
         font-size: 0.95em;
       }
-      .sb-profil span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sb-profil span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+        font-weight: 500;
+        font-size: 0.9em;
+      }
       .sb-footer button { background-color: #ece2e7; color: #6d5f66; width: 100%; }
       .sb-footer button:hover { background-color: var(--farba-chyba); color: #fff; }
 
@@ -475,10 +487,13 @@
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
         box-sizing: border-box;
       }
+      /* X na kazdom popupe: plno cierne kruhove tlacidlo (kontrast 18:1 aj v pokoji),
+         hover invertuje, active ho stlacni dole - viditelna odpoved pri kliknuti. */
       .admin-modal-close {
         position: absolute;
         right: 18px; top: 18px;
-        background: #ffffff;
+        background: #111111;
+        color: #ffffff;
         border: 1px solid #111111;
         width: 34px; height: 34px;
         border-radius: 50%;
@@ -486,9 +501,243 @@
         font-weight: bold;
         cursor: pointer;
         display: flex; align-items: center; justify-content: center;
-        transition: 0.18s;
+        transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+        line-height: 1;
+        padding: 0;
+        margin: 0;
       }
-      .admin-modal-close:hover { background: #111111; color: #ffffff; }
+      .admin-modal-close:hover {
+        background: #ffffff;
+        color: #111111;
+        transform: scale(1.08);
+      }
+      .admin-modal-close:active { transform: scale(0.9); }
+      .admin-modal-close:focus-visible { outline: 3px solid #111111; outline-offset: 2px; }
+
+      /* Metadata pouzivaju IBM Plex Mono (zhodne s index.html .karta-pod / .insider-tip-box) */
+      code, .meta-mono {
+        font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+        font-weight: 500;
+        font-size: 0.9em;
+      }
+      .meta-mono { color: #6b6b73; }
+
+      /* --- Pill podkategorii (klikatelne navrhy pod inputom) --- */
+      .podkat-pilly {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: -10px 0 16px;
+      }
+      .podkat-pilly:empty { display: none; }
+      .podkat-pill {
+        display: inline-block;
+        background: #ffffff;
+        color: #111111;
+        border: 1px solid #111111;
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 0.76em;
+        font-weight: 600;
+        cursor: pointer;
+        margin: 0;
+        width: auto;
+        transition: background-color 0.16s, color 0.16s, transform 0.16s;
+      }
+      .podkat-pill:hover { background: #111111; color: #ffffff; transform: translateY(-1px); }
+      .podkat-pill:active { transform: scale(0.94); }
+      .podkat-pill.aktivna { background: #111111; color: #ffffff; }
+      .podkat-pill-tip {
+        font-size: 0.74em;
+        color: #8a7d83;
+        font-weight: 600;
+        margin: -8px 0 14px;
+      }
+
+      /* --- Skener Alza: review karty namiesto sirokeho stolpca --- */
+      .skener-quickfiltre {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #d4d4d8;
+      }
+      .skener-quickfiltre .q-f-label {
+        font-size: 0.76em;
+        font-weight: 700;
+        color: #6b6b73;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        align-self: center;
+        margin-right: 2px;
+      }
+      .q-stav {
+        display: inline-block;
+        background: #ffffff;
+        color: #111111;
+        border: 1px solid #111111;
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.78em;
+        font-weight: 700;
+        cursor: pointer;
+        width: auto;
+        margin: 0;
+        transition: background-color 0.16s, color 0.16s, transform 0.16s;
+      }
+      .q-stav:hover { transform: translateY(-1px); }
+      .q-stav:active { transform: scale(0.94); }
+      .q-stav.aktivny { background: #111111; color: #ffffff; }
+      .q-stav .q-pocet {
+        display: inline-block;
+        margin-left: 6px;
+        font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+        font-size: 0.9em;
+        opacity: 0.75;
+      }
+
+      .skener-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+        gap: 18px;
+      }
+      .skener-karta {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 14px;
+        background: #ffffff;
+        border: 1px solid #111111;
+        border-radius: 14px;
+        padding: 14px;
+        align-items: start;
+      }
+      .skener-karta.stav-neaktivna { opacity: 0.55; }
+      .skener-karta-left { display: flex; flex-direction: column; gap: 8px; }
+      .skener-foto {
+        width: 92px; height: 92px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid #111111;
+        background: #f4f4f5;
+        display: block;
+      }
+      .skener-foto-nieco {
+        width: 92px; height: 92px;
+        border-radius: 10px;
+        border: 1px dashed #d4d4d8;
+        background: #f4f4f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.6em;
+      }
+      .skener-scarcity {
+        display: inline-block;
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 0.72em;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.25;
+        border: 1px solid currentColor;
+        white-space: nowrap;
+      }
+      .skener-karta-right { display: flex; flex-direction: column; min-width: 0; }
+      .skener-karta-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .skener-kupon {
+        display: inline-block;
+        background: #ffffff;
+        border: 1px solid #111111;
+        color: #111111;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.74em;
+        white-space: nowrap;
+      }
+      .skener-alza-zdroj {
+        display: block;
+        margin-top: 6px;
+        font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+        font-size: 0.72em;
+        color: #6b6b73;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .skener-ceny {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 2px 0 8px;
+        font-size: 0.86em;
+      }
+      .skener-ceny .cena-nová { font-weight: 800; }
+      .skener-ceny .cena-stara { color: #6b6b73; }
+      .skener-ceny .cena-perc {
+        font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+        font-size: 0.85em;
+        color: #6b6b73;
+      }
+      .skener-karta-akcie { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+      .skener-karta-akcie button { margin-right: 0; }
+      .skener-chyba-kat {
+        display: inline-block;
+        margin-top: 6px;
+        color: #92400e;
+        font-size: 0.76em;
+        font-weight: 700;
+      }
+
+      /* --- Nahlad uploadnuteho/obrazkoveho screenshotu --- */
+      .rec-nahlad {
+        display: block;
+        margin: 4px 0 16px;
+        max-width: 320px;
+        max-height: 220px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border: 1px solid #111111;
+        border-radius: 10px;
+        background: #f4f4f5;
+      }
+      .rec-nahlad-mini {
+        width: 62px; height: 46px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid #111111;
+        background: #f4f4f5;
+        display: block;
+        margin-bottom: 4px;
+      }
+      input[type="file"] {
+        padding: 8px 10px;
+        background: #ffffff;
+        font-size: 0.84em;
+        cursor: pointer;
+      }
+      input[type="file"]::file-selector-button {
+        background: #111111;
+        color: #ffffff;
+        border: 1px solid #111111;
+        border-radius: 8px;
+        padding: 6px 12px;
+        margin-right: 10px;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-weight: 700;
+        font-size: 0.9em;
+      }
+      input[type="file"]::file-selector-button:hover { background: #ffffff; color: #111111; }
 
       .nastavenia-grid {
         display: grid;
@@ -681,6 +930,8 @@
                       <datalist id="zoznam-podkategorii-napoveda"></datalist>
                     </div>
                   </div>
+                  <div class="podkat-pilly" id="podkat-pilly-produkt"></div>
+                  <p class="podkat-pill-tip" id="podkat-tip-produkt">Klikni na podkategóriu a doplní sa automaticky. Vlastný text môžeš ľubovoľne upraviť.</p>
 
                   <label for="produkt-naviazana-akcia">Súvisí s akciou e-shopu? (voliteľné):</label>
                   <select id="produkt-naviazana-akcia">
@@ -835,7 +1086,7 @@
             <!-- ============ SEKCIE: SKENER ALZA ============ -->
             <section class="sekcia" id="sekcia-skener">
               <h2 class="sekcia-zahlavie">Skener Alza.sk (AlzaDni)</h2>
-              <p class="sekcia-podtitul">Produkty z tabuľky <code>scraper_produkty</code> — načíta ich CLI (<code>npm run scrape</code> v <code>scraper/</code>). Uprav názov, kategóriu, naviazanú kampaň (Alza Dni) a platnosť, potom <strong>Publikovať</strong> (presun do <code>zlavy</code>) alebo <strong>Zamietnuť</strong>. Stav „schválené“ a „publikované“ sú to isté.</p>
+              <p class="sekcia-podtitul">Produkty z tabuľky <code>scraper_produkty</code> — načíta ich CLI (<code>npm run scrape</code> v <code>scraper/</code>). Prehliadni karty, uprav názov, kategóriu, naviazanú kampaň (Alza Dni) a platnosť, potom <strong>Publikovať</strong> (presun do <code>zlavy</code>) alebo <strong>Zamietnuť</strong>. Stav „schválené“ a „publikované“ sú to isté.</p>
 
               <div class="panel-karty">
                 <div class="filter-grip">
@@ -871,7 +1122,8 @@
                     <button type="button" onclick="zobrazScraperProdukty()" style="background-color: var(--farba-modra); width: 100%;">Obnoviť zoznam</button>
                   </div>
                 </div>
-                <div class="table-wrap" id="admin-scraper-zoznam"></div>
+                <div class="skener-quickfiltre" id="skener-quickfiltre"></div>
+                <div id="admin-scraper-zoznam"></div>
               </div>
             </section>
 
@@ -906,7 +1158,7 @@
     <!-- POP-UP MODAL: HORNÝ BANNER -->
     <div class="admin-modal-bg" id="modal-sprava-banner" onclick="zatvorAdminModal(event, 'modal-sprava-banner')">
       <div class="admin-modal-box">
-        <button type="button" class="admin-modal-close" onclick="zatvorAdminModalNasilu('modal-sprava-banner')">✕</button>
+        <button type="button" class="admin-modal-close" aria-label="Zavrieť" onclick="zatvorAdminModalNasilu('modal-sprava-banner')">✕</button>
         <h3 style="margin-top: 0;">Nastavenie horného bannera</h3>
         <label>Text bežiaceho bannera:</label>
         <input type="text" id="admin-banner-text" placeholder="Napr. NAJLEPŠIA AKCIA DŇA: -50% na Notino!">
@@ -919,7 +1171,7 @@
     <!-- POP-UP MODAL: LOGÁ E-SHOPOV -->
     <div class="admin-modal-bg" id="modal-sprava-loga" onclick="zatvorAdminModal(event, 'modal-sprava-loga')">
       <div class="admin-modal-box">
-        <button type="button" class="admin-modal-close" onclick="zatvorAdminModalNasilu('modal-sprava-loga')">✕</button>
+        <button type="button" class="admin-modal-close" aria-label="Zavrieť" onclick="zatvorAdminModalNasilu('modal-sprava-loga')">✕</button>
         <h3 style="margin-top: 0;">Správa log e-shopov</h3>
         <label>Názov e-shopu:</label>
         <input type="text" id="logo-eshop-nazov" placeholder="Napr. Notino" list="zoznam-eshopov-napoveda">
@@ -933,7 +1185,7 @@
     <!-- POP-UP MODAL: OVERENÉ E-SHOPY (HVIEZDIČKY) -->
     <div class="admin-modal-bg" id="modal-sprava-recenzie" onclick="zatvorAdminModal(event, 'modal-sprava-recenzie')">
       <div class="admin-modal-box" style="max-width: 780px;">
-        <button type="button" class="admin-modal-close" onclick="zatvorAdminModalNasilu('modal-sprava-recenzie')">✕</button>
+        <button type="button" class="admin-modal-close" aria-label="Zavrieť" onclick="zatvorAdminModalNasilu('modal-sprava-recenzie')">✕</button>
         <h3 style="margin-top: 0;">Overené e-shopy (Zákaznícke skúsenosti)</h3>
 
         <form id="form-recenzia">
@@ -994,6 +1246,11 @@
           <label>URL screenshotu objednávky / faktúry:</label>
           <input type="text" id="rec-screenshot" placeholder="https://.../screenshot.jpg">
 
+          <label>alebo nahraj screenshot priamo z počítača:</label>
+          <input type="file" id="rec-screenshot-file" accept="image/*" onchange="nahrajScreenshotRecenzie(this)" aria-label="Nahrať screenshot z počítača">
+          <p class="podkat-pill-tip" id="rec-upload-tip">Obrázok sa nahraje do Supabase Storage a URL sa doplní vyššie. Ak upload zlyhá, uloží sa priamo ako Data URL.</p>
+          <img id="rec-screenshot-nahlad" class="rec-nahlad" style="display: none;" alt="Náhľad screenshotu objednávky">
+
           <button type="button" id="btn-ulozit-recenziu" onclick="ulozRecenziu()">Uložiť overenie</button>
           <button type="button" id="btn-zrusit-recenziu" onclick="zrusUpravuRecenzie()" style="display: none; background-color: #757575;">Zrušiť</button>
         </form>
@@ -1005,7 +1262,7 @@
     <!-- UNIVERZÁLNY POP-UP MODÁL: ÚPRAVA ZĽAVY / AKCIE (biele pozadie, čierny rám) -->
     <div class="admin-modal-bg" id="modal-uprava" onclick="zatvorAdminModal(event, 'modal-uprava')">
       <div class="admin-modal-box" style="max-width: 720px;">
-        <button type="button" class="admin-modal-close" onclick="zatvorAdminModalNasilu('modal-uprava')">✕</button>
+        <button type="button" class="admin-modal-close" aria-label="Zavrieť" onclick="zatvorAdminModalNasilu('modal-uprava')">✕</button>
         <h3 style="margin-top: 0;" id="uprava-nadpis">Úprava zľavy</h3>
 
         <input type="hidden" id="uprava-id" value="">
@@ -1018,13 +1275,14 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div>
               <label>Kategória:</label>
-              <input type="text" id="uprava-kategoria" list="zoznam-kategorii-napoveda" placeholder="Napr. Pleť, Vlasy">
+              <input type="text" id="uprava-kategoria" list="zoznam-kategorii-napoveda" placeholder="Napr. Pleť, Vlasy" oninput="aktualizujNapoveduPodkategoriiUprava()">
             </div>
             <div>
               <label>Podkategória:</label>
-              <input type="text" id="uprava-podkategoria" placeholder="Napr. Séra, Šampóny">
+              <input type="text" id="uprava-podkategoria" placeholder="Napr. Séra, Šampóny" list="zoznam-podkategorii-napoveda">
             </div>
           </div>
+          <div class="podkat-pilly" id="podkat-pilly-uprava"></div>
 
           <label>Produkt / modelový rad:</label>
           <input type="text" id="uprava-produkt" placeholder="Napr. La Roche-Posay sérum">
@@ -1143,6 +1401,7 @@
         document.getElementById('uprava-platna-do').value = z.platna_do || '';
         document.getElementById('uprava-verdikt').value = z.verdikt || '';
 
+        aktualizujNapoveduPodkategoriiUprava();
         otvorAdminModal('modal-uprava');
       }
 
@@ -1163,6 +1422,8 @@
         document.getElementById('uprava-akcia-od').value = a.platna_od || '';
         document.getElementById('uprava-akcia-do').value = a.platna_do || '';
 
+        // Uprava akcie nema kategoriu - pill podkategorii sa vyprazdni.
+        document.getElementById('podkat-pilly-uprava').innerHTML = '';
         otvorAdminModal('modal-uprava');
       }
 
@@ -1188,6 +1449,8 @@
           zatvorAdminModalNasilu('modal-uprava');
           alert("Zľava upravená!");
           await zobrazUlozeneProdukty();
+          // Nova podkategoria z modalu ma byt immediately v dataliste aj v pilloch.
+          await synchronizujAutocompleteDatalisty();
         } else {
           const dataObj = {
             eshop: document.getElementById('uprava-akcia-eshop').value.trim(),
@@ -1292,12 +1555,43 @@
         zobrazAdminRozhranie();
       }
 
+      // PROFIL PRIHLÁSENÉHO ADMINA - email, zobrazovaný názov a iniciala v spodnej časti sidebaru.
+      // Zdroj názvu: user_metadata.full_name -> user_metadata.name -> email pred znakom @.
+      async function nacitajProfilAdmina() {
+        const { data, error } = await _supabase.auth.getUser();
+        if (error || !data || !data.user) {
+          console.warn('Profil admina sa nepodarilo načítať:', error && error.message);
+          return;
+        }
+
+        const user = data.user;
+        const email = user.email || '';
+        const meta = user.user_metadata || {};
+        const zadanyNazov = String(meta.full_name || meta.name || '').trim();
+        const lokalnaCast = email.split('@')[0] || '';
+        const nazov = zadanyNazov
+          || (lokalnaCast ? lokalnaCast.charAt(0).toUpperCase() + lokalnaCast.slice(1) : 'Admin');
+        const iniciala = nazov.trim().charAt(0).toUpperCase() || 'A';
+
+        // textContent (nie innerHTML) - email je uzivatelsky vkladany udaj, nesmie vstat surovy v HTML.
+        const emailSpan = document.getElementById('profil-email');
+        emailSpan.textContent = email;
+        emailSpan.title = email;
+
+        const sidebarEmail = document.getElementById('admin-pouzivatel-email');
+        sidebarEmail.textContent = email;
+        sidebarEmail.title = email;
+
+        document.getElementById('profil-iniciala').textContent = iniciala;
+      }
+
       async function zobrazAdminRozhranie() {
         sessionStorage.setItem('adminPrihlaseny', '1');
         document.querySelector('.login-wrap').style.display = 'none';
         document.getElementById('login-box').style.display = 'none';
         document.getElementById('admin-obsah').style.display = 'block';
         prepniSekciu('sekcia-prehlad');
+        await nacitajProfilAdmina();
         nacitajBannerZCloudu();
         await nacitajLoga();
         await nacitajUlozeneAkciePreSelect();
@@ -1459,18 +1753,66 @@
         aktualizujNapoveduPodkategorii();
       }
 
-      function aktualizujNapoveduPodkategorii() {
-        const zvolenaKat = document.getElementById('produkt-kategoria').value.trim().toLowerCase();
-        let navrhy = odporucanePodkategorie[zvolenaKat] || [];
+      // Navrhy podkategorii: predvoleny zoznam pre kategoriu + vsetky uz ulozene v DB.
+      function vypocitajPodkategorie(zvolenaKat) {
+        const kat = (zvolenaKat || '').trim().toLowerCase();
+        if (!kat) return [];
+        let navrhy = (odporucanePodkategorie[kat] || []).slice();
 
         nacitaneProdukty.forEach(z => {
-          if ((z.kategoria || '').toLowerCase() === zvolenaKat && z.podkategoria) {
-            let p = z.podkategoria.trim();
-            if (!navrhy.some(x => x.toLowerCase() === p.toLowerCase())) navrhy.push(p);
+          if ((z.kategoria || '').toLowerCase() === kat && z.podkategoria) {
+            const p = z.podkategoria.trim();
+            if (p && !navrhy.some(x => x.toLowerCase() === p.toLowerCase())) navrhy.push(p);
           }
         });
 
-        document.getElementById('zoznam-podkategorii-napoveda').innerHTML = navrhy.map(sub => `<option value="${sub}">`).join('');
+        // Kazdy navrh s prvym velkym pismenom ("séra a oleje" -> "Séra a oleje").
+        return navrhy.map(p => p.charAt(0).toUpperCase() + p.slice(1));
+      }
+
+      // Dvojice (kontajner pillov -> kategoria + podkategoria input) pre hlavny a modalovy formular.
+      const podkatParny = {
+        'podkat-pilly-produkt': { kat: 'produkt-kategoria', podkat: 'produkt-podkategoria', datalist: true },
+        'podkat-pilly-uprava': { kat: 'uprava-kategoria', podkat: 'uprava-podkategoria', datalist: false }
+      };
+
+      // Pill podkategorii: klik prepise hodnotu inputu, ale input zostava plne editovatelny.
+      function vykresliPodkatPilly(kontajnerId) {
+        const par = podkatParny[kontajnerId];
+        if (!par) return;
+        const kontajner = document.getElementById(kontajnerId);
+        const podkatInput = document.getElementById(par.podkat);
+        if (!kontajner || !podkatInput) return;
+
+        const navrhy = vypocitajPodkategorie(document.getElementById(par.kat).value);
+        const aktualna = (podkatInput.value || '').trim().toLowerCase();
+
+        if (par.datalist) {
+          document.getElementById('zoznam-podkategorii-napoveda').innerHTML =
+            navrhy.map(sub => `<option value="${escAttr(sub)}">`).join('');
+        }
+
+        if (navrhy.length === 0) { kontajner.innerHTML = ''; return; }
+
+        kontajner.innerHTML = navrhy.map(sub =>
+          `<button type="button" class="podkat-pill${sub.toLowerCase() === aktualna ? ' aktivna' : ''}" data-podkat="${escAttr(sub)}" title="Doplniť: ${escAttr(sub)}">${escAttr(sub)}</button>`
+        ).join('');
+
+        kontajner.querySelectorAll('.podkat-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            podkatInput.value = pill.dataset.podkat;
+            vykresliPodkatPilly(kontajnerId);
+            podkatInput.focus();
+          });
+        });
+      }
+
+      function aktualizujNapoveduPodkategorii() {
+        vykresliPodkatPilly('podkat-pilly-produkt');
+      }
+
+      function aktualizujNapoveduPodkategoriiUprava() {
+        vykresliPodkatPilly('podkat-pilly-uprava');
       }
 
       // PRODUKTOVÉ ZĽAVY
@@ -1560,6 +1902,7 @@
         document.getElementById('btn-ulozit-produkt').innerText = "Uložiť produkt";
         document.getElementById('btn-zrusit-edit-produkt').style.display = "none";
         vycistiVarianty();
+        aktualizujNapoveduPodkategorii();
       }
 
       async function prepniStavProduktu(id, akt) {
@@ -1776,6 +2119,97 @@
         aktualizujPrehľad();
       }
 
+      // Bucket pre screenshoty overenych e-shopov. Vznikla v migracii
+      // supabase/migrations/20260926_dokazy_bucket.sql (public bucket + admin-only zapis).
+      const BUCKET_DOKAZY = 'dokazy';
+      const MAX_ROZMERY_OBRAZKA = 1600;
+      const MAX_VELKOST_OBRAZKA_B = 2 * 1024 * 1024;
+
+      function zmeniObrazok(dataUrl, maxRozmer) {
+        return new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => {
+            const pomer = Math.min(1, maxRozmer / Math.max(img.width, img.height));
+            if (pomer === 1) return resolve(dataUrl);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * pomer);
+            canvas.height = Math.round(img.height * pomer);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            // JPEG drasticky zmenší Data URL fallback, PNG ponechava priehľadnosť.
+            const pouzitJpeg = /jpe?g/i.test(img.src) && img.src.indexOf('data:image/jpeg') === 0;
+            resolve(canvas.toDataURL(pouzitJpeg ? 'image/jpeg' : 'image/png', 0.86));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        });
+      }
+
+      function prevedSuborNaDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Súbor sa nepodarilo prečítať.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // Priamy upload screenshotu: zmensi -> nahraje do Storage -> public URL.
+      // Ak bucket este nebezi, ulozi Data URL, nech formular stale funguje.
+      async function nahrajScreenshotRecenzie(inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        const tip = document.getElementById('rec-upload-tip');
+        if (!file) return;
+
+        if (!/^image\//.test(file.type)) {
+          inputEl.value = '';
+          return alert('Vyber súbor s obrázkom (JPG, PNG, WebP).');
+        }
+        if (file.size > MAX_VELKOST_OBRAZKA_B) {
+          inputEl.value = '';
+          return alert('Obrázok je príliš veľký (max 2 MB).');
+        }
+
+        const nahladEl = document.getElementById('rec-screenshot-nahlad');
+        const urlEl = document.getElementById('rec-screenshot');
+        if (tip) tip.textContent = 'Spracúvam obrázok...';
+
+        let dataUrl;
+        try {
+          dataUrl = await zmeniObrazok(await prevedSuborNaDataUrl(file), MAX_ROZMERY_OBRAZKA);
+        } catch (e) {
+          if (tip) tip.textContent = 'Obrázok sa nepodarilo prečítať.';
+          return alert('Obrázok sa nepodarilo načítať: ' + e.message);
+        }
+
+        nahladEl.src = dataUrl;
+        nahladEl.style.display = 'block';
+        if (tip) tip.textContent = 'Nahrávam do Supabase Storage...';
+
+        const bezpečnyNazov = file.name.replace(/[^\w.\-]+/g, '-').slice(-60);
+        const cesta = `recenzie/${Date.now()}-${bezpečnyNazov}`;
+
+        let uploadChyba = null;
+        try {
+          const { error } = await _supabase.storage.from(BUCKET_DOKAZY)
+            .upload(cesta, file, { contentType: file.type, upsert: true });
+          uploadChyba = error || null;
+        } catch (e) {
+          uploadChyba = e;
+        }
+
+        if (uploadChyba) {
+          // Bucket este nespusteny (alebo chyba siete) - Data URL fallback, formular ostava pouzitelny.
+          console.warn('Upload do Storage zlyhal, ukladam Data URL. Spust migraciu 20260926_dokazy_bucket.sql.', uploadChyba);
+          urlEl.value = dataUrl;
+          if (tip) tip.textContent = '⚠️ Storage nedostupný — obrázok uložený priamo ako Data URL. Spust migráciu 20260926_dokazy_bucket.sql pre trvalé uloženie.';
+          return;
+        }
+
+        const { data: verejne } = _supabase.storage.from(BUCKET_DOKAZY).getPublicUrl(cesta);
+        urlEl.value = verejne.publicUrl;
+        if (tip) tip.textContent = 'Obrázok je nahratý. URL sa doplnila vyššie.';
+      }
+
       // OVERENÉ E-SHOPY (HVIEZDIČKY)
       async function ulozRecenziu() {
         const editId = document.getElementById('edit-recenzia-id').value;
@@ -1810,7 +2244,7 @@
           const { error } = await _supabase.from('eshop_recenzie').insert([dataObj]);
           if (zobrazChybuSupabase(error, 'Uloženie overenia')) return;
           alert("Overenie e-shopu bolo uložené!");
-          document.getElementById('form-recenzia').reset();
+          zrusUpravuRecenzie();
         }
 
         zobrazUlozeneRecenzie();
@@ -1822,7 +2256,11 @@
 
         let html = `<table><tr><th>E-shop</th><th>Rýchlosť</th><th>Cena dopravy</th><th>Reklamácie</th><th>Podpora</th><th>Screenshot</th><th>Akcie</th></tr>`;
         nacitaneRecenzie.forEach(r => {
-          let fotka = r.screenshot_url ? `<a href="${r.screenshot_url}" target="_blank">Otvoriť</a>` : '-';
+          let fotka = '-';
+          if (r.screenshot_url) {
+            fotka = `<img class="rec-nahlad-mini" src="${escAttr(r.screenshot_url)}" alt="Screenshot objednávky pre ${escAttr(r.eshop || 'e-shop')}" loading="lazy">
+                     <a class="meta-mono" href="${escAttr(r.screenshot_url)}" target="_blank" rel="noopener">Otvoriť</a>`;
+          }
           html += `<tr>
             <td><strong>${escAttr(r.eshop || '')}</strong></td>
             <td>${'★'.repeat(r.rychlost_dorucenia || 5)}${'☆'.repeat(5 - (r.rychlost_dorucenia || 5))}</td>
@@ -1852,6 +2290,17 @@
         document.getElementById('rec-minusy').value = r.minusy || '';
         document.getElementById('rec-screenshot').value = r.screenshot_url || '';
 
+        // Nahlad ukazuj uz pri otvoreni existujucej polozky.
+        const nahladEl = document.getElementById('rec-screenshot-nahlad');
+        if (r.screenshot_url) {
+          nahladEl.src = r.screenshot_url;
+          nahladEl.style.display = 'block';
+        } else {
+          nahladEl.removeAttribute('src');
+          nahladEl.style.display = 'none';
+        }
+        document.getElementById('rec-upload-tip').textContent = 'Obrázok sa nahraje do Supabase Storage a URL sa doplní vyššie. Ak upload zlyhá, uloží sa priamo ako Data URL.';
+
         document.getElementById('btn-ulozit-recenziu').innerText = "Aktualizovať overenie";
         document.getElementById('btn-zrusit-recenziu').style.display = "inline-block";
         otvorAdminModal('modal-sprava-recenzie');
@@ -1860,6 +2309,10 @@
       function zrusUpravuRecenzie() {
         document.getElementById('edit-recenzia-id').value = "";
         document.getElementById('form-recenzia').reset();
+        const nahladEl = document.getElementById('rec-screenshot-nahlad');
+        nahladEl.removeAttribute('src');
+        nahladEl.style.display = 'none';
+        document.getElementById('rec-upload-tip').textContent = 'Obrázok sa nahraje do Supabase Storage a URL sa doplní vyššie. Ak upload zlyhá, uloží sa priamo ako Data URL.';
         document.getElementById('btn-ulozit-recenziu').innerText = "Uložiť overenie";
         document.getElementById('btn-zrusit-recenziu').style.display = "none";
       }
@@ -1923,6 +2376,45 @@
         return '<span class="status-pill pill-oranzova">♻️ Nové</span>';
       }
 
+      // Kompaktny chip o sklade (vedla fotky). Pod 5 kusov = vsetky oznacene ako nizky sklad.
+      function skladChipScraper(x) {
+        if (x.pocet_kusov == null) return '';
+        if (x.pocet_kusov <= 0) {
+          return `<span class="skener-scarcity" style="color:#b3261e;" title="Vypredané v Alze">🚫 Vypredané</span>`;
+        }
+        if (x.pocet_kusov < 5) {
+          return `<span class="skener-scarcity" style="color:#b3261e;" title="Posledné kusy na sklade">🔥 ${x.pocet_kusov} ks</span>`;
+        }
+        return `<span class="skener-scarcity" style="color:#1e7a45;" title="Na sklade">✅ ${x.pocet_kusov} ks</span>`;
+      }
+
+      // Rychle filtre stavov nad kartami - klik prepise existujuci #scraper-filter-status.
+      const skenerStavy = [
+        { hodnota: 'vsetky', popis: 'Všetky' },
+        { hodnota: 'new', popis: '♻️ Nové' },
+        { hodnota: 'published', popis: '📦 Publikované' },
+        { hodnota: 'rejected', popis: '⛔ Zamietnuté' }
+      ];
+
+      function nastavSkenerStav(hodnota) {
+        document.getElementById('scraper-filter-status').value = hodnota;
+        zobrazScraperProdukty();
+      }
+
+      function vykresliSkenerQuickFiltre() {
+        const ciel = document.getElementById('skener-quickfiltre');
+        if (!ciel) return;
+        const aktivny = document.getElementById('scraper-filter-status').value;
+        const jePubl = x => x.status === 'published' || x.status === 'approved';
+
+        ciel.innerHTML = '<span class="q-f-label">Stav:</span>' + skenerStavy.map(s => {
+          const pocet = s.hodnota === 'vsetky' ? nacitaneScraper.length
+            : s.hodnota === 'published' ? nacitaneScraper.filter(jePubl).length
+              : nacitaneScraper.filter(x => x.status === s.hodnota).length;
+          return `<button type="button" class="q-stav${s.hodnota === aktivny ? ' aktivny' : ''}" onclick="nastavSkenerStav('${s.hodnota}')" aria-pressed="${s.hodnota === aktivny}">${s.popis}<span class="q-pocet">${pocet}</span></button>`;
+        }).join('');
+      }
+
       async function zobrazScraperProdukty() {
         const { data, error } = await _supabase.from('scraper_produkty').select('*').order('created_at', { ascending: false });
         if (zobrazChybuSupabase(error, 'Načítanie skenera')) return;
@@ -1952,8 +2444,12 @@
         });
 
         if (filtrovane.length === 0) {
-          document.getElementById('admin-scraper-zoznam').innerHTML =
-            '<p style="font-size: 0.85em; color: #8a7d83; padding: 12px;">Žiadne produkty. Najprv spusti <code>npm run scrape</code> v adresári <code>scraper/</code>.</p>';
+          // Rozlisuj "tabulka je prazdna" od "filtre nic nenasli" - inak zmylny navod.
+          const jePrazdnaTabulka = nacitaneScraper.length === 0;
+          document.getElementById('admin-scraper-zoznam').innerHTML = jePrazdnaTabulka
+            ? '<p class="meta-mono" style="font-size: 0.85em; padding: 12px;">Žiadne produkty. Najprv spusti <code>npm run scrape</code> v adresári <code>scraper/</code>.</p>'
+            : '<p class="meta-mono" style="font-size: 0.85em; padding: 12px;">Žiadny produkt nezodpovedá zvoleným filtrom. Klikni „Všetky“ vyššie a skús to znova.</p>';
+          vykresliSkenerQuickFiltre();
           aktualizujPrehľad();
           return;
         }
@@ -1963,53 +2459,69 @@
             ? scraperAkcieAlza.map(a => `<option value="${a.id}"${a.id === vybrany ? ' selected' : ''}>${escAttr(a.nazov_akcie)}${a.platna_do ? ' (do ' + a.platna_do + ')' : ''}</option>`).join('')
             : '<option value="" disabled>(žiadna aktívna kampaň Alza)</option>');
 
-        let html = `<p style="font-size: 0.82em; color: #8a7d83; margin: 4px 0 10px 0;">Nájdených <strong>${filtrovane.length} produktov</strong>.</p>
-          <table><tr><th>Stav</th><th>Kupón</th><th>Produkt (upraviteľný)</th><th>Kategória → Podkategória</th><th>Kampaň / Platnosť</th><th>Ceny a sklad</th><th>Verdikt (insider tip)</th><th>Akcie</th></tr>`;
+        let html = `<p class="meta-mono" style="font-size: 0.82em; margin: 4px 0 12px 0;">Nájdených <strong>${filtrovane.length}</strong> produktov z ${nacitaneScraper.length}.</p>
+          <div class="skener-grid">`;
 
         filtrovane.forEach(x => {
           const jePubl = x.status === 'published' || x.status === 'approved';
           const jeRejected = x.status === 'rejected';
           const fotka = x.obrazok_url
-            ? `<img src="${escAttr(x.obrazok_url)}" style="height:46px; max-width:56px; object-fit:cover; border-radius:8px; border:1px solid #111111;">` : '';
+            ? `<img class="skener-foto" src="${escAttr(x.obrazok_url)}" alt="${escAttr(x.produkt || 'Produkt z Alzy')}" loading="lazy">`
+            : `<div class="skener-foto-nieco" aria-hidden="true">📦</div>`;
           const chybaKategorii = x.potrebuje_kategoriu !== false
-            ? '<br><span style="color:#b26a00; font-size:0.8em; font-weight:600;">⚠️ chýba kategória</span>' : '';
-          const percento = x.zlavnene_percento != null ? `zľava −${x.zlavnene_percento}%` : '';
+            ? '<span class="skener-chyba-kat">⚠️ chýba kategória</span>' : '';
+          const percento = x.zlavnene_percento != null ? `−${x.zlavnene_percento}%` : '';
           const sklad = skladInfo(x);
           const akciaId = autoAkciaId(x);
           const platna = platnaDoPreRiadok(x, akciaId);
           const lowStockVerdikt = sklad && x.pocet_kusov != null && x.pocet_kusov < 5 && !x.verdikt ? sklad.text : '';
           const verdiktVal = x.verdikt || lowStockVerdikt;
 
-          html += `<tr class="${jeRejected ? 'stav-neaktivna' : ''}">
-            <td>${stavPillScraper(x)}</td>
-            <td><span style="display:inline-block; background:#fff3cd; border:1px solid #f1c40f; color:#7a5c00; font-weight:700; padding:3px 10px; border-radius:999px; font-size:0.78em;">🎟️ ${escAttr(x.kupon_kod || '—')}${x.kupon_zlava_perc ? ' · −' + x.kupon_zlava_perc + '%' : ''}</span></td>
-            <td class="bunk-nazov">
+          html += `<article class="skener-karta${jeRejected ? ' stav-neaktivna' : ''}">
+            <div class="skener-karta-left">
               ${fotka}
-              <input id="spnazov-${x.id}" value="${escAttr(x.produkt || '')}" style="width:100%; margin-bottom:4px; font-weight:600;">
-              <a href="${escAttr(x.alza_url)}" target="_blank"><small style="color:#888;">Alza: ${escAttr(x.alza_kategoria || '')}${x.alza_podkategoria ? ' › ' + escAttr(x.alza_podkategoria) : ''}</small></a>${chybaKategorii}
-            </td>
-            <td>
-              <input id="spkat-${x.id}" value="${escAttr(x.kategoria || '')}" list="zoznam-kategorii-napoveda" placeholder="kategória" style="margin-bottom:4px;">
-              <input id="sppod-${x.id}" value="${escAttr(x.podkategoria || '')}" list="zoznam-podkategorii-napoveda" placeholder="podkategória" style="margin-bottom:0;">
-            </td>
-            <td>
-              <select id="spakcia-${x.id}" style="margin-bottom:4px;">${akciaOptions(akciaId)}</select>
-              <input type="date" id="spplatna-${x.id}" value="${escAttr(platna)}" title="Platnosť do" style="margin-bottom:0;">
-            </td>
-            <td><s>${fmtCena(x.povodna_cena)}</s> → <strong>${fmtCena(x.cena_po_kupone != null ? x.cena_po_kupone : x.nova_cena)}</strong><br><small>${percento}</small>${sklad ? `<br><small style="color:${sklad.farba}; font-weight:700;">${sklad.ikona} ${escAttr(sklad.text)}</small>` : ''}</td>
-            <td><input id="spverdikt-${x.id}" value="${escAttr(verdiktVal)}" placeholder="nepovinné" style="margin-bottom:0;"></td>
-            <td class="akcie-bunka">
-              <button class="btn-upravit" onclick="ulozScraperUpravy('${x.id}')" title="Uložiť všetky úpravy">✓ Uložiť</button>
-              <button class="btn-stav" ${jePubl ? 'disabled' : ''} onclick="publikujScraperProdukt('${x.id}')">📦 Publikovať</button>
-              ${jeRejected
-                ? `<button class="btn-upravit" onclick="vratScraperProdukt('${x.id}')">♻️ Vrátiť</button>`
-                : jePubl ? '' : `<button class="btn-stav" onclick="zamietniScraperProdukt('${x.id}')">⛔ Zamietnuť</button>`}
-              <button class="btn-vymazat" onclick="vymazScraperProdukt('${x.id}')">🗑</button>
-            </td>
-          </tr>`;
+              ${skladChipScraper(x)}
+            </div>
+            <div class="skener-karta-right">
+              <div class="skener-karta-meta">
+                ${stavPillScraper(x)}
+                <span class="skener-kupon" title="Kupónový kód z Alzadni">🎟️ ${escAttr(x.kupon_kod || '—')}${x.kupon_zlava_perc ? ' · −' + x.kupon_zlava_perc + '%' : ''}</span>
+              </div>
+
+              <input id="spnazov-${x.id}" value="${escAttr(x.produkt || '')}" placeholder="Názov produktu" aria-label="Názov produktu" style="margin-bottom:4px; font-weight:700;">
+              <a class="skener-alza-zdroj" href="${escAttr(x.alza_url)}" target="_blank" rel="noopener" title="Zdroj na Alze: ${escAttr(x.alza_kategoria || '')}">Alza › ${escAttr(x.alza_kategoria || 'kategória')}${x.alza_podkategoria ? ' › ' + escAttr(x.alza_podkategoria) : ''}</a>
+
+              <div class="skener-ceny">
+                <s class="cena-stara cena-nerozdelna">${fmtCena(x.povodna_cena)}</s>
+                <span class="cena-nova cena-nerozdelna">${fmtCena(x.cena_po_kupone != null ? x.cena_po_kupone : x.nova_cena)}</span>
+                ${percento ? `<span class="cena-perc">${percento}</span>` : ''}
+              </div>
+
+              <input id="spkat-${x.id}" value="${escAttr(x.kategoria || '')}" list="zoznam-kategorii-napoveda" placeholder="kategória" aria-label="Kategória" style="margin-bottom:4px;">
+              <input id="sppod-${x.id}" value="${escAttr(x.podkategoria || '')}" list="zoznam-podkategorii-napoveda" placeholder="podkategória" aria-label="Podkategória" style="margin-bottom:4px;">
+              ${chybaKategorii}
+
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:4px;">
+                <select id="spakcia-${x.id}" aria-label="Naviazaná kampaň Alza" style="margin:0;">${akciaOptions(akciaId)}</select>
+                <input type="date" id="spplatna-${x.id}" value="${escAttr(platna)}" title="Platnosť do" aria-label="Platnosť do" style="margin:0;">
+              </div>
+
+              <input id="spverdikt-${x.id}" value="${escAttr(verdiktVal)}" placeholder="Insider tip (voliteľné)" aria-label="Insider tip" style="margin-bottom:0;">
+
+              <div class="skener-karta-akcie">
+                <button class="btn-upravit" onclick="ulozScraperUpravy('${x.id}')" title="Uložiť všetky úpravy">✓ Uložiť</button>
+                <button class="btn-stav" ${jePubl ? 'disabled title="Už je publikované do zliav"' : ''} onclick="publikujScraperProdukt('${x.id}')">📦 Publikovať</button>
+                ${jeRejected
+                  ? `<button class="btn-upravit" onclick="vratScraperProdukt('${x.id}')">♻️ Vrátiť</button>`
+                  : jePubl ? '' : `<button class="btn-stav" onclick="zamietniScraperProdukt('${x.id}')">⛔ Zamietnuť</button>`}
+                <button class="btn-vymazat" onclick="vymazScraperProdukt('${x.id}')" title="Zmazať riadok zo skenera">🗑 Zmazať</button>
+              </div>
+            </div>
+          </article>`;
         });
 
-        document.getElementById('admin-scraper-zoznam').innerHTML = html + '</table>';
+        document.getElementById('admin-scraper-zoznam').innerHTML = html + '</div>';
+        vykresliSkenerQuickFiltre();
         aktualizujPrehľad();
       }
 
