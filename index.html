@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="sk">
 <head>
     <meta charset="UTF-8">
@@ -12,7 +12,7 @@
       const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
 
         :root {
             --farba-pozadia: #fdf8fb;
@@ -180,7 +180,7 @@
             background: transparent;
             font-family: 'Plus Jakarta Sans', sans-serif;
             font-size: 1rem;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--farba-textu);
             padding: 10px 0;
             outline: none;
@@ -482,7 +482,7 @@
         .karta-pod {
             font-size: 0.83em;
             color: #8a7d83;
-            font-weight: 500;
+            font-weight: 600;
             line-height: 1.45;
         }
         .karta-pod .tag-varianty {
@@ -540,34 +540,101 @@
         .karta:hover .btn-detail { color: var(--farba-cervena-zlava); }
         .karta:hover .btn-detail::after { transform: translateX(4px); }
 
-        /* ============ ARCHÍV ============ */
-        .archiv-sekcia {
+
+        /* ============ PAGINÁCIA (12 položiek na stranu, nezávislá pre obe sekcie) ============ */
+        .paginacia {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 34px;
+        }
+        .paginacia-btn,
+        .paginacia-strana {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.86em;
+            font-weight: 700;
+            min-width: 44px;
+            padding: 9px 15px;
+            background-color: #fff;
+            color: #6d5f66;
+            border: 1.5px solid #f0dbe8;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: 0.18s;
+        }
+        .paginacia-btn:hover:not(:disabled),
+        .paginacia-strana:hover:not(.aktivna) {
+            border-color: var(--farba-ruzova-akcent);
+            color: var(--farba-ruzova-akcent);
+            transform: translateY(-1px);
+        }
+        .paginacia-strana.aktivna {
+            background-color: #111111;
+            border-color: #111111;
+            color: #fff;
+            cursor: default;
+        }
+        .paginacia-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            background-color: #f7f1f6;
+        }
+        .paginacia-oddelovac { color: #b7abad; padding: 0 2px; font-weight: 700; }
+
+        /* jemný prechod pri prekresľovaní stránky (bez reloadu) */
+        @keyframes archivFadeIn {
+            from { opacity: 0.2; transform: translateY(10px); }
+            to { opacity: 1; transform: none; }
+        }
+        .grid-fade { animation: archivFadeIn 0.3s ease-out; }
+
+        @media (max-width: 780px) {
+            .archiv-hlavicka-inner { justify-content: center; }
+            .archiv-search { order: 4; max-width: 100%; margin: 0; }
+            .paginacia-btn, .paginacia-strana { padding: 8px 12px; min-width: 40px; font-size: 0.8em; }
+        }
+
+
+        /* ============ ODKAZ NA ARCHÍV (samostatná podstránka archiv.html) ============ */
+        .archiv-odkaz-sekcia {
             margin-top: 60px;
             border-top: 1px solid #ecd5e2;
             padding-top: 40px;
         }
-        .btn-toggle-archiv {
-            background-color: #fff;
-            border: 1.5px solid #ecd5e2;
-            padding: 13px 24px;
-            border-radius: 999px;
-            cursor: pointer;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-weight: 700;
-            font-size: 0.92em;
+        .archiv-odkaz {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
             width: 100%;
-            max-width: 580px;
+            max-width: 620px;
             margin: 0 auto;
-            transition: 0.2s;
+            padding: 20px 26px;
+            background-color: #fff;
+            border: 1.5px solid #ecd5e2;
+            border-radius: var(--radius-karta);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 700;
+            font-size: 0.98em;
             color: #6d5f66;
+            text-decoration: none;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
         }
-        .btn-toggle-archiv:hover { border-color: var(--farba-ruzova-akcent); color: var(--farba-ruzova-akcent); }
-        .archiv-obal { display: none; margin-top: 40px; }
-        .karta.karta-archiv { opacity: 0.6; filter: grayscale(100%); }
-        .karta.karta-archiv:hover { opacity: 1; filter: grayscale(0%); }
+        .archiv-odkaz:hover {
+            border-color: var(--farba-ruzova-akcent);
+            color: var(--farba-ruzova-akcent);
+            transform: translateY(-2px);
+            box-shadow: var(--tien-karta);
+        }
+        .archiv-odkaz-textovo {
+            transition: transform 0.2s;
+        }
+        .archiv-odkaz:hover .archiv-odkaz-textovo { transform: translateX(5px); }
 
         /* ============ PÄTIČKA ============ */
         .hlavna-paticka {
@@ -841,19 +908,12 @@
             </div>
         </div>
         <div id="zoznam-zliav"></div>
+        <div id="paginacia-produktov"></div>
 
-        <div class="archiv-sekcia">
-            <button class="btn-toggle-archiv" onclick="prepniArchiv()">
-                <span id="label-toggle-archiv">Zobraziť archív vypršaných akcií (0)</span>
-                <span id="ikona-toggle-archiv">↓</span>
-            </button>
-            <div class="archiv-obal" id="obal-archivu">
-                <h3 style="font-size: 1.1em; color: #5f595c; margin-bottom: 20px;">Skončené akcie e-shopov</h3>
-                <div id="archiv-akcii-eshopov" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; margin-bottom: 40px;"></div>
-
-                <h3 style="font-size: 1.1em; color: #5f595c; margin-bottom: 20px;">Vypršané produktové zľavy</h3>
-                <div id="archiv-produktov" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;"></div>
-            </div>
+        <div class="archiv-odkaz-sekcia">
+            <a href="archiv.html" class="archiv-odkaz" id="archiv-odkaz">
+                <span id="label-odkaz-archiv" class="archiv-odkaz-textovo">Prejsť do archívu vypršaných akcií (0) →</span>
+            </a>
         </div>
     </div>
 
@@ -897,9 +957,24 @@
         let bannerTargetUrl = '';
         let debounceTimer;
 
+        /* PAGINÁCIA: 12 živých produktov na stranu */
+        const POLOZIEK_NA_STRANU = 12;
+        let strankaProduktov = 1;
+        /* Náhodný výber sa musí pri prelistovaní zachovať, preto si pamätáme
+           posledné zamiešanie a zmes sa prehadzuje len pri zmene filtrov. */
+        let shuffleKluc = null;
+        let zoradeneNaShuffle = [];
+
+
         /* Bezpečné escapovanie pre výpis dát z DB */
         function esc(s) {
             return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        /* Všetky názvy kategórií/podkategórií musia začínať veľkým písmenom */
+        function velkePismeno(text) {
+            const t = String(text ?? '').trim();
+            return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
         }
 
         /* Pastelová trieda podľa kategórie */
@@ -946,23 +1021,61 @@
             return true;
         }
 
+        /* Načíta IBA aktívne záznamy – filter beží priamo v databáze (rýchlejšie načítanie).
+           Ak databázový filter zlyhá, fallback na celú tabuľku + filter v prehliadači. */
+        async function nacitajAktivneZaznamy(tabulka, popis) {
+            const dnes = dajDnesnyDatumString();
+            let res = await _supabase.from(tabulka).select('*')
+                .or(`platna_do.is.null,platna_do.gte.${dnes}`)
+                .or('je_aktivna.is.null,je_aktivna.eq.true')
+                .order('created_at', { ascending: false });
+
+            if (res.error) {
+                console.warn(`${popis}: databázový filter zlyhal, používam filter v prehliadači.`, res.error.message);
+                res = await _supabase.from(tabulka).select('*').order('created_at', { ascending: false });
+            }
+            if (res.error) console.error(`${popis}:`, res.error.message);
+            return (res.data || []).filter(jePonukaAktivna);
+        }
+
+        /* Počet vypršaných ponúk – count dotaz bez prenosu riadkov (hlavná stránka nemá
+           načítané archívne záznamy, preto sa počíta priamo cez head:true). */
+        let pocetArchivuCache = null;
+        async function nacitajPocetArchivu() {
+            if (pocetArchivuCache === null) {
+                const dnes = dajDnesnyDatumString();
+                const pocitaj = async (tabulka) => {
+                    let res = await _supabase.from(tabulka)
+                        .select('*', { count: 'exact', head: true })
+                        .or(`je_aktivna.eq.false,platna_do.lt.${dnes}`);
+                    if (res.error) {
+                        console.warn(`Počet archívu (${tabulka}) zlyhal, používam záložný dotaz.`, res.error.message);
+                        res = await _supabase.from(tabulka).select('*', { count: 'exact', head: true });
+                    }
+                    return res.error ? 0 : (res.count || 0);
+                };
+                const [zlavy, akcie] = await Promise.all([pocitaj('zlavy'), pocitaj('eshop_akcie')]);
+                pocetArchivuCache = zlavy + akcie;
+            }
+            const label = document.getElementById('label-odkaz-archiv');
+            if (label) label.innerText = `Prejsť do archívu vypršaných akcií (${pocetArchivuCache}) →`;
+        }
+
         async function nacitajVsetko() {
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.has('kategoria')) aktualnaKategoria = urlParams.get('kategoria').toLowerCase();
             if (urlParams.has('podkategoria')) aktualnaPodkategoria = urlParams.get('podkategoria').toLowerCase();
             if (urlParams.has('zoradenie')) document.getElementById('filter-zoradenie').value = urlParams.get('zoradenie');
+            /* Zachovanie strany po refreshi (F5) */
+            const strankaZUrl = parseInt(urlParams.get('stranka'), 10);
+            if (strankaZUrl > 0) strankaProduktov = strankaZUrl;
 
             const { data: logaData, error: chybaLogaData } = await _supabase.from('eshopy').select('*');
             if (chybaLogaData) console.error('Načítanie log:', chybaLogaData.message);
             (logaData || []).forEach(e => { nacitaneLoga[e.nazov.toLowerCase()] = e.logo_url; });
 
-            const { data: zlavy, error: chybaZlavy } = await _supabase.from('zlavy').select('*').order('created_at', { ascending: false });
-            if (chybaZlavy) console.error('Načítanie zliav:', chybaZlavy.message);
-            vsetkyZlavy = zlavy || [];
-
-            const { data: akcie, error: chybaAkcie } = await _supabase.from('eshop_akcie').select('*').order('created_at', { ascending: false });
-            if (chybaAkcie) console.error('Načítanie akcií:', chybaAkcie.message);
-            vsetkyAkcie = akcie || [];
+            vsetkyZlavy = await nacitajAktivneZaznamy('zlavy', 'Načítanie zliav');
+            vsetkyAkcie = await nacitajAktivneZaznamy('eshop_akcie', 'Načítanie akcií');
 
             vygenerujTlacidlaKategorii();
             nacitajBanner();
@@ -975,6 +1088,7 @@
             aktualnaPodkategoria !== 'všetky' ? url.searchParams.set('podkategoria', aktualnaPodkategoria) : url.searchParams.delete('podkategoria');
             const zoradenie = document.getElementById('filter-zoradenie').value;
             zoradenie !== 'nahodne' ? url.searchParams.set('zoradenie', zoradenie) : url.searchParams.delete('zoradenie');
+            strankaProduktov > 1 ? url.searchParams.set('stranka', strankaProduktov) : url.searchParams.delete('stranka');
             window.history.replaceState({}, '', url);
         }
 
@@ -1031,9 +1145,15 @@
             subBar.innerHTML = html;
         }
 
+        /* Zmena filtra/zoradenia/hľadania vždy vráti na 1. stranu */
+        function resetujStranku() {
+            strankaProduktov = 1;
+        }
+
         function filtrujKategoriu(kategoria) {
             aktualnaKategoria = kategoria.toLowerCase();
             aktualnaPodkategoria = 'všetky';
+            resetujStranku();
             aktualizujUrlParametre();
             vygenerujTlacidlaKategorii();
             aplikujFiltre();
@@ -1041,12 +1161,14 @@
 
         function filtrujPodkategoriu(podkategoria) {
             aktualnaPodkategoria = podkategoria.toLowerCase();
+            resetujStranku();
             aktualizujUrlParametre();
             vygenerujSubbarPodkategorii();
             aplikujFiltre();
         }
 
         function zmenilSaZoradenieFilter() {
+            resetujStranku();
             aktualizujUrlParametre();
             aplikujFiltre();
         }
@@ -1067,11 +1189,11 @@
         }
 
         /* KARTA AKCIE E-SHOPU */
-        function renderKartaAkcie(a, jeArchiv = false) {
+        function renderKartaAkcie(a) {
             const { hodnota, kod } = rozparsujZlavaText(a.zlava_text);
             const badgeText = hodnota || (a.zlava_text ? a.zlava_text.slice(0, 12) + '…' : '');
             return `
-                <div class="karta karta-akcia ${jeArchiv ? 'karta-archiv' : ''}" onclick="otvorModalAkcie(${a.id})">
+                <div class="karta karta-akcia" onclick="otvorModalAkcie(${a.id})">
                     <div class="karta-info">
                         <div class="karta-toprow">
                             <span class="eshop-badge">${logoHtmlPre(a.eshop)}<span class="eshop-badge-name">${esc(a.eshop || '')}</span></span>
@@ -1079,20 +1201,20 @@
                         </div>
                         <h3>${esc(a.nazov_akcie || '')}</h3>
                         ${kod ? `<span class="akcia-kod-chip" onclick="event.stopPropagation(); otvorModalAkcie(${a.id})" title="${esc(a.zlava_text || '')}">🏷️ Kód: ${esc(kod)}</span>` : ''}
-                        <div class="btn-detail">${jeArchiv ? 'Zobraziť vypršanú akciu' : 'Zobraziť podrobnosti'}</div>
+                        <div class="btn-detail">Zobraziť podrobnosti</div>
                     </div>
                 </div>`;
         }
 
         /* PRODUKTOVÁ KARTA */
-        function renderKartaProduktu(z, jeArchiv = false) {
+        function renderKartaProduktu(z) {
             const maVarianty = z.varianty && Array.isArray(z.varianty) && z.varianty.length > 0;
             let cenaText = z.nova_cena ? (maVarianty ? 'od ' + z.nova_cena + ' €' : z.nova_cena + ' €') : '';
             let staraText = z.povodna_cena ? (maVarianty ? 'od ' + z.povodna_cena + ' €' : z.povodna_cena + ' €') : '';
-            let podkatLabel = z.podkategoria ? `<div class="karta-pod">${esc(z.podkategoria)}</div>` : '';
+            let podkatLabel = z.podkategoria ? `<div class="karta-pod">${esc(velkePismeno(z.podkategoria))}</div>` : '';
 
             return `
-                <div class="karta karta-produkt ${triedaPastelu(z.kategoria)} ${jeArchiv ? 'karta-archiv' : ''}" onclick="otvorModalProduktu(${z.id})">
+                <div class="karta karta-produkt ${triedaPastelu(z.kategoria)}" onclick="otvorModalProduktu(${z.id})">
                     <div class="karta-info">
                         <div class="karta-toprow">
                             <span class="eshop-badge">${logoHtmlPre(z.eshop)}<span class="eshop-badge-name">${esc(z.eshop || '')}</span></span>
@@ -1114,7 +1236,11 @@
 
         function debounceFiltre() {
             clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(aplikujFiltre, 300);
+            debounceTimer = setTimeout(() => {
+                resetujStranku();
+                aktualizujUrlParametre();
+                aplikujFiltre();
+            }, 300);
         }
 
         function aplikujFiltre() {
@@ -1137,50 +1263,130 @@
                 return zhodaKat && zhodaText;
             }
 
-            let vyfiltrovaneZiveProdukty = ziveProdukty.filter(filtrujItem);
-            let finalneZiveProdukty = [];
-            const jeFiltrovanaKategoria = aktualnaKategoria !== 'všetky' || aktualnaPodkategoria !== 'všetky';
+            const jeNahodne = zoradenie === 'nahodne';
+            const vyfiltrovaneZliveProdukty = ziveProdukty.filter(filtrujItem);
 
-            if (!jeFiltrovanaKategoria && zoradenie === 'nahodne' && text === '') {
-                finalneZiveProdukty = shuffleArray(vyfiltrovaneZiveProdukty).slice(0, 12);
-                document.getElementById('nadpis-produkty').innerText = "💄 Náhodný výber zliav";
+            let zoradeneZliveProdukty;
+            if (jeNahodne) {
+                /* Zmes sa prehadzuje iba pri zmene filtrov, aby prelistovanie na
+                   stranu 2, 3... zachovalo rovnaké poradie. */
+                const kluc = [aktualnaKategoria, aktualnaPodkategoria, text, vyfiltrovaneZliveProdukty.length].join('|');
+                if (shuffleKluc !== kluc) {
+                    shuffleKluc = kluc;
+                    zoradeneNaShuffle = shuffleArray(vyfiltrovaneZliveProdukty);
+                }
+                zoradeneZliveProdukty = zoradeneNaShuffle;
+                document.getElementById('nadpis-produkty').innerText = `💄 Náhodný výber zliav (${zoradeneZliveProdukty.length})`;
             } else {
-                let zoradene = [...vyfiltrovaneZiveProdukty];
+                zoradeneZliveProdukty = [...vyfiltrovaneZliveProdukty];
 
                 if (zoradenie === 'zlava_desc') {
-                    zoradene.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
+                    zoradeneZliveProdukty.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
                 } else if (zoradenie === 'cena_asc') {
-                    zoradene.sort((a, b) => (a.nova_cena || 0) - (b.nova_cena || 0));
+                    zoradeneZliveProdukty.sort((a, b) => (a.nova_cena || 0) - (b.nova_cena || 0));
                 } else if (zoradenie === 'cena_desc') {
-                    zoradene.sort((a, b) => (b.nova_cena || 0) - (a.nova_cena || 0));
+                    zoradeneZliveProdukty.sort((a, b) => (b.nova_cena || 0) - (a.nova_cena || 0));
                 } else if (zoradenie === 'najnovsie') {
-                    zoradene.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                    zoradeneZliveProdukty.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
                 }
 
-                if (jeFiltrovanaKategoria || text !== '') {
-                    finalneZiveProdukty = zoradene;
-                    document.getElementById('nadpis-produkty').innerText = `💄 Overené zľavy (${finalneZiveProdukty.length})`;
+                if (aktualnaKategoria !== 'všetky' || aktualnaPodkategoria !== 'všetky' || text !== '') {
+                    document.getElementById('nadpis-produkty').innerText = `💄 Overené zľavy (${zoradeneZliveProdukty.length})`;
                 } else {
-                    finalneZiveProdukty = zoradene.slice(0, 12);
-                    document.getElementById('nadpis-produkty').innerText = `💄 TOP 12 zliav (podľa zoradenia)`;
+                    document.getElementById('nadpis-produkty').innerText = `💄 Overené zľavy podľa zoradenia (${zoradeneZliveProdukty.length})`;
                 }
             }
 
-            document.getElementById('zoznam-akcii-eshopov').innerHTML = ziveAkcie.filter(filtrujAkciu).map(a => renderKartaAkcie(a)).join('') || "<p>Žiadne aktívne akcie.</p>";
-            document.getElementById('zoznam-zliav').innerHTML = finalneZiveProdukty.map(z => renderKartaProduktu(z)).join('') || "<p>Žiadne produkty pre tento výber.</p>";
+            /* PAGINÁCIA: 12 produktov na stranu */
+            const pocetStránok = Math.max(1, Math.ceil(zoradeneZliveProdukty.length / POLOZIEK_NA_STRANU));
+            if (strankaProduktov > pocetStránok) strankaProduktov = pocetStránok;
+            const zaciatok = (strankaProduktov - 1) * POLOZIEK_NA_STRANU;
+            const produktyNaStrane = zoradeneZliveProdukty.slice(zaciatok, zaciatok + POLOZIEK_NA_STRANU);
 
-            let archivAkcie = vsetkyAkcie.filter(a => !jePonukaAktivna(a)).filter(filtrujAkciu);
-            let archivProdukty = vsetkyZlavy.filter(z => !jePonukaAktivna(z)).filter(filtrujItem);
-            document.getElementById('label-toggle-archiv').innerText = `Zobraziť archív vypršaných akcií (${archivAkcie.length + archivProdukty.length})`;
-            document.getElementById('archiv-akcii-eshopov').innerHTML = archivAkcie.map(a => renderKartaAkcie(a, true)).join('');
-            document.getElementById('archiv-produktov').innerHTML = archivProdukty.map(z => renderKartaProduktu(z, true)).join('');
+            document.getElementById('zoznam-akcii-eshopov').innerHTML = ziveAkcie.filter(filtrujAkciu).map(a => renderKartaAkcie(a)).join('') || "<p>Žiadne aktívne akcie.</p>";
+
+            const gridProdukty = document.getElementById('zoznam-zliav');
+            gridProdukty.innerHTML = produktyNaStrane.map(z => renderKartaProduktu(z)).join('') || "<p>Žiadne produkty pre tento výber.</p>";
+
+            vykresliProduktovuPaginaciu(zoradeneZliveProdukty.length, zaciatok, produktyNaStrane.length);
+            jemnePrekresli(gridProdukty);
+
+            aktualizujOdkazNaArchiv();
         }
 
-        function prepniArchiv() {
-            const obal = document.getElementById('obal-archivu');
-            const ikona = document.getElementById('ikona-toggle-archiv');
-            if (obal.style.display === 'block') { obal.style.display = 'none'; ikona.innerText = '↓'; }
-            else { obal.style.display = 'block'; ikona.innerText = '↑'; }
+        /* Slovenčina: 1 produkt / 2-4 produkty / 5+ produktov */
+        function sklonujProdukty(n) {
+            if (n === 1) return '1 produkt';
+            if (n >= 2 && n <= 4) return `${n} produkty`;
+            return `${n} produktov`;
+        }
+
+        /* Čísla strán (pri veľkom počte sa skracujú cez ...) */
+        function cislaStránok(celkom, aktualnaStranka) {
+            if (celkom <= 7) return Array.from({ length: celkom }, (_, i) => i + 1);
+            const vybrate = new Set([1, celkom, aktualnaStranka, aktualnaStranka - 1, aktualnaStranka + 1]);
+            const cisla = [...vybrate].filter(n => n >= 1 && n <= celkom).sort((a, b) => a - b);
+            const vysledok = [];
+            cisla.forEach((n, i) => {
+                if (i > 0 && n - cisla[i - 1] > 1) vysledok.push('…');
+                vysledok.push(n);
+            });
+            return vysledok;
+        }
+
+        /* Lišta stránkovania: [Predchádzajúca] [1] [2] [3] … [Ďalšia].
+           Pri 12 a menej produktoch sa lišta vôbec nezobrazí. */
+        function vykresliProduktovuPaginaciu(celkom, zaciatok, naStrane) {
+            const kontjener = document.getElementById('paginacia-produktov');
+            if (!kontjener) return;
+            if (celkom <= POLOZIEK_NA_STRANU) {
+                kontjener.innerHTML = '';
+                return;
+            }
+
+            const pocetStránok = Math.ceil(celkom / POLOZIEK_NA_STRANU);
+            const tlacidla = cislaStránok(pocetStránok, strankaProduktov).map(c => c === '…'
+                ? '<span class="paginacia-oddelovac" aria-hidden="true">…</span>'
+                : `<button type="button" class="paginacia-strana ${c === strankaProduktov ? 'aktivna' : ''}" onclick="prejdiNaStrankuProduktov(${c})"${c === strankaProduktov ? ' aria-current="page"' : ''}>${c}</button>`
+            ).join('');
+
+            kontjener.innerHTML = `
+                <div class="paginacia" role="navigation" aria-label="Stránkovanie produktov">
+                    <button type="button" class="paginacia-btn" onclick="prejdiNaStrankuProduktov(${strankaProduktov - 1})" ${strankaProduktov <= 1 ? 'disabled' : ''}>← Predchádzajúca</button>
+                    ${tlacidla}
+                    <button type="button" class="paginacia-btn" onclick="prejdiNaStrankuProduktov(${strankaProduktov + 1})" ${strankaProduktov >= pocetStránok ? 'disabled' : ''}>Ďalšia →</button>
+                </div>
+                <p class="prazdno" style="padding: 12px 0 0;">Zobrazujem ${zaciatok + 1}–${zaciatok + naStrane} z ${celkom} (${sklonujProdukty(celkom)})</p>`;
+        }
+
+        /* Prepnutie strany bez znovunačítania stránky */
+        function prejdiNaStrankuProduktov(cislo) {
+            strankaProduktov = cislo;
+            aktualizujUrlParametre();
+            aplikujFiltre();
+        }
+
+        /* Jemný prechod pri prekreslení (animáciu spustíme znovu) */
+        function jemnePrekresli(kontjener) {
+            if (!kontjener) return;
+            kontjener.classList.remove('grid-fade');
+            void kontjener.offsetWidth;
+            kontjener.classList.add('grid-fade');
+        }
+
+
+        /* Odkaz na samostatnú stránku archiv.html: prenos filtrov do URL + počet vypršaných ponúk */
+        function aktualizujOdkazNaArchiv() {
+            const odkaz = document.getElementById('archiv-odkaz');
+            if (odkaz) {
+                const url = new URL('archiv.html', window.location.href);
+                if (aktualnaKategoria !== 'všetky') url.searchParams.set('kategoria', aktualnaKategoria);
+                if (aktualnaPodkategoria !== 'všetky') url.searchParams.set('podkategoria', aktualnaPodkategoria);
+                const zoradenie = document.getElementById('filter-zoradenie').value;
+                if (zoradenie && zoradenie !== 'nahodne') url.searchParams.set('zoradenie', zoradenie);
+                odkaz.href = 'archiv.html' + url.search;
+            }
+            nacitajPocetArchivu();
         }
 
         function otvorModalAkcie(id) {
