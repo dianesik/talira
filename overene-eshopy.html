@@ -16,7 +16,7 @@
         @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
         :root {
-            --farba-pozadia: #fef6fa;
+            --farba-pozadia: #ffffff;
             --farba-hlavicky: #ffffff;
             --farba-kategorii: #fce8f3;
             --farba-textu: #111111;
@@ -100,13 +100,13 @@
             transition: 0.2s;
         }
         .btn-spat:hover {
-            background: #fef6fa;
+            background: #f5f5f7;
             border-color: var(--farba-ruzova-akcent);
             color: #111111;
             box-shadow: 0 4px 12px rgba(17, 17, 17, 0.35);
         }
 
-        /* HERO SEKCIA – easing prechod #111111 -> #fef6fa cez CELU vysku.
+        /* HERO SEKCIA – easing prechod #111111 -> #ffffff cez CELU vysku.
            Krivka je zvolena tak, aby sa farba menila pozvolne: prvy stop
            je tona #111111 a posledny presne pozadie stranky, takze nav aj
            spodok stranky prechadzaju bez seamu.
@@ -115,7 +115,10 @@
            zlomila – to spôsobovalo viditeľnú linku (banding). Teraz sa
            odtieň rozkladá rovnomerne cez celú výšku.
            padding-bottom drží miesto na spodnú časť prechodu; hero text
-           zostáva na tmavom podklade (min. kontrast 5.67:1). */
+           zostáva na tmavom podklade (min. kontrast 5.67:1).
+           ŽIADNY border-bottom: hero končí presne na #ffffff, ktorý je
+           aj farbou .filter-panel, takže prechod do vyhľadávania je úplne
+           bez linky a bez švov. */
         .hero-sekcia {
             background: linear-gradient(180deg,
                 #111111 0%,
@@ -127,9 +130,8 @@
                 #6a6a75 82%,
                 #9b9ba6 89%,
                 #cfcfd6 95%,
-                #f0eef3 98%,
-                #fef6fa 100%);
-            border-bottom: 1px solid var(--farba-hranic);
+                #f5f5f7 98%,
+                #ffffff 100%);
             padding: 45px 20px 130px;
             text-align: center;
         }
