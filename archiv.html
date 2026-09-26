@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="sk">
 <head>
     <meta charset="UTF-8">
@@ -13,9 +13,10 @@
     </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
         :root {
-            --farba-pozadia: #fdf8fb;
+            --farba-pozadia: #fef6fa;
             --farba-hlavicky: #ffffff;
             --farba-kategorii: #ffffff;
             --farba-subkategorii: #fff3f9;
@@ -27,7 +28,11 @@
             --farba-stara-cena: #98908f;
             --farba-ramik-karty: #f2dfea;
             --farba-paticka: #ffffff;
-            --tien-karta: 0 18px 44px rgba(217, 0, 101, 0.10);
+            --farba-hairline: rgba(0, 0, 0, 0.06);
+            --tien-karta: 0 2px 10px rgba(255, 48, 155, 0.04);
+            --tien-vznak: 0 8px 28px rgba(20, 20, 20, 0.10);
+            --tracking-nadpis: -0.02em;
+            --tracking-stitok: 0.04em;
             --radius-karta: 24px;
         }
 
@@ -101,7 +106,7 @@
         .nav-pilulka:hover {
             border-color: var(--farba-ruzova-akcent);
             color: var(--farba-ruzova-akcent);
-            box-shadow: 0 8px 22px rgba(255, 48, 155, 0.14);
+            box-shadow: 0 4px 12px rgba(255, 48, 155, 0.08);
             background: rgba(255, 255, 255, 0.85);
         }
 
@@ -131,12 +136,12 @@
             padding: 8px 18px;
             border-radius: 999px;
             margin-bottom: 22px;
-            box-shadow: 0 8px 26px rgba(217, 0, 101, 0.10);
+            box-shadow: 0 2px 10px rgba(255, 48, 155, 0.04);
         }
         .hero-nadpis {
             font-size: clamp(2rem, 5vw, 3.4rem);
             font-weight: 800;
-            letter-spacing: -0.5px;
+            letter-spacing: var(--tracking-nadpis);
             margin: 0 0 14px 0;
             line-height: 1.12;
             color: #111111;
@@ -166,11 +171,11 @@
             border: 1px solid rgba(255, 255, 255, 0.85);
             border-radius: 40px;
             padding: 7px 7px 7px 24px;
-            box-shadow: 0 22px 56px rgba(217, 0, 101, 0.16);
+            box-shadow: var(--tien-vznak);
             transition: box-shadow 0.25s, background 0.25s;
         }
         .hero-search:focus-within {
-            box-shadow: 0 26px 64px rgba(217, 0, 101, 0.24);
+            box-shadow: 0 10px 30px rgba(217, 0, 101, 0.10);
             background: rgba(255, 255, 255, 0.85);
         }
         .hero-search input {
@@ -199,7 +204,7 @@
             align-items: center;
             justify-content: center;
             transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
-            box-shadow: 0 10px 22px rgba(255, 48, 155, 0.35);
+            box-shadow: 0 4px 14px rgba(255, 48, 155, 0.22);
         }
         .hero-search .search-btn:hover {
             transform: translateX(2px);
@@ -239,7 +244,7 @@
             background: linear-gradient(90deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
             color: #fff;
             border-color: transparent;
-            box-shadow: 0 8px 20px rgba(255, 48, 155, 0.28);
+            box-shadow: 0 3px 10px rgba(255, 48, 155, 0.16);
         }
 
         .sub-kategorie {
@@ -291,9 +296,8 @@
         .sekcia-nadpis {
             font-size: 1.3em;
             font-weight: 800;
-            text-transform: uppercase;
             margin: 0;
-            letter-spacing: 0.4px;
+            letter-spacing: var(--tracking-nadpis);
         }
 
         .zoradenie-box {
@@ -364,14 +368,14 @@
         .karta-produkt {
             aspect-ratio: 4 / 5;
             background: #ffffff;
-            border: 1px solid #f2e9f0;
+            border: 1px solid var(--farba-hairline);
         }
         .karta-produkt:hover {
-            box-shadow: 0 18px 44px rgba(20, 20, 20, 0.08);
+            box-shadow: 0 4px 16px rgba(20, 20, 20, 0.06);
         }
 
         .karta-info {
-            padding: 22px 22px 12px;
+            padding: 26px 26px 14px;
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
@@ -390,10 +394,10 @@
             align-items: center;
             gap: 8px;
             background: #fff;
-            border: 1px solid #f2e9f0;
+            border: 1px solid var(--farba-hairline);
             padding: 6px 13px;
             border-radius: 999px;
-            box-shadow: 0 4px 14px rgba(217, 0, 101, 0.08);
+            box-shadow: 0 1px 4px rgba(20, 20, 20, 0.04);
             max-width: 100%;
             min-width: 0;
             flex-shrink: 1;
@@ -415,6 +419,7 @@
             font-size: 0.78em;
             font-weight: 700;
             color: #4d4448;
+            letter-spacing: var(--tracking-stitok);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -435,8 +440,8 @@
             overflow-wrap: anywhere;
             text-align: center;
             line-height: 1.3;
-            box-shadow: 0 8px 18px rgba(217, 0, 101, 0.25);
-            letter-spacing: 0.2px;
+            box-shadow: 0 3px 10px rgba(217, 0, 101, 0.16);
+            letter-spacing: var(--tracking-stitok);
         }
         .akcia-kod-chip {
             display: inline-flex;
@@ -472,6 +477,7 @@
         .karta h3 {
             font-size: 1.12em;
             font-weight: 700;
+            letter-spacing: var(--tracking-nadpis);
             margin: 0 0 6px 0;
             line-height: 1.35;
             display: -webkit-box;
@@ -482,16 +488,21 @@
         .karta-pod {
             font-size: 0.83em;
             color: #8a7d83;
-            font-weight: 600;
-            line-height: 1.45;
+            font-weight: 400;
+            line-height: 1.5;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-weight: 500;
         }
         .karta-pod .tag-varianty {
             display: inline-block;
             background: rgba(255, 255, 255, 0.8);
-            border: 1px solid var(--farba-ramik-karty);
+            border: 1px solid var(--farba-hairline);
             color: var(--farba-ruzova-akcent);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-style: normal;
             font-weight: 700;
             font-size: 0.78em;
+            letter-spacing: var(--tracking-stitok);
             padding: 3px 10px;
             border-radius: 999px;
             margin-top: 8px;
@@ -607,7 +618,7 @@
             max-height: 90vh;
             overflow-y: auto;
             overflow-x: hidden;
-            box-shadow: 0 30px 70px rgba(30, 8, 20, 0.28);
+            box-shadow: 0 18px 44px rgba(30, 8, 20, 0.18);
         }
         .modal-zatvorit {
             position: absolute;
@@ -631,23 +642,33 @@
             font-size: 0.76em;
             text-transform: uppercase;
             font-weight: 800;
-            letter-spacing: 1px;
+            letter-spacing: var(--tracking-stitok);
         }
 
         .insider-tip-box {
             background: linear-gradient(135deg, #fff2f8, #ffe9f4);
-            border: 1px solid var(--farba-ramik-karty);
-            border-left: 4px solid var(--farba-ruzova-akcent);
-            padding: 16px;
+            border: 1px solid var(--farba-hairline);
+            border-left: 2px solid var(--farba-ruzova-akcent);
+            padding: 18px 20px;
             border-radius: 12px;
-            margin: 20px 0;
+            margin: 22px 0;
             line-height: 1.6;
             font-size: 0.9em;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-weight: 500;
+            color: #4d4448;
+        }
+        .insider-tip-box strong {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-style: normal;
+            font-weight: 700;
+            letter-spacing: var(--tracking-stitok);
+            color: var(--farba-cervena-zlava);
         }
 
         .varianty-list-box {
             margin: 18px 0;
-            border: 1px solid var(--farba-ramik-karty);
+            border: 1px solid var(--farba-hairline);
             border-radius: 14px;
             overflow: hidden;
             background: #fff;
@@ -688,7 +709,7 @@
             font-size: 1em;
             margin-top: 20px;
             transition: 0.2s;
-            box-shadow: 0 12px 28px rgba(217, 0, 101, 0.3);
+            box-shadow: 0 4px 12px rgba(217, 0, 101, 0.18);
         }
         .btn-modal-akcia:hover { filter: brightness(1.06); transform: translateY(-1px); }
         .btn-modal-akcia.vypnute { background: #ece2e7; color: #a99aa0; box-shadow: none; pointer-events: none; }
@@ -740,7 +761,7 @@
             width: 48px; height: 48px;
             font-size: 1.5em;
             cursor: pointer;
-            box-shadow: 0 12px 28px rgba(217, 0, 101, 0.3);
+            box-shadow: 0 4px 12px rgba(217, 0, 101, 0.18);
             display: none;
             align-items: center;
             justify-content: center;
@@ -911,7 +932,7 @@
         <div class="archiv-uvod">
             <span class="hero-ktag">Archív</span>
             <h1>Archív vypršaných akcií a zliav</h1>
-            <p>Tieto akcie už nie sú platné a dajú sa kúpiť len vtedy, ak e-shop znovu aktivuje podmienky. Slúžia ako cenová história a prehľad, na aké zľavy sa oplatilo čakať.</p>
+            <p>Tieto akcie už nie sú platné a slúžia ako cenová história a prehľad, na aké zľavy sa oplatilo čakať.</p>
         </div>
 
         <div class="sekcia-hlavicka-flex">
@@ -943,7 +964,7 @@
             <div class="paticka-stlpec">
                 <h4>Bohatí bez peňazí</h4>
                 <p style="font-size: 0.85em; color: #6d5f66; max-width: 320px; margin: 0; line-height: 1.6;">
-                    Nezávislý sprievodca reálnymi zľavami. Overujeme históriu cien a prinášame overené tipy na nákupy.
+                    Nezávislý sprievodca reálnymi zľavami.
                 </p>
             </div>
             <div class="paticka-stlpec">

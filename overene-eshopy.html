@@ -12,7 +12,8 @@
       const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
         :root {
             --farba-pozadia: #fef6fa;
@@ -29,6 +30,11 @@
             --farba-zelena: #059669;
             --farba-zlta: #d97706;
             --farba-siva: #6b7280;
+            --farba-hairline: rgba(0, 0, 0, 0.06);
+            --tien-karta: 0 2px 10px rgba(255, 48, 155, 0.04);
+            --tien-vznak: 0 8px 28px rgba(20, 20, 20, 0.10);
+            --tracking-nadpis: -0.02em;
+            --tracking-stitok: 0.04em;
         }
 
         * { box-sizing: border-box; }
@@ -36,7 +42,7 @@
         body {
             background-color: var(--farba-pozadia);
             color: var(--farba-textu);
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
@@ -47,14 +53,25 @@
 
         body.modal-otvoreny { overflow: hidden; }
 
-        /* HLAVICKA */
+        /* HORNÝ BANNER BAR – ružový, ne-sticky (nav zostáva na top: 0) */
+        .top-lista {
+            background: #ff309b;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        /* HLAVICKA – sedí na hornej tmavej časti gradientu */
         .hlavicka {
-            background-color: var(--farba-hlavicky);
+            background-color: #111111;
             padding: 10px 40px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #ebd3e0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             position: sticky;
             top: 0;
             z-index: 100;
@@ -67,41 +84,50 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background-color: #fff;
-            color: var(--farba-textu);
-            border: 1.5px solid var(--farba-hranic);
-            padding: 9px 20px;
-            border-radius: 25px;
-            font-size: 0.9em;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #333;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            padding: 9px 18px;
+            border-radius: 999px;
+            font-size: 0.85em;
             font-weight: 700;
             text-decoration: none;
-            transition: all 0.2s ease;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+            transition: 0.2s;
         }
         .btn-spat:hover {
             border-color: var(--farba-ruzova-akcent);
             color: var(--farba-ruzova-akcent);
-            transform: translateX(-2px);
+            box-shadow: 0 4px 12px rgba(255, 48, 155, 0.08);
+            background: rgba(255, 255, 255, 0.85);
         }
 
-        /* HERO SEKCIA */
+        /* HERO SEKCIA – zvislý difúzny prechod tmavá -> biela */
         .hero-sekcia {
-            background: linear-gradient(135deg, #fff0f7 0%, #fef6fa 100%);
+            background: linear-gradient(180deg,
+                #18181b 0%,
+                #111111 58%,
+                #15151a 76%,
+                #2c2c33 87%,
+                #74747c 93%,
+                #d7d7dc 97%,
+                #fef6fa 100%);
             border-bottom: 1px solid var(--farba-hranic);
-            padding: 45px 20px 35px;
+            padding: 45px 20px 110px;
             text-align: center;
         }
         .hero-obal { max-width: 800px; margin: 0 auto; }
         .hero-nadpis {
             font-size: 2.1em;
-            font-weight: 900;
+            font-weight: 800;
             margin: 0 0 12px 0;
-            color: var(--farba-textu);
-            letter-spacing: -0.5px;
+            color: #ffffff;
+            letter-spacing: var(--tracking-nadpis);
         }
         .hero-popis {
             font-size: 1.05em;
-            color: #555;
+            color: rgba(255, 255, 255, 0.72);
             line-height: 1.6;
             margin: 0 auto 20px auto;
         }
@@ -113,16 +139,18 @@
             margin-top: 20px;
         }
         .vyhoda-pill {
-            background: #ffffff;
-            border: 1px solid var(--farba-hranic);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.18);
             padding: 6px 14px;
-            border-radius: 20px;
+            border-radius: 999px;
             font-size: 0.85em;
-            font-weight: 600;
-            color: #444;
+            font-weight: 500;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            letter-spacing: var(--tracking-stitok);
+            color: rgba(255, 255, 255, 0.88);
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
 
         /* SHRNUTIE - POCET E-SHOPOV */
@@ -138,15 +166,19 @@
         }
         .stat-cislo {
             font-size: 1.8em;
-            font-weight: 900;
-            color: var(--farba-ruzova-akcent);
+            font-weight: 600;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            color: #ffffff;
+            letter-spacing: var(--tracking-nadpis);
             line-height: 1;
         }
         .stat-label {
             font-size: 0.78em;
-            color: #777;
-            font-weight: 600;
-            margin-top: 2px;
+            color: rgba(255, 255, 255, 0.55);
+            font-weight: 400;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            letter-spacing: var(--tracking-stitok);
+            margin-top: 4px;
         }
 
         /* FILTERY & VYHLADAVANIE */
@@ -176,9 +208,9 @@
             padding: 10px 16px 10px 42px;
             border: 1.5px solid var(--farba-ramik-karty);
             border-radius: 25px;
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             font-size: 0.92em;
-            font-weight: 500;
+            font-weight: 400;
             outline: none;
             transition: border-color 0.2s;
             background: #fafafa;
@@ -188,12 +220,15 @@
             background: #fff;
         }
         .search-box::before {
-            content: '🔍';
+            content: '[⌕]';
             position: absolute;
             left: 14px;
             top: 50%;
             transform: translateY(-50%);
             font-size: 0.9em;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            color: #9a9898;
+            pointer-events: none;
         }
 
         .filter-btn-group {
@@ -206,7 +241,7 @@
             border: 1.5px solid var(--farba-ramik-karty);
             border-radius: 20px;
             background: #fff;
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             font-size: 0.82em;
             font-weight: 600;
             color: #555;
@@ -228,7 +263,7 @@
             padding: 8px 14px;
             border: 1.5px solid var(--farba-ramik-karty);
             border-radius: 20px;
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             font-size: 0.82em;
             font-weight: 600;
             color: #555;
@@ -263,9 +298,9 @@
         /* KARTA E-SHOPU */
         .eshop-karta {
             background: #ffffff;
-            border-radius: 16px;
-            border: 1px solid var(--farba-hranic);
-            padding: 22px;
+            border-radius: 20px;
+            border: 1px solid var(--farba-hairline);
+            padding: 26px;
             display: flex;
             flex-direction: column;
             gap: 0;
@@ -275,26 +310,16 @@
             overflow: hidden;
         }
         .eshop-karta:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 30px rgba(255, 48, 155, 0.1);
+            transform: translateY(-2px);
+            box-shadow: var(--tien-karta);
             border-color: #e8c0d8;
         }
-        .eshop-karta::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, var(--farba-ruzova-akcent), var(--farba-cervena-zlava));
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-        .eshop-karta:hover::before { opacity: 1; }
 
         .karta-header {
             display: flex;
             align-items: center;
             gap: 14px;
-            margin-bottom: 16px;
+            margin-bottom: 18px;
         }
 
         .eshop-logo-kocka {
@@ -316,20 +341,21 @@
             background: var(--farba-kategorii);
             color: var(--farba-ruzova-akcent);
             display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 1.5em; border-radius: 10px;
+            font-weight: 800; font-size: 1.5em; border-radius: 10px;
         }
 
         .karta-nazov-box { flex: 1; }
         .karta-nazov {
             font-size: 1.25em;
             font-weight: 800;
+            letter-spacing: var(--tracking-nadpis);
             margin: 0;
             color: var(--farba-textu);
         }
         .karta-recenzie-pocet {
             font-size: 0.78em;
             color: #999;
-            font-weight: 500;
+            font-weight: 400;
             margin-top: 2px;
         }
 
@@ -337,12 +363,13 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
         .celkove-cislo {
             font-size: 1.6em;
-            font-weight: 900;
-            color: var(--farba-ruzova-akcent);
+            font-weight: 800;
+            color: var(--farba-cervena-zlava);
+            letter-spacing: var(--tracking-nadpis);
             line-height: 1;
         }
         .celkove-hviezdy {
@@ -354,40 +381,31 @@
             font-size: 0.75em;
             color: #999;
             font-weight: 600;
+            letter-spacing: var(--tracking-stitok);
             margin-left: 4px;
         }
 
-        /* MINI HODNOTENIA */
+        /* MINI HODNOTENIA – terminálové štítky bez ikon */
         .mini-hodnotenia {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
         .mini-hodn {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             font-size: 0.82em;
+            border: 1px solid var(--farba-hranic);
+            border-radius: var(--radius-stitok);
+            padding: 6px 10px;
+            background: #ffffff;
         }
-        .mini-hodn-ikona {
-            width: 22px;
-            height: 22px;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.75em;
-            flex-shrink: 0;
-        }
-        .mini-hodn-ikona.rychlost { background: #dbeafe; }
-        .mini-hodn-ikona.postovne { background: #d1fae5; }
-        .mini-hodn-ikona.vracanie { background: #fef3c7; }
-        .mini-hodn-ikona.komunikacia { background: #ede9fe; }
 
         .mini-hodn-text {
             color: #555;
-            font-weight: 500;
+            font-weight: 400;
         }
         .mini-hodn-text strong {
             color: var(--farba-textu);
@@ -399,24 +417,24 @@
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
         .pm-stitok {
             font-size: 0.76em;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 12px;
+            font-weight: 400;
+            padding: 4px 11px;
+            border-radius: 999px;
             white-space: nowrap;
         }
         .pm-stitok.plus {
-            background: #ecfdf5;
-            color: #065f46;
-            border: 1px solid #a7f3d0;
+            background: #f2f7f3;
+            color: #4a6b53;
+            border: 1px solid #dce8de;
         }
         .pm-stitok.minus {
-            background: #fff1f2;
-            color: #9f1239;
-            border: 1px solid #fecdd3;
+            background: #fdf3f4;
+            color: #8a5560;
+            border: 1px solid #f0dcdf;
         }
 
         /* SCREENSHOT MINIATURA */
@@ -439,7 +457,9 @@
         .karta-screenshot-label {
             font-size: 0.75em;
             color: #999;
-            font-weight: 500;
+            font-weight: 400;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            letter-spacing: var(--tracking-stitok);
         }
         .karta-screenshot-label strong {
             color: #666;
@@ -483,7 +503,7 @@
             box-sizing: border-box;
             max-height: 88vh;
             overflow-y: auto;
-            box-shadow: 0 25px 60px rgba(0,0,0,0.25);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.18);
             animation: modalSlideIn 0.25s ease;
         }
         @keyframes modalSlideIn {
@@ -515,7 +535,21 @@
         .modal-eshop-logo .eshop-logo-fallback { width: 100%; height: 100%; font-size: 1.2em; }
 
         .modal-nadpis { font-size: 1.3em; font-weight: 800; margin: 0; flex: 1; }
-        .modal-datum { font-size: 0.75em; color: #aaa; font-weight: 500; }
+        .modal-datum {
+            font-size: 0.75em;
+            color: #aaa;
+            font-weight: 400;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            letter-spacing: var(--tracking-stitok);
+        }
+        .recenzia-datum {
+            font-size: 0.72em;
+            color: #b5aeb1;
+            font-weight: 400;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            letter-spacing: var(--tracking-stitok);
+            margin-bottom: 10px;
+        }
 
         .modal-zatvorit {
             position: absolute;
@@ -541,7 +575,7 @@
             display: flex;
             align-items: center;
             gap: 16px;
-            background: linear-gradient(135deg, #fff0f7 0%, #fef6fa 100%);
+            background: #faf7f9;
             border: 1px solid var(--farba-hranic);
             border-radius: 14px;
             padding: 18px 20px;
@@ -549,7 +583,7 @@
         }
         .modal-celkove-cislo {
             font-size: 2.6em;
-            font-weight: 900;
+            font-weight: 800;
             color: var(--farba-ruzova-akcent);
             line-height: 1;
         }
@@ -561,6 +595,7 @@
             font-size: 0.8em;
             color: #999;
             font-weight: 600;
+            letter-spacing: var(--tracking-stitok);
             margin-top: 2px;
         }
 
@@ -573,24 +608,26 @@
         }
         .modal-kat {
             background: #fafafa;
-            border: 1px solid #f0f0f0;
+            border: 1px solid var(--farba-hairline);
             border-radius: 12px;
-            padding: 14px;
+            padding: 16px;
         }
         .modal-kat-nadpis {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 0.82em;
-            font-weight: 700;
-            color: #555;
+            font-size: 0.78em;
+            font-weight: 500;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            letter-spacing: var(--tracking-stitok);
+            color: #666;
             margin-bottom: 6px;
         }
         .modal-kat-hviezdy { font-size: 0.95em; }
         .modal-kat-cislo {
             font-size: 0.75em;
             color: #aaa;
-            font-weight: 500;
+            font-weight: 400;
         }
 
         /* MODAL - PLUSY/MINY */
@@ -615,23 +652,30 @@
             display: flex;
             align-items: flex-start;
             gap: 8px;
-            padding: 10px 14px;
-            border-radius: 10px;
+            padding: 12px 15px;
+            border-radius: 12px;
             font-size: 0.88em;
-            line-height: 1.4;
-            font-weight: 500;
+            line-height: 1.5;
+            font-weight: 400;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
         }
         .modal-stitok.plus {
-            background-color: #ecfdf5;
-            color: #065f46;
-            border: 1px solid #a7f3d0;
+            background-color: #f2f7f3;
+            color: #4a6b53;
+            border: 1px solid #dce8de;
         }
         .modal-stitok.minus {
-            background-color: #fff1f2;
-            color: #9f1239;
-            border: 1px solid #fecdd3;
+            background-color: #fdf3f4;
+            color: #8a5560;
+            border: 1px solid #f0dcdf;
         }
-        .modal-stitok-ikona { flex-shrink: 0; margin-top: 1px; }
+        .modal-stitok-ikona {
+            flex-shrink: 0;
+            margin-top: 1px;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-weight: 600;
+            font-style: normal;
+        }
 
         /* MODAL - SCREENSHOT */
         .modal-screenshot-box {
@@ -663,10 +707,10 @@
             object-fit: contain;
             background: #fff;
         }
-        .modal-screenshot-img:hover {
-            transform: scale(1.02);
-            box-shadow: 0 4px 16px rgba(255,48,155,0.15);
-        }
+            .modal-screenshot-img:hover {
+                transform: scale(1.02);
+                box-shadow: 0 4px 12px rgba(255, 48, 155, 0.10);
+            }
 
         /* LIGHTBOX */
         .lightbox-pozadie {
@@ -694,7 +738,7 @@
             max-width: 100%;
             max-height: 92vh;
             border-radius: 8px;
-            box-shadow: 0 5px 30px rgba(0,0,0,0.5);
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.30);
         }
         .lightbox-zatvorit {
             position: absolute;
@@ -715,9 +759,11 @@
             grid-column: 1 / -1;
         }
         .prazdny-stav-ikona {
-            font-size: 3em;
+            font-size: 2.2em;
             margin-bottom: 12px;
-            opacity: 0.5;
+            opacity: 0.45;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            letter-spacing: var(--tracking-stitok);
         }
         .prazdny-stav-text {
             font-size: 1.1em;
@@ -806,12 +852,16 @@
         .btn-back-to-top {
             position: fixed;
             bottom: 30px; right: 30px;
-            background-color: var(--farba-textu);
+            background-color: #111111;
             color: white;
-            border: none;
-            border-radius: 50%;
-            width: 48px; height: 48px;
-            font-size: 1.4em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            min-width: 52px; height: 40px;
+            padding: 0 12px;
+            font-size: 0.8em;
+            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-weight: 500;
+            letter-spacing: var(--tracking-stitok);
             cursor: pointer;
             box-shadow: 0 4px 14px rgba(0,0,0,0.2);
             display: none;
@@ -827,7 +877,7 @@
             .hlavicka { padding: 10px 16px; }
             .hlavne-logo { height: 58px; }
             .hero-nadpis { font-size: 1.5em; }
-            .hero-sekcia { padding: 30px 16px 25px; }
+            .hero-sekcia { padding: 30px 16px 84px; }
             .statistiky-riadok { gap: 18px; }
             .stat-cislo { font-size: 1.4em; }
             .filter-panel { top: 78px; }
@@ -845,11 +895,15 @@
 </head>
 <body>
 
+    <div class="top-lista">
+        Každá recenzia je overená reálnym nákupom a dôkazom z objednávky
+    </div>
+
     <header class="hlavicka">
         <a href="index.html" class="hlavne-logo-link" title="Späť na zľavy">
             <img src="logo.png" alt="Bohatí bez peňazí" class="hlavne-logo">
         </a>
-        <a href="index.html" class="btn-spat">← Späť na zľavy</a>
+        <a href="index.html" class="btn-spat">← Späť na prehľad zliav</a>
     </header>
 
     <section class="hero-sekcia">
@@ -859,10 +913,10 @@
                 Testujeme e-shopy na vlastnej koži. Sledujeme reálnu rýchlosť dodania, férovosť cien dopravy, priebeh vrátenia tovaru a úroveň komunikácie. Každá recenzia je overená dôkazom z objednávky.
             </p>
             <div class="hero-vyhody">
-                <span class="vyhoda-pill">⚡ Rýchlosť doručenia</span>
-                <span class="vyhoda-pill">💰 Férové poštovné</span>
-                <span class="vyhoda-pill">🔄 Bezstarostné vrátenie</span>
-                <span class="vyhoda-pill">🧾 Dôkaz o reálnom nákupe</span>
+                <span class="vyhoda-pill">[+] Rýchlosť doručenia</span>
+                <span class="vyhoda-pill">[+] Férové poštovné</span>
+                <span class="vyhoda-pill">[+] Bezstarostné vrátenie</span>
+                <span class="vyhoda-pill">[+] Dôkaz o reálnom nákupe</span>
             </div>
             <div class="statistiky-riadok" id="statistiky"></div>
         </div>
@@ -875,9 +929,9 @@
             </div>
             <div class="filter-btn-group">
                 <button class="filter-tlacidlo aktivna" data-filtr="vsetky" onclick="nastavFiltr(this)">Všetky</button>
-                <button class="filter-tlacidlo" data-filtr="5" onclick="nastavFiltr(this)">⭐ 5</button>
-                <button class="filter-tlacidlo" data-filtr="4" onclick="nastavFiltr(this)">⭐ 4+</button>
-                <button class="filter-tlacidlo" data-filtr="3" onclick="nastavFiltr(this)">⭐ 3+</button>
+                <button class="filter-tlacidlo" data-filtr="5" onclick="nastavFiltr(this)">[5]</button>
+                <button class="filter-tlacidlo" data-filtr="4" onclick="nastavFiltr(this)">[4+]</button>
+                <button class="filter-tlacidlo" data-filtr="3" onclick="nastavFiltr(this)">[3+]</button>
             </div>
             <select class="sort-select" id="sortovanie" onchange="aplikujFiltre()">
                 <option value="najnovsie">Najnovšie</option>
@@ -900,14 +954,14 @@
 
     <div class="lightbox-pozadie" id="lightbox-modal" onclick="zatvorLightbox(event)">
         <div class="lightbox-obsah">
-            <button class="lightbox-zatvorit" onclick="zatvorLightboxNasilu()" aria-label="Zatvoriť">✕</button>
+            <button class="lightbox-zatvorit" onclick="zatvorLightboxNasilu()" aria-label="Zatvoriť">[x]</button>
             <img src="" id="lightbox-obrazok" class="lightbox-img" alt="Zväčšený screenshot">
         </div>
     </div>
 
     <div class="modal-pozadie" id="modal-detail" onclick="zatvorModal(event)">
         <div class="modal-okno">
-            <button class="modal-zatvorit" onclick="zatvorModalNasilu()">✕</button>
+            <button class="modal-zatvorit" onclick="zatvorModalNasilu()">[x]</button>
             <div id="modal-header-content" class="modal-header"></div>
             <div id="modal-obsah" class="modal-telo"></div>
         </div>
@@ -934,7 +988,7 @@
         </div>
     </footer>
 
-    <button class="btn-back-to-top" id="btn-back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+    <button class="btn-back-to-top" id="btn-back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Späť nahor">[↑]</button>
 
     <script>
         let vsetkyEshopy = {};
@@ -944,7 +998,7 @@
         function dajHviezdyHtml(pocet = 5, velkost = '') {
             let p = Math.max(1, Math.min(5, parseInt(pocet) || 5));
             let style = velkost ? `font-size:${velkost};` : '';
-            return `<span class="hviezdy-riadok" style="${style}"><span style="color:#f59e0b;letter-spacing:2px;">${'★'.repeat(p)}</span><span style="color:#ddd;letter-spacing:2px;">${'☆'.repeat(5 - p)}</span></span>`;
+            return `<span class="hviezdy-riadok" style="${style}"><span style="color:#d90065;letter-spacing:1px;">${'▰'.repeat(p)}</span><span style="color:#ded4d8;letter-spacing:1px;">${'▱'.repeat(5 - p)}</span></span>`;
         }
 
         function priemernyPocet(recenzie) {
@@ -987,7 +1041,7 @@
             } catch (err) {
                 console.error('Chyba pri načítaní:', err);
                 document.getElementById('eshopy-grid').innerHTML =
-                    '<div class="prazdny-stav"><div class="prazdny-stav-ikona">⚠️</div><div class="prazdny-stav-text">Nastala chyba pri načítavaní údajov</div><div class="prazdny-stav-podtext">Skúste stránku obnoviť.</div></div>';
+                    '<div class="prazdny-stav"><div class="prazdny-stav-ikona">[?]</div><div class="prazdny-stav-text">Nastala chyba pri načítavaní údajov</div><div class="prazdny-stav-podtext">Skúste stránku obnoviť.</div></div>';
             }
         }
 
@@ -1066,7 +1120,7 @@
             if (eshopZaznamy.length === 0) {
                 grid.innerHTML = `
                     <div class="prazdny-stav">
-                        <div class="prazdny-stav-ikona">🔍</div>
+                        <div class="prazdny-stav-ikona">[⌕]</div>
                         <div class="prazdny-stav-text">Žiadne e-shopy neboli nájdené</div>
                         <div class="prazdny-stav-podtext">Skúste zmeniť vyhľadávanie alebo filter.</div>
                     </div>`;
@@ -1094,8 +1148,8 @@
             const topPlusy = [...plusySet].slice(0, 3);
             const topMinusy = [...minusySet].slice(0, 2);
 
-            let plusyHtml = topPlusy.map(p => `<span class="pm-stitok plus">✓ ${p}</span>`).join('');
-            let minusyHtml = topMinusy.map(p => `<span class="pm-stitok minus">✗ ${p}</span>`).join('');
+            let plusyHtml = topPlusy.map(p => `<span class="pm-stitok plus">[+] ${p}</span>`).join('');
+            let minusyHtml = topMinusy.map(p => `<span class="pm-stitok minus">[-] ${p}</span>`).join('');
 
             const avgRychlost = (e.recenzie.reduce((s, r) => s + (r.rychlost_dorucenia || 0), 0) / e.pocet).toFixed(0);
             const avgPostovne = (e.recenzie.reduce((s, r) => s + (r.cena_dorucenia || 0), 0) / e.pocet).toFixed(0);
@@ -1117,13 +1171,13 @@
                         <span class="celkove-label">priemer</span>
                     </div>
                     <div class="mini-hodnotenia">
-                        <div class="mini-hodn"><span class="mini-hodn-ikona rychlost">⚡</span><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgRychlost, '0.75em')}</strong> Rýchlosť</span></div>
-                        <div class="mini-hodn"><span class="mini-hodn-ikona postovne">💰</span><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgPostovne, '0.75em')}</strong> Poštovné</span></div>
-                        <div class="mini-hodn"><span class="mini-hodn-ikona vracanie">🔄</span><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgVracanie, '0.75em')}</strong> Vrátenie</span></div>
-                        <div class="mini-hodn"><span class="mini-hodn-ikona komunikacia">💬</span><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgKomunikacia, '0.75em')}</strong> Komunikácia</span></div>
+                        <div class="mini-hodn"><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgRychlost, '0.75em')}</strong> Rýchlosť</span></div>
+                        <div class="mini-hodn"><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgPostovne, '0.75em')}</strong> Poštovné</span></div>
+                        <div class="mini-hodn"><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgVracanie, '0.75em')}</strong> Vrátenie</span></div>
+                        <div class="mini-hodn"><span class="mini-hodn-text"><strong>${dajHviezdyHtml(avgKomunikacia, '0.75em')}</strong> Komunikácia</span></div>
                     </div>
                     <div class="karta-plusy-minusy">${plusyHtml}${minusyHtml}</div>
-                    ${maScreenshot ? `<div class="karta-screenshot"><span class="karta-screenshot-label">📸 <strong>Dôkaz z objednávky</strong></span></div>` : ''}
+                    ${maScreenshot ? `<div class="karta-screenshot"><span class="karta-screenshot-label">[dôkaz] <strong>Dôkaz z objednávky</strong></span></div>` : ''}
                     <span class="karta-arrow">→</span>
                 </article>
             `;
@@ -1154,25 +1208,25 @@
                 const datum = formatDatum(r.created_at);
 
                 let plusyHtml = r.plusy
-                    ? r.plusy.split(',').map(p => `<div class="modal-stitok plus"><span class="modal-stitok-ikona">✓</span>${p.trim()}</div>`).join('')
+                    ? r.plusy.split(',').map(p => `<div class="modal-stitok plus"><span class="modal-stitok-ikona">[+]</span>${p.trim()}</div>`).join('')
                     : '';
                 let minusyHtml = r.minusy
-                    ? r.minusy.split(',').map(p => `<div class="modal-stitok minus"><span class="modal-stitok-ikona">✗</span>${p.trim()}</div>`).join('')
+                    ? r.minusy.split(',').map(p => `<div class="modal-stitok minus"><span class="modal-stitok-ikona">[-]</span>${p.trim()}</div>`).join('')
                     : '';
 
                 let screenshotHtml = r.screenshot_url
-                    ? `<div class="modal-screenshot-box"><div class="modal-screenshot-label">📸 Dôkaz z objednávky</div><img src="${r.screenshot_url}" class="modal-screenshot-img" onclick="otvorLightbox('${r.screenshot_url}')" alt="Screenshot objednávky ${nazovEshopu}"></div>`
+                    ? `<div class="modal-screenshot-box"><div class="modal-screenshot-label">[dôkaz] Dôkaz z objednávky</div><img src="${r.screenshot_url}" class="modal-screenshot-img" onclick="otvorLightbox('${r.screenshot_url}')" alt="Screenshot objednávky ${nazovEshopu}"></div>`
                     : '';
 
                 recenzieHtml += `
                     ${idx > 0 ? '<div style="border-top:1px solid #f0f0f0;margin:18px 0;"></div>' : ''}
                     <div style="margin-bottom:4px;">
-                        ${datum ? `<div style="font-size:0.75em;color:#bbb;font-weight:500;margin-bottom:10px;">📅 ${datum}</div>` : ''}
+                        ${datum ? `<div class="recenzia-datum">${datum}</div>` : ''}
                         <div class="modal-kategorie">
-                            <div class="modal-kat"><div class="modal-kat-nadpis">⚡ Rýchlosť doručenia</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.rychlost_dorucenia)}</div></div>
-                            <div class="modal-kat"><div class="modal-kat-nadpis">💰 Cena dopravy</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.cena_dorucenia)}</div></div>
-                            <div class="modal-kat"><div class="modal-kat-nadpis">🔄 Vrátenie & reklamácie</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.reklamacie)}</div></div>
-                            <div class="modal-kat"><div class="modal-kat-nadpis">💬 Komunikácia & podpora</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.podpora)}</div></div>
+                            <div class="modal-kat"><div class="modal-kat-nadpis">Rýchlosť doručenia</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.rychlost_dorucenia)}</div></div>
+                            <div class="modal-kat"><div class="modal-kat-nadpis">Cena dopravy</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.cena_dorucenia)}</div></div>
+                            <div class="modal-kat"><div class="modal-kat-nadpis">Vrátenie &amp; reklamácie</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.reklamacie)}</div></div>
+                            <div class="modal-kat"><div class="modal-kat-nadpis">Komunikácia &amp; podpora</div><div class="modal-kat-hviezdy">${dajHviezdyHtml(r.podpora)}</div></div>
                         </div>
                         ${plusyHtml || minusyHtml ? `
                             <div class="modal-sekcia">
