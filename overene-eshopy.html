@@ -81,15 +81,17 @@
         .hlavne-logo-link { display: inline-block; text-decoration: none; }
         .hlavne-logo { height: 75px; width: auto; display: block; object-fit: contain; }
 
+        /* TLACIDLO " spat" – 100 % tuha plocha.
+           Ziadna priehladnost, ziadny backdrop-filter: sklenený efekt
+           rozmazaval hrany a text nebol ostry. Plna biela s plnym
+           ciernym textom = kontrast 18.88:1 a razor-sharp okraje. */
         .btn-spat {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: rgba(255, 255, 255, 0.55);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            color: #333;
-            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: #ffffff;
+            color: #111111;
+            border: 1px solid #ffffff;
             padding: 9px 18px;
             border-radius: 999px;
             font-size: 0.85em;
@@ -98,36 +100,37 @@
             transition: 0.2s;
         }
         .btn-spat:hover {
+            background: #fef6fa;
             border-color: var(--farba-ruzova-akcent);
-            color: var(--farba-ruzova-akcent);
-            box-shadow: 0 4px 12px rgba(255, 48, 155, 0.08);
-            background: rgba(255, 255, 255, 0.85);
+            color: #111111;
+            box-shadow: 0 4px 12px rgba(17, 17, 17, 0.35);
         }
 
-        /* HERO SEKCIA – zvislý difúzny prechod #111111 -> #fef6fa.
-           Stopy sú rozložené s rovnakým luminančným krokom (vizuálne hodký
-           "silky" ramp namiesto strmého skoku). Prvý stop je presne #111111,
-           zhodný s .hlavicka, takže nav prechádza do hero bez seamu.
-           Fade začína až za textovým obsahom (72 %), preto padding-bottom
-           160px rezervuje miesto na prechod a biely text má vždy kontrast. */
+        /* HERO SEKCIA – easing prechod #111111 -> #fef6fa cez CELU vysku.
+           Krivka je zvolena tak, aby sa farba menila pozvolne: prvy stop
+           je tona #111111 a posledny presne pozadie stranky, takze nav aj
+           spodok stranky prechadzaju bez seamu.
+           Dôležité: gradient NEMÁ plochý úsek v strede. Predošla verzia
+           držala #111111 konstantných 72 % a potom sa smernica razom
+           zlomila – to spôsobovalo viditeľnú linku (banding). Teraz sa
+           odtieň rozkladá rovnomerne cez celú výšku.
+           padding-bottom drží miesto na spodnú časť prechodu; hero text
+           zostáva na tmavom podklade (min. kontrast 5.67:1). */
         .hero-sekcia {
             background: linear-gradient(180deg,
                 #111111 0%,
-                #111111 72%,
-                #564e54 74%,
-                #746c72 77%,
-                #8a8288 79%,
-                #9d959b 81%,
-                #ada5ab 84%,
-                #bbb3b9 86%,
-                #c8c0c6 88%,
-                #d4ccd2 91%,
-                #dfd7dd 93%,
-                #e9e1e7 95%,
-                #f3ebf1 98%,
+                #111111 25%,
+                #141416 40%,
+                #1d1d22 52%,
+                #2d2d34 63%,
+                #45454e 73%,
+                #6a6a75 82%,
+                #9b9ba6 89%,
+                #cfcfd6 95%,
+                #f0eef3 98%,
                 #fef6fa 100%);
             border-bottom: 1px solid var(--farba-hranic);
-            padding: 45px 20px 160px;
+            padding: 45px 20px 130px;
             text-align: center;
         }
         .hero-obal { max-width: 800px; margin: 0 auto; }
@@ -140,7 +143,7 @@
         }
         .hero-popis {
             font-size: 1.05em;
-            color: rgba(255, 255, 255, 0.72);
+            color: #b9b9bd;
             line-height: 1.6;
             margin: 0 auto 20px auto;
         }
@@ -151,16 +154,20 @@
             gap: 12px;
             margin-top: 20px;
         }
+        /* VYHODA – plný nepriehľadný povrch. Pôvodne rgba(255,255,255,0.05)
+           vyzeralo ako rozostrená škvrna a text stratil čitateľnosť.
+           Teraz plný #18181b s plným bielym textom (17.7:1) a plnou
+           hranou #3d3d47, ktorá chip oddeľuje od gradientu. */
         .vyhoda-pill {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: #18181b;
+            border: 1px solid #3d3d47;
             padding: 6px 14px;
             border-radius: 999px;
             font-size: 0.85em;
             font-weight: 500;
             font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
             letter-spacing: var(--tracking-stitok);
-            color: rgba(255, 255, 255, 0.88);
+            color: #ffffff;
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -187,7 +194,7 @@
         }
         .stat-label {
             font-size: 0.78em;
-            color: rgba(255, 255, 255, 0.55);
+            color: #cccccc;
             font-weight: 400;
             font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
             letter-spacing: var(--tracking-stitok);
@@ -890,7 +897,7 @@
             .hlavicka { padding: 10px 16px; }
             .hlavne-logo { height: 58px; }
             .hero-nadpis { font-size: 1.5em; }
-            .hero-sekcia { padding: 30px 16px 170px; }
+            .hero-sekcia { padding: 30px 16px 150px; }
             .statistiky-riadok { gap: 18px; }
             .stat-cislo { font-size: 1.4em; }
             .filter-panel { top: 78px; }
