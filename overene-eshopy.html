@@ -64,14 +64,15 @@
             line-height: 1.4;
         }
 
-        /* HLAVICKA – sedí na hornej tmavej časti gradientu */
+        /* HLAVICKA – sedí na hornej tmavej časti gradientu.
+           Bez border-bottom: nav aj hero zdieľajú presne #111111, takže
+           medzi nimi nesmie byť viditeľná linka ani farebný seam. */
         .hlavicka {
             background-color: #111111;
             padding: 10px 40px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             position: sticky;
             top: 0;
             z-index: 100;
@@ -103,18 +104,30 @@
             background: rgba(255, 255, 255, 0.85);
         }
 
-        /* HERO SEKCIA – zvislý difúzny prechod tmavá -> biela */
+        /* HERO SEKCIA – zvislý difúzny prechod #111111 -> #fef6fa.
+           Stopy sú rozložené s rovnakým luminančným krokom (vizuálne hodký
+           "silky" ramp namiesto strmého skoku). Prvý stop je presne #111111,
+           zhodný s .hlavicka, takže nav prechádza do hero bez seamu.
+           Fade začína až za textovým obsahom (72 %), preto padding-bottom
+           160px rezervuje miesto na prechod a biely text má vždy kontrast. */
         .hero-sekcia {
             background: linear-gradient(180deg,
-                #18181b 0%,
-                #111111 58%,
-                #15151a 76%,
-                #2c2c33 87%,
-                #74747c 93%,
-                #d7d7dc 97%,
+                #111111 0%,
+                #111111 72%,
+                #564e54 74%,
+                #746c72 77%,
+                #8a8288 79%,
+                #9d959b 81%,
+                #ada5ab 84%,
+                #bbb3b9 86%,
+                #c8c0c6 88%,
+                #d4ccd2 91%,
+                #dfd7dd 93%,
+                #e9e1e7 95%,
+                #f3ebf1 98%,
                 #fef6fa 100%);
             border-bottom: 1px solid var(--farba-hranic);
-            padding: 45px 20px 110px;
+            padding: 45px 20px 160px;
             text-align: center;
         }
         .hero-obal { max-width: 800px; margin: 0 auto; }
@@ -877,7 +890,7 @@
             .hlavicka { padding: 10px 16px; }
             .hlavne-logo { height: 58px; }
             .hero-nadpis { font-size: 1.5em; }
-            .hero-sekcia { padding: 30px 16px 84px; }
+            .hero-sekcia { padding: 30px 16px 170px; }
             .statistiky-riadok { gap: 18px; }
             .stat-cislo { font-size: 1.4em; }
             .filter-panel { top: 78px; }
