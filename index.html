@@ -38,7 +38,16 @@
 
         * { box-sizing: border-box; }
 
-        html { scroll-behavior: smooth; }
+        /* scroll-behavior: scrollovanie po kotve k(linkov).
+           overflow-x: ochrana proti vodorovnemu pretekaniu na mobiloch.
+           POZOR: overflow-x: hidden vytvara novy scroll container a zrusi
+           position: sticky na .kategorie / .sub-kategorie, preto moderny
+           overflow: clip (scroll container nevytvara) + hidden ako fallback. */
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+            overflow-x: clip;
+        }
 
         body {
             background-color: var(--farba-pozadia);
@@ -865,15 +874,176 @@
         }
         #btn-back-to-top:hover { transform: translateY(-2px); }
 
+        /* ============================================================
+           MOBILNA RESPONZIVITA A DOTYK (smartfony + tablety)
+           Poradie breakpointov je zostupne (768 -> 640 -> 600 -> 480),
+           takze mensi breakpoint nesie posledne slovo.
+           ============================================================ */
+
+        /* ochrana proti vodorovnemu pretekaniu je na elemente html v zaklade
+           stylov (vid hore) - tu zostava len uvodka sekcie. */
+
+        /* dotykove optimalizacie pre vsetky prvky na celej stranke */
+        button, .btn-kategoria, .btn-detail, .karta, .paginacia-btn, .paginacia-strana {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* bottom sheet: okno vysuva zo spodku obrazovky */
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to   { transform: translateY(0); }
+        }
+
+        /* drag handle - signalizuje, ze okno je vytahovatelne */
+        .modal-okno::before {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 4px;
+            border-radius: 999px;
+            background: #e0ccd6;
+            margin: -8px auto 14px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .modal-okno { animation: none !important; }
+            .karta, .karta:hover { transition: none; transform: none; }
+        }
+
+        /* ---------- 768px: tablety a velke telefony ---------- */
         @media (max-width: 768px) {
-            .hero-hlavicka { padding: 12px 18px 0; }
-            .hlavne-logo { height: 62px; }
-            .nav-pilulka { padding: 8px 14px; font-size: 0.8em; }
-            .hero-obal { padding: 46px 18px 32px; }
+            /* Výška jednoradkovej lišty kategórií (10px padding + 44px dotyková
+               plocha + 10px padding + 1px border). Z nej sa odvádza sticky offset
+               pre .sub-kategorie, aby sa lišty nikdy neprekryli.
+               POZOR: vlastnost musí byť V :root - voľná deklarácia priamo
+               v @media bloku je neplatné CSS, premenná by ostala nedefinovaná,
+               calc() by spadol a .sub-kategorie by sa odlepila od sticky. */
+            :root { --vyska-listy-kat: 65px; }
+
+            .hero-hlavicka { padding: 12px 16px 0; }
+            .hlavne-logo { max-height: 45px; height: auto; }
+            .nav-pilulka {
+                padding: 7px 12px;
+                font-size: 0.72em;
+                min-height: 44px;
+            }
+            .hero-obal { padding: 40px 16px 20px 16px; }
+            .hero-nadpis { font-size: 1.8rem; line-height: 1.18; }
+            .hero-search {
+                width: 100%;
+                /* v zaklade je max-width: 560px - bez toho by width:100%
+                   nic nemenilo a vyhladavaci bar by ostal uzký */
+                max-width: 100%;
+                min-height: 48px;
+                box-sizing: border-box;
+                padding: 6px 6px 6px 18px;
+            }
+            /* 16px minimalne: inak iOS Safari pri focuse priblizi stranku */
+            .hero-search input { font-size: 16px; }
+
+            /* katalogovy filter a podkategorie ako vodorovny swipe rad.
+               justify-content musi byt flex-start - s center je obsah
+               pretekanu nedostupny (neda sa doscrollovat doľava). */
+            .kategorie, .sub-kategorie {
+                display: flex;
+                flex-wrap: nowrap;
+                justify-content: flex-start;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding: 10px 16px;
+                gap: 8px;
+            }
+            .kategorie::-webkit-scrollbar,
+            .sub-kategorie::-webkit-scrollbar { display: none; }
+
+            /* min-height 44px = minimálna dotyková plocha (WCAG 2.5.5).
+               Bez nej sú pille na mobile vysoké len ~34px (podkategórie
+               dokonca ~28px) a je na ne ťažko trafiť prstom. */
+            .btn-kategoria, .btn-subkategoria {
+                flex: 0 0 auto;
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
+            }
+            .btn-kategoria { padding: 8px 16px; }
+            .btn-subkategoria { padding: 8px 18px; }
+
             .kategorie { top: 42px; }
-            .sub-kategorie { top: 92px; }
-            .obsah { padding: 24px 18px; }
+            .sub-kategorie { top: calc(42px + var(--vyska-listy-kat)); }
+            .obsah { padding: 24px 16px; }
             .karta-obrazok { filter: none; }
+            .btn-detail { min-height: 44px; }
+        }
+
+        /* ---------- 640px: modal ako bottom sheet ---------- */
+        @media (max-width: 640px) {
+            .modal-pozadie {
+                align-items: flex-end;
+                padding: 0;
+            }
+            .modal-okno {
+                width: 100%;
+                max-width: 100%;
+                margin: 0;
+                border-radius: 20px 20px 0 0;
+                max-height: 85vh;
+                padding: 22px 18px 24px;
+                animation: slideUp 0.25s ease-out;
+                overscroll-behavior: contain;
+            }
+            /* minimalna dotykova plocha 44x44px podla WCAG 2.5.5 */
+            .modal-zatvorit {
+                width: 44px;
+                height: 44px;
+                right: 8px;
+                top: 8px;
+                font-size: 1.3em;
+            }
+        }
+
+        /* ---------- 600px: mriezka kariet ---------- */
+        @media (max-width: 600px) {
+            #zoznam-akcii-eshopov {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            #zoznam-zliav {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+
+            /* Produktove karty v 2 stlpcoch su ~165px na 375px displeji.
+               Puvodnych 26px bocnych paddingov by zostalo ~113px miesta
+               na text, preto ich zredukujeme a zmensime typografiu.
+               Karty e-shop akcii su 1 stlpec, tie zostavaju na plnej sirke
+               a si drzia priestrannu typografiu. */
+            .karta-produkt .karta-info { padding: 14px 12px 10px; }
+            .karta-produkt .karta-toprow { gap: 6px; }
+            .karta-produkt h3 { font-size: 0.98em; line-height: 1.3; }
+            .karta-produkt .karta-pod { font-size: 0.78em; }
+            .karta-produkt .zlava-percento { padding: 3px 8px; font-size: 0.78rem; }
+            .karta-produkt .ceny-box { gap: 6px; margin-top: 8px; }
+            .karta-produkt .cena-nova { font-size: 1.15em; }
+            .karta-produkt .cena-stara { font-size: 0.8em; }
+        }
+
+        /* ---------- 480px: male telefony ---------- */
+        @media (max-width: 480px) {
+            /* padding lišty je tu 8px namiesto 10px, takže jej výška klesne
+               z 65px na 61px. Premennú treba prepočítať, inak by
+               .sub-kategorie visela o 4px nízšie a lišty by sa prekrývali. */
+            :root { --vyska-listy-kat: 61px; }
+
+            .hero-obal { padding: 32px 14px 16px 14px; }
+            .hero-nadpis { font-size: 1.65rem; line-height: 1.16; }
+            .hero-ktag { letter-spacing: 2px; }
+            .obsah { padding: 20px 14px; }
+            .kategorie, .sub-kategorie { padding: 8px 14px; gap: 6px; }
+            .btn-kategoria { padding: 8px 14px; font-size: 0.8em; }
+            .nav-pilulka { padding: 6px 10px; font-size: 0.68em; }
+            .btn-detail { padding: 10px 12px; min-height: 44px; }
         }
     </style>
 </head>
