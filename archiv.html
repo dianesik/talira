@@ -1034,7 +1034,15 @@
             return 'kat-' + (mapa[k] ? mapa[k].replace('kat-', '') : 'ostatne');
         }
 
-        /* Rozdelenie zlava_text: kľúčová hodnota (%) do oválu, samostatný kód bokom */
+        /* Oreže úvodné "kód"/"kod" (s dvojbodkou aj bez), aby sa v UI nikdy
+           nestalo "🏷️ Kód: kód RINEK15". */
+        function orezPredponuKod(text) {
+            return String(text || '').replace(/^\s*k[oó]d\s*:?\s*/i, '').trim();
+        }
+
+        /* Rozdelenie zlava_text na hodnotu zľavy a kód kupónu.
+           - hodnota: percentuálna (-15%, Až -50%) ALEBO peňažná (Zľava 20 €)
+           - kod:     kód kupónu, už BEZ prefixu "kód" (orézne ho tokenizácia nižšie) */
         function rozparsujZlavaText(text) {
             const t = String(text || '').trim();
             let hodnota = '';
@@ -1042,6 +1050,15 @@
             const mPerc = t.match(/(až\s*)?-?\s*\d{1,3}\s*%/i);
             if (mPerc && mPerc[0]) {
                 hodnota = mPerc[0].replace(/až/i, 'Až').replace(/\s+/g, ' ').trim();
+            } else {
+                /* Peňažná zľava ("Zľava 20 €", "20 €", "-20 €", "Až -20 EUR").
+                   Bez tejto vety padala do odznaku surový text a kód sa kreslil dvakrát. */
+                const mPeniaz = t.match(/(z[ľl]ava\s+)?(až\s*)?(-?\s*\d{1,4}(?:[.,]\d{1,2})?)\s*(€|eur|euro)/i);
+                if (mPeniaz) {
+                    const jednotka = /eur|euro/i.test(mPeniaz[4]) ? 'EUR' : '€';
+                    hodnota = (mPeniaz[1] ? 'Zľava ' : '') + (mPeniaz[2] ? 'Až ' : '')
+                            + mPeniaz[3].replace(/\s+/g, '') + ' ' + jednotka;
+                }
             }
             const vyjmene = ['KÓD', 'KOD', 'PLATÍ', 'CENY', 'VŠETKO', 'KUPÓN', 'KUPON', 'AKCIA', 'NA', 'AŽ', 'AZ'];
             const slova = t.replace(/[()]/g, ' ').split(/[\s,;/|—–:]+/);
@@ -1053,6 +1070,22 @@
                 }
             }
             return { hodnota, kod };
+        }
+
+        /* JEDEN ZDROJ PRAVDY pre renderKartaAkcie aj otvorModalAkcie.
+           Bez neho sa kód kupónu vykreslil DVAKRAT: raz v hornom odznaku
+           (z surového zlava_text) a raz v spodnej kódovej pilulke.
+           Pravidlo:
+             - hodnota (%, €)   -> VÝHRADNE horný plný odznak
+             - kód kupónu       -> VÝHRADNE spodná prerušovaná pilulka
+             - hodnota aj kód   -> každá informácia raz (nie je to duplicita)
+             - ani jedno        -> surový text v odznaku; pilulka neexistuje,
+                                   takže duplicita je vylúčená */
+        function rozdelZlavaPreZobrazenie(zlavaText) {
+            const { hodnota, kod } = rozparsujZlavaText(zlavaText);
+            if (hodnota) return { badge: hodnota, kod: kod };
+            if (kod) return { badge: '', kod: kod };
+            return { badge: orezPredponuKod(String(zlavaText || '').trim()), kod: '' };
         }
 
         function dajDnesnyDatumString() {
@@ -1394,14 +1427,16 @@
 
         /* ARCHÍV: karta skončenej akcie e-shopu */
         function renderKartaAkcie(a) {
-            const { hodnota, kod } = rozparsujZlavaText(a.zlava_text);
-            const badgeText = hodnota || (a.zlava_text ? a.zlava_text.slice(0, 12) + '…' : '');
+            /* kód kupónu ide VÝHRADNE do spodnej pilulky - odznak dostáva
+               len hodnotu (%/€). Predtym tu bol fallback na surový zlava_text,
+               čo spôsobilo dve rovnaké bubliny ("kód RINEK15…" + "🏷️ Kód: RINEK15"). */
+            const { badge, kod } = rozdelZlavaPreZobrazenie(a.zlava_text);
             return `
                 <div class="karta karta-akcia karta-archiv" onclick="otvorModalAkcie(${a.id})">
                     <div class="karta-info">
                         <div class="karta-toprow">
                             <span class="eshop-badge">${logoHtmlPre(a.eshop)}<span class="eshop-badge-name">${esc(a.eshop || '')}</span></span>
-                            ${badgeText ? `<span class="zlava-percento" title="${esc(a.zlava_text || '')}">${esc(badgeText)}</span>` : ''}
+                            ${badge ? `<span class="zlava-percento" title="${esc(a.zlava_text || '')}">${esc(badge)}</span>` : ''}
                         </div>
                         <h3>${esc(a.nazov_akcie || '')}</h3>
                         ${kod ? `<span class="akcia-kod-chip" onclick="event.stopPropagation(); otvorModalAkcie(${a.id})" title="${esc(a.zlava_text || '')}">🏷️ Kód: ${esc(kod)}</span>` : ''}
@@ -1451,11 +1486,13 @@
         function otvorModalAkcie(id) {
             const a = vsetkyAkcie.find(item => item.id === id);
             if (!a) return;
-            const { kod } = rozparsujZlavaText(a.zlava_text);
+            /* Rovnaké delenie ako na karte - v modale sa predtým vykresľoval
+               SUROVÝ zlava_text, takže "kód RINEK15" sa zobrazilo dvakrát. */
+            const { badge, kod } = rozdelZlavaPreZobrazenie(a.zlava_text);
             const html = `
                 <div class="karta-eshop-label">${esc(a.eshop || '')}</div>
                 <h2 style="margin: 6px 0 12px; font-size: 1.4em; font-weight: 800;">${esc(a.nazov_akcie || '')}</h2>
-                ${a.zlava_text ? `<span class="zlava-percento zlava-modal-badge">${esc(a.zlava_text)}</span>` : ''}
+                ${badge ? `<span class="zlava-percento zlava-modal-badge">${esc(badge)}</span>` : ''}
                 ${kod ? `<div style="margin-top: 12px;"><span class="akcia-kod-chip">🏷️ Kód: ${esc(kod)}</span></div>` : ''}
                 ${a.info ? `<div class="insider-tip-box"><strong>Info k akcii:</strong><br>${esc(a.info).replace(/\n/g, '<br>')}</div>` : ''}
                 ${datumVyprsania(a)}

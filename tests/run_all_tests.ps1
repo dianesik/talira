@@ -4,7 +4,8 @@
 #   * index_*_harness.js  -> extrahovaný inline <script> z index.html (nie HTML!)
 #   * hero_*/white_canvas -> overene-eshopy.html (nie index.html!)
 #   * mobile_*            -> index.html
-#   * index_svetly_dizajn / index_akcie_kod -> index.html
+#   * index_svetly_dizajn -> index.html
+#   * akcie_kod           -> repo root (test si nájde všetky stranky s akciami)
 # Kazdy beh zobrazi ciel, aby bolo vidiet, co sa testuje.
 #
 # Vyuzitie (z korena repozitara):
@@ -56,7 +57,9 @@ Invoke-Node "$T\index_paginacia_edge.js"    $mainFile 'index_paginacia_edge'
 
 Write-Host "`n=== 2. index.html - kontrakt SVETLEHO dizajnu + akcie (kód raz) ===" -ForegroundColor Cyan
 Invoke-Node "$T\index_svetly_dizajn_test.js" "$Repo\index.html" 'index_svetly_dizajn'
-Invoke-Node "$T\index_akcie_kod_test.js"     "$Repo\index.html" 'index_akcie_kod'
+# akcie_kod_test.js si sám vyhľadá VŠETKY stranky, ktoré vykresľujú akcie
+# (index.html aj archiv.html), takže nová strana s akciami je pokrytá automaticky.
+Invoke-Node "$T\akcie_kod_test.js" $Repo 'akcie_kod (vsetky stranky s akciami)'
 
 Write-Host "`n=== 3. overene-eshopy.html - kontrakt tmavého dizajnu ===" -ForegroundColor Cyan
 Write-Host "  (tato stranka ZOSTAVA tma: .hero-sekcia, .btn-spat, .vyhoda-pill)" -ForegroundColor DarkGray
