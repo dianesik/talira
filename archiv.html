@@ -114,7 +114,9 @@
         .hero {
             position: relative;
             overflow: hidden;
-            background: radial-gradient(120% 85% at 50% -10%, #ff2089 0%, #ff6eb5 35%, #fff0f7 70%, #ffffff 100%);
+            /* Koncový stop je presne --farba-pozadia (#fef6fa), nie biela #ffffff.
+               Bez toho bol na spodku hero viditeľný odskok do studenej bielej. */
+            background: radial-gradient(120% 85% at 50% -10%, #ff2089 0%, #ff6eb5 35%, #fff0f7 70%, var(--farba-pozadia) 100%);
         }
         .hero-obal {
             position: relative;
@@ -366,7 +368,8 @@
             background: linear-gradient(150deg, #fff2f8 0%, #fde9f3 60%, #ffdcea 100%);
         }
         .karta-produkt {
-            aspect-ratio: 4 / 5;
+            /* bez aspect-ratio: karta rastie s obsahom a .karta-info si
+               zvyšok natiahne, takže obrázok zostáva vždy vo výške 165px */
             background: #ffffff;
             border: 1px solid var(--farba-hairline);
         }
@@ -518,22 +521,32 @@
         .cena-nova { font-size: 1.35em; font-weight: 800; color: var(--farba-textu); line-height: 1; }
         .cena-stara { text-decoration: line-through; color: var(--farba-stara-cena); font-size: 0.86em; }
 
-        /* Obrázok na spodnej hrane – object-fit: contain, bez orezania */
+        /* Obrázok produktu: FIXNÁ výška pre všetky karty.
+           Predtým karta držala aspect-ratio 4/3 a .karta-media ju vypĺňala
+           zvyškom priestoru, takže obrázka mali rôznu výšku a niektoré
+           bolo miniatúrne alebo orezané. Teraz má každá karta presne 165px
+           bieleho plochy a obrázok sa v nej vycentruje bez orezania. */
         .karta-media {
-            flex: 1;
+            flex: 0 0 165px;
+            height: 165px;
             min-height: 0;
             display: flex;
-            align-items: flex-end;
+            align-items: center;
             justify-content: center;
-            padding: 4px 26px 18px;
+            background-color: #ffffff;
+            overflow: hidden;
+            padding: 8px;
         }
         .karta-obrazok {
             width: 100%;
             height: 100%;
             object-fit: contain;
-            object-position: bottom center;
+            object-position: center;
             display: block;
         }
+        /* karta rastie s obsahom; .karta-info si zvyšok natiahne, obrázok
+           zostane vždy prilepený dole vo výške 165px */
+        .karta-produkt .karta-info { flex: 1 1 auto; min-height: 0; }
 
         /* Karta akcie – obsah */
         .karta-akcia .karta-info { flex: 1; justify-content: space-between; }
@@ -1255,6 +1268,34 @@
             aplikujFiltre();
         }
 
+        /* ---------- Fallback obrázka produktu ----------
+           PÔVODNE sa tu používal externý https://via.placeholder.com/...,
+           ktorý je mŕtvy - karta potom zostala s prázdnym bielym miestom
+           alebo s rozbitým obrázkom. Teraz je fallback inline SVG (data URI):
+           funguje aj bez internetu, nemení rozloženie a nenačíta nič cudzie.
+           SVG používa len dvojite pomlcky a apostrofy navyše escapujeme,
+           lebo sa celý reťazec vkladá do onerror='...'. */
+        const OBRAZOK_FALLBACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">' +
+            '<rect x="50" y="34" width="60" height="48" rx="5" fill="#faf2f6" stroke="#e2d1d9" stroke-width="2"/>' +
+            '<path d="M50 50h60" stroke="#e2d1d9" stroke-width="2"/>' +
+            '<path d="M80 34v48" stroke="#e2d1d9" stroke-width="2"/>' +
+            '<text x="80" y="102" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#b9aab1">Bez obrazka</text>' +
+            '</svg>'
+        ).replace(/'/g, '%27');
+
+        function htmlObrazkaProduktu(z) {
+            const alt = esc(z.produkt || '');
+            const url = String(z.obrazok_url || '').trim();
+            if (!url) {
+                return `<img src="${OBRAZOK_FALLBACK}" class="karta-obrazok" alt="${alt}" loading="lazy">`;
+            }
+            /* onerror: ak URL zlyhá (mazné/rozbité URL), vymení zdroj za
+               fallback. this.onerror=null je povinné, inak by to zacyklilo. */
+            return `<img src="${esc(url)}" class="karta-obrazok" alt="${alt}" loading="lazy"` +
+                ` onerror="this.onerror=null;this.src='${OBRAZOK_FALLBACK}'">`;
+        }
+
         function debounceFiltre() {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(() => {
@@ -1469,7 +1510,7 @@
                         <div class="btn-detail">Zobraziť vypršanú zľavu</div>
                     </div>
                     <div class="karta-media">
-                        <img src="${esc(z.obrazok_url || 'https://via.placeholder.com/400x300?text=Bez+obrazka')}" class="karta-obrazok" alt="${esc(z.produkt || '')}" loading="lazy">
+                        ${htmlObrazkaProduktu(z)}
                     </div>
                 </div>`;
         }
@@ -1535,7 +1576,7 @@
             const staraText = z.povodna_cena ? (maVarianty ? 'od ' + z.povodna_cena + ' €' : z.povodna_cena + ' €') : '';
 
             const html = `
-                ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" class="modal-obrazok" alt="${esc(z.produkt || '')}">` : ''}
+                        ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" class="modal-obrazok" alt="${esc(z.produkt || '')}" onerror="this.onerror=null;this.src='${OBRAZOK_FALLBACK}'">` : ''}
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
                     <span class="karta-eshop-label">${esc(z.eshop || '')} • ${esc(velkePismeno(z.kategoria))}${z.podkategoria ? ' • ' + esc(velkePismeno(z.podkategoria)) : ''}</span>
                     ${logoHtmlPre(z.eshop, 26)}

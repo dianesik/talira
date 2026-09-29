@@ -10,7 +10,9 @@
    7. krizik 44x44px minimalny dotyk
    8. dotyk: touch-action, -webkit-tap-highlight-color
    9. integrita: viewport meta, overflow-x bez rozbitia sticky
-  10. neregresie: sticky pozicie, existujuce triedy
+   10. neregresie: sticky pozicie, existujuce triedy
+  11. obrazky produktov: fixna vyska 165px, biele pozadie, contain+center,
+      a namiesto mrtveho via.placeholder.com inline SVG fallback + onerror
 */
 const fs = require('fs');
 
@@ -96,8 +98,16 @@ ok_('media query 480px existuje', B480.length > 0);
 }
 
 console.log('\n  -- 2. hlavicka (logo + nav pilulka) --');
-ok_('logo max 45px na mobile', decl('.hlavne-logo', 'max-height', B768) === '45px' || decl('.hlavne-logo', 'height', B768) === '45px',
-      'najdene: ' + (decl('.hlavne-logo', 'max-height', B768) || decl('.hlavne-logo', 'height', B768)));
+{
+  /* Zmena požiadavky: logo na mobile je teraz 60-65px (pôvodne 45px),
+     aby lepšie vyniklo v záhlaví. Test bol prehodený na nový kontrakt. */
+  const logoMob = decl('.hlavne-logo', 'max-height', B768) || decl('.hlavne-logo', 'height', B768) || '';
+  const logoPx = parseInt(logoMob, 10);
+  ok_('logo 60-65px na mobile', Number.isFinite(logoPx) && logoPx >= 60 && logoPx <= 65, 'najdene: ' + logoMob);
+  const logoDesk = decl('.hlavne-logo', 'height') || decl('.hlavne-logo', 'max-height') || '';
+  const logoDeskPx = parseInt(logoDesk, 10);
+  ok_('logo na desktope 105-120px (zvacsenie oproti povodnim 82px)', Number.isFinite(logoDeskPx) && logoDeskPx >= 105 && logoDeskPx <= 120, 'najdene: ' + logoDesk);
+}
 ok_('nav-pilulka kompaktnejsia (padding) vsetky 4 strany', /\d+px\s+\d+px/.test(decl('.nav-pilulka', 'padding', B768) || ''),
       'najdene: ' + decl('.nav-pilulka', 'padding', B768));
 
@@ -148,6 +158,38 @@ console.log('\n  -- 5. gridy --');
   ok_('e-shop akcie gap zmenseny (<=16px, kompaktnejsie na 1 stlpec)', !!gA && parseInt(gA) <= 16, 'najdene: ' + gA);
 }
 ok_('obrazky v kartach object-fit contain (prehladne pomeru stran)', /\.karta-obrazok[^}]*object-fit:\s*contain/.test(css));
+
+console.log('\n  -- 11. obrazky produktov (jednotny rozmer + fallback) --');
+{
+  /* SPATANIE: vsetky obrazky produktov vyzera rovnako - rovnaky biely
+     obdlznik pod nadpisom, ziadne miniatury ani orezane kusy. */
+  const h = decl('.karta-media', 'height');
+  const hn = h === null ? NaN : parseFloat(h);
+  ok_('.karta-media ma fixnu vysku 160-170px', hn >= 160 && hn <= 170, 'najdene: ' + h);
+  ok_('.karta-media biele pozadie', /^#(fff|ffffff)$/i.test(decl('.karta-media', 'background-color') || ''),
+      'najdene: ' + decl('.karta-media', 'background-color'));
+  ok_('.karta-media vycentruje obsah zvisle aj vodorovne',
+      decl('.karta-media', 'align-items') === 'center' && decl('.karta-media', 'justify-content') === 'center',
+      'align-items: ' + decl('.karta-media', 'align-items') + ', justify-content: ' + decl('.karta-media', 'justify-content'));
+  ok_('.karta-media orezava pretecenie (overflow hidden)', decl('.karta-media', 'overflow') === 'hidden',
+      'najdene: ' + decl('.karta-media', 'overflow'));
+  ok_('.karta-media padding 8px', (decl('.karta-media', 'padding') || '').replace(/\s+/g, '') === '8px',
+      'najdene: ' + decl('.karta-media', 'padding'));
+  ok_('.karta-obrazok object-position center (nie bottom)', decl('.karta-obrazok', 'object-position') === 'center',
+      'najdene: ' + decl('.karta-obrazok', 'object-position'));
+}
+{
+  /* SPATANIE: ked obrazok chybi alebo sa nedownloaduje, karta namiesto
+     prasknutej ikony a prazdneho miesta ukaze decentny placeholder. */
+  ok_('zdieľany inline SVG fallback (data URI, bez externych sluzieb)',
+      /OBRAZOK_FALLBACK\s*=\s*'data:image\/svg\+xml/.test(html));
+  ok_('karta obrazka pouziva fallback helper', /\$\{htmlObrazkaProduktu\(z\)\}/.test(html));
+  ok_('obrazok karty ma onerror (rozbite URL nespadne do prazdna)',
+      /class="karta-obrazok"[\s\S]{0,160}?onerror=/.test(html));
+  /* Cielene na src= aby to nesplodlo popis v komentari ohistorii. */
+  ok_('ziadny mrtvy externy placeholder v src (via.placeholder.com)',
+      !/\bsrc\s*=\s*["'`][^"'`]*via\.placeholder/.test(html));
+}
 
 console.log('\n  -- 6. bottom sheet (max-width 640px) --');
 ok_('backdrop align-items flex-end (modal vysunuty zo spodku, nie vycentrovaný)',

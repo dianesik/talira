@@ -129,6 +129,62 @@ function ok(name, cond, detail) {
   sandbox.debounceFiltre();
   ok('vyhledavanim na 4 produkty -> lista skryta', getEl('paginacia-produktov').innerHTML === '', 'mala by skryta');
 
+  console.log('--- 7. REGRESIA: ziadny umely limit produktov ---');
+  /* Poptavka: "zobrazenie VSETKYCH produktov". Toto je pojistka, ze sa
+     niekde nevrati tichy striem .limit(N) ani orezanie zoradenych dat
+     pred strankovanim - takezto by odlozilo produkty, ktore uzivatnik
+     vidi na strankach 2..N. Detekcia musi ignorovat limity na POCTE
+     (pocetStraniek = ceil(celkom/POLOZIEK_NA_STRANU) je spravne). */
+  const srcBezKomentarov = script
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/^\s*\/\/.*$/gm, ' ');
+  {
+    /* Hladame cely retazec dotazu od .from() po ukoncenie strednika.
+       Kedze su to viacriadkove reťaze, zoradme vsetky vystupy .from(...)
+       a ku kazdemu najdme prislusny koniec retazca. */
+    const zaciatky = [];
+    const reFrom = /_?supa(?:base)?\.from\(/g;
+    let mm;
+    while ((mm = reFrom.exec(srcBezKomentarov)) !== null) zaciatky.push(mm.index);
+    const retazce = zaciatky.map(i => {
+      const pokracovanie = srcBezKomentarov.slice(i);
+      const kon = pokracovanie.indexOf(';');
+      return kon < 0 ? pokracovanie : pokracovanie.slice(0, kon);
+    });
+    ok('vsetky DB dotazy su bez .limit()/.range() (nezobrazuju sa len vybrane kusy)',
+        retazce.length >= 5 && !retazce.some(r => /\.limit\s*\(|\.range\s*\(/.test(r)),
+        'najdenych dotazov: ' + retazce.length +
+        ', problemove: ' + retazce.filter(r => /\.limit\s*\(|\.range\s*\(/.test(r)).length);
+    /* zoradeneZliveProdukty je to, co sa rezprazi cez strankovanie - NESMIE
+       byt orezane, inak by produkty z konca zoznamu nebolo kam umiestniť. */
+    const zoradene = srcBezKomentarov.match(/zoradeneZliveProdukty\s*=[^;]+/g) || [];
+    ok('zoradeneZliveProdukty NIE JE orezany slice() pred vykreslenim',
+        zoradene.length >= 2 && !/\.slice\s*\(/.test(zoradene.join('\n')),
+        zoradene.join(' | ').slice(0, 160));
+  }
+  {
+    /* Reset filtrov - bod 6 nechal aktivne vyhladavanie, takze by sa
+       pocet produktov lisil od celkoveho datasetu. */
+    getEl('verejne-vyhladavanie').value = '';
+    sandbox.filtrujKategoriu('všetky');
+
+    const NA_STRANU = Number((srcBezKomentarov.match(/(?:const|let|var)\s+POLOZIEK_NA_STRANU\s*=\s*(\d+)/) || [, NaN])[1]);
+    ok('velkost stranky sa da precitat a je kladna', NA_STRANU > 0, 'najdene: ' + NA_STRANU);
+    // total berieme z info riadku, ktory si produkuje SAM index.html
+    const infoTotal = Number((info().match(/z (\d+)/) || [, NaN])[1]);
+    const CEK = Math.max(1, Math.ceil(infoTotal / NA_STRANU));
+    ok('pocet stran zodpovada CELKOVEMU poctu produktov (' + infoTotal + ' produktov -> ' + CEK + ' stran)',
+        cisla().length === CEK, 'viditelnych stran: ' + cisla().length + ', info: ' + info());
+
+    const videne = new Set();
+    for (let i = 1; i <= cisla().length; i++) {
+      sandbox.prejdiNaStrankuProduktov(i);
+      for (const p of produkty()) if (/PRODUKT-/.test(p)) videne.add(p);
+    }
+    ok('produkty sa na vsetkych stranach nestracaju (' + infoTotal + ' unikatnych, 0 duplicitnych medzier)',
+        videne.size === infoTotal, 'viditelnych: ' + videne.size + ' z ' + infoTotal);
+  }
+
   console.log('\n=== VYSLEDOK: ' + passes + ' OK / ' + fails + ' FAIL ===');
   process.exit(fails ? 1 : 0);
 })();

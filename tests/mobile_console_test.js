@@ -35,16 +35,21 @@ const SIREK = [1440, 768, 600, 480, 375, 320];
     window.__TEST_MODE__ = true;
     const dnes = new Date().toISOString().slice(0, 10);
     const buduci = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
-    // Inline SVG namiesto sietoveho obrazka: renderKartaProduktu pouziva
-    // z.obrazok_url a pri prazdnom generuje via.placeholder.com (mrtvy domena
-    // => ERR_CONNECTION_CLOSED v konzole, co by kazalo neplatne).
+    /* Inline SVG namiesto sietoveho obrazka: obrazky nikdy nechceme tahat
+       z internetu. ZLOMENE idio je URL, ktore odomykne natiahnutie - na
+       nom otestujeme, ze onerror prepne na fallback a karta nezostane
+       s prazdnym miestom. */
     const OBR = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#eee"/></svg>');
+    const OBR_ZLOMENY = 'https://obrazky.neexistujuci-host.invalid/chyba.png';
 
     const ZLAVY = [
       { id: 1, eshop: 'Alza', produkt: 'Bezdrovovy sluchadla Sony WH-1000XM5', zlavnene_percento: 25, nova_cena: '289,90', povodna_cena: '389,90', kategoria: 'Technika', podkategoria: 'Sluchadla a audio', platna_do: buduci, je_aktivna: true, obrazok_url: OBR, varianty: [] },
       { id: 2, eshop: 'Mall', produkt: 'Sencar hydratasny 50 ml s kyselinou hyaluronovou', zlavnene_percento: 40, nova_cena: '11,90', povodna_cena: '19,90', kategoria: 'Plet', podkategoria: 'Sera a oleje', platna_do: buduci, je_aktivna: true, obrazok_url: OBR, varianty: [] },
       { id: 3, eshop: 'Zelezo', produkt: 'Casinky bez elektrolytu pomaderne 250 g - multipack', zlavnene_percento: 15, nova_cena: '29,50', povodna_cena: '34,90', kategoria: 'Sport', podkategoria: 'Doplnky stravy', platna_do: buduci, je_aktivna: true, obrazok_url: OBR, varianty: [] },
       { id: 4, eshop: 'DrMax', produkt: 'Vitamín D3 4000 IU 60 kapsúl', zlavnene_percento: 20, nova_cena: '9,90', povodna_cena: '12,40', kategoria: 'Zdravie', podkategoria: 'Vitaminy', platna_do: buduci, je_aktivna: true, obrazok_url: OBR, varianty: [] },
+      // dve specialne karty: rozbitu URL a chybajucu URL
+      { id: 5, eshop: 'Zelezo', produkt: 'Rozbity obrazok', zlavnene_percento: 10, nova_cena: '1,00', povodna_cena: '2,00', kategoria: 'Technika', podkategoria: 'Audio', platna_do: buduci, je_aktivna: true, obrazok_url: OBR_ZLOMENY, varianty: [] },
+      { id: 6, eshop: 'Mall', produkt: 'Chybajuci obrazok', zlavnene_percento: 10, nova_cena: '1,00', povodna_cena: '2,00', kategoria: 'Plet', podkategoria: 'Sera a oleje', platna_do: buduci, je_aktivna: true, obrazok_url: '', varianty: [] },
     ];
     const AKCIE = [
       { id: 10, eshop: 'Alza', nazov_akcie: 'Dni Alza - az do 40% zlavy na vyber elektroniky a domacnost', zlava_text: 'ALZADNI az 40%', platna_do: buduci, je_aktivna: true, logo_url: OBR },
@@ -130,6 +135,52 @@ const SIREK = [1440, 768, 600, 480, 375, 320];
         scrollW: de.scrollWidth,
         innerW: window.innerWidth,
         logoH: box('.hlavne-logo') ? box('.hlavne-logo').h : null,
+        // Karty akcii e-shopov musia byt na mobile ociahly riadok, nie
+        // vysoky blok - merame vysku aj sirku vsetkych vykreslenych kariet.
+        akciaH: (function () {
+          const ks = document.querySelectorAll('#zoznam-akcii-eshopov .karta-akcia');
+          if (!ks.length) return null;
+          return Array.from(ks).map(e => e.getBoundingClientRect().height);
+        })(),
+        akciaPocet: document.querySelectorAll('#zoznam-akcii-eshopov .karta-akcia').length,
+        akciaInfoH: (function () {
+          const e = document.querySelector('#zoznam-akcii-eshopov .karta-akcia .karta-info');
+          return e ? e.getBoundingClientRect().height : null;
+        })(),
+        akciaFlexDir: (function () {
+          const e = document.querySelector('#zoznam-akcii-eshopov .karta-akcia');
+          return e ? getComputedStyle(e).flexDirection : null;
+        })(),
+        akciaRatio: (function () {
+          const e = document.querySelector('#zoznam-akcii-eshopov .karta-akcia');
+          return e ? getComputedStyle(e).aspectRatio : null;
+        })(),
+        /* Vsetky obrazky produktov musia mat ROVNAKY rozmer obalu a vediet
+           sa vypocitat na realnu sirku/vysku (t.j. nieco sa naozaj
+           vykreslilo, nie len img so src alebo naturalWidth=0). */
+        mediaH: Array.from(document.querySelectorAll('.karta-media')).map(e => Math.round(e.getBoundingClientRect().height)),
+        mediaBox: (function () {
+          const e = document.querySelector('.karta-media');
+          if (!e) return null;
+          const c = getComputedStyle(e);
+          return {
+            bg: c.backgroundColor,
+            align: c.alignItems,
+            justify: c.justifyContent,
+            overflow: c.Overflow || c.overflow,
+          };
+        })(),
+        imgFits: (function () {
+          const im = Array.from(document.querySelectorAll('.karta-obrazok'));
+          return im.map(e => ({ nw: e.naturalWidth, nh: e.naturalHeight, w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) }));
+        })(),
+        fallbackSrc: (function () {
+          const e = document.querySelector('.karta-obrazok');
+          return e ? e.getAttribute('src') : null;
+        })(),
+        externalPlaceholder: (function () {
+          return Array.from(document.querySelectorAll('.karta-obrazok')).some(e => (e.getAttribute('src') || '').indexOf('via.placeholder.com') > -1);
+        })(),
         navH: box('.nav-pilulka') ? box('.nav-pilulka').h : null,
         h1Size: cs('.hero-nadpis') ? cs('.hero-nadpis').fontSize : null,
         h1Lh: cs('.hero-nadpis') ? cs('.hero-nadpis').lineHeight : null,
@@ -230,7 +281,10 @@ const SIREK = [1440, 768, 600, 480, 375, 320];
 
   console.log('\n  -- B. breakpointy <= 768px (mobile) --');
   for (const w of narrow) {
-    t('logo <= 45px @ ' + w, out[w].logoH !== null && out[w].logoH <= 45, out[w].logoH + 'px');
+    /* Zmena požiadavky: logo na mobile je teraz 60-65px (pôvodne max 45px).
+       Test bol prehodený na nový kontrakt; stale hlada "logo nie je vacsie ako
+       povodne dovolene 45px", co by dnes spadlo. */
+    t('logo 60-65px @ ' + w, out[w].logoH !== null && out[w].logoH >= 60 && out[w].logoH <= 65.5, out[w].logoH + 'px');
     const fs = parseFloat(out[w].h1Size);
     t('H1 26.4-28.8px (1.65-1.8rem) @ ' + w, fs >= 26 && fs <= 29.5, out[w].h1Size);
     t('search vyplna dostupnu sirku obsahu hero @ ' + w,
@@ -247,10 +301,47 @@ const SIREK = [1440, 768, 600, 480, 375, 320];
     t('kategorie flex-wrap nowrap @ ' + w, out[w].katWrap === 'nowrap', out[w].katWrap);
     t('kategorie overflow-x auto @ ' + w, out[w].katOverflow === 'auto', out[w].katOverflow);
     t('kategorie si drzi position sticky @ ' + w, out[w].katPos === 'sticky', out[w].katPos);
+
+    /* --- Kompaktny riadkovy zoznam akcii (nova poziadavka) ---
+       PRED: .karta-akcia mala aspect-ratio 4/3, takze jedna karta na telefone
+       zaberala ~200+px a na obrazovku sa vmestili jedna-dve. TERAZ je to
+       ociahly riadok, takze ma byt nizky a veci viac viditelnych naraz. */
+    t('akcie su vykreslene @ ' + w, out[w].akciaPocet > 0, out[w].akciaPocet + ' kariet');
+    t('karta akcie je riadok (flex-direction: row) @ ' + w, out[w].akciaFlexDir === 'row', out[w].akciaFlexDir);
+    t('karta akcie nema aspect-ratio 4/3 @ ' + w,
+        out[w].akciaRatio === 'auto' || out[w].akciaRatio === 'none',
+        out[w].akciaRatio);
+    if (out[w].akciaH) {
+      const najvysia = Math.max(...out[w].akciaH);
+      t('vsetky akcie vysoke <= 90px (riadok, nie blok) @ ' + w, najvysia <= 90, 'vysky: ' + out[w].akciaH.map(h => Math.round(h)).join(', '));
+    }
   }
   // iOS Safari priblizi stranku, ked je computed font-size < 16px.
   // V zaklade je to 1rem (=16px), takze toto je regresia, nie novy feature.
   for (const w of narrow) t('[regresia] search input >= 16px (iOS nezvysi stranku) @ ' + w, parseFloat(out[w].searchInputFs) >= 16, out[w].searchInputFs);
+
+  console.log('\n  -- B2. obrazky produktov: jednotny rozmer + fallback --');
+  {
+    const w = 1440;
+    const hs = out[w].mediaH || [];
+    const jednotne = hs.length > 0 && hs.every(h => h === hs[0]);
+    t('vsetky obaly obrazkov su rovnako vysoke @ ' + w, jednotne, 'vysky: ' + hs.join(', '));
+    t('vyska obalu obrazka je v pozadovanych 160-170px @ ' + w,
+        hs.length > 0 && hs.every(h => h >= 160 && h <= 170), 'vysky: ' + hs.join(', '));
+    const bx = out[w].mediaBox || {};
+    // Chrome vraca rgb(255,255,255) aj rgba(255,255,255,1) - vezmeme obe.
+    t('obrazok je na bielych pozadiach @ ' + w,
+        /^(?:rgb\(255,\s*255,\s*255\)|rgba\(255,\s*255,\s*255,\s*1\))$/.test(bx.bg || ''), bx.bg);
+    t('obrazok je vycentrovaný v obale @ ' + w, bx.align === 'center' && bx.justify === 'center',
+        'align: ' + bx.align + ', justify: ' + bx.justify);
+    t('vsetky obrazky sa NAOZAJ vykreslili (naturalWidth > 0) @ ' + w,
+        (out[w].imgFits || []).length > 0 && out[w].imgFits.every(i => i.nw > 0 && i.nh > 0),
+        JSON.stringify(out[w].imgFits));
+    t('zly obrazok prepnul na fallback (naturalWidth > 0, nie 0) @ ' + w,
+        (out[w].imgFits || []).every(i => i.nw > 0),
+        'naturalWidth: ' + (out[w].imgFits || []).map(i => i.nw).join(', '));
+    t('ziadny obrazok neodkazuje na mrtvu externu domenu @ ' + w, out[w].externalPlaceholder === false, String(out[w].externalPlaceholder));
+  }
 
   console.log('\n  -- C. gridy na <= 600px --');
   for (const w of [600, 480, 375, 320]) {
@@ -283,10 +374,19 @@ const SIREK = [1440, 768, 600, 480, 375, 320];
   // aby realna kniznica neprepisala nas stub, (2) favicon pri file://.
   // Genericka hlaska "Failed to load resource: net::ERR_FAILED" neobsahuje URL,
   // preto ju označujeme za artefakt IBA vtedy, ked je kazdy neuspesny request artefakt.
-  const artefakt = e => /favicon|cdn\.jsdelivr\.net|placeholder\.com|fonts\.googleapis|fonts\.gstatic|supabase\.co/i.test(e);
+    /* neexistujuci-host.invalid je ZAMERNY zly obrazok, ktory test vkladá
+       ako 6. produkt - overujeme, ze onerror ho nahradi fallbackom.
+       Jeho chyba je ocakavana, inak by test neoveroval nic. */
+    const artefakt = e => /favicon|cdn\.jsdelivr\.net|placeholder\.com|fonts\.googleapis|fonts\.gstatic|supabase\.co|neexistujuci-host\.invalid/i.test(e);
   const relReq = failedReq.filter(u => !artefakt(u));
   const vsetkyArtefakt = relReq.length === 0;
-  const rel = errors.filter(e => !artefakt(e) && !(vsetkyArtefakt && /Failed to load resource: net::ERR_FAILED/.test(e)));
+  /* Chrome nepripaja URL k sprave "Failed to load resource", takze tieto
+     riadky nevieme odfiltrovat podla domeny. Namiesto toho pouzivame
+     suvisiaci signal: ak je KAZDY neuspesny request artefakt testu, tak
+     je aj chyba v konzole artefakt (inak by vsetky requesty museli
+     uspieť a chyby by nebolo odkial). */
+  const rel = errors.filter(e => !artefakt(e)
+    && !(vsetkyArtefakt && /Failed to load resource: net::ERR_(?:FAILED|NAME_NOT_RESOLVED|CONNECTION_REFUSED)/.test(e)));
   console.log('    console.error / pageerror: ' + errors.length + ' (artefakty testu: ' + (errors.length - rel.length) + ')');
   errors.slice(0, 6).forEach(e => console.log('      - ' + e.slice(0, 150)));
   console.log('    console.warn: ' + warnings.length);
