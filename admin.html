@@ -97,9 +97,8 @@
         margin: 0 auto;
         padding: 40px;
         background: white;
-        border-radius: 18px;
-        border: 1px solid var(--farba-ramik);
-        box-shadow: 0 20px 60px rgba(30, 8, 20, 0.10);
+        border-radius: 12px;
+        border: 1px solid #111111;
         text-align: center;
       }
       #login-box img { height: 64px; width: auto; margin-bottom: 8px; object-fit: contain; }
@@ -308,20 +307,22 @@
       .kpi-karta {
         background: #fff;
         border: 1px solid var(--farba-ramik);
-        border-radius: 14px;
+        border-radius: 10px;
         padding: 20px 22px;
-        box-shadow: 0 8px 24px rgba(30, 8, 20, 0.04);
       }
       .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
       .kpi-nazov { font-size: 0.78em; font-weight: 700; color: #8a7d83; text-transform: uppercase; letter-spacing: 0.5px; }
       .kpi-ikona {
         width: 40px; height: 40px;
-        border-radius: 12px;
-        background: var(--farba-blush-bg);
+        border-radius: 8px;
+        background: #111111;
+        color: #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.2em;
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+        font-size: 1em;
+        font-weight: 600;
         flex-shrink: 0;
       }
       .kpi-hodnota { font-size: 2.1em; font-weight: 800; margin-top: 8px; line-height: 1; color: var(--farba-textu); }
@@ -747,12 +748,11 @@
       .nastavenia-karta {
         background: #fff;
         border: 1px solid var(--farba-ramik);
-        border-radius: 14px;
+        border-radius: 10px;
         padding: 22px;
         display: flex;
         flex-direction: column;
         gap: 10px;
-        box-shadow: 0 8px 24px rgba(30, 8, 20, 0.04);
       }
       .nastavenia-karta h3 { margin: 0 0 4px 0; }
       .nastavenia-karta p { margin: 0 0 8px 0; font-size: 0.84em; color: #8a7d83; line-height: 1.5; }
@@ -795,9 +795,26 @@
         .hero-search-mini { min-width: 0; flex: 1; }
         .dash-header-right { width: 100%; }
       }
+
+      .skip-link {
+        position: absolute;
+        top: -100%;
+        left: 8px;
+        background: #111111;
+        color: #ffffff;
+        padding: 8px 16px;
+        border-radius: 0 0 6px 6px;
+        font-size: 0.85em;
+        font-weight: 700;
+        z-index: 99999;
+        text-decoration: none;
+        transition: top 0.1s;
+      }
+      .skip-link:focus { top: 0; }
     </style>
   </head>
   <body>
+    <a href="#hlavny-obsah" class="skip-link">Preskočiť na obsah</a>
 
     <!-- PRIHLASENIE -->
     <div class="login-wrap">
@@ -823,11 +840,11 @@
           <div class="sb-admin" id="admin-pouzivatel-email" title="Prihlásený admin"></div>
 
           <nav class="sb-nav">
-            <button type="button" class="sb-tab aktivny" data-sekcia="sekcia-prehlad" onclick="prepniSekciu('sekcia-prehlad')">📊 Prehľad &amp; Štatistiky</button>
-            <button type="button" class="sb-tab" data-sekcia="sekcia-produkty" onclick="prepniSekciu('sekcia-produkty')">🏷️ Produktové zľavy</button>
-            <button type="button" class="sb-tab" data-sekcia="sekcia-akcie" onclick="prepniSekciu('sekcia-akcie')">📢 Akcie e-shopov</button>
-            <button type="button" class="sb-tab" data-sekcia="sekcia-skener" onclick="prepniSekciu('sekcia-skener')">🤖 Skener Alza</button>
-            <button type="button" class="sb-tab" data-sekcia="sekcia-nastavenia" onclick="prepniSekciu('sekcia-nastavenia')">⚙️ Rýchle nastavenia</button>
+            <button type="button" class="sb-tab aktivny" data-sekcia="sekcia-prehlad" onclick="prepniSekciu('sekcia-prehlad')">Prehľad</button>
+            <button type="button" class="sb-tab" data-sekcia="sekcia-produkty" onclick="prepniSekciu('sekcia-produkty')">Produkty</button>
+            <button type="button" class="sb-tab" data-sekcia="sekcia-akcie" onclick="prepniSekciu('sekcia-akcie')">Akcie</button>
+            <button type="button" class="sb-tab" data-sekcia="sekcia-skener" onclick="prepniSekciu('sekcia-skener')">Skener Alza</button>
+            <button type="button" class="sb-tab" data-sekcia="sekcia-nastavenia" onclick="prepniSekciu('sekcia-nastavenia')">Nastavenia</button>
           </nav>
 
           <div class="sb-footer">
@@ -854,7 +871,7 @@
             </div>
           </header>
 
-          <main class="dash-content">
+          <main class="dash-content" id="hlavny-obsah">
 
             <!-- ============ SEKCIE: PREHĽAD & ŠTATISTIKY ============ -->
             <section class="sekcia" id="sekcia-prehlad" style="display: block;">
@@ -865,28 +882,28 @@
                 <div class="kpi-karta">
                   <div class="kpi-top">
                     <div class="kpi-nazov">Aktívne zľavy</div>
-                    <div class="kpi-ikona">🏷️</div>
+                    <div class="kpi-ikona" aria-hidden="true">%</div>
                   </div>
                   <div class="kpi-hodnota" id="kpi-aktivne-zlavy">0</div>
                 </div>
                 <div class="kpi-karta">
                   <div class="kpi-top">
                     <div class="kpi-nazov">Bežiace akcie e-shopov</div>
-                    <div class="kpi-ikona">📢</div>
+                    <div class="kpi-ikona" aria-hidden="true">#</div>
                   </div>
                   <div class="kpi-hodnota" id="kpi-beziace-akcie">0</div>
                 </div>
                 <div class="kpi-karta">
                   <div class="kpi-top">
                     <div class="kpi-nazov">Na schválenie zo skenera</div>
-                    <div class="kpi-ikona">🤖</div>
+                    <div class="kpi-ikona" aria-hidden="true">!</div>
                   </div>
                   <div class="kpi-hodnota" id="kpi-na-schvalenie">0</div>
                 </div>
                 <div class="kpi-karta">
                   <div class="kpi-top">
                     <div class="kpi-nazov">Celkom v databáze</div>
-                    <div class="kpi-ikona">🗄️</div>
+                    <div class="kpi-ikona" aria-hidden="true">∑</div>
                   </div>
                   <div class="kpi-hodnota" id="kpi-celkom">0</div>
                 </div>
@@ -965,7 +982,7 @@
                   <textarea id="verdikt" rows="3" placeholder="Sem napíš postup, ako získať túto cenu..."></textarea>
 
                   <div class="form-variants-box">
-                    <label style="display: block; font-weight: 800; margin-bottom: 4px; color: var(--farba-bannera);">📋 Zoznam viacerých druhov / modelov tohto produktu (voliteľné):</label>
+                    <label style="display: block; font-weight: 800; margin-bottom: 4px;">Zoznam druhov / modelov tohto produktu (voliteľné):</label>
                     <div id="kontajner-variantov"></div>
                     <button type="button" onclick="pridajVariantRiadok()" style="background-color: var(--farba-bannera); padding: 8px 16px; font-size: 0.84em; margin-top: 6px;">+ Pridať ďalší druh / model</button>
                   </div>
@@ -1196,7 +1213,7 @@
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: var(--farba-blush-bg); padding: 14px; border-radius: 12px; margin-bottom: 15px; border: 1px solid var(--farba-ramik);">
             <div>
-              <label>⚡ Rýchlosť doručenia:</label>
+              <label>Rýchlosť doručenia:</label>
               <select id="rec-hviezd-rychlost">
                 <option value="5">★★★★★ (5/5 Bleskové)</option>
                 <option value="4">★★★★☆ (4/5 Rýchle)</option>
@@ -1206,7 +1223,7 @@
               </select>
             </div>
             <div>
-              <label>💰 Cena doručenia (výhodnosť):</label>
+              <label>Cena doručenia (výhodnosť):</label>
               <select id="rec-hviezd-cena">
                 <option value="5">★★★★★ (5/5 Zadarmo / veľmi lacná)</option>
                 <option value="4">★★★★☆ (4/5 Výhodná)</option>
@@ -1216,7 +1233,7 @@
               </select>
             </div>
             <div>
-              <label>🔄 Vrátenie tovaru &amp; reklamácie:</label>
+              <label>Vrátenie tovaru &amp; reklamácie:</label>
               <select id="rec-hviezd-reklamacie">
                 <option value="5">★★★★★ (5/5 Bezproblémové / zadarmo)</option>
                 <option value="4">★★★★☆ (4/5 Jednoduché)</option>
@@ -1226,7 +1243,7 @@
               </select>
             </div>
             <div>
-              <label>💬 Komunikácia a podpora:</label>
+              <label>Komunikácia a podpora:</label>
               <select id="rec-hviezd-podpora">
                 <option value="5">★★★★★ (5/5 Ochotná a rýchla)</option>
                 <option value="4">★★★★☆ (4/5 Dobrá)</option>
