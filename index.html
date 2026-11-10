@@ -1513,7 +1513,7 @@
                 html += rowOpen;
                 html += `<button type="button" class="btn-subkategoria ${aktualnyTyp === 'všetky' ? 'aktivna' : ''}" onclick="filtrujTyp('všetky')">Všetky typy</button>`;
                 html += dostupneTypy.map(typ => {
-                    return `<button type="button" class="btn-subkategoria ${aktualnyTyp === typ ? 'aktivna' : ''}" onclick="filtrujTyp(${JSON.stringify(typ)})">${esc(typ)}</button>`;
+                    return `<button type="button" class="btn-subkategoria ${aktualnyTyp === typ ? 'aktivna' : ''}" onclick="filtrujTyp('${esc(typ)}')">${esc(typ)}</button>`;
                 }).join('');
                 html += rowClose;
             }
