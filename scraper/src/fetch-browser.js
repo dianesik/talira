@@ -18,24 +18,44 @@ export class Fetcher {
     this.lastFetchAt = 0;
   }
 
-  async start() {
+  async start({ blokujZdroje = true } = {}) {
     this.browser = await chromium.launch({ headless: true });
     this.context = await this.browser.newContext({
       userAgent: UA,
       viewport: { width: 1440, height: 900 },
       locale: 'sk-SK'
     });
+
+    if (blokujZdroje) {
+      // Blokuj obrazky, CSS, fonty, media - nepotrebujeme ich pre parsovanie.
+      // Usetri ~3-5 s a ~3-4 MB na kazdu stranku.
+      await this.context.route('**/*', (route) => {
+        const typ = route.request().resourceType();
+        if (['image', 'stylesheet', 'font', 'media', 'websocket'].includes(typ)) {
+          route.abort();
+        } else {
+          route.continue();
+        }
+      });
+    }
+
     this.page = await this.context.newPage();
     await this.page.goto('https://www.alza.sk/', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
-    await this.page.waitForTimeout(2000);
-    // Suhlas s cookies (akitvne tlacidlo) - ak sa zobrazi, skus kliknut.
+    await this.page.waitForTimeout(1500);
     try {
       const tlacidlo = this.page.locator('button:has-text("Rozumiem")').first();
       if (await tlacidlo.isVisible({ timeout: 2500 }).catch(() => false)) {
         await tlacidlo.click();
-        await this.page.waitForTimeout(800);
+        await this.page.waitForTimeout(600);
       }
     } catch {}
+  }
+
+  // Otvori novu stranku v rovnakom kontexte (zdielaju cookies/session).
+  // Pouzivane pre paralelne spracovanie kategorii.
+  async novaNahradnaStranka() {
+    const stranka = await this.context.newPage();
+    return stranka;
   }
 
   async tempo() {
@@ -48,16 +68,18 @@ export class Fetcher {
     this.lastFetchAt = Date.now();
   }
 
-  async get(url, { dumpTo = null } = {}) {
+  // stranka: konkretna Page instancia (pre paralel) alebo null = this.page
+  async get(url, { dumpTo = null, stranka = null } = {}) {
+    const pg = stranka || this.page;
     let lastErr;
     for (let pokus = 0; pokus <= this.maxRetries; pokus++) {
       await this.tempo();
       try {
-        const resp = await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        const resp = await pg.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
         if (!resp) throw new Error('ziadna odpoved');
         if (resp.status() === 403) throw new Error('HTTP 403 (bot-detekcia)');
-        await this.page.waitForTimeout(1200);
-        const html = await this.page.content();
+        await pg.waitForTimeout(800);
+        const html = await pg.content();
         if (html.includes('Rozumiem') && html.length < 2000) {
           throw new Error('suhlas cookies bez obsahu');
         }
@@ -70,8 +92,8 @@ export class Fetcher {
         lastErr = e;
         const zdrzanie = this.retryBaseMs * 2 ** pokus;
         console.warn(`  retry ${pokus + 1}/${this.maxRetries + 1} pre ${url}: ${e.message} (pockam ${zdrzanie} ms)`);
-        await this.page.waitForTimeout(zdrzanie);
-        await this.page.goto('https://www.alza.sk/', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+        await pg.waitForTimeout(zdrzanie);
+        await pg.goto('https://www.alza.sk/', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
       }
     }
     throw lastErr;

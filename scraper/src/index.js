@@ -7,18 +7,130 @@ import { Fetcher } from './fetch-browser.js';
 import { extrahujZoStranky } from './adapters/alza.js';
 import { mapKategorie, zlavnenePercento } from './normalize.js';
 import { createStore } from './store.js';
+import { odkryAlzaDniKategorie } from './discover.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv) {
-  const a = { coupons: CONFIG.coupons, limit: Infinity, dryRun: false };
+  const a = {
+    coupons: CONFIG.coupons,
+    minZlava: CONFIG.minZlavaPercento ?? 50,
+    limit: Infinity,
+    dryRun: false,
+    dump: false,
+    odkryt: false
+  };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--coupons' && argv[i + 1]) a.coupons = argv[++i].split(',').map(s => s.trim().toUpperCase());
+    if (argv[i] === '--min-zlava' && argv[i + 1]) a.minZlava = parseInt(argv[i + 1], 10);
     if (argv[i] === '--limit' && argv[i + 1]) a.limit = parseInt(argv[i + 1], 10);
     if (argv[i] === '--dump') a.dump = true;
     if (argv[i] === '--dry-run') a.dryRun = true;
+    if (argv[i] === '--alzadni-odkryt') a.odkryt = true;
   }
   return a;
+}
+
+// Vracia true ak produkt ma presne jeden z pozadovanych kuponov.
+function splnaKriterium(p, args) {
+  if (!p.kupon_kod) return false;
+  return args.coupons.includes(p.kupon_kod.toUpperCase());
+}
+
+// Scrapuje jednu kategoriu (moze bezat paralelne na vlastnej stranke fetchera).
+async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, videno, store, stats }) {
+  const pocetStran = kategoria.strany ?? CONFIG.maxPages;
+  let lokalneUlozene = 0;
+  const najdeneKupony = new Map(); // kupon_kod -> pocet
+  let chybyZaSebou = 0;
+  let prazdneZaSebou = 0;
+  const MAX_CHYB = 5;      // po 5 chybach za sebou zastav
+  const MAX_PRAZDNYCH = 3; // po 3 prazdnych strankach za sebou zastav
+
+  for (let strana = 0; strana < pocetStran; strana++) {
+    const url = strana === 0 ? kategoria.url : kategoria.url.replace(/\.htm$/, `-p${strana + 1}.htm`);
+    let html;
+    try {
+      html = await fetcher.get(url, {
+        stranka,
+        dumpTo: args.dump ? `dump-${kategoria.nazov.replace(/\W+/g, '-')}-${strana + 1}.dump.html` : null
+      });
+      chybyZaSebou = 0;
+    } catch (e) {
+      chybyZaSebou++;
+      console.warn(`  strana ${strana + 1} – chyba ${chybyZaSebou}/${MAX_CHYB}: ${e.message}`);
+      if (chybyZaSebou >= MAX_CHYB) {
+        console.warn(`  Prilis vela chyb za sebou → zastavujem.`);
+        break;
+      }
+      continue; // preskoc tuto stranku, pokracuj dalej
+    }
+
+    const produkty = extrahujZoStranky(html, 'Alza');
+    if (produkty.length === 0) {
+      prazdneZaSebou++;
+      console.log(`  strana ${strana + 1}: prazdna (${prazdneZaSebou}/${MAX_PRAZDNYCH})`);
+      if (prazdneZaSebou >= MAX_PRAZDNYCH) {
+        console.log(`  ${MAX_PRAZDNYCH} prazdne stranky za sebou → koniec zoznamu.`);
+        break;
+      }
+      continue;
+    }
+    prazdneZaSebou = 0;
+
+    const nove = produkty.filter(p => !videno.has(p.alza_url));
+    nove.forEach(p => videno.add(p.alza_url));
+    for (const p of nove) {
+      const k = p.kupon_kod || '(bez kuponu)';
+      najdeneKupony.set(k, (najdeneKupony.get(k) || 0) + 1);
+    }
+    const zhoda = nove.filter(p => splnaKriterium(p, args));
+
+    stats.skenovanych += produkty.length;
+    stats.celkovo += nove.length;
+
+    const kuponSuhrn = [...najdeneKupony.entries()].sort((a,b) => b[1]-a[1]).slice(0,5).map(([k,n]) => `${k}:${n}`).join(', ');
+    console.log(`  strana ${strana + 1}: ${produkty.length} produktov, ${zhoda.length} x ALZADNI50 | kupony: ${kuponSuhrn}`);
+
+    if (zhoda.length === 0) continue;
+
+    const radky = zhoda.map(p => {
+      const tax = mapKategorie(kategoria.nazov, p.alza_podkategoria, mapping);
+      const zlavaPercKupon = p.cena_po_kupone && p.povodna_cena
+        ? zlavnenePercento(p.povodna_cena, p.cena_po_kupone) : 0;
+      const zlavaPercPriama = zlavnenePercento(p.povodna_cena, p.nova_cena);
+      return {
+        eshop: p.eshop,
+        produkt: p.produkt,
+        alza_url: p.alza_url,
+        obrazok_url: p.obrazok_url,
+        odkaz_url: p.odkaz_url,
+        alza_kategoria: tax.alza_kategoria,
+        alza_podkategoria: tax.alza_podkategoria,
+        kategoria: tax.kategoria,
+        podkategoria: tax.podkategoria,
+        potrebuje_kategoriu: tax.potrebuje_kategoriu,
+        povodna_cena: p.povodna_cena,
+        nova_cena: p.nova_cena,
+        zlavnene_percento: Math.max(zlavaPercKupon, zlavaPercPriama),
+        kupon_kod: p.kupon_kod,
+        kupon_zlava_perc: p.kupon_zlava_perc,
+        cena_po_kupone: p.cena_po_kupone,
+        pocet_kusov: p.pocet_kusov ?? null,
+        status: 'new'
+      };
+    });
+
+    const vlozene = store ? await store.upsertProdukty(radky) : radky;
+    lokalneUlozene += vlozene.length;
+    stats.ulozenych += vlozene.length;
+    console.log(`  [${kategoria.nazov}] strana ${strana + 1}: ULOZENYCH ${vlozene.length} → ${radky.map(r => r.produkt).slice(0, 3).join(' | ')}${radky.length > 3 ? ' ...' : ''}`);
+
+    if (stats.celkovo >= args.limit) break;
+  }
+  console.log(`\n[${kategoria.nazov}] SÚHRN KUPÓNOV NA STRÁNKE:`);
+  [...najdeneKupony.entries()].sort((a,b) => b[1]-a[1]).forEach(([k,n]) => console.log(`  ${k}: ${n} produktov`));
+  return lokalneUlozene;
 }
 
 async function main() {
@@ -38,92 +150,66 @@ async function main() {
     retryBaseMs: CONFIG.retryBaseMs
   });
 
-  let celkovo = 0;
-  let skenovanych = 0;
-  let ulozenych = 0;
-  const najdeneKupony = new Set();
+  const stats = { celkovo: 0, skenovanych: 0, ulozenych: 0 };
   const videno = new Set();
 
-  console.log(`Scraping Alza.sk - kupony: ${args.coupons.join(', ')} | pauza medzi stranami: ${CONFIG.delayMinMs / 1000}-${CONFIG.delayMaxMs / 1000} s`);
-  await fetcher.start();
+  console.log(`Scraping Alza.sk | filter: kupon ${args.coupons.join(',')}* ALEBO priama zlava ≥${args.minZlava}%`);
+  console.log(`Pauza: ${CONFIG.delayMinMs / 1000}–${CONFIG.delayMaxMs / 1000} s | resource blocking: ${CONFIG.blokujZdroje ? 'ZAP' : 'VYP'} | paralel: ${CONFIG.paralelneKategorie}`);
+
+  await fetcher.start({ blokujZdroje: CONFIG.blokujZdroje });
 
   try {
-    for (const kategoria of CONFIG.categories) {
-      console.log(`\n[${kategoria.nazov}]`);
-      const pocetStran = kategoria.strany ?? CONFIG.maxPages;
-      for (let strana = 0; strana < pocetStran; strana++) {
-        const url = strana === 0 ? kategoria.url : kategoria.url.replace(/\.htm$/, `-p${strana + 1}.htm`);
-        let html;
-        try {
-          html = await fetcher.get(url, { dumpTo: args.dump ? `dump-${kategoria.nazov.replace(/\W+/g, '-')}-${strana + 1}.dump.html` : null });
-        } catch (e) {
-          console.warn(`  [koniec?] strana ${strana + 1}: ${e.message}`);
-          break;
+    let kategorie = [...CONFIG.categories];
+
+    if (args.odkryt) {
+      const objavene = await odkryAlzaDniKategorie(fetcher, CONFIG.alzaDniUrl);
+      if (objavene.length > 0) {
+        // Zluc so statickyma kategorami, bez duplikatov podla URL.
+        const existujuceUrls = new Set(kategorie.map(k => k.url));
+        for (const k of objavene) {
+          if (!existujuceUrls.has(k.url)) kategorie.push(k);
         }
-
-        const produkty = extrahujZoStranky(html, 'Alza');
-        if (produkty.length === 0) {
-          console.warn(`  [koniec] strana ${strana + 1}: ziadne produkty -> koncim (bot-challenge ci koniec zoznamu).`);
-          break;
-        }
-
-        const nove = produkty.filter(p => !videno.has(p.alza_url));
-        nove.forEach(p => videno.add(p.alza_url));
-        const sKuponmi = produkty.filter(p => p.kupon_kod);
-        sKuponmi.forEach(p => najdeneKupony.add(p.kupon_kod));
-        const zhoda = nove.filter(p => p.kupon_kod && args.coupons.includes(p.kupon_kod));
-
-        console.log(`  strana ${strana + 1}: ${produkty.length} produktov na stranke, ${nove.length} novych, ${sKuponmi.length} s kuponom, ${zhoda.length} x ${args.coupons.join(',')} <- NASHO ZAUJMU`);
-
-        if (nove.length === 0 && strana > 0) {
-          console.log('  [koniec] vsetky produkty uz videne - koncim prehladavanie.');
-          break;
-        }
-
-        skenovanych += produkty.length;
-        celkovo += nove.length;
-
-        if (zhoda.length === 0) continue;
-
-        const radky = zhoda.map(p => {
-          const tax = mapKategorie(kategoria.nazov, p.alza_podkategoria, mapping);
-          return {
-            eshop: p.eshop,
-            produkt: p.produkt,
-            alza_url: p.alza_url,
-            obrazok_url: p.obrazok_url,
-            odkaz_url: p.odkaz_url,
-            alza_kategoria: tax.alza_kategoria,
-            alza_podkategoria: tax.alza_podkategoria,
-            kategoria: tax.kategoria,
-            podkategoria: tax.podkategoria,
-            potrebuje_kategoriu: tax.potrebuje_kategoriu,
-            povodna_cena: p.povodna_cena,
-            nova_cena: p.nova_cena,
-            zlavnene_percento: zlavnenePercento(p.povodna_cena, p.nova_cena),
-            kupon_kod: p.kupon_kod,
-            kupon_zlava_perc: p.kupon_zlava_perc,
-            cena_po_kupone: p.cena_po_kupone,
-            pocet_kusov: p.pocet_kusov ?? null,
-            status: 'new'
-          };
-        });
-
-        const vlozene = store ? await store.upsertProdukty(radky) : radky;
-        ulozenych += vlozene.length;
-        console.log(`  strana ${strana + 1}: ULOZENYCH ${vlozene.length} (${args.coupons.join(',')}) -> ${radky.map(r => r.produkt).join(' | ')}`);
-        if (celkovo >= args.limit) break;
+        console.log(`Celkovo ${kategorie.length} kategorii (staticke + objavene).`);
+      } else {
+        console.warn('Objavovanie kategoriinezistilo ziadne. Pouzivam staticke.');
       }
-      if (args.dump) console.log(`  (dumpy HTML su v scraper/dump-*.dump.html)`);
+    }
+
+    const paralel = Math.max(1, CONFIG.paralelneKategorie ?? 1);
+
+    // Spracuj kategorie po davkach (paralelne v ramci davky).
+    for (let i = 0; i < kategorie.length; i += paralel) {
+      const davka = kategorie.slice(i, i + paralel);
+      const stranky = await Promise.all(
+        davka.map((_, idx) => idx === 0 ? Promise.resolve(null) : fetcher.novaNahradnaStranka())
+      );
+
+      await Promise.all(
+        davka.map((kat, idx) =>
+          scrapujKategoriu({
+            kategoria: kat,
+            fetcher,
+            stranka: stranky[idx],
+            mapping,
+            args,
+            videno,
+            store,
+            stats
+          })
+        )
+      );
+
+      for (const s of stranky) {
+        if (s) await s.close().catch(() => {});
+      }
     }
   } finally {
     await fetcher.close();
   }
 
-  console.log(`\nHotovo. Skenovanych ${skenovanych} produktov, ${celkovo} unikatnych.`);
-  if (ulozenych > 0) console.log(`Ulozenych do skenera: ${ulozenych}.`);
-  const najdeneKuponyArray = [...najdeneKupony];
-  console.log(`Nalezene kuphony na stranke: ${najdeneKuponyArray.length ? najdeneKuponyArray.join(', ') : '(ziaden)'}`);
+  console.log(`\nHotovo. Skenovanych ${stats.skenovanych} produktov, ${stats.celkovo} unikatnych.`);
+  if (stats.ulozenych > 0) console.log(`Ulozenych do skenera: ${stats.ulozenych}.`);
+  else if (args.dryRun) console.log('(dry-run: ziadne ulozenie do DB)');
 }
 
 main().catch(e => {

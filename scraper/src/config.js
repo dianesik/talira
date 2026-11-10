@@ -1,21 +1,37 @@
 export const CONFIG = {
   baseUrl: 'https://www.alza.sk',
-  // Jedine kupony, ktore nas zaujimaju (AlzaDni). Len ALZADNI50.
+
+  // Filtrovanie: iba produkty s PRESNE tymto kuponom (50% zlava).
+  // Ostatne AlzaDni kupony (ALZADNI10, ALZADNI20...) su automaticky vylucene.
   coupons: ['ALZADNI50'],
-  // Kategorie Alza, ktore prechadzame. Eventova stranka AlzaDni pre
-  // pracie prostriedky (drogéria a domácnosť).
+  minZlavaPercento: 50,
+
+  // Kategorie sa prechadzaju pri --alzadni-odkryt automaticky z event stranky.
+  // Staticka kategoria tu je fallback ak discovery zlyha - obsahuje vsetky Alza Dni produkty.
   categories: [
     {
-      nazov: 'Pracie prostriedky (Alza Dni)',
-      url: 'https://www.alza.sk/maxi/pracie-prostriedky/alza-dni/18855767-e39.htm'
+      nazov: 'Alza Dni (vsetky)',
+      url: 'https://www.alza.sk/alza-dni/e39.htm'
     }
   ],
-  // Prechadzame vsetky stranky - bezne ~15. Toto je iba poistka proti
-  // nekonecnemu cyklu (ak by Alza vracala duplicitne stranky).
-  maxPages: 50,
-  // Nahodna pauza medzi poziadavkami 30-40 s - obchadza bot-detekciu.
-  delayMinMs: 30000,
-  delayMaxMs: 40000,
+
+  // URL hlavnej event stranky Alza Dni (pouziva discover.js na najdenie pod-kategorii).
+  alzaDniUrl: 'https://www.alza.sk/alza-dni/e39.htm',
+
+  // Bez resource blockingu (obrazky, CSS, fonty) je kazda stranka ~4 MB a ~5-8 s.
+  // S blockingom je to ~100 kB a ~1-2 s. Vypnut len pri debugovani.
+  blokujZdroje: true,
+
+  maxPages: Infinity,
+
+  // 4-8 s - bezpecne s resource blockingom a normalnym UA.
+  // Zvys na 10000/20000 ak zacnes dostavat 403 alebo CAPTCHA.
+  delayMinMs: 4000,
+  delayMaxMs: 8000,
   retryBaseMs: 8000,
-  maxRetries: 3
+  maxRetries: 3,
+
+  // Pocet kategorii spracovavanych paralelne (1 = sequencne, 2-4 = rychlejsie).
+  // Nezvisuj nad 3, pri vyssich hodnotach roste riziko bot-detekcie.
+  paralelneKategorie: 2
 };

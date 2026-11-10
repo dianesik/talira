@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Bohatí bez peňazí – kurátorsky vybrané a overené beauty zľavy.">
+    <meta name="description" content="Bohatí bez peňazí – kurátorsky vybrané a overené beauty zľavy. ">
     <title>Bohatí bez peňazí | Najlepšie beauty zľavy</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
@@ -273,6 +273,17 @@
             position: sticky;
             top: 96px;
             z-index: 890;
+        }
+        .sub-kategorie.multi-row {
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .subbar-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
         }
         .btn-subkategoria {
             background-color: #fff;
@@ -973,6 +984,22 @@
                 padding: 10px 16px;
                 gap: 8px;
             }
+            .sub-kategorie.multi-row {
+                flex-direction: column;
+                align-items: flex-start;
+                overflow-x: visible;
+                gap: 6px;
+            }
+            .subbar-row {
+                display: flex;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                gap: 6px;
+                justify-content: flex-start;
+            }
+            .subbar-row::-webkit-scrollbar { display: none; }
             .kategorie::-webkit-scrollbar,
             .sub-kategorie::-webkit-scrollbar { display: none; }
 
@@ -1147,6 +1174,7 @@
 
     <div class="kategorie" id="lista-kategorii"></div>
     <div class="sub-kategorie" id="lista-subkategorii"></div>
+    <div id="znacky-prehliadac" style="display:none; background:var(--farba-subkategorii,#fff3f9); border-bottom:1px solid var(--farba-okraj,#e8e0eb);"></div>
 
     <div class="obsah">
         <div class="sekcia-hlavicka-flex">
@@ -1215,6 +1243,9 @@
         let nacitaneLoga = {};
         let aktualnaKategoria = 'všetky';
         let aktualnaPodkategoria = 'všetky';
+        let aktualnyTyp = 'všetky';
+        let aktualnaZnacka = null;
+        let nacitaneBrandy = [];
         let bannerTargetUrl = '';
         let debounceTimer;
 
@@ -1359,6 +1390,8 @@
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.has('kategoria')) aktualnaKategoria = urlParams.get('kategoria').toLowerCase();
             if (urlParams.has('podkategoria')) aktualnaPodkategoria = urlParams.get('podkategoria').toLowerCase();
+            if (urlParams.has('typ')) aktualnyTyp = urlParams.get('typ');
+            if (urlParams.has('znacka')) aktualnaZnacka = urlParams.get('znacka');
             if (urlParams.has('zoradenie')) document.getElementById('filter-zoradenie').value = urlParams.get('zoradenie');
             /* Zachovanie strany po refreshi (F5) */
             const strankaZUrl = parseInt(urlParams.get('stranka'), 10);
@@ -1371,8 +1404,12 @@
             vsetkyZlavy = await nacitajAktivneZaznamy('zlavy', 'Načítanie zliav');
             vsetkyAkcie = await nacitajAktivneZaznamy('eshop_akcie', 'Načítanie akcií');
 
+            const { data: brandyData } = await _supabase.from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).order('znacka');
+            nacitaneBrandy = (brandyData || []).map(r => r.znacka);
+
             vygenerujTlacidlaKategorii();
             nacitajBanner();
+            if (aktualnaKategoria === 'znacky') renderZnackyPrehliadac();
             aplikujFiltre();
         }
 
@@ -1380,6 +1417,8 @@
             const url = new URL(window.location);
             aktualnaKategoria !== 'všetky' ? url.searchParams.set('kategoria', aktualnaKategoria) : url.searchParams.delete('kategoria');
             aktualnaPodkategoria !== 'všetky' ? url.searchParams.set('podkategoria', aktualnaPodkategoria) : url.searchParams.delete('podkategoria');
+            aktualnyTyp !== 'všetky' ? url.searchParams.set('typ', aktualnyTyp) : url.searchParams.delete('typ');
+            aktualnaZnacka ? url.searchParams.set('znacka', aktualnaZnacka) : url.searchParams.delete('znacka');
             const zoradenie = document.getElementById('filter-zoradenie').value;
             zoradenie !== 'nahodne' ? url.searchParams.set('zoradenie', zoradenie) : url.searchParams.delete('zoradenie');
             strankaProduktov > 1 ? url.searchParams.set('stranka', strankaProduktov) : url.searchParams.delete('stranka');
@@ -1388,7 +1427,7 @@
 
         function vygenerujTlacidlaKategorii() {
             const lista = document.getElementById('lista-kategorii');
-            let unikatne = ["Všetky akcie", "Pleť", "Vlasy", "Parfémy", "Hygiena", "Móda", "Jedlo", "Domácnosť", "Technika", "Šport", "Zdravie"];
+            let unikatne = ["Všetky akcie", "Pleť", "Vlasy", "Parfémy", "Hygiena", "Móda", "Jedlo", "Domácnosť", "Technika", "Šport", "Zdravie", "Značky"];
 
             vsetkyZlavy.forEach(z => {
                 if (z.kategoria) {
@@ -1399,12 +1438,17 @@
             });
 
             lista.innerHTML = unikatne.map(kat => {
-                const val = kat === "Všetky akcie" ? "všetky" : kat.toLowerCase();
+                const val = kat === "Všetky akcie" ? "všetky" : kat === "Značky" ? "znacky" : kat.toLowerCase();
                 return `<button type="button" class="btn-kategoria ${aktualnaKategoria === val ? 'aktivna' : ''}" onclick="filtrujKategoriu('${val}')">${esc(kat)}</button>`;
             }).join('');
 
             vygenerujSubbarPodkategorii();
         }
+
+        const PODKAT_ALIAS = { 'dámske parfémy': 'dámske', 'pánske parfémy': 'pánske', 'unisex parfémy': 'unisex' };
+        const PODKAT_SKIP  = new Set(['parfémy', 'eau de cologne']);
+        const PODKAT_ALIAS_GROUP = { 'dámske': ['dámske', 'dámske parfémy'], 'pánske': ['pánske', 'pánske parfémy'], 'unisex': ['unisex', 'unisex parfémy'] };
+        const TYP_ORDER = ['EDP', 'EDT', 'EDC', 'Telová vôňa'];
 
         function vygenerujSubbarPodkategorii() {
             const subBar = document.getElementById('lista-subkategorii');
@@ -1416,27 +1460,73 @@
             let dostupnePodkategorie = [];
             vsetkyZlavy.forEach(z => {
                 if ((z.kategoria || '').toLowerCase() === aktualnaKategoria && z.podkategoria) {
-                    let p = z.podkategoria.trim();
-                    let pFormat = p.charAt(0).toUpperCase() + p.slice(1);
-                    if (!dostupnePodkategorie.some(sub => sub.toLowerCase() === pFormat.toLowerCase())) {
+                    let p = z.podkategoria.trim().toLowerCase();
+                    if (PODKAT_SKIP.has(p)) return;
+                    let norm = PODKAT_ALIAS[p] || p;
+                    let pFormat = norm.charAt(0).toUpperCase() + norm.slice(1);
+                    if (!dostupnePodkategorie.some(s => s.toLowerCase() === pFormat.toLowerCase())) {
                         dostupnePodkategorie.push(pFormat);
                     }
                 }
             });
 
-            if (dostupnePodkategorie.length === 0) {
+            let dostupneTypy = [];
+            if (aktualnaKategoria === 'parfémy') {
+                vsetkyZlavy.forEach(z => {
+                    if ((z.kategoria || '').toLowerCase() === 'parfémy' && z.typ_parfumu) {
+                        if (!dostupneTypy.includes(z.typ_parfumu)) dostupneTypy.push(z.typ_parfumu);
+                    }
+                });
+                dostupneTypy.sort((a, b) => {
+                    const ia = TYP_ORDER.indexOf(a), ib = TYP_ORDER.indexOf(b);
+                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+                });
+            }
+
+            if (dostupnePodkategorie.length === 0 && dostupneTypy.length === 0) {
                 subBar.style.display = 'none';
                 return;
             }
 
-            subBar.style.display = 'flex';
-            let html = `<button type="button" class="btn-subkategoria ${aktualnaPodkategoria === 'všetky' ? 'aktivna' : ''}" onclick="filtrujPodkategoriu('všetky')">Všetko v ${esc(aktualnaKategoria.charAt(0).toUpperCase() + aktualnaKategoria.slice(1))}</button>`;
-            html += dostupnePodkategorie.map(sub => {
-                const val = sub.toLowerCase();
-                return `<button type="button" class="btn-subkategoria ${aktualnaPodkategoria === val ? 'aktivna' : ''}" onclick="filtrujPodkategoriu('${val}')">${esc(sub)}</button>`;
-            }).join('');
+            const multiRow = dostupnePodkategorie.length > 0 && dostupneTypy.length > 0;
+            subBar.className = 'sub-kategorie' + (multiRow ? ' multi-row' : '');
+            subBar.style.display = multiRow ? 'flex' : 'flex';
+
+            let html = '';
+            const katLabel = esc(aktualnaKategoria.charAt(0).toUpperCase() + aktualnaKategoria.slice(1));
+
+            if (dostupnePodkategorie.length > 0) {
+                const rowOpen = multiRow ? '<div class="subbar-row">' : '';
+                const rowClose = multiRow ? '</div>' : '';
+                html += rowOpen;
+                html += `<button type="button" class="btn-subkategoria ${aktualnaPodkategoria === 'všetky' ? 'aktivna' : ''}" onclick="filtrujPodkategoriu('všetky')">Všetko v ${katLabel}</button>`;
+                html += dostupnePodkategorie.map(sub => {
+                    const val = sub.toLowerCase();
+                    return `<button type="button" class="btn-subkategoria ${aktualnaPodkategoria === val ? 'aktivna' : ''}" onclick="filtrujPodkategoriu('${val}')">${esc(sub)}</button>`;
+                }).join('');
+                html += rowClose;
+            }
+
+            if (dostupneTypy.length > 0) {
+                const rowOpen = multiRow ? '<div class="subbar-row">' : '';
+                const rowClose = multiRow ? '</div>' : '';
+                html += rowOpen;
+                html += `<button type="button" class="btn-subkategoria ${aktualnyTyp === 'všetky' ? 'aktivna' : ''}" onclick="filtrujTyp('všetky')">Všetky typy</button>`;
+                html += dostupneTypy.map(typ => {
+                    return `<button type="button" class="btn-subkategoria ${aktualnyTyp === typ ? 'aktivna' : ''}" onclick="filtrujTyp(${JSON.stringify(typ)})">${esc(typ)}</button>`;
+                }).join('');
+                html += rowClose;
+            }
 
             subBar.innerHTML = html;
+        }
+
+        function filtrujTyp(typ) {
+            aktualnyTyp = typ;
+            resetujStranku();
+            aktualizujUrlParametre();
+            vygenerujSubbarPodkategorii();
+            aplikujFiltre();
         }
 
         /* Zmena filtra/zoradenia/hľadania vždy vráti na 1. stranu */
@@ -1447,9 +1537,16 @@
         function filtrujKategoriu(kategoria) {
             aktualnaKategoria = kategoria.toLowerCase();
             aktualnaPodkategoria = 'všetky';
+            aktualnyTyp = 'všetky';
+            if (aktualnaKategoria !== 'znacky') aktualnaZnacka = null;
             resetujStranku();
             aktualizujUrlParametre();
             vygenerujTlacidlaKategorii();
+            if (aktualnaKategoria === 'znacky') {
+                renderZnackyPrehliadac();
+            } else {
+                document.getElementById('znacky-prehliadac').style.display = 'none';
+            }
             aplikujFiltre();
         }
 
@@ -1464,6 +1561,79 @@
         function zmenilSaZoradenieFilter() {
             resetujStranku();
             aktualizujUrlParametre();
+            aplikujFiltre();
+        }
+
+        function renderZnackyPrehliadac() {
+            const el = document.getElementById('znacky-prehliadac');
+            if (!el) return;
+            if (!nacitaneBrandy.length) {
+                el.innerHTML = '<div style="padding:16px 20px; color:#888;">Načítavam značky…</div>';
+                el.style.display = 'block';
+                return;
+            }
+            const zive = vsetkyZlavy.filter(z => jePonukaAktivna(z));
+            const pocty = {};
+            nacitaneBrandy.forEach(b => {
+                const n = b.toLowerCase();
+                const c = zive.filter(z => (z.produkt || '').toLowerCase().includes(n)).length;
+                if (c > 0) pocty[b] = c;
+            });
+            const zoznB = nacitaneBrandy.filter(b => pocty[b]);
+            const skupiny = {};
+            zoznB.forEach(b => {
+                const p = b.charAt(0).toUpperCase();
+                if (!skupiny[p]) skupiny[p] = [];
+                skupiny[p].push(b);
+            });
+            const pismenka = Object.keys(skupiny).sort();
+            const navHtml = `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px;padding:8px 10px;background:rgba(0,0,0,.04);border-radius:8px;">` +
+                pismenka.map(p =>
+                    `<button onclick="document.getElementById('zp-${p}').scrollIntoView({behavior:'smooth',block:'start'})" ` +
+                    `style="min-width:30px;padding:4px 7px;border-radius:6px;font-size:13px;font-weight:600;` +
+                    `border:1px solid var(--farba-okraj,#e5e7eb);background:#fff;color:var(--farba-text,#1a1a1a);cursor:pointer;">${p}</button>`
+                ).join('') + `</div>`;
+            const aktBadge = aktualnaZnacka
+                ? `<div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;">` +
+                  `<span style="font-size:13px;color:#888;">Filtrované:</span>` +
+                  `<span style="padding:3px 12px;border-radius:20px;background:var(--farba-ruzova-akcent,#d90065);color:#fff;font-size:13px;font-weight:600;">${esc(aktualnaZnacka)}</span>` +
+                  `<button onclick="zmazZnacku()" style="font-size:12px;color:#888;background:none;border:none;cursor:pointer;text-decoration:underline;">Zrušiť</button></div>`
+                : '';
+            const brandsHtml = pismenka.map(p =>
+                `<div id="zp-${p}" style="scroll-margin-top:120px;margin-bottom:10px;">` +
+                `<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#999;padding:3px 0;border-bottom:1px solid var(--farba-okraj,#e5e7eb);margin-bottom:6px;">${p}</div>` +
+                `<div style="display:flex;flex-wrap:wrap;gap:6px;">` +
+                skupiny[p].map(b => {
+                    const isA = aktualnaZnacka === b;
+                    return `<button onclick="filtrujPodlaZnacky(${JSON.stringify(b)})" ` +
+                        `style="padding:5px 14px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;` +
+                        `border:1px solid ${isA ? 'var(--farba-ruzova-akcent,#d90065)' : 'var(--farba-okraj,#e5e7eb)'};` +
+                        `background:${isA ? 'var(--farba-ruzova-akcent,#d90065)' : '#fff'};` +
+                        `color:${isA ? '#fff' : 'var(--farba-text,#1a1a1a)'};">` +
+                        `${esc(b)}<span style="font-size:11px;opacity:.6;margin-left:4px;">${pocty[b]}</span></button>`;
+                }).join('') + `</div></div>`
+            ).join('');
+            el.innerHTML = `<div style="padding:14px 20px;">${aktBadge}${navHtml}${brandsHtml}</div>`;
+            el.style.display = 'block';
+        }
+
+        function filtrujPodlaZnacky(znacka) {
+            aktualnaZnacka = znacka;
+            resetujStranku();
+            aktualizujUrlParametre();
+            renderZnackyPrehliadac();
+            aplikujFiltre();
+            setTimeout(() => {
+                const el = document.getElementById('zoznam-zliav');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+        }
+
+        function zmazZnacku() {
+            aktualnaZnacka = null;
+            resetujStranku();
+            aktualizujUrlParametre();
+            renderZnackyPrehliadac();
             aplikujFiltre();
         }
 
@@ -1575,10 +1745,22 @@
             let ziveAkcie = vsetkyAkcie.filter(a => jePonukaAktivna(a));
 
             function filtrujItem(z) {
-                let zhodaKat = (aktualnaKategoria === 'všetky') || ((z.kategoria || '').toLowerCase() === aktualnaKategoria);
-                let zhodaPodkat = (aktualnaPodkategoria === 'všetky') || ((z.podkategoria || '').toLowerCase() === aktualnaPodkategoria);
+                let zhodaKat;
+                if (aktualnaKategoria === 'znacky') {
+                    zhodaKat = !aktualnaZnacka || (z.produkt || '').toLowerCase().includes(aktualnaZnacka.toLowerCase());
+                } else {
+                    zhodaKat = (aktualnaKategoria === 'všetky') || ((z.kategoria || '').toLowerCase() === aktualnaKategoria);
+                }
+                let zhodaPodkat;
+                if (aktualnaPodkategoria === 'všetky') {
+                    zhodaPodkat = true;
+                } else {
+                    const aliases = PODKAT_ALIAS_GROUP[aktualnaPodkategoria] || [aktualnaPodkategoria];
+                    zhodaPodkat = aliases.includes((z.podkategoria || '').toLowerCase());
+                }
+                let zhodaTyp = aktualnyTyp === 'všetky' || (z.typ_parfumu || '') === aktualnyTyp;
                 let zhodaText = text === "" || (z.produkt && z.produkt.toLowerCase().includes(text)) || (z.eshop && z.eshop.toLowerCase().includes(text));
-                return zhodaKat && zhodaPodkat && zhodaText;
+                return zhodaKat && zhodaPodkat && zhodaTyp && zhodaText;
             }
 
             function filtrujAkciu(a) {

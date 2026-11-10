@@ -1205,6 +1205,10 @@
             vygenerujSubbarPodkategorii();
         }
 
+        const PODKAT_ALIAS = { 'dámske parfémy': 'dámske', 'pánske parfémy': 'pánske', 'unisex parfémy': 'unisex' };
+        const PODKAT_SKIP  = new Set(['parfémy', 'eau de cologne']);
+        const PODKAT_ALIAS_GROUP = { 'dámske': ['dámske', 'dámske parfémy'], 'pánske': ['pánske', 'pánske parfémy'], 'unisex': ['unisex', 'unisex parfémy'] };
+
         function vygenerujSubbarPodkategorii() {
             const subBar = document.getElementById('lista-subkategorii');
             if (aktualnaKategoria === 'všetky') {
@@ -1215,9 +1219,11 @@
             let dostupnePodkategorie = [];
             vsetkyZlavy.forEach(z => {
                 if ((z.kategoria || '').toLowerCase() === aktualnaKategoria && z.podkategoria) {
-                    let p = z.podkategoria.trim();
-                    let pFormat = p.charAt(0).toUpperCase() + p.slice(1);
-                    if (!dostupnePodkategorie.some(sub => sub.toLowerCase() === pFormat.toLowerCase())) {
+                    let p = z.podkategoria.trim().toLowerCase();
+                    if (PODKAT_SKIP.has(p)) return;
+                    let norm = PODKAT_ALIAS[p] || p;
+                    let pFormat = norm.charAt(0).toUpperCase() + norm.slice(1);
+                    if (!dostupnePodkategorie.some(s => s.toLowerCase() === pFormat.toLowerCase())) {
                         dostupnePodkategorie.push(pFormat);
                     }
                 }
@@ -1340,7 +1346,8 @@
 
             function filtrujProdukt(z) {
                 const zhodaKat = (aktualnaKategoria === 'všetky') || ((z.kategoria || '').toLowerCase() === aktualnaKategoria);
-                const zhodaPodkat = (aktualnaPodkategoria === 'všetky') || ((z.podkategoria || '').toLowerCase() === aktualnaPodkategoria);
+                const aliases = PODKAT_ALIAS_GROUP[aktualnaPodkategoria] || [aktualnaPodkategoria];
+                const zhodaPodkat = (aktualnaPodkategoria === 'všetky') || aliases.includes((z.podkategoria || '').toLowerCase());
                 const zhodaText = text === ''
                     || (z.produkt && z.produkt.toLowerCase().includes(text))
                     || (z.eshop && z.eshop.toLowerCase().includes(text));
