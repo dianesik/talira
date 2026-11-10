@@ -1188,7 +1188,7 @@
             <h2 class="sekcia-nadpis" id="nadpis-produkty">Overené zľavy podľa zoradenia</h2>
             <div class="zoradenie-box">
                 <select id="filter-zoradenie" class="zoradenie-select" onchange="zmenilSaZoradenieFilter()">
-                    <option value="nahodne">Produkty</option>
+                    <option value="nahodne">Náhodný výber dňa</option>
                     <option value="zlava_desc">Najvyššia zľava (%)</option>
                     <option value="cena_asc">Od najlacnejšieho</option>
                     <option value="cena_desc">Od najdrahšieho</option>
@@ -1771,8 +1771,6 @@
 
             const jeNahodne = zoradenie === 'nahodne';
             const vyfiltrovaneZliveProdukty = ziveProdukty.filter(filtrujItem);
-            const optNahodne = document.querySelector('#filter-zoradenie option[value="nahodne"]');
-            if (optNahodne) optNahodne.textContent = 'Produkty (' + vyfiltrovaneZliveProdukty.length + ')';
 
             let zoradeneZliveProdukty;
             if (jeNahodne) {
@@ -1784,7 +1782,7 @@
                     zoradeneNaShuffle = shuffleArray(vyfiltrovaneZliveProdukty);
                 }
                 zoradeneZliveProdukty = zoradeneNaShuffle;
-                document.getElementById('nadpis-produkty').innerText = 'Produkty';
+                document.getElementById('nadpis-produkty').innerText = 'Produkty (' + vyfiltrovaneZliveProdukty.length + ')';
             } else {
                 zoradeneZliveProdukty = [...vyfiltrovaneZliveProdukty];
 
@@ -1799,9 +1797,9 @@
                 }
 
                 if (aktualnaKategoria !== 'všetky' || aktualnaPodkategoria !== 'všetky' || text !== '') {
-                    document.getElementById('nadpis-produkty').innerText = 'Overené zľavy';
+                    document.getElementById('nadpis-produkty').innerText = 'Produkty (' + vyfiltrovaneZliveProdukty.length + ')';
                 } else {
-                    document.getElementById('nadpis-produkty').innerText = 'Overené zľavy podľa zoradenia';
+                    document.getElementById('nadpis-produkty').innerText = 'Produkty (' + vyfiltrovaneZliveProdukty.length + ')';
                 }
             }
 
