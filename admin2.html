@@ -1443,6 +1443,7 @@
               <div class="sekcia-nazov">Skener produktov</div>
             </div>
             <div class="sekcia-akcie">
+              <button class="btn-secondary btn-sm" onclick="exportCSVSkener()">&#11015; CSV</button>
               <button class="btn-secondary btn-sm" onclick="nacitajSkener()">&#8635; Obnoviť</button>
             </div>
           </div>
@@ -3120,6 +3121,52 @@
   function filtrovatSkener() {
     _skenerPage = 0;
     _nacitajSkenerPage();
+  }
+
+  async function exportCSVSkener() {
+    var q     = (document.getElementById('sk-hladaj')?.value || '').trim();
+    var eshop = document.getElementById('sk-filter-eshop')?.value  || '';
+    var stat  = document.getElementById('sk-filter-status')?.value || _skenerChipFilter || '';
+    var datum = document.getElementById('sk-filter-datum')?.value  || '';
+    var kat   = document.getElementById('sk-filter-kat')?.value    || '';
+
+    var query = _supabase.from('scraper_produkty')
+      .select('id, produkt, eshop, kategoria, podkategoria, status, nova_cena, povodna_cena, zlavnene_percento, odkaz_url, created_at')
+      .order('created_at', { ascending: false })
+      .limit(2000);
+
+    if (q)     query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
+    if (eshop) query = query.eq('eshop', eshop);
+    if (kat)   query = query.eq('kategoria', kat);
+    if (stat) {
+      if (stat === 'approved') query = query.in('status', ['approved', 'published']);
+      else                     query = query.eq('status', stat);
+    }
+    query = _skenerDatumFilter(query, datum);
+
+    var { data, error } = await query;
+    if (error) { zobrazToast('Chyba exportu: ' + error.message, 'danger'); return; }
+    if (!data || data.length === 0) { zobrazToast('Žiadne produkty na export', 'info'); return; }
+
+    var cols = ['id', 'produkt', 'eshop', 'kategoria', 'podkategoria', 'status', 'nova_cena', 'povodna_cena', 'zlavnene_percento', 'odkaz_url'];
+    var csv = cols.join(',') + '\n';
+    csv += data.map(function(r) {
+      return cols.map(function(c) {
+        var v = r[c] == null ? '' : String(r[c]);
+        return '"' + v.replace(/"/g, '""') + '"';
+      }).join(',');
+    }).join('\n');
+
+    var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'skener-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    zobrazToast('Exportovaných ' + data.length + ' produktov', 'success');
   }
 
   function filtrujSkenerChip(status) {

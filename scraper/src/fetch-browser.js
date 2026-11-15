@@ -8,12 +8,14 @@ function nahodneZdrzanie(min, max) {
 }
 
 export class Fetcher {
-  constructor({ baseUrl, delayMinMs = 30000, delayMaxMs = 40000, maxRetries = 3, retryBaseMs = 8000 } = {}) {
+  constructor({ baseUrl, delayMinMs = 30000, delayMaxMs = 40000, maxRetries = 3, retryBaseMs = 8000, pageLoadWaitMs = 800, waitUntil = 'domcontentloaded' } = {}) {
     this.baseUrl = baseUrl;
     this.delayMinMs = delayMinMs;
     this.delayMaxMs = delayMaxMs;
     this.maxRetries = maxRetries;
     this.retryBaseMs = retryBaseMs;
+    this.pageLoadWaitMs = pageLoadWaitMs;
+    this.waitUntil = waitUntil;
     this.browser = null;
     this.lastFetchAt = 0;
   }
@@ -75,11 +77,13 @@ export class Fetcher {
     for (let pokus = 0; pokus <= this.maxRetries; pokus++) {
       await this.tempo();
       try {
-        const resp = await pg.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        const resp = await pg.goto(url, { waitUntil: this.waitUntil, timeout: 90000 });
         if (!resp) throw new Error('ziadna odpoved');
         if (resp.status() === 403) throw new Error('HTTP 403 (bot-detekcia)');
-        await pg.waitForTimeout(800);
+        await pg.waitForTimeout(this.pageLoadWaitMs);
         const html = await pg.content();
+        // Uvolni DOM okamzite — dlhe scraping runs inak nakopcuju stovky MB
+        pg.goto('about:blank', { waitUntil: 'commit' }).catch(() => {});
         if (html.includes('Rozumiem') && html.length < 2000) {
           throw new Error('suhlas cookies bez obsahu');
         }

@@ -1,0 +1,277 @@
+import 'dotenv/config';
+import { chromium } from 'playwright-extra';
+import StealthPlugin from 'puppeteer-extra-plugin-stealth';
+chromium.use(StealthPlugin());
+import { createStore } from './store.js';
+import { extrahujUrlZListingu, extrahujDetail } from './adapters/vivantis.js';
+import { jeVyluceny } from './filters.js';
+
+// Zacni s parfumami a licenim, dalsie kategorie mozno pridat sem.
+const KATEGORIE_DEFAULT = [
+  { url: 'https://www.vivantis.sk/parfumy/', nazov: 'Parfumy', kategoria: 'Parfum' },
+  { url: 'https://www.vivantis.sk/kozmetika/dekorativna-kozmetika/', nazov: 'Líčenie', kategoria: 'Dekoratívna kozmetika' },
+];
+
+// Ostatne kategorie (pridaj cez --kategoria alebo odkomentuj)
+const VSETKY_KATEGORIE = [
+  ...KATEGORIE_DEFAULT,
+  { url: 'https://www.vivantis.sk/kozmetika/kozmetika-pre-starostlivost-o-plet/', nazov: 'Pleť', kategoria: 'Pleťová kozmetika' },
+  { url: 'https://www.vivantis.sk/kozmetika/telova-kozmetika/', nazov: 'Telo', kategoria: 'Telová kozmetika' },
+  { url: 'https://www.vivantis.sk/kozmetika/vlasova-kozmetika/', nazov: 'Vlasy', kategoria: 'Vlasová kozmetika' },
+  { url: 'https://www.vivantis.sk/kozmetika/dentalna-starostlivost/', nazov: 'Zuby', kategoria: 'Dentálna starostlivosť' },
+];
+
+function parseArgs(argv) {
+  const a = {
+    minRrpZlava: 40,
+    dryRun: false,
+    limit: Infinity,
+    kategorieFilter: null,
+    vsetky: false,
+    znacky: null, // null = vsetky; inak pole stringov (lowercase)
+  };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--min-rrp' && argv[i + 1]) a.minRrpZlava = parseInt(argv[++i], 10);
+    if (argv[i] === '--dry-run') a.dryRun = true;
+    if (argv[i] === '--limit' && argv[i + 1]) a.limit = parseInt(argv[++i], 10);
+    if (argv[i] === '--kategoria' && argv[i + 1]) a.kategorieFilter = argv[++i].toLowerCase();
+    if (argv[i] === '--vsetky') a.vsetky = true;
+    if (argv[i] === '--znacky' && argv[i + 1]) a.znacky = argv[++i].split(',').map(s => s.trim().toLowerCase());
+  }
+  return a;
+}
+
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+// Inicializuje Playwright browser + context s realistickymi nastaveniami.
+async function startBrowser() {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    viewport: { width: 1440, height: 900 },
+    locale: 'sk-SK',
+  });
+  // Blokuj iba media/fonty — CSS a skripty nechaj, Vivantis ich pouziva pre session validaciu.
+  await context.route('**/*', route => {
+    const typ = route.request().resourceType();
+    if (['image', 'media', 'font'].includes(typ)) {
+      route.abort();
+    } else {
+      route.continue();
+    }
+  });
+  // Uvod: navstiv domovsku stranku aby sme dostali session cookies
+  const page = await context.newPage();
+  await page.goto('https://www.vivantis.sk/', { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  // Zavrieme uvodnú stránku — detailové stránky otvárame samostatne
+  await page.close().catch(() => {});
+  return { browser, context };
+}
+
+// Nacita HTML stranky cez Playwright.
+// Pouziva zdielanu stranku alebo otvori novu (pre paralel).
+async function fetchHtml(urlOrPage, url) {
+  const page = typeof urlOrPage === 'string' ? null : urlOrPage;
+  const targetUrl = page ? url : urlOrPage;
+  const pg = page || null;
+
+  // Toto by nemalo nastat — interny error
+  if (!pg) throw new Error('fetchHtml vyzaduje Playwright page objekt');
+
+  for (let pokus = 0; pokus < 3; pokus++) {
+    try {
+      const resp = await pg.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      if (!resp || resp.status() === 404) return null;
+      if (resp.status() === 403) throw new Error('HTTP 403');
+      await pg.waitForTimeout(600);
+      const html = await pg.content();
+      pg.goto('about:blank', { waitUntil: 'commit' }).catch(() => {});
+      return html;
+    } catch (e) {
+      if (pokus === 2) { console.warn(`  WARN ${targetUrl}: ${e.message}`); return null; }
+      await sleep(3000 * (pokus + 1));
+    }
+  }
+  return null;
+}
+
+// Zberie URL produktov z listingových strán danej kategorie.
+// limit: zastaví po nazbieraní dostatočného počtu (pre testovanie)
+async function zberUrlKategorie(katUrl, page, limit = Infinity) {
+  const urls = new Set();
+  const DELAY = 1200;
+
+  for (let pageNum = 1; pageNum <= 500; pageNum++) {
+    const url = pageNum === 1 ? katUrl : `${katUrl}?page=${pageNum}`;
+    const html = await fetchHtml(page, url);
+    if (!html) {
+      console.log(`  strana ${pageNum}: chyba, zastavujem`);
+      break;
+    }
+
+    const pageUrls = extrahujUrlZListingu(html, katUrl);
+    if (pageUrls.length === 0) {
+      console.log(`  strana ${pageNum}: 0 URL → koniec listingu`);
+      break;
+    }
+
+    const predTym = urls.size;
+    pageUrls.forEach(u => urls.add(u));
+    console.log(`  strana ${pageNum}: ${pageUrls.length} URL (spolu: ${urls.size})`);
+
+    if (urls.size === predTym) {
+      console.log(`  Žiadne nové URL → koniec listingu`);
+      break;
+    }
+
+    if (urls.size >= limit) {
+      console.log(`  Dosiahnutý limit ${limit} URL`);
+      break;
+    }
+
+    await sleep(DELAY);
+  }
+
+  return [...urls];
+}
+
+function toRow(detail, kat) {
+  return {
+    eshop: 'Vivantis',
+    produkt: detail.produkt,
+    alza_url: detail.url,
+    odkaz_url: detail.url,
+    obrazok_url: detail.obrazok_url,
+    alza_kategoria: kat.nazov,
+    alza_podkategoria: null,
+    kategoria: kat.kategoria,
+    podkategoria: null,
+    potrebuje_kategoriu: false,
+    povodna_cena: detail.povodna_cena,
+    nova_cena: detail.nova_cena,
+    zlavnene_percento: detail.zlavnene_percento,
+    kupon_kod: detail.kupon_kod,
+    kupon_zlava_perc: detail.kupon_zlava_perc,
+    cena_po_kupone: detail.cena_po_kupone,
+    pocet_kusov: null,
+    status: 'new',
+  };
+}
+
+async function spracujKategoriu({ kat, args, store, context }) {
+  console.log(`\n${'='.repeat(50)}`);
+  console.log(`KATEGÓRIA: ${kat.nazov}`);
+  console.log(`${'='.repeat(50)}`);
+
+  // Faza 1: Zber URL (jedna stranka po druhej, sekvenenne)
+  console.log('\nFáza 1 — zber URL z listingov...');
+  const listingPage = await context.newPage();
+  const urls = await zberUrlKategorie(kat.url, listingPage, args.limit);
+  await listingPage.close().catch(() => {});
+
+  const obmedz = args.limit < urls.length ? urls.slice(0, args.limit) : urls;
+  console.log(`Fáza 1 hotová: ${obmedz.length} produktov${args.limit < Infinity ? ` (limit: ${args.limit})` : ''}`);
+
+  if (obmedz.length === 0) return 0;
+
+  // Faza 2: Detail stranky sekvenenne (1 stranka, Playwright)
+  // Paralel by zrychil ale zvysil spotrebu pamate — zatial sekvenenne
+  console.log(`\nFáza 2 — detailové stránky (filter ≥${args.minRrpZlava}% od RRP)...`);
+
+  const detailPage = await context.newPage();
+  const DELAY = 1000;
+  let spracovanych = 0;
+  let sRrp = 0;
+  let ulozenych = 0;
+
+  for (let i = 0; i < obmedz.length; i++) {
+    const html = await fetchHtml(detailPage, obmedz[i]);
+    if (!html) { spracovanych++; await sleep(DELAY); continue; }
+
+    const detail = extrahujDetail(html, obmedz[i]);
+    spracovanych++;
+    if (detail) sRrp++;
+
+    if (detail && jeVyluceny({ produkt: detail.produkt, kategoria: kat.kategoria, znacka: detail.brand })) {
+      if (spracovanych % 50 === 0) console.log(`  (vylúčené: ${detail.produkt})`);
+      await sleep(DELAY); continue;
+    }
+
+    if (args.znacky && detail) {
+      const brand = (detail.brand || detail.produkt || '').toLowerCase();
+      const povolena = args.znacky.some(z => brand.includes(z) || detail.produkt.toLowerCase().includes(z));
+      if (!povolena) { await sleep(DELAY); continue; }
+    }
+
+    if (detail && detail.zlavnene_percento >= args.minRrpZlava) {
+      if (store) {
+        try {
+          const vlozene = await store.upsertProdukty([toRow(detail, kat)]);
+          ulozenych += vlozene.length;
+        } catch (e) {
+          console.warn(`  WARN upsert: ${e.message}`);
+        }
+      }
+      const prefix = args.dryRun ? '[dry]' : 'ULOZENY';
+      console.log(`  ${prefix} ${detail.zlavnene_percento}% | ${detail.nova_cena} € (RRP: ${detail.povodna_cena} €) | ${detail.produkt}`);
+    }
+
+    if (spracovanych % 50 === 0 || i === obmedz.length - 1) {
+      console.log(`  Pokrok: ${spracovanych}/${obmedz.length} | s RRP: ${sRrp} | uložených: ${ulozenych}`);
+    }
+
+    await sleep(DELAY);
+  }
+
+  await detailPage.close().catch(() => {});
+  console.log(`\n${kat.nazov} SÚHRN: spracovaných ${spracovanych}, s RRP ${sRrp}, uložených ${ulozenych}`);
+  return ulozenych;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+
+  if (!args.dryRun && (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+    console.error('Chyba: skopíruj scraper/.env.example → scraper/.env a vyplň SUPABASE_SERVICE_ROLE_KEY.');
+    process.exit(1);
+  }
+
+  const zdroj = args.vsetky ? VSETKY_KATEGORIE : KATEGORIE_DEFAULT;
+  const kategorie = args.kategorieFilter
+    ? zdroj.filter(k => k.nazov.toLowerCase().includes(args.kategorieFilter))
+    : zdroj;
+
+  if (kategorie.length === 0) {
+    console.error(`Žiadna kategória nezodpovedá filtru: ${args.kategorieFilter}`);
+    process.exit(1);
+  }
+
+  const store = args.dryRun ? null : createStore();
+
+  console.log(`Vivantis scraper | filter: ≥${args.minRrpZlava}% od RRP | kategórie: ${kategorie.map(k => k.nazov).join(', ')}`);
+  if (args.dryRun) console.log('(DRY-RUN: žiadne ukladanie do DB)');
+
+  const { browser, context } = await startBrowser();
+
+  let celkoveUlozene = 0;
+  try {
+    for (const kat of kategorie) {
+      const ulozene = await spracujKategoriu({ kat, args, store, context });
+      celkoveUlozene += ulozene;
+    }
+  } finally {
+    await browser.close();
+  }
+
+  console.log(`\n${'='.repeat(50)}`);
+  console.log(`CELKOVO ULOŽENÝCH: ${celkoveUlozene}`);
+}
+
+main().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

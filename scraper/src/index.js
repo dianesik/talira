@@ -8,6 +8,7 @@ import { extrahujZoStranky } from './adapters/alza.js';
 import { mapKategorie, zlavnenePercento } from './normalize.js';
 import { createStore } from './store.js';
 import { odkryAlzaDniKategorie } from './discover.js';
+import { jeVyluceny, jeVylucenaKategoriaAlza } from './filters.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -80,11 +81,20 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
 
     const nove = produkty.filter(p => !videno.has(p.alza_url));
     nove.forEach(p => videno.add(p.alza_url));
-    for (const p of nove) {
+    const noveFiltered = nove.filter(p => !jeVyluceny({ produkt: p.produkt, kategoria: kategoria.nazov }));
+    if (noveFiltered.length < nove.length) {
+      console.log(`  (vylúčené: ${nove.length - noveFiltered.length} produktov – knihy/hry/iné)`);
+    }
+    for (const p of noveFiltered) {
       const k = p.kupon_kod || '(bez kuponu)';
       najdeneKupony.set(k, (najdeneKupony.get(k) || 0) + 1);
     }
-    const zhoda = nove.filter(p => splnaKriterium(p, args));
+    // pocet_kusov === 0 znamena Vypredane / Na objednávku / Nedostupné
+    const dostupne = noveFiltered.filter(p => p.pocet_kusov !== 0);
+    if (dostupne.length < noveFiltered.length) {
+      console.log(`  (preskocene: ${noveFiltered.length - dostupne.length} vypredanych/nedostupnych)`);
+    }
+    const zhoda = dostupne.filter(p => splnaKriterium(p, args));
 
     stats.skenovanych += produkty.length;
     stats.celkovo += nove.length;
@@ -164,10 +174,15 @@ async function main() {
     if (args.odkryt) {
       const objavene = await odkryAlzaDniKategorie(fetcher, CONFIG.alzaDniUrl);
       if (objavene.length > 0) {
-        // Zluc so statickyma kategorami, bez duplikatov podla URL.
+        // Zluc so statickyma kategorami, bez duplikatov podla URL. Vyluc neziaduce kategorie.
         const existujuceUrls = new Set(kategorie.map(k => k.url));
         for (const k of objavene) {
-          if (!existujuceUrls.has(k.url)) kategorie.push(k);
+          if (existujuceUrls.has(k.url)) continue;
+          if (jeVylucenaKategoriaAlza(k.nazov)) {
+            console.log(`  Preskočená kategória (filter): ${k.nazov}`);
+            continue;
+          }
+          kategorie.push(k);
         }
         console.log(`Celkovo ${kategorie.length} kategorii (staticke + objavene).`);
       } else {

@@ -1,0 +1,174 @@
+// Notino.sk scraper adapter
+// Listing: Playwright - klika "Zobraziť ďalšie" kym nenacita vsetky produkty
+// Detail: plain HTTP fetch + extrakt Apollo cache z <script> tagu (SSR)
+
+import * as cheerio from 'cheerio';
+
+const BASE = 'https://www.notino.sk';
+
+/**
+ * Extrahuje vsetky produkty z Apollo cache script tagu na listing stranke.
+ * Vrati [{url, price, originalPrice, name, brandName, imageUrl, annotation}]
+ */
+export function extrahujZListingu(html) {
+  // originalPrice/dualPrice/unitPrice su zachytavacie skupiny (mozne null).
+  const re = /"url":"(\/[^"]+\/[^"]+\/)","priceInformation":\{"price":(\d+(?:\.\d+)?),"tax":\d+,"originalPrice":(null|\d+(?:\.\d+)?),"dualPrice":(null|\{[^}]*\}),"unitPrice":(null|\{[^}]*\})\},"imageUrl":"([^"]+)","name":"([^"]+)","subName":"([^"]*)","brandName":"([^"]+)","annotation":"([^"]*)"/g;
+  const results = [];
+  for (const m of html.matchAll(re)) {
+    results.push({
+      url: m[1],
+      price: parseFloat(m[2]),
+      originalPrice: m[3] === 'null' ? null : parseFloat(m[3]),
+      imageUrl: m[6],
+      name: m[7],
+      subName: m[8],
+      brandName: m[9],
+      annotation: m[10]
+    });
+  }
+  return results;
+}
+
+/**
+ * Extrahuje ceny z detail stranky produktu.
+ * @param {string} html
+ * @param {string} [produktUrl] - cesta produktu napr. "/lancome/advanced-genifique/" (volitelne, zlepsi presnost)
+ * @returns {{ price, originalPrice, percentDiscount } | null}
+ */
+export function extrahujCenyZDetailu(html, produktUrl) {
+  const $ = cheerio.load(html);
+
+  let price = null;
+  let originalPrice = null;
+  let priceFoundViaUrl = false;
+
+  // --- Zdroj 1: Apollo cache ankorovany URL-om produktu ---
+  // Najspolahlivejsi — priamo nachadza priceInformation pre tento konkretny produkt.
+  // Pokryva oba formy originalPrice ktore Notino pouzival: priame cislo aj objekt __typename.
+  if (produktUrl) {
+    const marker = `"url":"${produktUrl}"`;
+    $('script').each((_, el) => {
+      const txt = $(el).html() || '';
+      if (txt.length < 5000 || !txt.includes(marker)) return;
+
+      const idx = txt.indexOf(marker);
+      const chunk = txt.slice(idx, idx + 800);
+
+      // Format A: originalPrice je priame cislo alebo null (listing-style cache)
+      const mA = chunk.match(/"price":(\d+(?:\.\d+)?),"tax":\d+,"originalPrice":(null|\d+(?:\.\d+)?)[,}]/);
+      if (mA) {
+        price = parseFloat(mA[1]);
+        originalPrice = mA[2] === 'null' ? null : parseFloat(mA[2]);
+        priceFoundViaUrl = true;
+        return false;
+      }
+
+      // Format B: originalPrice je objekt {"__typename":"OriginalPrice","value":X}
+      const mB = chunk.match(/"price":(\d+(?:\.\d+)?),"tax":\d+,"originalPrice":(null|\{"__typename":"OriginalPrice","value":(\d+(?:\.\d+)?))/);
+      if (mB) {
+        price = parseFloat(mB[1]);
+        originalPrice = mB[2] === 'null' ? null : (mB[3] ? parseFloat(mB[3]) : null);
+        priceFoundViaUrl = true;
+        return false;
+      }
+    });
+  }
+
+  // --- Zdroj 2: JSON-LD structured data (<script type="application/ld+json">) ---
+  if (!price) {
+    $('script[type="application/ld+json"]').each((_, el) => {
+      try {
+        const ld = JSON.parse($(el).html() || '{}');
+        const nodes = Array.isArray(ld['@graph']) ? ld['@graph'] : [ld];
+        for (const node of nodes) {
+          if (node['@type'] !== 'Product' || !node.offers) continue;
+          const offer = Array.isArray(node.offers) ? node.offers[0] : node.offers;
+          if (offer?.price) { price = parseFloat(offer.price); return false; }
+        }
+      } catch {}
+    });
+  }
+
+  // --- Zdroj 3: og:price:amount meta tag (povodny pristup, dnes casto chyba) ---
+  if (!price) {
+    const ogStr = $('meta[property="og:price:amount"]').attr('content');
+    if (ogStr) price = parseFloat(ogStr);
+  }
+
+  if (!price) return null;
+
+  // --- originalPrice: ak nebola najdena URL-ankorovanym pristupom, hladame podla ceny ---
+  if (!priceFoundViaUrl) {
+    $('script').each((_, el) => {
+      const txt = $(el).html() || '';
+      if (!txt.includes('"originalPrice"') || txt.length < 10000) return;
+
+      // Anchored: priceInformation obsahujuci presne tuto cenu (hlavny produkt).
+      // Ak original je null, hlavny produkt nema zlavu — spravne zastavit.
+      const priceEsc = price.toString().replace('.', '\\.');
+      const anchoredRe = new RegExp(
+        `"price":${priceEsc},"tax":\\d+,"originalPrice":(null|\\{"__typename":"OriginalPrice","value":(\\d+(?:\\.\\d+)?)\\})`,
+        'g'
+      );
+      let anchored = false;
+      for (const m of txt.matchAll(anchoredRe)) {
+        anchored = true;
+        if (m[2]) {
+          const v = parseFloat(m[2]);
+          if (v > price) originalPrice = v;
+        }
+        return false;
+      }
+      if (anchored) return false;
+
+      // Fallback: prave jedna hodnota > price — inak nejednoznacne (moze byt odporucanie).
+      const re = /"originalPrice":\{"__typename":"OriginalPrice","value":(\d+(?:\.\d+)?)/g;
+      const kandidati = [];
+      for (const m of txt.matchAll(re)) {
+        const v = parseFloat(m[1]);
+        if (v > price) kandidati.push(v);
+      }
+      if (kandidati.length === 1) originalPrice = kandidati[0];
+      return false;
+    });
+  }
+
+  let percentDiscount = null;
+  if (originalPrice && originalPrice > price) {
+    percentDiscount = Math.round((1 - price / originalPrice) * 100);
+  }
+
+  return { price, originalPrice, percentDiscount };
+}
+
+/**
+ * Extrakt metadat produktu z detail stranky.
+ * Vrati { name, brandName, imageUrl, annotation, url } alebo null.
+ */
+export function extrahujMetaZDetailu(html, produktUrl) {
+  const $ = cheerio.load(html);
+
+  // Nazov z <title> alebo og:title
+  const ogTitle = $('meta[property="og:title"]').attr('content') || '';
+  const title = $('title').text() || '';
+  const imageUrl = $('meta[property="og:image"]').attr('content') || '';
+
+  // Znacka z Apollo cache
+  let brandName = '';
+  $('script').each((_, el) => {
+    const txt = $(el).html() || '';
+    const m = txt.match(/"Brand:\d+":\{"__typename":"Brand","id":"\d+","name":"([^"]+)"/);
+    if (m) { brandName = m[1]; return false; }
+  });
+
+  // Nazov produktu = ogTitle bez ' | notino.sk'
+  const name = ogTitle.replace(/\s*\|\s*notino\.sk\s*$/i, '').replace(new RegExp(`^${brandName}\\s*`, 'i'), '').trim() || title;
+
+  return {
+    url: produktUrl,
+    name: name || ogTitle,
+    brandName,
+    imageUrl,
+    annotation: ''
+  };
+}

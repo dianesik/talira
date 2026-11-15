@@ -1,8 +1,18 @@
 export function parsePrice(text) {
   if (!text) return null;
-  const m = String(text).replace(/\u00a0/g, ' ').replace(/&nbsp;/g, ' ').match(/(\d{1,3}(?:[ .]\d{3})*,\d{2})/);
-  if (!m) return null;
-  return parseFloat(m[1].replace(/[ .]/g, '').replace(',', '.'));
+  const s = String(text).replace(/\u00a0/g, ' ').replace(/&nbsp;/g, ' ');
+  // S desatinnou: "1 505,00" alebo "44,90"
+  const withDec = s.match(/(\d{1,3}(?:[ .]\d{3})*,\d{2})/);
+  if (withDec) return parseFloat(withDec[1].replace(/[ .]/g, '').replace(',', '.'));
+  // Bez desatinnej: "1 505" alebo "2 499" (BF listing zobrazuje ceny bez ,00)
+  const noDec = s.match(/(\d{1,3}(?:[ .]\d{3})+)/);
+  if (noDec) return parseFloat(noDec[1].replace(/[ .]/g, ''));
+  // Jednocifern\u00e9/dvojcifern\u00e9 bez oddelovaca: "89" (len ak ma \u20ac v texte)
+  if (/\u20ac/.test(s)) {
+    const bare = s.match(/(\d+)/);
+    if (bare) return parseFloat(bare[1]);
+  }
+  return null;
 }
 
 export function parseKupon(text) {
@@ -25,7 +35,7 @@ export function cenaPoKupone(zaklad, perc) {
 
 export function zlavnenePercento(stara, nova) {
   if (!stara || !nova || stara <= 0) return 0;
-  return Math.round(((stara - nova) / stara) * 100);
+  return Math.floor(((stara - nova) / stara) * 100);
 }
 
 export function mapKategorie(rawKategoria, rawPodkategoria, mapping) {

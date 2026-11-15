@@ -1,5 +1,43 @@
 import * as cheerio from 'cheerio';
 import { parsePrice } from '../normalize.js';
+import { POVOLENE_ZNACKY_PARFUMY } from '../filters.js';
+
+// Brandy zoradené zostupne podľa dĺžky — dlhší brand matchuje prednostne
+const ALZA_BRANDY = [
+  ...POVOLENE_ZNACKY_PARFUMY,
+  'Huda Beauty', 'RMS Beauty', 'Nude by Nature', 'Australian Bodycare',
+  'La Roche-Posay', 'PMD Beauty', 'Eau Thermale Avène',
+  'Charlotte Tilbury', 'Too Faced', 'Urban Decay', 'Head & Shoulders',
+  'Herbal Essences', 'Kérastase', 'Kerastase',
+  'Hairmate', 'Affect', 'Rodial', 'Nudestix', 'Attitude',
+  'Bellefontaine', 'Martiderm', 'Fluff', 'Melody Lashes',
+  'OPI', 'NUXE', 'Nuxe', 'Vichy', 'Avène', 'Avene',
+  'Garnier', 'L\'Oréal', 'L\'Oreal', 'Nivea', 'Dove', 'Palmolive',
+  'Bioderma', 'Eucerin', 'CeraVe', 'Neutrogena',
+  'Estée Lauder', 'Clinique', 'Lancôme', 'MAC Cosmetics',
+  'Maybelline', 'NYX', 'Rimmel', 'Revlon', 'Bourjois',
+  'Catrice', 'Schwarzkopf', 'Pantene', 'Redken', 'Wella', 'Biolage',
+  'Silkn', 'Beurer', 'Beautifly',
+].sort((a, b) => b.length - a.length);
+
+function extractBrandAlza(nazov) {
+  if (!nazov) return null;
+  const n = nazov.toLowerCase();
+  for (const brand of ALZA_BRANDY) {
+    if (n.startsWith(brand.toLowerCase() + ' ') || n.toLowerCase() === brand.toLowerCase()) {
+      return brand;
+    }
+  }
+  return null;
+}
+
+function formatProduktNazov(rawNazov) {
+  if (!rawNazov || rawNazov.includes(' - ')) return rawNazov;
+  const brand = extractBrandAlza(rawNazov);
+  if (!brand) return rawNazov;
+  const rest = rawNazov.slice(brand.length).replace(/^\s+/, '');
+  return `${brand} - ${rest}`;
+}
 
 const ODKAZ_PRODUKTU = /<a[^>]+href="([^"]+-d(\d+)\.htm)"[^>]*>/gi;
 
@@ -33,7 +71,7 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   const $ = cheerio.load(segment.html);
 
   const menoEl = $(`a.name[href*="-d${segment.id}.htm"]`).first();
-  const produkt = (menoEl.text() || '').trim() || null;
+  const produkt = formatProduktNazov((menoEl.text() || '').trim() || null);
 
   const obrazok_url = $('img[src*="image.alza.cz/products"]').first().attr('src') || null;
 
@@ -56,13 +94,16 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     .replace(/[ \t]+/g, ' ')
     .trim();
 
-  // Ceny v karte zoradene vzostupne. Vyradime splatkove sumy
-  // ("Od 2,06 € mesačne"), ktore Alza pripina ku karte.
+  // Ceny v karte zoradene vzostupne. Vyradime:
+  //  - splatkove sumy ("Od 2,06 € mesačne")
+  //  - ceny za jednotku ("7,38 €/1 kg", "19,80 €/kg", "4,20 €/l") — za € nasleduje /
+  // Regex zachytava aj ceny bez desatiny (napr. "89 €", "2 469 €")
+  // ktore BF listing pouziva na rozdiel od AlzaDni.
   const ceny = [...new Set(
-    (text.match(/\d{1,3}(?:[ .]\d{3})*,\d{2}\s*€(?!\s*(?:mesačne|na mesiac))/gi) || [])
+    (text.match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
       .map(parsePrice)
   )]
-    .filter(p => p !== null)
+    .filter(p => p !== null && p >= 2)
     .sort((a, b) => a - b);
 
   if (!produkt || ceny.length === 0) return null;
@@ -70,12 +111,35 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   // nova_cena = najnizsia realna cena (= cena po kupone, Alza ju takto ukazuje).
   // povodna_cena = cena, z ktorej kupon pocita zlavu (spatne z percenta),
   // inak najvyssia cena v karte.
-  const nova_cena = ceny[0];
+  let nova_cena = ceny[0];
   let povodna_cena = ceny[ceny.length - 1];
+
   if (kupon_kod && kupon_zlava_perc) {
     const zaklad = Math.round((nova_cena * 100 / (100 - kupon_zlava_perc)) * 100) / 100;
     const presny = ceny.find(p => Math.abs(p - zaklad) < 0.015);
     if (presny) povodna_cena = presny;
+  } else if (ceny.length >= 2) {
+    // BF/event stranky: badge "BLACK FRIDAY -38 %" urcuje skutocnu zlavu.
+    // Vyberieme kandidata najblizieho k ocakavanej cene (tolerancia 20 %).
+    // Ak ziadny kandidat nesuhlasi (React este nevyrenderoval cenu),
+    // vypocitame nova_cena priamo z percenta na badge.
+    const badgeMatch = text.match(/(?:BLACK\s+FRIDAY|ALZA\s*DN[IY]|AKCIA)\s+-\s*(\d+)\s*%/i);
+    if (badgeMatch) {
+      const discountPerc = parseInt(badgeMatch[1]);
+      const expectedNova = povodna_cena * (100 - discountPerc) / 100;
+      const candidates = ceny.slice(0, -1); // vsetky okrem najvyssej (= povodna)
+      const best = candidates.reduce((b, p) =>
+        Math.abs(p - expectedNova) < Math.abs(b - expectedNova) ? p : b,
+        candidates[candidates.length - 1]
+      );
+      if (Math.abs(best - expectedNova) <= expectedNova * 0.20) {
+        nova_cena = best;
+      } else {
+        // ziadny kandidat nesuhlasi — React cenu este nevyrenderoval,
+        // pouzijeme matematicky vypocet z badge
+        nova_cena = Math.round(expectedNova * 100) / 100;
+      }
+    }
   }
 
   const dostupnost = /Na sklade/i.test(text);

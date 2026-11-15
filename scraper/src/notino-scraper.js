@@ -1,0 +1,444 @@
+// Notino.sk scraper - spusta sa: node src/notino-scraper.js [moznosti]
+// Moznosti:
+//   --url /kozmetika/vypredaj/   (default kategoria vypredaj)
+//   --min-zlava 40               (default, minimalna zlavka v %)
+//   --dry-run                    (bez ukladania do DB)
+//   --limit 10                   (test prveho N produktov)
+//   --dump                       (HTML dump zlyhanych straniek do dump-notino-*.html)
+//
+// ARCHITEKTURA / OBCHODENIE CLOUDFLARE:
+//   Notino.sk je chránené Cloudflou. Headless Chromium (aj s playwright-extra +
+//   puppeteer-extra-plugin-stealth) dostava JavaScriptovy challenge
+//   ("Just a moment..." / "Len chvíľu...", HTTP 403) – jeho TLS/JA3 otlak prstov
+//   je pre Cloudflare snadne rozpoznatelny a challenge sa nikdy nevyrieši.
+//   Skutocny (headed) prehliadac s realisticou UA/locales Cloudflare pousti bez
+//   challenge (HTTP 200, realny obsah). Skript preto bezi V HEADED REŽIME.
+//   V CI prostredi bez displeja je potrebny xvfb (alebo podobny virtualny display).
+//
+// Extrahuje data z Apollo cache v <script> tagu (SSR) – nazov, znacka, ceny,
+// obrazok. Vystup sa kladi do staging tabulky scraper_produkty (eshop 'Notino').
+
+import 'dotenv/config';
+import { chromium } from 'playwright-extra';
+import StealthPlugin from 'puppeteer-extra-plugin-stealth';
+chromium.use(StealthPlugin());
+import { writeFile } from 'node:fs/promises';
+import { createClient } from '@supabase/supabase-js';
+import { createStore } from './store-notino.js';
+import {
+  extrahujCenyZDetailu,
+  extrahujMetaZDetailu,
+} from './adapters/notino.js';
+import { jeVyluceny, priradPodkategoriu, priradZPravidiel } from './filters.js';
+
+async function nacitajPodkatPravidlaZDB() {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  try {
+    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const { data, error } = await supabase
+      .from('podkategorie_pravidla')
+      .select('kategoria, podkategoria, keywords, poradie')
+      .order('poradie');
+    if (error || !data || data.length === 0) return null;
+    console.log(`  Podkategórie: ${data.length} pravidiel načítaných z DB.`);
+    return data;
+  } catch (e) {
+    console.warn(`  WARN: pravidlá podkategórií z DB sa nenačítali (${e.message}). Používam zabudované.`);
+    return null;
+  }
+}
+
+const BASE = 'https://www.notino.sk';
+
+// Realny profil uzivatela (Sk/CZ lokalita, Windows, Chrome 131).
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+// Odvod kategorie z prveho segmentu listing URL (napr. /kozmetika/ -> Kozmetika).
+const KATEGORIE_Z_URL = {
+  kozmetika: 'Kozmetika',
+  parfemy: 'Parfémy',
+  vypredaj: 'Parfémy', // /vypredaj/ je výpredajová sekcia parfumov
+  vlasy: 'Vlasy',
+  telo: 'Telo a kúpel',
+  makijaz: 'Makijáz',
+  znecitlivenie: 'Znečiteľnenie',
+  kade: 'Kadeřnícke potreby',
+  sun: 'Sun',
+  deti: 'Deti',
+  muzi: 'Muži',
+  zena: 'Ženy',
+};
+
+function parseArgs(argv) {
+  const a = { listingUrl: '/kozmetika/vypredaj/', minZlava: 40, limit: Infinity, dryRun: false, dump: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--min-zlava' && argv[i + 1]) a.minZlava = parseInt(argv[i + 1], 10);
+    if (argv[i] === '--limit' && argv[i + 1]) a.limit = parseInt(argv[i + 1], 10);
+    if (argv[i] === '--dry-run') a.dryRun = true;
+    if (argv[i] === '--dump') a.dump = true;
+    if (argv[i] === '--url' && argv[i + 1]) a.listingUrl = argv[++i];
+  }
+  return a;
+}
+
+function nahodneZdrzanie(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function nahodnyViewport() {
+  return {
+    width: 1280 + Math.floor(Math.random() * 400),
+    height: 720 + Math.floor(Math.random() * 400),
+  };
+}
+
+async function zpomal(minMs = 800, maxMs = 1800) {
+  await new Promise(r => setTimeout(r, nahodneZdrzanie(minMs, maxMs)));
+}
+
+// Odklikne suhlas s cookies / odstrani CMP overlay (Usercentrics atď.), ktory
+// by mohol blokovat kliknutia na tlacidla na liste.
+async function odklikniSuhlas(page) {
+  const selectors = [
+    'button:has-text("Súhlasím")',
+    'button:has-text("Suhlasím")',
+    'button:has-text("Súhlasim")',
+    'button:has-text("Suhlasim")',
+    'button:has-text("Rozumiem")',
+    'button:has-text("Prijať všetko")',
+    'button:has-text("Prijat vsetko")',
+    'button:has-text("Potvrdím")',
+    'button:has-text("Accept all")',
+    'button:has-text("Prijať")',
+  ];
+  for (let pokus = 0; pokus < 2; pokus++) {
+    // 1) Odstranit Usercentrics overlay (interceptuje pointer events).
+    try {
+      await page.evaluate(() => {
+        document.querySelectorAll('#usercentrics-cmp-ui, [id^="usercentrics"], .usercentrics-cmp-ui, .uc-modal').forEach(el => el.remove());
+      });
+    } catch {}
+    // 2) Skusit kliknut na tlacidlo suhlasu (force – prechadza cez overlay).
+    for (const sel of selectors) {
+      try {
+        const btn = page.locator(sel).first();
+        if (await btn.isVisible({ timeout: 800 }).catch(() => false)) {
+          await btn.click({ force: true });
+          await page.waitForTimeout(700);
+          console.log(`  Súhlas s cookies odkliknutý: ${sel}`);
+          return true;
+        }
+      } catch {}
+    }
+    await page.waitForTimeout(1000);
+  }
+  return false;
+}
+
+// Caka kym sa stranka opravdu nacita (nie len Cloudflare challenge / skeleton).
+// Vracia true ak obsah vyzera ako realna stranka Notina.
+async function pockejNaObsah(page) {
+  const challenged = /Just a moment|Len chv.il|cf-browser-verification|blocked by Cloudflare/i;
+  for (let i = 0; i < 15; i++) {
+    try {
+      const title = await page.title();
+      if (title.length > 10 && !challenged.test(title)) return true;
+    } catch {}
+    await page.waitForTimeout(2000);
+  }
+  return false;
+}
+
+// Nacita HTML s exponenciálnym backoffom a opakovanymi pokusmi.
+async function fetchHtml(page, url, { maxRetries = 2, dumpTo, nazev } = {}) {
+  let lastErr;
+  for (let pokus = 0; pokus <= maxRetries; pokus++) {
+    try {
+      await zpomal(1000, 2500);
+      const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      if (!resp) throw new Error('žiadna odpoveď');
+      if (resp.status() === 403) throw new Error(`HTTP 403 (Cloudflare bot-detekcia)`);
+      if (resp.status() === 404) { console.log(`  ${nazev || url}: HTTP 404 (preskakujem)`); return null; }
+      if (resp.status() >= 400) throw new Error(`HTTP ${resp.status()}`);
+      const ok = await pockejNaObsah(page);
+      if (!ok) throw new Error('stránka sa nenacítala (Cloudflare challenge alebo prázdny obsah)');
+      await page.waitForTimeout(800);
+      const html = await page.content();
+      const kratky = nazev.length > 40 ? '...' + nazev.slice(-37) : nazev;
+      console.log(`  ${kratky}: HTTP ${resp.status()} ✔`);
+      if (html.length < 10000) throw new Error(`html príliš krátky (${html.length} B)`);
+      if (dumpTo) {
+        await writeFile(dumpTo, html);
+        console.log(`  HTML dump uložený: ${dumpTo}`);
+      }
+      return html;
+    } catch (e) {
+      lastErr = e;
+      const zdrzanie = 4000 * 2 ** pokus;
+      console.warn(`  ${nazev || url} retry ${pokus + 1}/${maxRetries + 1}: ${e.message} (počakám ${zdrzanie} ms)`);
+      await new Promise(r => setTimeout(r, zdrzanie));
+      try {
+        await page.goto(BASE + '/', { waitUntil: 'domcontentloaded', timeout: 40000 }).catch(() => {});
+        await odklikniSuhlas(page);
+      } catch {}
+    }
+  }
+  throw lastErr;
+}
+
+function kategoriaZUrl(listingUrl) {
+  const cast = listingUrl.replace(/\/+$/, '').split('/');
+  const seg = (cast[cast.length - 2] || cast[cast.length - 1] || '').toLowerCase();
+  return KATEGORIE_Z_URL[seg] || null;
+}
+
+// Zber produktovych URL z listing stranky po kliknuti na "Zobraziť ďalšie".
+async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
+  const html = await fetchHtml(page, BASE + listingPath, {
+    nazev: 'listing',
+    dumpTo: dump ? 'dump-notino-listing-first.html' : undefined,
+  });
+  await odklikniSuhlas(page);
+
+  const SKIP = new Set([
+    // Statické utility stránky
+    'kategoria', 'znacky', 'vypredaj', 'akcie', 'blog', 'salony',
+    'ochrana-osobnych-udajov', 'kontakty', 'reklamacie', 'doprava-a-platba',
+    'store', 'osobne-odbery', 'notino',
+    // Všetky hlavné kategórie (ich 2-segmentové subkategórie nie sú produkty)
+    'kozmetika', 'parfemy', 'vlasy', 'telo', 'makijaz', 'znecitlivenie',
+    'kade', 'sun', 'deti', 'muzi', 'zena',
+    // Ostatné ne-produktové sekcie
+    'darceky', 'novinky', 'najpredavanejsie', 'recenzie', 'clanky', 'inspiracia',
+    'vyhladavanie', 'oblubene', 'kosik', 'porovnanie',
+  ]);
+
+  const ziskajUrls = () => page.evaluate((skip) => {
+    return [...new Set(
+      [...document.querySelectorAll('a[href]')]
+        .map(a => { try { return new URL(a.href).pathname; } catch { return ''; } })
+        .filter(p => {
+          const parts = p.split('/').filter(Boolean);
+          return parts.length === 2 && !skip.includes(parts[0]);
+        })
+    )];
+  }, [...SKIP]);
+
+  const allUrls = new Set(await ziskajUrls());
+  console.log(`  Listing: ${allUrls.size} produktových URL po prvom načítaní.`);
+
+  for (let kolo = 0; kolo < 60 && allUrls.size < limit; kolo++) {
+    const btn = page.locator('text=Zobraziť ďalšie').first();
+    if (!(await btn.isVisible({ timeout: 4000 }).catch(() => false))) {
+      console.log(`  Koniec – ${allUrls.size} URL celkovo (žiadne ďalej tlačidlo).`);
+      break;
+    }
+    await odklikniSuhlas(page); // CMP overlay by mohol blokovat klik
+    try {
+      await btn.scrollIntoViewIfNeeded();
+      await btn.click({ force: true });
+    } catch (e) {
+      console.warn(`  Klik na "Zobraziť ďalšie" zlyhal: ${e.message}. Pokračujem s URL získanými zatiaľ.`);
+      break;
+    }
+    await page.waitForTimeout(2500);
+
+    const prev = allUrls.size;
+    (await ziskajUrls()).forEach(u => allUrls.add(u));
+    if (allUrls.size === prev) {
+      console.log(`  Počet sa nezmenil – koniec.`);
+      break;
+    }
+    console.log(`  Kolo ${kolo + 1}: ${allUrls.size} URL`);
+  }
+  return [...allUrls];
+}
+
+// Naviguje na detail stranku a extrahuje ceny + meta z Apollo cache (SSR script).
+async function detailData(page, url) {
+  let html;
+  try {
+    html = await fetchHtml(page, BASE + url, { nazev: url, maxRetries: 2 });
+  } catch (e) {
+    return { err: e.message };
+  }
+  if (!html) return { err: 'HTTP 404 (preskočené)' };
+
+  // DOM extrakcia — najspolahlivejsia: priamo ta cena a percento ktore vidi pouzivatel.
+  // Apollo cache uklada "originalPrice" ako RRP (odporucana malo. cena), ktora sa LISI
+  // od "bolo X€" zobrazeneho na stranke. DOM extrakcia tu ma prednost pred Apollo cache.
+  let domOrig = null;
+  let domPct = null;
+  try {
+    const dom = await page.evaluate(() => {
+      const parsePrice = s => {
+        const m = (s || '').replace(/[\s ]/g, '').match(/(\d+)[,.](\d{2})/);
+        return m ? parseFloat(m[0].replace(',', '.')) : null;
+      };
+      // Precrtknuty element = "bolo X€" (semanticky s/del alebo class-based)
+      let orig = null;
+      for (const el of document.querySelectorAll(
+        's, del, [class*="originalPrice"], [class*="original-price"], [class*="crossed"], [class*="was-price"], [class*="previousPrice"]'
+      )) {
+        const p = parsePrice(el.textContent);
+        if (p && p > 0.5) { orig = p; break; }
+      }
+      // "Ušetríte X%" — zobrazene percento zlav priamo na stranke
+      const dm = document.body.innerText.match(/[Uu]šetr[ií]te\s+(\d+)\s*%/);
+      return { orig, pct: dm ? parseInt(dm[1], 10) : null };
+    });
+    domOrig = dom.orig;
+    domPct = dom.pct;
+  } catch {}
+
+  const ceny = extrahujCenyZDetailu(html, url);
+  if (!ceny || !ceny.price) return { err: 'žiadne cenové údaje' };
+  const meta = extrahujMetaZDetailu(html, url) || {};
+
+  // DOM ma prednost: ukazuje "bolo" cenu a "Ušetríte X%" ktore vidi pouzivatel
+  const finalOrig = (domOrig && domOrig > ceny.price) ? domOrig : ceny.originalPrice;
+  const pct = domPct ?? (finalOrig && finalOrig > ceny.price
+    ? Math.round((1 - ceny.price / finalOrig) * 100)
+    : null);
+
+  if (domPct !== null) {
+    console.log(`    DOM: Ušetríte ${domPct}% (bolo ${domOrig ?? '?'}€) | Apollo orig: ${ceny.originalPrice ?? 'null'}€`);
+  }
+
+  // Dostupnost: hladame specificke hodnoty v Apollo cache pre hlavny produkt.
+  // "CannotBeBought" / "Discontinued" / "SaleEnded" = nedostupne/ukoncene.
+  // Text "predaj bol ukončený" je zobrazovany fallback na stranke produktu.
+  let pocetKusov = null;
+  if (/"state"\s*:\s*"(?:CannotBeBought|Discontinued|SaleEnded)"/.test(html)
+      || /predaj bol ukon[cč]en[ýy]|predaj ukon[cč]en[ýy]/i.test(html)) {
+    pocetKusov = 0;
+  }
+
+  return {
+    url,
+    price: ceny.price,
+    orig: finalOrig,
+    pct,
+    brand: meta.brandName || '',
+    name: meta.name || '',
+    img: meta.imageUrl || '',
+    pocetKusov,
+  };
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (!args.dryRun && (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+    console.error('Chyba: chyba .env so SUPABASE_URL a SUPABASE_SERVICE_ROLE_KEY.');
+    process.exit(1);
+  }
+
+  console.log(`Notino | ${args.listingUrl} | min ${args.minZlava}% | dry-run: ${args.dryRun} | headed: ANO`);
+  const podkatPravidla = args.dryRun ? null : await nacitajPodkatPravidlaZDB();
+  const store = args.dryRun ? null : createStore();
+
+  const browser = await chromium.launch({
+    headless: false, // Cloudflare blokuje headless (TLS/JA3 otlak); headed prechadza bez challenge.
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--lang=sk-SK,sk',
+      '--accept-lang=sk-SK,sk',
+      '--disable-blink-features=AutomationControlled',
+    ],
+  });
+  const ctx = await browser.newContext({
+    userAgent: UA,
+    locale: 'sk-SK',
+    timezoneId: 'Europe/Bratislava',
+    viewport: nahodnyViewport(),
+  });
+  // Blokuj obrazky, fonty, media a websockety - urychli nacitanie, CSS nechajem (layout/tlacidla).
+  await ctx.route('**/*', route => {
+    if (['image', 'font', 'media', 'websocket'].includes(route.request().resourceType())) {
+      route.abort();
+    } else {
+      route.continue();
+    }
+  });
+  const page = await ctx.newPage();
+
+  try {
+    console.log(`\nNačítavam: ${BASE + args.listingUrl}`);
+    const allUrls = await zberUrls(page, args.listingUrl, args.limit < Infinity ? args.limit : 99999, { dump: args.dump });
+    const urls = args.limit < Infinity ? allUrls.slice(0, args.limit) : allUrls;
+    console.log(`\nSpracovávam ${urls.length} produktov...`);
+
+    const vysledky = [];
+    let sken = 0, najd = 0, uloz = 0;
+
+    for (const url of urls) {
+      sken++;
+      const d = await detailData(page, url);
+      if (d.err) {
+        console.warn(`  Chyba ${url}: ${d.err}`);
+        if (args.dump) {
+          try {
+            await writeFile(`dump-notino-fail-${Date.now()}.html`, await page.content());
+          } catch {}
+        }
+        continue;
+      }
+      if (!d.pct || d.pct < args.minZlava) {
+        if (sken % 10 === 0) console.log(`  [${sken}/${urls.length}] ...`);
+        continue;
+      }
+      if (d.pocetKusov === 0) {
+        console.log(`  Preskočený (vypredané): ${d.brand} | ${d.name}`);
+        continue;
+      }
+      if (jeVyluceny({ produkt: d.name, znacka: d.brand })) {
+        console.log(`  Preskočený (filter): ${d.brand} | ${d.name}`);
+        continue;
+      }
+
+      najd++;
+      const kategoriaZUrl_ = kategoriaZUrl(args.listingUrl);
+      const prirad = priradZPravidiel(d.name, podkatPravidla);
+      const row = {
+        eshop: 'Notino',
+        produkt: d.brand ? `${d.brand} - ${d.name}` : d.name,
+        notino_url: BASE + d.url,
+        obrazok_url: d.img,
+        odkaz_url: BASE + d.url,
+        kategoria:   prirad.kategoria   || kategoriaZUrl_,
+        podkategoria: prirad.podkategoria || priradPodkategoriu(d.name),
+        povodna_cena: d.orig,
+        nova_cena: d.price,
+        zlavnene_percento: d.pct,
+        kupon_kod: null,
+        kupon_zlava_perc: null,
+        pocet_kusov: d.pocetKusov,
+        status: 'new',
+      };
+      console.log(`  [${sken}/${urls.length}] ${d.brand} | ${d.name.substring(0, 45)} | -${d.pct}% | ${d.price}€ (bolo ${d.orig}€)`);
+      vysledky.push(row);
+
+      if (store) {
+        try {
+          await store.upsertProdukty([row]);
+          uloz++;
+        } catch (e) {
+          console.warn(`  DB chyba pri ukladaní ${url}: ${e.message}`);
+        }
+      }
+    }
+
+    if (args.dryRun) {
+      console.log(`(dry-run: ${vysledky.length} produktov by sa uložilo do DB)`);
+    }
+
+    console.log(`\nHotovo. Sken: ${sken}, nájdené ≥${args.minZlava}%: ${najd}.`);
+    if (!args.dryRun) console.log(`Uložené: ${uloz}.`);
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(e => { console.error(e); process.exit(1); });
