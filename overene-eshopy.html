@@ -12,39 +12,105 @@
       const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+        /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
+           Overené e-shopy (overene-eshopy.html). Všetky farby, písma, veľkosti, tvary a rozloženie.
+           Celý blok až po KONIEC môžeš nahradiť kódom z Dizajnového ihriska.
+           =================================================================== */
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap');
 
         :root {
-            --farba-pozadia: #ffffff;
-            --farba-hlavicky: #ffffff;
-            --farba-kategorii: #D6F4F0;
-            --farba-textu: #111111;
-            --farba-akcent: #A8DDD5;
-            --farba-akcent-tmavy: #1B6B5F;
-            --farba-akcent-text: #0A2825;
-            --farba-stara-cena: #888888;
-            --farba-ramik-karty: #e0e0e0;
-            --farba-paticka: #ffffff;
-            --farba-hranic: #C2EBE6;
-            --farba-zelena: #059669;
-            --farba-zlta: #d97706;
-            --farba-siva: #6b7280;
-            --farba-hairline: rgba(0, 0, 0, 0.06);
-            --tien-karta: 0 2px 10px rgba(27, 107, 95, 0.04);
-            --tien-vznak: 0 8px 28px rgba(20, 20, 20, 0.10);
-            --tracking-nadpis: -0.02em;
-            --tracking-stitok: 0.04em;
+            /* ---------- Farby ---------- */
+            --farba-akcent: #A8DDD5;                         /* Akcent (banner, tlačidlá, štítky so zľavou) */
+            --farba-akcent-tmavy: #1B6B5F;                   /* Akcent ako text na bielom */
+            --farba-akcent-text: #0A2825;                    /* Text na akcentovom pozadí */
+            --farba-akcent-jemny: #D6F4F0;                   /* Jemný odtieň akcentu (kupón, tip) */
+            --farba-akcent-okraj: #C2EBE6;                   /* Okraj kupónu a jemných prvkov */
+            --farba-pozadia: #ffffff;                        /* Pozadie stránky */
+            --farba-textu: #111111;                          /* Hlavný text */
+            --farba-textu-jemny: #555555;                    /* Vedľajší text */
+            --farba-textu-tlmeny: #999999;                   /* Tlmený text (popisy, dátumy) */
+            --farba-ramik: #E0E0E0;                          /* Okraje tlačidiel a polí */
+            --farba-hairline: rgba(0, 0, 0, 0.06);           /* Jemné linky kariet (priehľadnosť) */
+            --farba-plocha: #FAFAFA;                         /* Sivá plocha (vyhľadávanie, tip) */
+            --farba-tmava: #111111;                          /* Tmavé tlačidlá (Kúpiť, aktívna strana) */
+            --farba-banner-pozadie: var(--farba-akcent);     /* Banner – pozadie */
+            --farba-banner-text: var(--farba-akcent-text);   /* Banner – text */
+            --farba-hlavicky: #ffffff;                       /* Hlavička */
+            --farba-karty: #ffffff;                          /* Karty a okná */
+            --farba-paticka: #ffffff;                        /* Pätička */
+
+            /* ---------- Písmo ---------- */
+            --font-text: 'Plus Jakarta Sans', sans-serif;    /* Bežný text */
+            --font-nadpis: 'Outfit', sans-serif;             /* Nadpisy */
+            --font-logo: 'Playfair Display', serif;          /* Logo Talira */
+            --font-tagline: 'DM Sans', sans-serif;           /* Podtitul pod logom */
+            --font-mono: 'IBM Plex Mono', monospace;         /* Technický text (kódy, štítky) */
+            --velkost-zaklad: 16px;                          /* Základná veľkosť písma */
+            --velkost-logo: 26px;                            /* Logo */
+            --velkost-banner: 0.9em;                         /* Banner */
+            --velkost-h1: 2.1em;                             /* Hlavný nadpis stránky */
+            --velkost-nadpis-sekcie: 1.3em;                  /* Nadpis sekcie */
+            --velkost-karta-nadpis: 1.25em;                  /* Nadpis na karte */
+            --velkost-cena: 1.6em;                           /* Veľké číslo (cena / hodnotenie) */
+            --hrubka-text: 400;                              /* Bežný text */
+            --hrubka-nadpis: 800;                            /* Nadpisy */
+            --hrubka-karta-nadpis: 800;                      /* Nadpis na karte */
+            --hrubka-cena: 800;                              /* Veľké číslo */
+            --hrubka-tlacidlo: 600;                          /* Tlačidlá */
+            --hrubka-banner: 700;                            /* Banner */
+            --hrubka-logo: 400;                              /* Logo */
+            --tracking-nadpis: -0.02em;                      /* Nadpisy */
+            --tracking-stitok: 0.04em;                       /* Štítky a malé texty */
+            --tracking-logo: 0.08em;                         /* Logo */
+            --transform-nadpis: none;                        /* Nadpisy písať */
+
+            /* ---------- Tvary ---------- */
+            --radius-karta: 20px;                            /* Karty */
+            --radius-tlacidlo: 999px;                        /* Tlačidlá a vyhľadávanie */
+            --radius-stitok: 999px;                          /* Štítky (zľava, kupón) */
+            --radius-box: 12px;                              /* Boxy v detaile (tip, hodnotenia) */
+            --radius-modal: 20px;                            /* Okno s detailom */
+            --ramik-hrubka: 1px;                             /* Hrúbka okrajov */
+            --tien-karta: 0 2px 10px rgba(27, 107, 95, 0.04); /* Tieň karty pri prejdení myšou */
+            --karta-hover-posun: -2px;                       /* Nadvihnutie karty pri prejdení */
+
+            /* ---------- Rozloženie ---------- */
+            --max-sirka: 1200px;                             /* Maximálna šírka obsahu */
+            --odsadenie-obsahu: 20px;                        /* Okraj obsahu po stranách */
+            --odsadenie-obsahu-y: 35px;                      /* Okraj obsahu hore */
+            --odsadenie-hlavicky: 14px;                      /* Výška hlavičky (vnútorný okraj) */
+            --medzera-mriezky: 22px;                         /* Medzera medzi kartami */
+            --min-karta-produkt: 340px;                      /* Min. šírka karty (viac = menej stĺpcov) */
+            --padding-karty-y: 26px;                         /* Vnútorný okraj karty – zvislo */
+            --padding-karty-x: 26px;                         /* Vnútorný okraj karty – vodorovne */
+            --zarovnanie-uvodu: center;                      /* Zarovnanie úvodu */
+
+            /* ---------- Poradie sekcií (menšie číslo = vyššie) a zobrazenie (none = skryté) ---------- */
+            --poradie-banner: 1;                             /* Horný banner */
+            --zobrazit-banner: block;                        /* Horný banner */
+            --poradie-hlavicka: 2;                           /* Hlavička s logom */
+            --zobrazit-hlavicka: flex;                       /* Hlavička s logom */
+            --poradie-uvod: 3;                               /* Úvod s nadpisom */
+            --zobrazit-uvod: block;                          /* Úvod s nadpisom */
+            --zobrazit-vyhody: flex;                         /* Štítky výhod */
+            --zobrazit-statistiky: flex;                     /* Čísla (e-shopy, recenzie) */
+            --poradie-filtre: 6;                             /* Vyhľadávanie a filtre */
+            --zobrazit-filtre: block;                        /* Vyhľadávanie a filtre */
+            --poradie-obsah: 7;                              /* Karty e-shopov */
+            --zobrazit-obsah: block;                         /* Karty e-shopov */
+            --poradie-paticka: 8;                            /* Pätička */
+            --zobrazit-paticka: block;                       /* Pätička */
         }
+        /* ==================== DIZAJN TALIRA – KONIEC ==================== */
 
         * { box-sizing: border-box; }
 
         body {
             background-color: var(--farba-pozadia);
             color: var(--farba-textu);
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: var(--font-text);
+            font-size: var(--velkost-zaklad);
+            font-weight: var(--hrubka-text);
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
@@ -55,14 +121,22 @@
 
         body.modal-otvoreny { overflow: hidden; }
 
+        /* ============ PORADIE A ZOBRAZENIE SEKCIÍ (hodnoty v DIZAJN TALIRA) ============ */
+        .top-lista { order: var(--poradie-banner); display: var(--zobrazit-banner); }
+        .hlavicka { order: var(--poradie-hlavicka); }
+        .hero-sekcia { order: var(--poradie-uvod); display: var(--zobrazit-uvod); }
+        .filter-panel { order: var(--poradie-filtre); display: var(--zobrazit-filtre); }
+        .obsah { order: var(--poradie-obsah); display: var(--zobrazit-obsah); }
+        .hlavna-paticka { order: var(--poradie-paticka); display: var(--zobrazit-paticka); }
+
         /* HORNÝ BANNER BAR – ružový, ne-sticky (nav zostáva na top: 0) */
         .top-lista {
-            background: var(--farba-akcent);
-            color: var(--farba-akcent-text);
-            font-weight: 700;
+            background: var(--farba-banner-pozadie);
+            color: var(--farba-banner-text);
+            font-weight: var(--hrubka-banner);
             padding: 12px 20px;
             text-align: center;
-            font-size: 0.9em;
+            font-size: var(--velkost-banner);
             line-height: 1.4;
         }
 
@@ -70,10 +144,10 @@
            Bez border-bottom: nav aj hero zdieľajú presne #111111, takže
            medzi nimi nesmie byť viditeľná linka ani farebný seam. */
         .hlavicka {
-            background-color: #ffffff;
-            border-bottom: 1px solid var(--farba-hranic);
-            padding: 14px 40px;
-            display: flex;
+            background-color: var(--farba-hlavicky);
+            border-bottom: var(--ramik-hrubka) solid var(--farba-akcent-okraj);
+            padding: var(--odsadenie-hlavicky) 40px;
+            display: var(--zobrazit-hlavicka);
             justify-content: space-between;
             align-items: center;
             position: sticky;
@@ -83,21 +157,21 @@
 
         .hlavne-logo-link { display: inline-block; text-decoration: none; }
         .talira-logo {
-            font-family: 'Playfair Display', serif;
-            font-size: 26px;
-            font-weight: 400;
-            color: #1A1A1A;
-            letter-spacing: 0.08em;
+            font-family: var(--font-logo);
+            font-size: var(--velkost-logo);
+            font-weight: var(--hrubka-logo);
+            color: var(--farba-textu);
+            letter-spacing: var(--tracking-logo);
             display: block;
             line-height: 1;
         }
         .hlavicka-tagline {
             font-size: 11px;
-            color: #999999;
+            color: var(--farba-textu-tlmeny);
             font-weight: 400;
             margin: 2px 0 0;
             letter-spacing: 0.02em;
-            font-family: 'DM Sans', 'Plus Jakarta Sans', sans-serif;
+            font-family: var(--font-tagline);
         }
 
         .btn-spat {
@@ -105,15 +179,15 @@
             align-items: center;
             gap: 8px;
             background: transparent;
-            color: #1A1A1A;
-            border: 0.5px solid #D0D0D0;
+            color: var(--farba-textu);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
             padding: 8px 16px;
-            border-radius: 999px;
+            border-radius: var(--radius-tlacidlo);
             font-size: 0.85em;
-            font-weight: 600;
+            font-weight: var(--hrubka-tlacidlo);
             text-decoration: none;
             transition: 0.2s;
-            font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+            font-family: var(--font-text);
         }
         .btn-spat:hover {
             border-color: var(--farba-akcent-tmavy);
@@ -134,28 +208,29 @@
            aj farbou .filter-panel, takže prechod do vyhľadávania je úplne
            bez linky a bez švov. */
         .hero-sekcia {
-            background: #ffffff;
+            background: var(--farba-pozadia);
             padding: 64px 20px 56px;
-            text-align: center;
+            text-align: var(--zarovnanie-uvodu);
         }
         .hero-obal { max-width: 800px; margin: 0 auto; }
         .hero-nadpis {
-            font-size: 2.1em;
-            font-weight: 800;
+            font-size: var(--velkost-h1);
+            font-weight: var(--hrubka-nadpis);
             margin: 0 0 12px 0;
-            color: #1A1A1A;
+            color: var(--farba-textu);
             letter-spacing: var(--tracking-nadpis);
-            font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+            text-transform: var(--transform-nadpis);
+            font-family: var(--font-nadpis);
         }
         .hero-popis {
             font-size: 1.05em;
-            color: #555555;
+            color: var(--farba-textu-jemny);
             line-height: 1.6;
             margin: 0 auto 20px auto;
         }
         .hero-vyhody {
-            display: flex;
-            justify-content: center;
+            display: var(--zobrazit-vyhody);
+            justify-content: var(--zarovnanie-uvodu);
             flex-wrap: wrap;
             gap: 12px;
             margin-top: 20px;
@@ -165,13 +240,13 @@
            Teraz plný #18181b s plným bielym textom (17.7:1) a plnou
            hranou #3d3d47, ktorá chip oddeľuje od gradientu. */
         .vyhoda-pill {
-            background: rgba(255, 255, 255, 0.75);
-            border: 1px solid var(--farba-hranic);
+            background: var(--farba-karty);
+            border: 1px solid var(--farba-akcent-okraj);
             padding: 6px 14px;
-            border-radius: 999px;
+            border-radius: var(--radius-stitok);
             font-size: 0.85em;
             font-weight: 500;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             letter-spacing: var(--tracking-stitok);
             color: var(--farba-akcent-tmavy);
             display: inline-flex;
@@ -182,8 +257,8 @@
 
         /* SHRNUTIE - POCET E-SHOPOV */
         .statistiky-riadok {
-            display: flex;
-            justify-content: center;
+            display: var(--zobrazit-statistiky);
+            justify-content: var(--zarovnanie-uvodu);
             gap: 30px;
             margin-top: 28px;
             flex-wrap: wrap;
@@ -194,31 +269,31 @@
         .stat-cislo {
             font-size: 1.8em;
             font-weight: 600;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             color: var(--farba-akcent-tmavy);
             letter-spacing: var(--tracking-nadpis);
             line-height: 1;
         }
         .stat-label {
             font-size: 0.78em;
-            color: #666666;
+            color: var(--farba-textu-jemny);
             font-weight: 400;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             letter-spacing: var(--tracking-stitok);
             margin-top: 4px;
         }
 
         /* FILTERY & VYHLADAVANIE */
         .filter-panel {
-            background: #fff;
-            border-bottom: 1px solid var(--farba-hranic);
+            background: var(--farba-pozadia);
+            border-bottom: var(--ramik-hrubka) solid var(--farba-akcent-okraj);
             padding: 16px 20px;
             position: sticky;
             top: 56px;
             z-index: 90;
         }
         .filter-obal {
-            max-width: 1200px;
+            max-width: var(--max-sirka);
             margin: 0 auto;
             display: flex;
             align-items: center;
@@ -233,14 +308,14 @@
         .search-box input {
             width: 100%;
             padding: 10px 16px 10px 42px;
-            border: 1.5px solid var(--farba-ramik-karty);
-            border-radius: 25px;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            border: 1.5px solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
+            font-family: var(--font-text);
             font-size: 0.92em;
             font-weight: 400;
             outline: none;
             transition: border-color 0.2s;
-            background: #fafafa;
+            background: var(--farba-plocha);
         }
         .search-box input:focus {
             border-color: var(--farba-akcent-tmavy);
@@ -253,8 +328,8 @@
             top: 50%;
             transform: translateY(-50%);
             font-size: 0.9em;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
-            color: #9a9898;
+            font-family: var(--font-mono);
+            color: var(--farba-textu-tlmeny);
             pointer-events: none;
         }
 
@@ -265,13 +340,13 @@
         }
         .filter-tlacidlo {
             padding: 8px 16px;
-            border: 1.5px solid var(--farba-ramik-karty);
-            border-radius: 20px;
-            background: #fff;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            border: 1.5px solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
+            background: var(--farba-pozadia);
+            font-family: var(--font-text);
             font-size: 0.82em;
-            font-weight: 600;
-            color: #555;
+            font-weight: var(--hrubka-tlacidlo);
+            color: var(--farba-textu-jemny);
             cursor: pointer;
             transition: all 0.2s;
             white-space: nowrap;
@@ -288,13 +363,13 @@
 
         .sort-select {
             padding: 8px 14px;
-            border: 1.5px solid var(--farba-ramik-karty);
-            border-radius: 20px;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            border: 1.5px solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
+            font-family: var(--font-text);
             font-size: 0.82em;
             font-weight: 600;
-            color: #555;
-            background: #fff;
+            color: var(--farba-textu-jemny);
+            background: var(--farba-pozadia);
             outline: none;
             cursor: pointer;
         }
@@ -302,8 +377,8 @@
 
         /* HLAVNY OBSAH */
         .obsah {
-            padding: 35px 20px 60px;
-            max-width: 1200px;
+            padding: var(--odsadenie-obsahu-y) var(--odsadenie-obsahu) 60px;
+            max-width: var(--max-sirka);
             margin: 0 auto;
             flex: 1;
             width: 100%;
@@ -311,23 +386,23 @@
 
         .vysledok-info {
             font-size: 0.88em;
-            color: #888;
+            color: var(--farba-textu-tlmeny);
             font-weight: 600;
             margin-bottom: 18px;
         }
 
         .eshopy-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-            gap: 22px;
+            grid-template-columns: repeat(auto-fill, minmax(min(var(--min-karta-produkt), 100%), 1fr));
+            gap: var(--medzera-mriezky);
         }
 
         /* KARTA E-SHOPU */
         .eshop-karta {
-            background: #ffffff;
-            border-radius: 20px;
-            border: 1px solid var(--farba-hairline);
-            padding: 26px;
+            background: var(--farba-karty);
+            border-radius: var(--radius-karta);
+            border: var(--ramik-hrubka) solid var(--farba-hairline);
+            padding: var(--padding-karty-y) var(--padding-karty-x);
             display: flex;
             flex-direction: column;
             gap: 0;
@@ -337,7 +412,7 @@
             overflow: hidden;
         }
         .eshop-karta:hover {
-            transform: translateY(-2px);
+            transform: translateY(var(--karta-hover-posun));
             box-shadow: var(--tien-karta);
             border-color: var(--farba-akcent);
         }
@@ -353,8 +428,8 @@
             width: 58px;
             height: 58px;
             border-radius: 14px;
-            border: 1px solid var(--farba-hranic);
-            background: #fff;
+            border: 1px solid var(--farba-akcent-okraj);
+            background: var(--farba-karty);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -365,7 +440,7 @@
         .eshop-logo-kocka img { max-width: 100%; max-height: 100%; object-fit: contain; }
         .eshop-logo-fallback {
             width: 100%; height: 100%;
-            background: var(--farba-kategorii);
+            background: var(--farba-akcent-jemny);
             color: var(--farba-akcent-tmavy);
             display: flex; align-items: center; justify-content: center;
             font-weight: 800; font-size: 1.5em; border-radius: 10px;
@@ -373,15 +448,16 @@
 
         .karta-nazov-box { flex: 1; }
         .karta-nazov {
-            font-size: 1.25em;
-            font-weight: 800;
+            font-family: var(--font-nadpis);
+            font-size: var(--velkost-karta-nadpis);
+            font-weight: var(--hrubka-karta-nadpis);
             letter-spacing: var(--tracking-nadpis);
             margin: 0;
             color: var(--farba-textu);
         }
         .karta-recenzie-pocet {
             font-size: 0.78em;
-            color: #999;
+            color: var(--farba-textu-tlmeny);
             font-weight: 400;
             margin-top: 2px;
         }
@@ -393,8 +469,8 @@
             margin-bottom: 16px;
         }
         .celkove-cislo {
-            font-size: 1.6em;
-            font-weight: 800;
+            font-size: var(--velkost-cena);
+            font-weight: var(--hrubka-cena);
             color: var(--farba-akcent-tmavy);
             letter-spacing: var(--tracking-nadpis);
             line-height: 1;
@@ -406,7 +482,7 @@
         }
         .celkove-label {
             font-size: 0.75em;
-            color: #999;
+            color: var(--farba-textu-tlmeny);
             font-weight: 600;
             letter-spacing: var(--tracking-stitok);
             margin-left: 4px;
@@ -424,14 +500,14 @@
             align-items: center;
             gap: 7px;
             font-size: 0.82em;
-            border: 1px solid var(--farba-hranic);
-            border-radius: var(--radius-stitok);
+            border: 1px solid var(--farba-akcent-okraj);
+            border-radius: var(--radius-box);
             padding: 6px 10px;
-            background: #ffffff;
+            background: var(--farba-karty);
         }
 
         .mini-hodn-text {
-            color: #555;
+            color: var(--farba-textu-jemny);
             font-weight: 400;
         }
         .mini-hodn-text strong {
@@ -450,7 +526,7 @@
             font-size: 0.76em;
             font-weight: 400;
             padding: 4px 11px;
-            border-radius: 999px;
+            border-radius: var(--radius-stitok);
             white-space: nowrap;
         }
         .pm-stitok.plus {
@@ -468,7 +544,7 @@
         .karta-screenshot {
             margin-top: auto;
             padding-top: 12px;
-            border-top: 1px solid var(--farba-hranic);
+            border-top: 1px solid var(--farba-akcent-okraj);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -478,14 +554,14 @@
             height: 44px;
             border-radius: 8px;
             object-fit: cover;
-            border: 1px solid var(--farba-hranic);
+            border: 1px solid var(--farba-akcent-okraj);
             cursor: pointer;
         }
         .karta-screenshot-label {
             font-size: 0.75em;
-            color: #999;
+            color: var(--farba-textu-tlmeny);
             font-weight: 400;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             letter-spacing: var(--tracking-stitok);
         }
         .karta-screenshot-label strong {
@@ -521,8 +597,8 @@
             backdrop-filter: blur(6px);
         }
         .modal-okno {
-            background: white;
-            border-radius: 20px;
+            background: var(--farba-karty);
+            border-radius: var(--radius-modal);
             max-width: 560px;
             width: 100%;
             padding: 0;
@@ -540,20 +616,20 @@
 
         .modal-header {
             padding: 24px 24px 18px;
-            border-bottom: 1px solid var(--farba-hranic);
+            border-bottom: 1px solid var(--farba-akcent-okraj);
             display: flex;
             align-items: center;
             gap: 14px;
             position: sticky;
             top: 0;
-            background: #fff;
-            border-radius: 20px 20px 0 0;
+            background: var(--farba-karty);
+            border-radius: var(--radius-modal) var(--radius-modal) 0 0;
             z-index: 2;
         }
         .modal-eshop-logo {
             width: 50px; height: 50px;
             border-radius: 12px;
-            border: 1px solid var(--farba-hranic);
+            border: 1px solid var(--farba-akcent-okraj);
             background: #fff;
             display: flex; align-items: center; justify-content: center;
             padding: 4px; overflow: hidden; flex-shrink: 0;
@@ -566,14 +642,14 @@
             font-size: 0.75em;
             color: #aaa;
             font-weight: 400;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             letter-spacing: var(--tracking-stitok);
         }
         .recenzia-datum {
             font-size: 0.72em;
             color: #b5aeb1;
             font-weight: 400;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             letter-spacing: var(--tracking-stitok);
             margin-bottom: 10px;
         }
@@ -581,7 +657,7 @@
         .modal-zatvorit {
             position: absolute;
             right: 16px; top: 16px;
-            background: #f5f5f5;
+            background: var(--farba-plocha);
             border: none;
             width: 34px; height: 34px;
             border-radius: 50%;
@@ -602,9 +678,9 @@
             display: flex;
             align-items: center;
             gap: 16px;
-            background: #EDF8F7;
-            border: 1px solid var(--farba-hranic);
-            border-radius: 14px;
+            background: var(--farba-akcent-jemny);
+            border: 1px solid var(--farba-akcent-okraj);
+            border-radius: var(--radius-box);
             padding: 18px 20px;
             margin-bottom: 20px;
         }
@@ -634,9 +710,9 @@
             margin-bottom: 20px;
         }
         .modal-kat {
-            background: #fafafa;
+            background: var(--farba-plocha);
             border: 1px solid var(--farba-hairline);
-            border-radius: 12px;
+            border-radius: var(--radius-box);
             padding: 16px;
         }
         .modal-kat-nadpis {
@@ -645,7 +721,7 @@
             gap: 6px;
             font-size: 0.78em;
             font-weight: 500;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             letter-spacing: var(--tracking-stitok);
             color: #666;
             margin-bottom: 6px;
@@ -680,11 +756,11 @@
             align-items: flex-start;
             gap: 8px;
             padding: 12px 15px;
-            border-radius: 12px;
+            border-radius: var(--radius-box);
             font-size: 0.88em;
             line-height: 1.5;
             font-weight: 400;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
         }
         .modal-stitok.plus {
             background-color: #f2f7f3;
@@ -699,7 +775,7 @@
         .modal-stitok-ikona {
             flex-shrink: 0;
             margin-top: 1px;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-weight: 600;
             font-style: normal;
         }
@@ -708,7 +784,7 @@
         .modal-screenshot-box {
             background: #fafafa;
             border: 1px solid #f0f0f0;
-            border-radius: 12px;
+            border-radius: var(--radius-box);
             padding: 14px;
             text-align: center;
             margin-bottom: 10px;
@@ -789,7 +865,7 @@
             font-size: 2.2em;
             margin-bottom: 12px;
             opacity: 0.45;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             letter-spacing: var(--tracking-stitok);
         }
         .prazdny-stav-text {
@@ -807,7 +883,7 @@
         .skeleton-karta {
             background: #fff;
             border-radius: 16px;
-            border: 1px solid var(--farba-hranic);
+            border: 1px solid var(--farba-akcent-okraj);
             padding: 22px;
             display: flex;
             flex-direction: column;
@@ -838,12 +914,12 @@
         /* PATICKA */
         .hlavna-paticka {
             background-color: var(--farba-paticka);
-            border-top: 1px solid var(--farba-hranic);
+            border-top: var(--ramik-hrubka) solid var(--farba-akcent-okraj);
             padding: 40px 20px 25px;
             margin-top: auto;
         }
         .paticka-obal {
-            max-width: 1200px;
+            max-width: var(--max-sirka);
             margin: 0 auto;
             display: flex;
             justify-content: space-between;
@@ -852,8 +928,9 @@
         }
         .paticka-stlpec h4 {
             margin: 0 0 12px 0;
+            font-family: var(--font-nadpis);
             font-size: 1.05em;
-            font-weight: 800;
+            font-weight: var(--hrubka-nadpis);
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
@@ -869,24 +946,24 @@
         .paticka-copyright {
             text-align: center;
             font-size: 0.82em;
-            color: #888;
+            color: var(--farba-textu-tlmeny);
             margin-top: 30px;
             padding-top: 20px;
-            border-top: 1px solid var(--farba-hranic);
+            border-top: 1px solid var(--farba-akcent-okraj);
         }
 
         /* SCROLL TO TOP */
         .btn-back-to-top {
             position: fixed;
             bottom: 30px; right: 30px;
-            background-color: #111111;
+            background-color: var(--farba-tmava);
             color: white;
             border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 4px;
             min-width: 52px; height: 40px;
             padding: 0 12px;
             font-size: 0.8em;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-weight: 500;
             letter-spacing: var(--tracking-stitok);
             cursor: pointer;
@@ -1026,7 +1103,7 @@
         function dajHviezdyHtml(pocet = 5, velkost = '') {
             let p = Math.max(1, Math.min(5, parseInt(pocet) || 5));
             let style = velkost ? `font-size:${velkost};` : '';
-            return `<span class="hviezdy-riadok" style="${style}"><span style="color:#1B6B5F;letter-spacing:1px;">${'▰'.repeat(p)}</span><span style="color:#C2EBE6;letter-spacing:1px;">${'▱'.repeat(5 - p)}</span></span>`;
+            return `<span class="hviezdy-riadok" style="${style}"><span style="color:var(--farba-akcent-tmavy);letter-spacing:1px;">${'▰'.repeat(p)}</span><span style="color:var(--farba-akcent-okraj);letter-spacing:1px;">${'▱'.repeat(5 - p)}</span></span>`;
         }
 
         function priemernyPocet(recenzie) {
