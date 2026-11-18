@@ -78,12 +78,13 @@ export function createStore() {
         _nacitajBrandFilter(),
       ]);
 
-      const datumPlatna = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      // Ak caller poskytne platna_do v riadkoch, použi ho; inak +30 dní ako default
+      const defaultPlatna = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
         .toISOString().split('T')[0];
 
       const rowsPreFilter = rows.map(r => ({
         ...r,
-        platna_do: datumPlatna,
+        platna_do: r.platna_do || defaultPlatna,
         kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),
       }));
 
