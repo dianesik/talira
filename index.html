@@ -626,8 +626,8 @@
         .karta-akcia .karta-info { flex: 1; justify-content: space-between; }
         .btn-detail {
             margin-top: auto;
-            color: var(--farba-textu-tlmeny);
-            font-weight: 700;
+            color: #9A9A9A;
+            font-weight: 400;
             font-size: 0.85em;
             display: flex;
             align-items: center;
@@ -1372,7 +1372,7 @@
             const slova = t.replace(/[()]/g, ' ').split(/[\s,;/|—–:]+/);
             for (const w of slova) {
                 const token = w.trim();
-                if (token.length >= 4 && /^[A-Z][A-Z0-9]+$/.test(token) && !vyjmene.includes(token.toUpperCase())) {
+                if (token.length >= 4 && /^(?=[0-9]*[A-Z])[A-Z0-9]+$/.test(token) && !vyjmene.includes(token.toUpperCase())) {
                     kod = token.toUpperCase();
                     break;
                 }
