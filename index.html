@@ -16,79 +16,79 @@
            Hlavná stránka (index.html). Všetky farby, písma, veľkosti, tvary a rozloženie.
            Celý blok až po KONIEC môžeš nahradiť kódom z Dizajnového ihriska.
            =================================================================== */
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap');
 
         :root {
             /* ---------- Farby ---------- */
-            --farba-akcent: #C0003E;                         /* Akcent (banner, tlačidlá, štítky so zľavou) */
-            --farba-akcent-tmavy: #C0003E;                   /* Akcent ako text na bielom */
+            --farba-akcent: #FE90C5;                         /* Akcent (banner, tlačidlá, štítky so zľavou) */
+            --farba-akcent-tmavy: #3B3B3B;                   /* Akcent ako text na bielom */
             --farba-akcent-text: #ffffff;                    /* Text na akcentovom pozadí */
-            --farba-akcent-jemny: #FFF0F4;                   /* Jemný odtieň akcentu (kupón, tip) */
-            --farba-akcent-okraj: #F4B0C4;                   /* Okraj kupónu a jemných prvkov */
-            --farba-pozadia: #ffffff;                        /* Pozadie stránky */
-            --farba-textu: #1A1A1A;                          /* Hlavný text */
+            --farba-akcent-jemny: #F1FFE5;                   /* Jemný odtieň akcentu (kupón, tip) */
+            --farba-akcent-okraj: #A8FD63;                   /* Okraj kupónu a jemných prvkov */
+            --farba-pozadia: #FAFAFA;                        /* Pozadie stránky */
+            --farba-textu: #404040;                          /* Hlavný text */
             --farba-textu-jemny: #555555;                    /* Vedľajší text */
-            --farba-textu-tlmeny: #888888;                   /* Tlmený text (popisy, dátumy) */
+            --farba-textu-tlmeny: #636363;                   /* Tlmený text (popisy, dátumy) */
             --farba-stara-cena: #888888;                     /* Prečiarknutá pôvodná cena */
             --farba-ramik: #D0D0D0;                          /* Okraje tlačidiel a polí */
-            --farba-hairline: rgba(0, 0, 0, 0.06);           /* Jemné linky kariet (priehľadnosť) */
-            --farba-plocha: #F5F5F5;                         /* Sivá plocha (vyhľadávanie, tip) */
-            --farba-tmava: #111111;                          /* Tmavé tlačidlá (Kúpiť, aktívna strana) */
-            --farba-banner-pozadie: var(--farba-akcent);     /* Banner – pozadie */
-            --farba-banner-text: var(--farba-akcent-text);   /* Banner – text */
-            --farba-hlavicky: #ffffff;                       /* Hlavička */
-            --farba-kategorii: #ffffff;                      /* Lišta kategórií */
-            --farba-karty: #ffffff;                          /* Karty a okná */
-            --farba-paticka: #ffffff;                        /* Pätička */
+            --farba-hairline: rgba(0, 0, 0, 0.16);           /* Jemné linky kariet (priehľadnosť) */
+            --farba-plocha: #F2F2F2;                         /* Sivá plocha (vyhľadávanie, tip) */
+            --farba-tmava: #000000;                          /* Tmavé tlačidlá (Kúpiť, aktívna strana) */
+            --farba-banner-pozadie: #FD4EA3;                 /* Banner – pozadie */
+            --farba-banner-text: #FFFFFF;                    /* Banner – text */
+            --farba-hlavicky: #FFFFFF;                       /* Hlavička */
+            --farba-kategorii: #FFFFFF;                      /* Lišta kategórií */
+            --farba-karty: #FFFFFF;                          /* Karty a okná */
+            --farba-paticka: #FE90C5;                        /* Pätička */
 
             /* ---------- Písmo ---------- */
-            --font-text: 'Outfit', sans-serif;               /* Bežný text */
-            --font-nadpis: 'Outfit', sans-serif;             /* Nadpisy */
+            --font-text: 'Unbounded', sans-serif;            /* Bežný text */
+            --font-nadpis: 'Figtree', sans-serif;            /* Nadpisy */
             --font-logo: 'Playfair Display', serif;          /* Logo Talira */
-            --font-tagline: 'DM Sans', sans-serif;           /* Podtitul pod logom */
-            --font-mono: 'IBM Plex Mono', monospace;         /* Technický text (kódy, štítky) */
+            --font-tagline: 'Plus Jakarta Sans', sans-serif; /* Podtitul pod logom */
+            --font-mono: 'Manrope', sans-serif;              /* Technický text (kódy, štítky) */
             --velkost-zaklad: 16px;                          /* Základná veľkosť písma */
-            --velkost-logo: 26px;                            /* Logo */
-            --velkost-banner: 0.85em;                        /* Banner */
-            --velkost-nadpis-sekcie: 1.3em;                  /* Nadpis sekcie */
-            --velkost-karta-nadpis: 1.12em;                  /* Nadpis na karte */
-            --velkost-cena: 1.35em;                          /* Veľké číslo (cena / hodnotenie) */
-            --velkost-tlacidlo: 0.85em;                      /* Tlačidlá kategórií */
+            --velkost-logo: 38px;                            /* Logo */
+            --velkost-banner: 0.89em;                        /* Banner */
+            --velkost-nadpis-sekcie: 1.45em;                 /* Nadpis sekcie */
+            --velkost-karta-nadpis: 1.25em;                  /* Nadpis na karte */
+            --velkost-cena: 1.3em;                           /* Veľké číslo (cena / hodnotenie) */
+            --velkost-tlacidlo: 0.87em;                      /* Tlačidlá kategórií */
             --hrubka-text: 400;                              /* Bežný text */
-            --hrubka-nadpis: 800;                            /* Nadpisy */
-            --hrubka-karta-nadpis: 700;                      /* Nadpis na karte */
+            --hrubka-nadpis: 300;                            /* Nadpisy */
+            --hrubka-karta-nadpis: 600;                      /* Nadpis na karte */
             --hrubka-cena: 800;                              /* Veľké číslo */
-            --hrubka-tlacidlo: 600;                          /* Tlačidlá */
-            --hrubka-banner: 700;                            /* Banner */
-            --hrubka-logo: 400;                              /* Logo */
-            --tracking-nadpis: -0.02em;                      /* Nadpisy */
-            --tracking-stitok: 0.04em;                       /* Štítky a malé texty */
-            --tracking-logo: 0.08em;                         /* Logo */
+            --hrubka-tlacidlo: 700;                          /* Tlačidlá */
+            --hrubka-banner: 800;                            /* Banner */
+            --hrubka-logo: 500;                              /* Logo */
+            --tracking-nadpis: -0.01em;                      /* Nadpisy */
+            --tracking-stitok: 0.045em;                      /* Štítky a malé texty */
+            --tracking-logo: 0.115em;                        /* Logo */
             --transform-nadpis: none;                        /* Nadpisy písať */
 
             /* ---------- Tvary ---------- */
-            --radius-karta: 18px;                            /* Karty */
-            --radius-tlacidlo: 999px;                        /* Tlačidlá a vyhľadávanie */
-            --radius-stitok: 999px;                          /* Štítky (zľava, kupón) */
-            --radius-box: 12px;                              /* Boxy v detaile (tip, hodnotenia) */
-            --radius-modal: 24px;                            /* Okno s detailom */
+            --radius-karta: 12px;                            /* Karty */
+            --radius-tlacidlo: 40px;                         /* Tlačidlá a vyhľadávanie */
+            --radius-stitok: 5px;                            /* Štítky (zľava, kupón) */
+            --radius-box: 0px;                               /* Boxy v detaile (tip, hodnotenia) */
+            --radius-modal: 0px;                             /* Okno s detailom */
             --ramik-hrubka: 1px;                             /* Hrúbka okrajov */
-            --tien-karta: 0 2px 10px rgba(0, 0, 0, 0.06);    /* Tieň karty pri prejdení myšou */
+            --tien-karta: 0 14px 34px rgba(0, 0, 0, 0.16);   /* Tieň karty pri prejdení myšou */
             --karta-hover-posun: -4px;                       /* Nadvihnutie karty pri prejdení */
 
             /* ---------- Rozloženie ---------- */
-            --max-sirka: 1320px;                             /* Maximálna šírka obsahu */
-            --odsadenie-obsahu: 40px;                        /* Okraj obsahu po stranách */
-            --odsadenie-obsahu-y: 34px;                      /* Okraj obsahu hore */
-            --odsadenie-hlavicky: 14px;                      /* Výška hlavičky (vnútorný okraj) */
-            --medzera-mriezky: 22px;                         /* Medzera medzi kartami */
-            --min-karta-produkt: 250px;                      /* Min. šírka karty (viac = menej stĺpcov) */
-            --min-karta-akcia: 290px;                        /* Min. šírka karty akcie */
-            --pomer-karty-akcie: 5 / 3;                      /* Tvar karty akcie */
+            --max-sirka: 1680px;                             /* Maximálna šírka obsahu */
+            --odsadenie-obsahu: 46px;                        /* Okraj obsahu po stranách */
+            --odsadenie-obsahu-y: 20px;                      /* Okraj obsahu hore */
+            --odsadenie-hlavicky: 12px;                      /* Výška hlavičky (vnútorný okraj) */
+            --medzera-mriezky: 6px;                          /* Medzera medzi kartami */
+            --min-karta-produkt: 235px;                      /* Min. šírka karty (viac = menej stĺpcov) */
+            --min-karta-akcia: 240px;                        /* Min. šírka karty akcie */
+            --pomer-karty-akcie: auto;                       /* Tvar karty akcie */
             --vyska-obrazka: 165px;                          /* Výška obrázka produktu */
-            --padding-karty-y: 18px;                         /* Vnútorný okraj karty – zvislo */
-            --padding-karty-x: 20px;                         /* Vnútorný okraj karty – vodorovne */
-            --zarovnanie-kategorii: center;                  /* Zarovnanie kategórií */
+            --padding-karty-y: 15px;                         /* Vnútorný okraj karty – zvislo */
+            --padding-karty-x: 16px;                         /* Vnútorný okraj karty – vodorovne */
+            --zarovnanie-kategorii: flex-start;              /* Zarovnanie kategórií */
 
             /* ---------- Poradie sekcií (menšie číslo = vyššie) a zobrazenie (none = skryté) ---------- */
             --poradie-banner: 1;                             /* Horný banner */
