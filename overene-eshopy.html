@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Overené e-shopy & nákupy v praxi | Bohatí bez peňazí</title>
+    <title>Overené e-shopy & nákupy v praxi | Talira</title>
     <meta name="description" content="Overujeme e-shopy na vlastnej koži. Reálne recenzie, dôkazy z objednávok, hodnotenia dopravy, cien a reklamácií.">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
@@ -18,20 +18,20 @@
         :root {
             --farba-pozadia: #ffffff;
             --farba-hlavicky: #ffffff;
-            --farba-kategorii: #fce8f3;
+            --farba-kategorii: #D6F4F0;
             --farba-textu: #111111;
-            --farba-cervena-zlava: #d90065;
-            --farba-bannera: #f272b4;
-            --farba-ruzova-akcent: #ff309b;
+            --farba-akcent: #A8DDD5;
+            --farba-akcent-tmavy: #1B6B5F;
+            --farba-akcent-text: #0A2825;
             --farba-stara-cena: #888888;
             --farba-ramik-karty: #e0e0e0;
             --farba-paticka: #ffffff;
-            --farba-hranic: #f9dbe8;
+            --farba-hranic: #C2EBE6;
             --farba-zelena: #059669;
             --farba-zlta: #d97706;
             --farba-siva: #6b7280;
             --farba-hairline: rgba(0, 0, 0, 0.06);
-            --tien-karta: 0 2px 10px rgba(255, 48, 155, 0.04);
+            --tien-karta: 0 2px 10px rgba(27, 107, 95, 0.04);
             --tien-vznak: 0 8px 28px rgba(20, 20, 20, 0.10);
             --tracking-nadpis: -0.02em;
             --tracking-stitok: 0.04em;
@@ -55,8 +55,8 @@
 
         /* HORNÝ BANNER BAR – ružový, ne-sticky (nav zostáva na top: 0) */
         .top-lista {
-            background: #ff309b;
-            color: #ffffff;
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
             font-weight: 700;
             padding: 12px 20px;
             text-align: center;
@@ -101,7 +101,7 @@
         }
         .btn-spat:hover {
             background: #f5f5f7;
-            border-color: var(--farba-ruzova-akcent);
+            border-color: var(--farba-akcent-tmavy);
             color: #111111;
             box-shadow: 0 4px 12px rgba(17, 17, 17, 0.35);
         }
@@ -238,7 +238,7 @@
             background: #fafafa;
         }
         .search-box input:focus {
-            border-color: var(--farba-ruzova-akcent);
+            border-color: var(--farba-akcent-tmavy);
             background: #fff;
         }
         .search-box::before {
@@ -272,13 +272,13 @@
             white-space: nowrap;
         }
         .filter-tlacidlo:hover {
-            border-color: var(--farba-ruzova-akcent);
-            color: var(--farba-ruzova-akcent);
+            border-color: var(--farba-akcent-tmavy);
+            color: var(--farba-akcent-tmavy);
         }
         .filter-tlacidlo.aktivna {
-            background: var(--farba-ruzova-akcent);
-            color: #fff;
-            border-color: var(--farba-ruzova-akcent);
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
+            border-color: var(--farba-akcent);
         }
 
         .sort-select {
@@ -293,7 +293,7 @@
             outline: none;
             cursor: pointer;
         }
-        .sort-select:focus { border-color: var(--farba-ruzova-akcent); }
+        .sort-select:focus { border-color: var(--farba-akcent-tmavy); }
 
         /* HLAVNY OBSAH */
         .obsah {
@@ -334,7 +334,7 @@
         .eshop-karta:hover {
             transform: translateY(-2px);
             box-shadow: var(--tien-karta);
-            border-color: #e8c0d8;
+            border-color: var(--farba-akcent);
         }
 
         .karta-header {
@@ -361,7 +361,7 @@
         .eshop-logo-fallback {
             width: 100%; height: 100%;
             background: var(--farba-kategorii);
-            color: var(--farba-ruzova-akcent);
+            color: var(--farba-akcent-tmavy);
             display: flex; align-items: center; justify-content: center;
             font-weight: 800; font-size: 1.5em; border-radius: 10px;
         }
@@ -390,7 +390,7 @@
         .celkove-cislo {
             font-size: 1.6em;
             font-weight: 800;
-            color: var(--farba-cervena-zlava);
+            color: var(--farba-akcent-tmavy);
             letter-spacing: var(--tracking-nadpis);
             line-height: 1;
         }
@@ -463,7 +463,7 @@
         .karta-screenshot {
             margin-top: auto;
             padding-top: 12px;
-            border-top: 1px solid #f5f0f3;
+            border-top: 1px solid var(--farba-hranic);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -497,7 +497,7 @@
             transition: color 0.2s, transform 0.2s;
         }
         .eshop-karta:hover .karta-arrow {
-            color: var(--farba-ruzova-akcent);
+            color: var(--farba-akcent-tmavy);
             transform: translateX(3px);
         }
 
@@ -535,7 +535,7 @@
 
         .modal-header {
             padding: 24px 24px 18px;
-            border-bottom: 1px solid #f5f0f3;
+            border-bottom: 1px solid var(--farba-hranic);
             display: flex;
             align-items: center;
             gap: 14px;
@@ -597,7 +597,7 @@
             display: flex;
             align-items: center;
             gap: 16px;
-            background: #faf7f9;
+            background: #EDF8F7;
             border: 1px solid var(--farba-hranic);
             border-radius: 14px;
             padding: 18px 20px;
@@ -606,7 +606,7 @@
         .modal-celkove-cislo {
             font-size: 2.6em;
             font-weight: 800;
-            color: var(--farba-ruzova-akcent);
+            color: var(--farba-akcent-tmavy);
             line-height: 1;
         }
         .modal-celkove-info {
@@ -731,7 +731,7 @@
         }
             .modal-screenshot-img:hover {
                 transform: scale(1.02);
-                box-shadow: 0 4px 12px rgba(255, 48, 155, 0.10);
+                box-shadow: 0 4px 12px rgba(27, 107, 95, 0.10);
             }
 
         /* LIGHTBOX */
@@ -833,7 +833,7 @@
         /* PATICKA */
         .hlavna-paticka {
             background-color: var(--farba-paticka);
-            border-top: 1px solid #ebd3e0;
+            border-top: 1px solid var(--farba-hranic);
             padding: 40px 20px 25px;
             margin-top: auto;
         }
@@ -860,14 +860,14 @@
             font-size: 0.9em;
             transition: color 0.2s;
         }
-        .paticka-odkazy a:hover { color: var(--farba-ruzova-akcent); }
+        .paticka-odkazy a:hover { color: var(--farba-akcent-tmavy); }
         .paticka-copyright {
             text-align: center;
             font-size: 0.82em;
             color: #888;
             margin-top: 30px;
             padding-top: 20px;
-            border-top: 1px solid #f9dbe8;
+            border-top: 1px solid var(--farba-hranic);
         }
 
         /* SCROLL TO TOP */
@@ -892,7 +892,7 @@
             z-index: 900;
             transition: background 0.2s;
         }
-        .btn-back-to-top:hover { background-color: var(--farba-ruzova-akcent); }
+        .btn-back-to-top:hover { background-color: var(--farba-akcent); }
 
         /* RESPONSIVE */
         @media (max-width: 768px) {
@@ -1020,7 +1020,7 @@
         function dajHviezdyHtml(pocet = 5, velkost = '') {
             let p = Math.max(1, Math.min(5, parseInt(pocet) || 5));
             let style = velkost ? `font-size:${velkost};` : '';
-            return `<span class="hviezdy-riadok" style="${style}"><span style="color:#d90065;letter-spacing:1px;">${'▰'.repeat(p)}</span><span style="color:#ded4d8;letter-spacing:1px;">${'▱'.repeat(5 - p)}</span></span>`;
+            return `<span class="hviezdy-riadok" style="${style}"><span style="color:#1B6B5F;letter-spacing:1px;">${'▰'.repeat(p)}</span><span style="color:#C2EBE6;letter-spacing:1px;">${'▱'.repeat(5 - p)}</span></span>`;
         }
 
         function priemernyPocet(recenzie) {
