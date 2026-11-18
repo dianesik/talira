@@ -53,7 +53,8 @@ async function nacitajPovoleneBrandy() {
   const { data, error } = await supabase
     .from('parfum_znacky_filter')
     .select('znacka')
-    .eq('je_povolena', true);
+    .eq('je_povolena', true)
+    .eq('kategoria', 'parfum');
   if (error) throw new Error('Chyba načítania brandov: ' + error.message);
   return data.map(r => norm(r.znacka));
 }

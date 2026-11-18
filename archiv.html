@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Archív vypršaných akcií a zliav z Bohatí bez peňazí – cenová história ukončených kampaní, kódov a produktových zľav.">
-    <title>Archív vypršaných akcií a zliav | Bohatí bez peňazí</title>
+    <meta name="description" content="Archív vypršaných akcií a zliav | Talira – cenová história ukončených kampaní, kódov a produktových zľav.">
+    <title>Archív | Talira</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -12,28 +12,25 @@
       const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
         @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
         :root {
-            --farba-pozadia: #fef6fa;
+            --farba-pozadia: #ffffff;
             --farba-hlavicky: #ffffff;
             --farba-kategorii: #ffffff;
-            --farba-subkategorii: #fff3f9;
-            --farba-textu: #141414;
-            --farba-cervena-zlava: #d90065;
-            --farba-bannera: #b80057;
-            --farba-ruzova-akcent: #ff309b;
-            --farba-ruzova-soft: #ffe3f1;
-            --farba-stara-cena: #98908f;
-            --farba-ramik-karty: #f2dfea;
+            --farba-subkategorii: #ffffff;
+            --farba-textu: #1A1A1A;
+            --farba-akcent: #1A97B0;
+            --farba-ramik: #D0D0D0;
+            --farba-stara-cena: #888888;
             --farba-paticka: #ffffff;
             --farba-hairline: rgba(0, 0, 0, 0.06);
-            --tien-karta: 0 2px 10px rgba(255, 48, 155, 0.04);
-            --tien-vznak: 0 8px 28px rgba(20, 20, 20, 0.10);
+            --tien-karta: 0 2px 10px rgba(0, 128, 96, 0.04);
+            --tien-vznak: 0 8px 28px rgba(20, 20, 20, 0.08);
             --tracking-nadpis: -0.02em;
             --tracking-stitok: 0.04em;
-            --radius-karta: 24px;
+            --radius-karta: 18px;
         }
 
         * { box-sizing: border-box; }
@@ -43,7 +40,7 @@
         body {
             background-color: var(--farba-pozadia);
             color: var(--farba-textu);
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
@@ -56,8 +53,8 @@
             position: sticky;
             top: 0;
             z-index: 999;
-            background: #111111;
-            color: #ff309b;
+            background: var(--farba-akcent);
+            color: #ffffff;
             padding: 12px 20px;
             font-weight: 600;
             font-size: 0.9em;
@@ -104,9 +101,9 @@
             transition: 0.2s;
         }
         .nav-pilulka:hover {
-            border-color: var(--farba-ruzova-akcent);
-            color: var(--farba-ruzova-akcent);
-            box-shadow: 0 4px 12px rgba(255, 48, 155, 0.08);
+            border-color: var(--farba-akcent);
+            color: var(--farba-akcent);
+            box-shadow: 0 4px 12px rgba(0, 128, 96, 0.08);
             background: rgba(255, 255, 255, 0.85);
         }
 
@@ -114,9 +111,7 @@
         .hero {
             position: relative;
             overflow: hidden;
-            /* Koncový stop je presne --farba-pozadia (#fef6fa), nie biela #ffffff.
-               Bez toho bol na spodku hero viditeľný odskok do studenej bielej. */
-            background: radial-gradient(120% 85% at 50% -10%, #ff2089 0%, #ff6eb5 35%, #fff0f7 70%, var(--farba-pozadia) 100%);
+            background: radial-gradient(120% 85% at 50% -10%, #005840 0%, #008060 35%, #e0f5ee 70%, #ffffff 100%);
         }
         .hero-obal {
             position: relative;
@@ -132,13 +127,13 @@
             font-weight: 700;
             letter-spacing: 4px;
             text-transform: uppercase;
-            color: var(--farba-cervena-zlava);
+            color: var(--farba-akcent);
             background: #fff;
-            border: 1px solid var(--farba-ramik-karty);
+            border: 1px solid var(--farba-ramik);
             padding: 8px 18px;
             border-radius: 999px;
             margin-bottom: 22px;
-            box-shadow: 0 2px 10px rgba(255, 48, 155, 0.04);
+            box-shadow: 0 2px 10px rgba(0, 128, 96, 0.04);
         }
         .hero-nadpis {
             font-size: clamp(2rem, 5vw, 3.4rem);
@@ -150,7 +145,7 @@
         }
         .hero-nadpis em {
             font-style: normal;
-            color: var(--farba-cervena-zlava);
+            color: var(--farba-akcent);
         }
         .hero-popis {
             font-size: 1.05em;
@@ -177,7 +172,7 @@
             transition: box-shadow 0.25s, background 0.25s;
         }
         .hero-search:focus-within {
-            box-shadow: 0 10px 30px rgba(217, 0, 101, 0.10);
+            box-shadow: 0 10px 30px rgba(0, 128, 96, 0.10);
             background: rgba(255, 255, 255, 0.85);
         }
         .hero-search input {
@@ -185,14 +180,14 @@
             min-width: 0;
             border: none;
             background: transparent;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
             font-size: 1rem;
             font-weight: 600;
             color: var(--farba-textu);
             padding: 10px 0;
             outline: none;
         }
-        .hero-search input::placeholder { color: #b7abad; }
+        .hero-search input::placeholder { color: #bbbbbb; }
         .hero-search .search-btn {
             flex-shrink: 0;
             width: 48px;
@@ -200,17 +195,17 @@
             border-radius: 50%;
             border: none;
             cursor: pointer;
-            background: var(--farba-ruzova-akcent);
+            background: var(--farba-akcent);
             color: #fff;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 14px rgba(255, 48, 155, 0.22);
+            box-shadow: 0 4px 14px rgba(0, 128, 96, 0.22);
         }
         .hero-search .search-btn:hover {
             transform: translateX(2px);
-            background: var(--farba-cervena-zlava);
+            background: var(--farba-akcent);
         }
 
 
@@ -219,7 +214,7 @@
             background-color: var(--farba-kategorii);
             padding: 16px 20px;
             text-align: center;
-            border-bottom: 1px solid #f3e6ee;
+            border-bottom: 1px solid var(--farba-ramik);
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
@@ -227,33 +222,33 @@
             position: sticky;
             top: 44px;
             z-index: 900;
-            box-shadow: 0 1px 0 #f6ecf2;
+            box-shadow: 0 1px 0 var(--farba-ramik);
         }
         .btn-kategoria {
             background-color: #fff;
-            border: 1px solid #f0dbe8;
+            border: 1px solid var(--farba-ramik);
             padding: 8px 18px;
             border-radius: 999px;
             cursor: pointer;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
             font-weight: 600;
             font-size: 0.85em;
             color: var(--farba-textu);
             transition: 0.2s;
         }
-        .btn-kategoria:hover { border-color: var(--farba-ruzova-akcent); color: var(--farba-ruzova-akcent); }
+        .btn-kategoria:hover { border-color: var(--farba-akcent); color: var(--farba-akcent); }
         .btn-kategoria.aktivna {
-            background: linear-gradient(90deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
+            background: var(--farba-akcent);
             color: #fff;
             border-color: transparent;
-            box-shadow: 0 3px 10px rgba(255, 48, 155, 0.16);
+            box-shadow: 0 3px 10px rgba(0, 128, 96, 0.16);
         }
 
         .sub-kategorie {
             background-color: var(--farba-subkategorii);
             padding: 10px 20px;
             text-align: center;
-            border-bottom: 1px solid #f9e6f1;
+            border-bottom: 1px solid var(--farba-ramik);
             display: none;
             flex-wrap: wrap;
             justify-content: center;
@@ -264,21 +259,21 @@
         }
         .btn-subkategoria {
             background-color: #fff;
-            border: 1px solid #f2c9de;
+            border: 1px solid var(--farba-ramik);
             padding: 5px 14px;
             border-radius: 999px;
             cursor: pointer;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
             font-weight: 600;
             font-size: 0.78em;
-            color: #6d5f66;
+            color: #777777;
             transition: 0.15s;
         }
-        .btn-subkategoria:hover { border-color: var(--farba-ruzova-akcent); color: var(--farba-ruzova-akcent); }
+        .btn-subkategoria:hover { border-color: var(--farba-akcent); color: var(--farba-akcent); }
         .btn-subkategoria.aktivna {
-            background-color: var(--farba-ruzova-akcent);
+            background-color: var(--farba-akcent);
             color: #fff;
-            border-color: var(--farba-ruzova-akcent);
+            border-color: var(--farba-akcent);
         }
 
         /* ============ OBSAH ============ */
@@ -312,15 +307,15 @@
         .zoradenie-select {
             padding: 10px 14px;
             border-radius: 999px;
-            border: 1px solid #ecd5e2;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            border: 1px solid var(--farba-ramik);
+            font-family: 'Outfit', sans-serif;
             font-size: 0.88em;
             background: #fff;
             cursor: pointer;
             outline: none;
             transition: border-color 0.2s;
         }
-        .zoradenie-select:focus { border-color: var(--farba-ruzova-akcent); }
+        .zoradenie-select:focus { border-color: var(--farba-akcent); }
 
         #zoznam-akcii-eshopov {
             display: grid;
@@ -336,8 +331,8 @@
 
         /* ============ KARTY ============ */
         .karta {
-            background-color: #fef2f7;
-            border: 1px solid var(--farba-ramik-karty);
+            background-color: #ffffff;
+            border: 1px solid var(--farba-ramik);
             border-radius: var(--radius-karta);
             display: flex;
             flex-direction: column;
@@ -351,21 +346,13 @@
         }
 
         /* Pastelové podfarbenie podľa kategórie */
-        .kat-plet         { background: #fdf0f6; }
-        .kat-vlasy        { background: #f7eeff; }
-        .kat-parfemy      { background: #f1eefd; }
-        .kat-hygiena      { background: #fef1ee; }
-        .kat-moda         { background: #fbf4e8; }
-        .kat-jedlo        { background: #fef6e3; }
-        .kat-domacnost    { background: #f3f7ef; }
-        .kat-technika     { background: #eef2fb; }
-        .kat-sport        { background: #eff8f3; }
-        .kat-zdravie      { background: #eef7f9; }
-        .kat-ostatne      { background: #fdf3f8; }
+        .kat-plet, .kat-vlasy, .kat-parfemy, .kat-hygiena, .kat-moda,
+        .kat-jedlo, .kat-domacnost, .kat-technika, .kat-sport, .kat-zdravie,
+        .kat-ostatne      { background: #ffffff; }
 
         .karta-akcia {
             aspect-ratio: 4 / 3;
-            background: linear-gradient(150deg, #fff2f8 0%, #fde9f3 60%, #ffdcea 100%);
+            background: #ffffff;
         }
         .karta-produkt {
             /* bez aspect-ratio: karta rastie s obsahom a .karta-info si
@@ -417,11 +404,11 @@
             flex-shrink: 0;
         }
         .eshop-logo-kocka img { max-width: 90%; max-height: 90%; object-fit: contain; }
-        .eshop-logo-fallback { font-size: 0.8em; font-weight: 800; color: var(--farba-ruzova-akcent); }
+        .eshop-logo-fallback { font-size: 0.8em; font-weight: 800; color: var(--farba-akcent); }
         .eshop-badge-name {
             font-size: 0.78em;
             font-weight: 700;
-            color: #4d4448;
+            color: #555555;
             letter-spacing: var(--tracking-stitok);
             white-space: nowrap;
             overflow: hidden;
@@ -430,7 +417,7 @@
 
         /* Badge zľavy */
         .zlava-percento {
-            background: linear-gradient(135deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
+            background: var(--farba-akcent);
             color: white;
             padding: 4px 10px;
             border-radius: 999px;
@@ -443,7 +430,7 @@
             overflow-wrap: anywhere;
             text-align: center;
             line-height: 1.3;
-            box-shadow: 0 3px 10px rgba(217, 0, 101, 0.16);
+            box-shadow: 0 3px 10px rgba(0, 128, 96, 0.16);
             letter-spacing: var(--tracking-stitok);
         }
         .akcia-kod-chip {
@@ -451,9 +438,9 @@
             align-items: center;
             gap: 6px;
             margin-top: 10px;
-            background: #fdf0f5;
-            border: 1px dashed #ff309b;
-            color: var(--farba-cervena-zlava);
+            background: #e6f5f0;
+            border: 1px dashed #7BC4B4;
+            color: var(--farba-akcent);
             font-weight: 800;
             font-size: 0.82rem;
             padding: 6px 12px;
@@ -464,7 +451,7 @@
             line-height: 1.2;
             transition: 0.2s;
         }
-        .akcia-kod-chip:hover { background: #ffe9f4; }
+        .akcia-kod-chip:hover { background: #cce8e0; }
         .zlava-modal-badge {
             max-width: 100%;
             width: fit-content;
@@ -490,7 +477,7 @@
         }
         .karta-pod {
             font-size: 0.83em;
-            color: #8a7d83;
+            color: #888888;
             font-weight: 400;
             line-height: 1.5;
             font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
@@ -500,8 +487,8 @@
             display: inline-block;
             background: rgba(255, 255, 255, 0.8);
             border: 1px solid var(--farba-hairline);
-            color: var(--farba-ruzova-akcent);
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--farba-akcent);
+            font-family: 'Outfit', sans-serif;
             font-style: normal;
             font-weight: 700;
             font-size: 0.78em;
@@ -552,7 +539,7 @@
         .karta-akcia .karta-info { flex: 1; justify-content: space-between; }
         .btn-detail {
             margin-top: auto;
-            color: #8a7d83;
+            color: #888888;
             font-weight: 700;
             font-size: 0.85em;
             display: flex;
@@ -561,14 +548,14 @@
             padding-top: 14px;
         }
         .btn-detail::after { content: '→'; transition: transform 0.2s; }
-        .karta:hover .btn-detail { color: var(--farba-cervena-zlava); }
+        .karta:hover .btn-detail { color: var(--farba-akcent); }
         .karta:hover .btn-detail::after { transform: translateX(4px); }
 
 
         /* ============ PÄTIČKA ============ */
         .hlavna-paticka {
             background-color: var(--farba-paticka);
-            border-top: 1px solid #f3e6ee;
+            border-top: 1px solid var(--farba-ramik);
             padding: 40px 30px 25px;
             margin-top: 70px;
         }
@@ -595,15 +582,15 @@
             text-underline-offset: 3px;
             font-weight: 600;
         }
-        .paticka-odkaz-btn:hover { color: var(--farba-ruzova-akcent); }
+        .paticka-odkaz-btn:hover { color: var(--farba-akcent); }
         .paticka-copyright {
             max-width: 1250px;
             margin: 30px auto 0;
             padding-top: 20px;
-            border-top: 1px solid #f7edf2;
+            border-top: 1px solid var(--farba-ramik);
             text-align: center;
             font-size: 0.8em;
-            color: #8a7d83;
+            color: #888888;
         }
 
         /* ============ MODAL ============ */
@@ -611,7 +598,7 @@
             position: fixed;
             top: 0; left: 0;
             width: 100vw; height: 100vh;
-            background: rgba(30, 8, 20, 0.55);
+            background: rgba(0, 0, 0, 0.5);
             display: none;
             align-items: center;
             justify-content: center;
@@ -631,27 +618,27 @@
             max-height: 90vh;
             overflow-y: auto;
             overflow-x: hidden;
-            box-shadow: 0 18px 44px rgba(30, 8, 20, 0.18);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.14);
         }
         .modal-zatvorit {
             position: absolute;
             right: 18px; top: 18px;
-            background: #fff2f8;
+            background: #e6f5f0;
             border: none;
             width: 34px; height: 34px;
             border-radius: 50%;
             font-size: 1.1em;
             font-weight: bold;
             cursor: pointer;
-            color: #5f4a54;
+            color: #555555;
             display: flex; align-items: center; justify-content: center;
             transition: 0.2s;
             z-index: 2;
         }
-        .modal-zatvorit:hover { background: var(--farba-ruzova-soft); color: #000; }
+        .modal-zatvorit:hover { background: #e0f5ee; color: #000; }
 
         .karta-eshop-label {
-            color: var(--farba-ruzova-akcent);
+            color: var(--farba-akcent);
             font-size: 0.76em;
             text-transform: uppercase;
             font-weight: 800;
@@ -659,9 +646,9 @@
         }
 
         .insider-tip-box {
-            background: linear-gradient(135deg, #fff2f8, #ffe9f4);
+            background: linear-gradient(135deg, #e6f5f0, #cce8e0);
             border: 1px solid var(--farba-hairline);
-            border-left: 2px solid var(--farba-ruzova-akcent);
+            border-left: 2px solid var(--farba-akcent);
             padding: 18px 20px;
             border-radius: 12px;
             margin: 22px 0;
@@ -669,14 +656,14 @@
             font-size: 0.9em;
             font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
             font-weight: 500;
-            color: #4d4448;
+            color: #555555;
         }
         .insider-tip-box strong {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
             font-style: normal;
             font-weight: 700;
             letter-spacing: var(--tracking-stitok);
-            color: var(--farba-cervena-zlava);
+            color: var(--farba-akcent);
         }
 
         .varianty-list-box {
@@ -691,7 +678,7 @@
             justify-content: space-between;
             align-items: center;
             padding: 12px 16px;
-            border-bottom: 1px solid #f6ecf2;
+            border-bottom: 1px solid var(--farba-ramik);
             gap: 10px;
         }
         .variant-riadok:last-child { border-bottom: none; }
@@ -708,12 +695,12 @@
             font-size: 0.82em;
             transition: 0.2s;
         }
-        .var-btn-kupit:hover { background-color: var(--farba-cervena-zlava); }
+        .var-btn-kupit:hover { background-color: var(--farba-akcent); }
 
         .btn-modal-akcia {
             display: block;
             text-align: center;
-            background: linear-gradient(90deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
+            background: var(--farba-akcent);
             color: white;
             text-decoration: none;
             padding: 15px;
@@ -722,10 +709,10 @@
             font-size: 1em;
             margin-top: 20px;
             transition: 0.2s;
-            box-shadow: 0 4px 12px rgba(217, 0, 101, 0.18);
+            box-shadow: 0 4px 12px rgba(0, 128, 96, 0.15);
         }
         .btn-modal-akcia:hover { filter: brightness(1.06); transform: translateY(-1px); }
-        .btn-modal-akcia.vypnute { background: #ece2e7; color: #a99aa0; box-shadow: none; pointer-events: none; }
+        .btn-modal-akcia.vypnute { background: #e5e5e5; color: #aaaaaa; box-shadow: none; pointer-events: none; }
 
         .modal-obrazok {
             width: 100%;
@@ -744,18 +731,18 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-            background: #fdf0f5;
-            border-left: 4px solid var(--farba-ruzova-akcent);
+            background: #e6f5f0;
+            border-left: 4px solid var(--farba-akcent);
             padding: 13px 15px;
             border-radius: 12px;
             font-size: 0.88em;
             margin: 15px 0;
-            border: 1px solid var(--farba-ramik-karty);
+            border: 1px solid var(--farba-ramik);
         }
-        .modal-prepojena-akcia span { color: var(--farba-cervena-zlava); font-weight: 800; }
+        .modal-prepojena-akcia span { color: var(--farba-akcent); font-weight: 800; }
         .modal-prepojena-akcia strong { flex: 1; min-width: 0; }
         .mini-badge {
-            background: linear-gradient(135deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
+            background: var(--farba-akcent);
             color: #fff;
             padding: 3px 10px;
             border-radius: 999px;
@@ -767,14 +754,14 @@
         #btn-back-to-top {
             position: fixed;
             bottom: 30px; right: 30px;
-            background: linear-gradient(135deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
+            background: var(--farba-akcent);
             color: white;
             border: none;
             border-radius: 50%;
             width: 48px; height: 48px;
             font-size: 1.5em;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(217, 0, 101, 0.18);
+            box-shadow: 0 4px 12px rgba(0, 128, 96, 0.15);
             display: none;
             align-items: center;
             justify-content: center;
@@ -795,7 +782,7 @@
         }
 
         /* ============ ARCHÍV: HLAVIČKA, ÚVOD, GRID, KARTY ============ */
-        .archiv-hlavicka { background-color: var(--farba-hlavicky); border-bottom: 1px solid #f3e6ee; }
+        .archiv-hlavicka { background-color: var(--farba-hlavicky); border-bottom: 1px solid var(--farba-ramik); }
         .archiv-hlavicka-inner {
             max-width: 1240px;
             margin: 0 auto;
@@ -811,17 +798,17 @@
             align-items: center;
             gap: 8px;
             background-color: #fff;
-            border: 1.5px solid #f0dbe8;
+            border: 1.5px solid var(--farba-ramik);
             border-radius: 999px;
             padding: 9px 18px;
             font-weight: 700;
             font-size: 0.86em;
-            color: #6d5f66;
+            color: #777777;
             text-decoration: none;
             white-space: nowrap;
             transition: 0.2s;
         }
-        .archiv-zpet:hover { border-color: var(--farba-ruzova-akcent); color: var(--farba-ruzova-akcent); transform: translateX(-3px); }
+        .archiv-zpet:hover { border-color: var(--farba-akcent); color: var(--farba-akcent); transform: translateX(-3px); }
         .archiv-logo { order: 2; display: inline-flex; }
         .archiv-hlavicka .hlavne-logo { height: 54px; }
         .archiv-search { order: 3; margin: 0 0 0 auto; flex: 1 1 250px; max-width: 400px; }
@@ -834,12 +821,12 @@
             line-height: 1.2;
             margin: 12px 0 14px;
         }
-        .archiv-uvod p { color: #6d5f66; font-size: 1.02em; line-height: 1.7; margin: 0; }
+        .archiv-uvod p { color: #777777; font-size: 1.02em; line-height: 1.7; margin: 0; }
 
         .archiv-pocet-badge {
-            background-color: #f7f1f6;
-            color: #6d5f66;
-            border: 1px solid #f0dbe8;
+            background-color: #f5f5f5;
+            color: #777777;
+            border: 1px solid var(--farba-ramik);
             border-radius: 999px;
             padding: 5px 14px;
             font-size: 0.8em;
@@ -854,7 +841,7 @@
         .karta.karta-archiv { opacity: 0.62; filter: grayscale(100%); transition: opacity 0.25s, filter 0.25s, transform 0.25s; }
         .karta.karta-archiv:hover { opacity: 1; filter: grayscale(0%); transform: translateY(-4px); }
 
-        .archiv-prazdno { text-align: center; color: #6d5f66; padding: 46px 20px; font-size: 1.02em; }
+        .archiv-prazdno { text-align: center; color: #777777; padding: 46px 20px; font-size: 1.02em; }
 
         /* ============ PAGINÁCIA (12 položiek na stranu, nezávislá pre obe sekcie) ============ */
         .paginacia {
@@ -867,22 +854,22 @@
         }
         .paginacia-btn,
         .paginacia-strana {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
             font-size: 0.86em;
             font-weight: 700;
             min-width: 44px;
             padding: 9px 15px;
             background-color: #fff;
-            color: #6d5f66;
-            border: 1.5px solid #f0dbe8;
+            color: #777777;
+            border: 1.5px solid var(--farba-ramik);
             border-radius: 999px;
             cursor: pointer;
             transition: 0.18s;
         }
         .paginacia-btn:hover:not(:disabled),
         .paginacia-strana:hover:not(.aktivna) {
-            border-color: var(--farba-ruzova-akcent);
-            color: var(--farba-ruzova-akcent);
+            border-color: var(--farba-akcent);
+            color: var(--farba-akcent);
             transform: translateY(-1px);
         }
         .paginacia-strana.aktivna {
@@ -894,9 +881,9 @@
         .paginacia-btn:disabled {
             opacity: 0.42;
             cursor: not-allowed;
-            background-color: #f7f1f6;
+            background-color: #f5f5f5;
         }
-        .paginacia-oddelovac { color: #b7abad; padding: 0 2px; font-weight: 700; }
+        .paginacia-oddelovac { color: #bbbbbb; padding: 0 2px; font-weight: 700; }
 
         /* jemný prechod pri prekresľovaní stránky (bez reloadu) */
         @keyframes archivFadeIn {
@@ -926,7 +913,7 @@
                 <span aria-hidden="true">←</span> Späť na aktuálne zľavy
             </a>
             <a href="index.html" class="archiv-logo">
-                <img src="logo.png" alt="Bohatí bez peňazí" class="hlavne-logo">
+                <img src="logo.png" alt="Talira" class="hlavne-logo">
             </a>
             <div class="hero-search archiv-search">
                 <input type="text" id="verejne-vyhladavanie" placeholder="Hľadaj v archíve produkt, značku..." onkeyup="debounceFiltre()" aria-label="Vyhľadávanie v archíve">
@@ -975,8 +962,8 @@
     <footer class="hlavna-paticka">
         <div class="paticka-obal">
             <div class="paticka-stlpec">
-                <h4>Bohatí bez peňazí</h4>
-                <p style="font-size: 0.85em; color: #6d5f66; max-width: 320px; margin: 0; line-height: 1.6;">
+                <h4>Talira</h4>
+                <p style="font-size: 0.85em; color: #777777; max-width: 320px; margin: 0; line-height: 1.6;">
                     Nezávislý sprievodca reálnymi zľavami.
                 </p>
             </div>
@@ -993,7 +980,7 @@
             </div>
         </div>
         <div class="paticka-copyright">
-            © 2026 Bohatí bez peňazí. Všetky práva vyhradené.
+            © 2026 Talira. Všetky práva vyhradené.
         </div>
     </footer>
 
@@ -1048,7 +1035,7 @@
         }
 
         /* Oreže úvodné "kód"/"kod" (s dvojbodkou aj bez), aby sa v UI nikdy
-           nestalo "🏷️ Kód: kód RINEK15". */
+           nestalo "Kód: kód RINEK15". */
         function orezPredponuKod(text) {
             return String(text || '').replace(/^\s*k[oó]d\s*:?\s*/i, '').trim();
         }
@@ -1477,7 +1464,7 @@
         function renderKartaAkcie(a) {
             /* kód kupónu ide VÝHRADNE do spodnej pilulky - odznak dostáva
                len hodnotu (%/€). Predtym tu bol fallback na surový zlava_text,
-               čo spôsobilo dve rovnaké bubliny ("kód RINEK15…" + "🏷️ Kód: RINEK15"). */
+               čo spôsobilo dve rovnaké bubliny ("kód RINEK15…" + "Kód: RINEK15"). */
             const { badge, kod } = rozdelZlavaPreZobrazenie(a.zlava_text);
             return `
                 <div class="karta karta-akcia karta-archiv" onclick="otvorModalAkcie(${a.id})">
@@ -1487,7 +1474,7 @@
                             ${badge ? `<span class="zlava-percento" title="${esc(a.zlava_text || '')}">${esc(badge)}</span>` : ''}
                         </div>
                         <h3>${esc(a.nazov_akcie || '')}</h3>
-                        ${kod ? `<span class="akcia-kod-chip" onclick="event.stopPropagation(); otvorModalAkcie(${a.id})" title="${esc(a.zlava_text || '')}">🏷️ Kód: ${esc(kod)}</span>` : ''}
+                        ${kod ? `<span class="akcia-kod-chip" onclick="event.stopPropagation(); otvorModalAkcie(${a.id})" title="${esc(a.zlava_text || '')}">Kód: ${esc(kod)}</span>` : ''}
                         <div class="btn-detail">Zobraziť vypršanú akciu</div>
                     </div>
                 </div>`;
@@ -1528,7 +1515,7 @@
             const datum = new Date(item.platna_do);
             if (isNaN(datum.getTime())) return '';
             const text = datum.toLocaleDateString('sk-SK', { day: 'numeric', month: 'long', year: 'numeric' });
-            return `<div style="margin-top: 12px; color: #6d5f66; font-size: 0.9em;">Akcia vypršala: <strong>${esc(text)}</strong></div>`;
+            return `<div style="margin-top: 12px; color: #777777; font-size: 0.9em;">Akcia vypršala: <strong>${esc(text)}</strong></div>`;
         }
 
         function otvorModalAkcie(id) {
@@ -1541,7 +1528,7 @@
                 <div class="karta-eshop-label">${esc(a.eshop || '')}</div>
                 <h2 style="margin: 6px 0 12px; font-size: 1.4em; font-weight: 800;">${esc(a.nazov_akcie || '')}</h2>
                 ${badge ? `<span class="zlava-percento zlava-modal-badge">${esc(badge)}</span>` : ''}
-                ${kod ? `<div style="margin-top: 12px;"><span class="akcia-kod-chip">🏷️ Kód: ${esc(kod)}</span></div>` : ''}
+                ${kod ? `<div style="margin-top: 12px;"><span class="akcia-kod-chip">Kód: ${esc(kod)}</span></div>` : ''}
                 ${a.info ? `<div class="insider-tip-box"><strong>Info k akcii:</strong><br>${esc(a.info).replace(/\n/g, '<br>')}</div>` : ''}
                 ${datumVyprsania(a)}
                 <span class="btn-modal-akcia vypnute">Akcia vypršala</span>
@@ -1563,12 +1550,12 @@
                         <div class="varianty-list-box">
                             ${z.varianty.map(v => {
                                 const vNova = v.nova ? esc(v.nova) + ' €' : '';
-                                const vStara = v.stara ? `<span style="text-decoration: line-through; color: #98908f; margin-left: 6px;">${esc(v.stara)} €</span>` : '';
+                                const vStara = v.stara ? `<span style="text-decoration: line-through; color: var(--farba-stara-cena); margin-left: 6px;">${esc(v.stara)} €</span>` : '';
                                 return `
                                     <div class="variant-riadok">
                                         <div class="var-info-col">
                                             <div class="var-title">${esc(v.nazov || '')}</div>
-                                            <div class="var-prices"><strong style="color: var(--farba-cervena-zlava);">${vNova}</strong>${vStara}</div>
+                                            <div class="var-prices"><strong style="color: var(--farba-akcent);">${vNova}</strong>${vStara}</div>
                                         </div>
                                         <span class="var-btn-kupit vypnute">Vypršané</span>
                                     </div>
@@ -1594,7 +1581,7 @@
                     <span style="text-decoration: line-through; color: var(--farba-stara-cena);">${esc(staraText)}</span>
                     <span class="zlava-percento">-${z.zlavnene_percento || 0}%</span>
                 </div>
-                ${uspora ? `<div style="color: var(--farba-cervena-zlava); font-weight: 700; margin-bottom: 10px;">Ušetríš bolo: ${esc(uspora)} €</div>` : ''}
+                ${uspora ? `<div style="color: var(--farba-akcent); font-weight: 700; margin-bottom: 10px;">Ušetríš bolo: ${esc(uspora)} €</div>` : ''}
                 ${z.verdikt ? `<div class="insider-tip-box"><strong>Insider tip:</strong><br>${esc(z.verdikt).replace(/\n/g, '<br>')}</div>` : ''}
                 ${variantyHtml}
                 ${datumVyprsania(z)}

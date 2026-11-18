@@ -14,7 +14,7 @@ export function createStore() {
   async function _nacitajBrandFilter() {
     if (_brandFilter !== null) return _brandFilter;
     const { data } = await supabase
-      .from('parfum_znacky_filter').select('znacka').eq('je_povolena', true);
+      .from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).eq('kategoria', 'parfum');
     _brandFilter = data ? data.map(r => r.znacka) : [];
     return _brandFilter;
   }
@@ -49,6 +49,27 @@ export function createStore() {
   }
 
   return {
+    async autoRegistrujZnacky(znacky, kategoria) {
+      if (!znacky || znacky.length === 0) return [];
+      const { data } = await supabase
+        .from('parfum_znacky_filter').select('znacka').eq('kategoria', kategoria);
+      const existing = new Set((data || []).map(r => r.znacka));
+      const nove = znacky.filter(z => z && !existing.has(z));
+      if (nove.length === 0) return [];
+      const rows = nove.map(z => ({ znacka: z, je_povolena: false, je_nova: true, kategoria }));
+      const { error } = await supabase
+        .from('parfum_znacky_filter')
+        .upsert(rows, { onConflict: 'znacka,kategoria', ignoreDuplicates: true });
+      if (error) throw error;
+      return nove;
+    },
+
+    async nacitajBrandFilterPre(kategoria) {
+      const { data } = await supabase
+        .from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).eq('kategoria', kategoria);
+      return data ? data.map(r => r.znacka) : [];
+    },
+
     async upsertProdukty(rows) {
       if (!rows || rows.length === 0) return [];
 

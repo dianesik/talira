@@ -46,6 +46,8 @@ const KOZMETIKA_KATEGORIE = new Set([
   'kozmetika (pleťová)', 'kozmetika (pletova)',
   'dezodoranty',
   'ostatné', 'ostatne',
+  // ── Store-normalizované skrátené kategórie ────────────────────────────────
+  'pleť', 'telo', 'vlasy', 'make-up', 'makeup', 'opaľovanie', 'opalovanie',
 ]);
 
 function jeKozmetika(kategoria) {
