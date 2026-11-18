@@ -20,7 +20,7 @@
 
         :root {
             /* ---------- Farby ---------- */
-            --farba-akcent: #FE90C5;                         /* Akcent (banner, tlačidlá, štítky so zľavou) */
+            --farba-akcent: #E4016F;                         /* Akcent (banner, tlačidlá, štítky so zľavou) */
             --farba-akcent-tmavy: #3B3B3B;                   /* Akcent ako text na bielom */
             --farba-akcent-text: #ffffff;                    /* Text na akcentovom pozadí */
             --farba-akcent-jemny: #F1FFE5;                   /* Jemný odtieň akcentu (kupón, tip) */
@@ -34,12 +34,14 @@
             --farba-hairline: rgba(0, 0, 0, 0.16);           /* Jemné linky kariet (priehľadnosť) */
             --farba-plocha: #F2F2F2;                         /* Sivá plocha (vyhľadávanie, tip) */
             --farba-tmava: #000000;                          /* Tmavé tlačidlá (Kúpiť, aktívna strana) */
-            --farba-banner-pozadie: #FD4EA3;                 /* Banner – pozadie */
+            --farba-banner-pozadie: #FF80BD;                 /* Banner – pozadie */
             --farba-banner-text: #FFFFFF;                    /* Banner – text */
             --farba-hlavicky: #FFFFFF;                       /* Hlavička */
             --farba-kategorii: #FFFFFF;                      /* Lišta kategórií */
             --farba-karty: #FFFFFF;                          /* Karty a okná */
-            --farba-paticka: #FE90C5;                        /* Pätička */
+            --farba-paticka: #FF80BD;                        /* Pätička */
+            --farba-paticka-text: #000000;                   /* Pätička – text */
+            --farba-paticka-ciara: #000000;                  /* Pätička – deliace čiary */
 
             /* ---------- Písmo ---------- */
             --font-text: 'Unbounded', sans-serif;            /* Bežný text */
@@ -232,7 +234,7 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            background: var(--farba-plocha);
+            background: var(--farba-pozadia);
             border: var(--ramik-hrubka) solid var(--farba-ramik);
             border-radius: var(--radius-tlacidlo);
             padding: 5px 5px 5px 14px;
@@ -735,7 +737,8 @@
         /* ============ PÄTIČKA ============ */
         .hlavna-paticka {
             background-color: var(--farba-paticka);
-            border-top: var(--ramik-hrubka) solid var(--farba-ramik);
+            color: var(--farba-paticka-text, var(--farba-textu));
+            border-top: var(--ramik-hrubka) solid var(--farba-paticka-ciara, var(--farba-ramik));
             padding: 40px 30px 25px;
             margin-top: 70px;
         }
@@ -750,14 +753,15 @@
         }
         .paticka-stlpec h4 {
             margin: 0 0 12px 0;
-            font-family: var(--font-nadpis);
+            font-family: var(--font-text);
             font-size: 0.95em;
-            font-weight: var(--hrubka-nadpis);
+            font-weight: 700;
             text-transform: uppercase;
         }
+        .paticka-popis { font-size: 0.85em; max-width: 320px; margin: 0; line-height: 1.6; }
         .paticka-odkazy { list-style: none; padding: 0; margin: 0; }
         .paticka-odkaz-btn {
-            color: var(--farba-textu-jemny);
+            color: var(--farba-paticka-text, var(--farba-textu-jemny));
             font-size: 0.9em;
             text-decoration: underline;
             text-underline-offset: 3px;
@@ -768,10 +772,10 @@
             max-width: var(--max-sirka);
             margin: 30px auto 0;
             padding-top: 20px;
-            border-top: 1px solid var(--farba-ramik);
+            border-top: 1px solid var(--farba-paticka-ciara, var(--farba-ramik));
             text-align: center;
             font-size: 0.8em;
-            color: var(--farba-textu-tlmeny);
+            color: var(--farba-paticka-text, var(--farba-textu-tlmeny));
         }
 
         /* ============ MODAL ============ */
@@ -1267,7 +1271,7 @@
         <div class="paticka-obal">
             <div class="paticka-stlpec">
                 <h4>Talira</h4>
-                <p style="font-size: 0.85em; color: #777777; max-width: 320px; margin: 0; line-height: 1.6;">
+                <p class="paticka-popis">
                     Kurátorsky vybrané zľavy prémiových značiek.
                 </p>
             </div>
