@@ -210,8 +210,8 @@ async function spracujKategoriu({ kat, args, store, context }) {
     if (detail && detail.zlavnene_percento >= args.minRrpZlava) {
       if (store) {
         try {
-          const vlozene = await store.upsertProdukty([toRow(detail, kat)]);
-          ulozenych += vlozene.length;
+          const res = await store.upsertDoKatalogu([toRow(detail, kat)]);
+          ulozenych += (res.staging + res.snapshots);
         } catch (e) {
           console.warn(`  WARN upsert: ${e.message}`);
         }

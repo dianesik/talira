@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { generujMatchKey } from './matching.js';
 
 export function createStore() {
   const supabase = createClient(
@@ -116,7 +117,7 @@ export function createStore() {
       }
 
       for (const row of naObnovenie) {
-        const upd = { platna_do: datumPlatna };
+        const upd = { platna_do: row.platna_do || defaultPlatna };
         if (row.nova_cena        != null) upd.nova_cena        = row.nova_cena;
         if (row.povodna_cena     != null) upd.povodna_cena     = row.povodna_cena;
         if (row.zlavnene_percento != null) upd.zlavnene_percento = row.zlavnene_percento;
@@ -132,6 +133,251 @@ export function createStore() {
         .select('id, produkt, alza_url');
       if (error) throw error;
       return data || [];
-    }
+    },
+
+    /**
+     * Nový katalógový flow — voláš namiesto upsertProdukty pre scrapery bežiace opakovane.
+     *
+     * Pre každý produkt:
+     *   - Ak NIE JE v produkty_katalog → pošle do scraper_produkty na review (staging)
+     *   - Ak JE v produkty_katalog:
+     *       1. Aktualizuje metadáta (nazov, obrazok, kategoria)
+     *       2. Vloží snapshot ceny do ceny_snapshots (jeden za deň)
+     *       3. Ak je_schvaleny=true AND zľava ≥ 40 % → upsert do zlavy (je_aktivna=true)
+     *       4. Ak je_schvaleny=true AND zľava < 40 % → deaktivuje v zlavy
+     *
+     * @param {Array} rows  Rovnaký formát ako upsertProdukty (odkaz_url alebo alza_url).
+     * @returns {{ staging, snapshots, aktivovane, deaktivovane }}
+     */
+    async upsertDoKatalogu(rows) {
+      if (!rows || rows.length === 0) {
+        return { staging: 0, snapshots: 0, aktivovane: 0, deaktivovane: 0 };
+      }
+
+      const ZLAVA_PRAH = 40;
+      const kanonKategorie = await _nacitajKanonicke();
+      const today = new Date().toISOString().split('T')[0];
+      const defaultPlatna = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+        .toISOString().split('T')[0];
+
+      const normalized = rows.map(r => ({
+        ...r,
+        odkaz_url: r.odkaz_url || r.alza_url,
+        kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),
+        platna_do: r.platna_do || defaultPlatna,
+      })).filter(r => r.odkaz_url);
+
+      if (normalized.length === 0) return { staging: 0, snapshots: 0, aktivovane: 0, deaktivovane: 0 };
+
+      // 1. Zisti ktoré odkaz_url už sú v katalógu
+      const urls = [...new Set(normalized.map(r => r.odkaz_url))];
+      const { data: existingKatalog, error: errLookup } = await supabase
+        .from('produkty_katalog')
+        .select('id, odkaz_url, je_schvaleny, je_aktivny')
+        .in('odkaz_url', urls);
+      if (errLookup) throw errLookup;
+
+      const katalogMap = new Map((existingKatalog || []).map(k => [k.odkaz_url, k]));
+      const known    = normalized.filter(r =>  katalogMap.has(r.odkaz_url));
+      const unknown  = normalized.filter(r => !katalogMap.has(r.odkaz_url));
+
+      // 2. Neznáme → scraper_produkty (staging na review)
+      let staging = 0;
+      if (unknown.length > 0) {
+        const stagingRows = unknown.map(r => ({
+          alza_url:          r.odkaz_url,
+          odkaz_url:         r.odkaz_url,
+          eshop:             r.eshop,
+          produkt:           r.produkt,
+          nova_cena:         r.nova_cena,
+          povodna_cena:      r.povodna_cena,
+          zlavnene_percento: r.zlavnene_percento,
+          kategoria:         r.kategoria,
+          podkategoria:      r.podkategoria    || null,
+          typ_parfumu:       r.typ_parfumu     || null,
+          obrazok_url:       r.obrazok_url,
+          platna_do:         r.platna_do,
+          kupon_kod:         r.kupon_kod       || null,
+          eshop_akcia_id:    r.eshop_akcia_id  || null,
+          status:            'new',
+        }));
+        const { error: errS } = await supabase
+          .from('scraper_produkty')
+          .upsert(stagingRows, { onConflict: 'alza_url' });
+        if (errS) console.warn(`  WARN staging upsert: ${errS.message}`);
+        else staging = stagingRows.length;
+      }
+
+      if (known.length === 0) return { staging, snapshots: 0, aktivovane: 0, deaktivovane: 0 };
+
+      // 3. Aktualizuj metadáta v katalógu (paralelne, bez dotyku je_schvaleny/je_aktivny)
+      await Promise.all(known.map(r => {
+        const k = katalogMap.get(r.odkaz_url);
+        const patch = {
+          nazov:        r.produkt,
+          kategoria:    r.kategoria,
+          podkategoria: r.podkategoria || null,
+          typ_parfumu:  r.typ_parfumu  || null,
+        };
+        if (r.obrazok_url) patch.obrazok_url = r.obrazok_url;
+        return supabase.from('produkty_katalog').update(patch).eq('id', k.id);
+      }));
+
+      // 4. Batch insert snapshots (jeden za deň — UNIQUE(produkt_id, datum))
+      const efektivnaZlavaMap = new Map();
+      const snapshotRows = known.map(r => {
+        const k = katalogMap.get(r.odkaz_url);
+        const efektivnaZlava = r.cena_po_kupone && r.povodna_cena
+          ? Math.round((1 - r.cena_po_kupone / r.povodna_cena) * 100)
+          : (r.zlavnene_percento || 0);
+        efektivnaZlavaMap.set(k.id, efektivnaZlava);
+        return {
+          produkt_id:        k.id,
+          eshop:             r.eshop,
+          datum:             today,
+          cena:              r.nova_cena,
+          povodna_cena:      r.povodna_cena,
+          zlavnene_percento: r.zlavnene_percento || 0,
+          kupon_kod:         r.kupon_kod       || null,
+          cena_po_kupone:    r.cena_po_kupone  || null,
+          eshop_akcia_id:    r.eshop_akcia_id  || null,
+        };
+      });
+
+      const { error: errSnap } = await supabase
+        .from('ceny_snapshots')
+        .upsert(snapshotRows, { onConflict: 'produkt_id,datum' });
+      if (errSnap) console.warn(`  WARN snapshots: ${errSnap.message}`);
+      const snapshots = errSnap ? 0 : snapshotRows.length;
+
+      // 5. Spravuj zlavy pre schválené produkty
+      const approved = known.filter(r => katalogMap.get(r.odkaz_url).je_schvaleny);
+      const toActivate   = [];
+      const toDeactivate = [];
+
+      for (const r of approved) {
+        const k = katalogMap.get(r.odkaz_url);
+        const efektivnaZlava = efektivnaZlavaMap.get(k.id) ?? (r.zlavnene_percento || 0);
+
+        if (efektivnaZlava >= ZLAVA_PRAH) {
+          toActivate.push({
+            eshop:             r.eshop,
+            odkaz_url:         r.odkaz_url,
+            produkt_id:        k.id,
+            produkt:           r.produkt,
+            nova_cena:         r.cena_po_kupone || r.nova_cena,
+            povodna_cena:      r.povodna_cena,
+            zlavnene_percento: efektivnaZlava,
+            kategoria:         r.kategoria,
+            podkategoria:      r.podkategoria    || null,
+            typ_parfumu:       r.typ_parfumu     || null,
+            obrazok_url:       r.obrazok_url,
+            platna_do:         r.platna_do,
+            je_aktivna:        true,
+            eshop_akcia_id:    r.eshop_akcia_id  || null,
+          });
+        } else if (k.je_aktivny) {
+          toDeactivate.push({ url: r.odkaz_url, id: k.id });
+        }
+      }
+
+      let aktivovane  = 0;
+      let deaktivovane = 0;
+
+      if (toActivate.length > 0) {
+        const { error: errAkt } = await supabase
+          .from('zlavy')
+          .upsert(toActivate, { onConflict: 'odkaz_url' });
+        if (errAkt) {
+          console.warn(`  WARN aktivovane: ${errAkt.message}`);
+        } else {
+          aktivovane = toActivate.length;
+          await supabase
+            .from('produkty_katalog')
+            .update({ je_aktivny: true })
+            .in('id', toActivate.map(r => r.produkt_id));
+        }
+      }
+
+      if (toDeactivate.length > 0) {
+        const { error: errDeakt } = await supabase
+          .from('zlavy')
+          .update({ je_aktivna: false })
+          .in('odkaz_url', toDeactivate.map(r => r.url));
+        if (errDeakt) {
+          console.warn(`  WARN deaktivovane: ${errDeakt.message}`);
+        } else {
+          deaktivovane = toDeactivate.length;
+          await supabase
+            .from('produkty_katalog')
+            .update({ je_aktivny: false })
+            .in('id', toDeactivate.map(r => r.id));
+        }
+      }
+
+      // 6. Synchronizuj kanonické produkty (cross-shop matching)
+      await _syncKanonicky(supabase, known, katalogMap);
+
+      return { staging, snapshots, aktivovane, deaktivovane };
+    },
   };
+}
+
+/**
+ * Pre každý known produkt nájde alebo vytvorí kanonický záznam
+ * a aktualizuje produkty_katalog.kanonicky_produkt_id + match_key.
+ */
+async function _syncKanonicky(supabase, rows, katalogMap) {
+  const kandidati = rows.map(r => {
+    const k = katalogMap.get(r.odkaz_url);
+    const result = generujMatchKey(r.produkt, r.brand || null);
+    return result ? { row: r, katalogId: k.id, ...result } : null;
+  }).filter(Boolean);
+
+  if (kandidati.length === 0) return;
+
+  const keys = [...new Set(kandidati.map(c => c.matchKey))];
+
+  // Načítaj existujúce kanonické záznamy
+  const { data: existing } = await supabase
+    .from('kanonicky_produkty')
+    .select('id, match_key')
+    .in('match_key', keys);
+  const kanonickyMap = new Map((existing || []).map(k => [k.match_key, k.id]));
+
+  // Vytvor chýbajúce kanonické záznamy
+  const noveKeys = keys.filter(k => !kanonickyMap.has(k));
+  if (noveKeys.length > 0) {
+    const noveRows = noveKeys.map(key => {
+      const c = kandidati.find(c => c.matchKey === key);
+      return {
+        match_key:    key,
+        family_key:   c.familyKey,
+        variant_klic: c.variantKlic || null,
+        brand:        c.row.brand || null,
+        nazov:        c.row.produkt,
+        typ_parfumu:  c.row.typ_parfumu || null,
+        kategoria:    c.row.kategoria  || null,
+      };
+    });
+    const { data: inserted, error } = await supabase
+      .from('kanonicky_produkty')
+      .upsert(noveRows, { onConflict: 'match_key' })
+      .select('id, match_key');
+    if (error) {
+      console.warn(`  WARN kanonicky insert: ${error.message}`);
+    } else {
+      (inserted || []).forEach(k => kanonickyMap.set(k.match_key, k.id));
+    }
+  }
+
+  // Aktualizuj produkty_katalog.kanonicky_produkt_id + match_key
+  await Promise.all(kandidati.map(c => {
+    const kanonId = kanonickyMap.get(c.matchKey);
+    if (!kanonId) return Promise.resolve();
+    return supabase
+      .from('produkty_katalog')
+      .update({ kanonicky_produkt_id: kanonId, match_key: c.matchKey })
+      .eq('id', c.katalogId);
+  }));
 }

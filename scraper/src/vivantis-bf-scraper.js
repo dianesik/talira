@@ -446,7 +446,7 @@ async function main() {
               platna_do: '2026-11-30',
               status: 'new',
             };
-            try { await store.upsertProdukty([radok]); } catch (e) { console.warn(`  WARN DB: ${e.message}`); }
+            try { await store.upsertDoKatalogu([radok]); } catch (e) { console.warn(`  WARN DB: ${e.message}`); }
           }
         }
       }

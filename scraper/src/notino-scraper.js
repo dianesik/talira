@@ -422,7 +422,7 @@ async function main() {
 
       if (store) {
         try {
-          await store.upsertProdukty([row]);
+          await store.upsertDoKatalogu([row]);
           uloz++;
         } catch (e) {
           console.warn(`  DB chyba pri ukladaní ${url}: ${e.message}`);
