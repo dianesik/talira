@@ -1,9 +1,9 @@
-# PLÁN — Zabezpečenie projektu „Bohatí bez peňazí"
+# PLÁN — Zabezpečenie projektu „Talira"
 
 ## 1. Ciele a ne-ciele
 
 **Ciele (aktuálna fáza):**
-1. Odstrániť hardcoded heslo (`bohati2026`) z `admin.html` → Supabase Auth (email + heslo).
+1. Odstrániť hardcoded heslo z `admin.html` → Supabase Auth (email + heslo).
 2. Ochrániť dáta pred zápisom/úpravou/mazaním kýmkoľvek cez anon key → RLS.
 3. Verejné čítanie ponechať (stránka je content web).
 4. Zabezpečiť transport a konfiguráciu (HTTPS, bezpečnostné hlavičky, správna práca s kľúčmi).

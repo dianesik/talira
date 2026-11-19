@@ -8,7 +8,7 @@
    Reálne CDN sa nenačítava (route abort), inak by prepísalo náš stub.
 */
 const path = require('path');
-const { chromium } = require(path.join('C:\\Users\\user\\Desktop\\bohati-bez-penazi', 'scraper', 'node_modules', 'playwright'));
+const { chromium } = require(path.join('C:\\Users\\user\\Desktop\\talira', 'scraper', 'node_modules', 'playwright'));
 
 const FILE = 'file:///' + path.resolve(process.argv[2]).replace(/\\/g, '/');
 const SHOT = process.argv[3] || null;
