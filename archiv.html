@@ -939,6 +939,35 @@
         .btn-modal-akcia:hover { filter: brightness(1.06); transform: translateY(-1px); }
         .btn-modal-akcia.vypnute { background: #e5e5e5; color: #aaaaaa; box-shadow: none; pointer-events: none; }
 
+        /* Čipy variantov s fotkou (vône / odtiene bez farby): po výbere sa zmení fotka a cena */
+        .odtiene { margin: 18px 0 0; }
+        .odtiene-hlava { font-size: 0.9em; color: var(--farba-textu-tlmeny); margin-bottom: 10px; }
+        .odtiene-hlava strong { color: var(--farba-textu); font-weight: 700; margin-left: 6px; }
+        .odtiene-cipy { display: flex; flex-wrap: wrap; gap: 8px; }
+        .odtien-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            padding: 4px 12px 4px 4px;
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
+            font-family: var(--font-text);
+            font-size: 0.85em;
+            line-height: 1.25;
+            text-align: left;
+            cursor: pointer;
+        }
+        .odtien-chip img { width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: calc(var(--radius-tlacidlo) / 2); flex-shrink: 0; }
+        .odtien-chip:not(:has(img)) { padding-left: 12px; }
+        .odtien-chip:hover { border-color: var(--farba-akcent); }
+        .odtien-chip.aktivny { border-color: var(--farba-textu); box-shadow: 0 0 0 1px var(--farba-textu); font-weight: 700; }
+        .odtien-cena { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+        .odtien-cena strong { font-size: 1.3em; font-weight: var(--hrubka-cena); color: var(--farba-textu); }
+        .odtien-cena s { color: var(--farba-stara-cena); font-size: 0.9em; }
+
         .modal-obrazok {
             width: 100%;
             max-height: 160px;
@@ -1817,7 +1846,19 @@
             const uspora = (z.povodna_cena && z.nova_cena && !maVarianty) ? (z.povodna_cena - z.nova_cena).toFixed(2) : null;
 
             let variantyHtml = '';
-            if (maVarianty) {
+            const maFotky = maVarianty && z.varianty.some(v => v.obrazok);
+            if (maFotky) {
+                const v0 = z.varianty[0];
+                variantyHtml = `
+                    <div class="odtiene">
+                        <div class="odtiene-hlava">Variant:<strong id="odtien-nazov">${esc(v0.nazov || '')}</strong></div>
+                        <div class="odtiene-cipy" role="radiogroup" aria-label="Variant">
+                            ${z.varianty.map((v, i) => `<button type="button" class="odtien-chip${i ? '' : ' aktivny'}" role="radio" aria-checked="${i ? 'false' : 'true'}" title="${esc(v.nazov || '')}" onclick="vyberOdtien(${esc(JSON.stringify(z.id))}, ${i})">${v.obrazok ? `<img src="${esc(v.obrazok)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}<span>${esc(v.nazov || '')}</span></button>`).join('')}
+                        </div>
+                        <div class="odtien-cena" id="odtien-cena">${cenaOdtienu(v0)}</div>
+                    </div>
+                `;
+            } else if (maVarianty) {
                 variantyHtml = `
                     <div style="margin-top: 15px;">
                         <strong style="font-size: 0.95em; display: block; margin-bottom: 8px;">Dostupné druhy a modely v akcii:</strong>
@@ -1844,7 +1885,7 @@
             const staraText = z.povodna_cena ? (maVarianty ? 'od ' + z.povodna_cena + ' €' : z.povodna_cena + ' €') : '';
 
             const html = `
-                        ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" class="modal-obrazok" alt="${esc(z.produkt || '')}" onerror="this.onerror=null;this.src='${OBRAZOK_FALLBACK}'">` : ''}
+                        ${z.obrazok_url ? `<img id="modal-foto" src="${esc(z.obrazok_url)}" class="modal-obrazok" alt="${esc(z.produkt || '')}" onerror="this.onerror=null;this.src='${OBRAZOK_FALLBACK}'">` : ''}
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
                     <span class="karta-eshop-label">${esc(z.eshop || '')} • ${esc(velkePismeno(z.kategoria))}${z.podkategoria ? ' • ' + esc(velkePismeno(z.podkategoria)) : ''}</span>
                 </div>
@@ -1864,6 +1905,24 @@
             `;
             zobrazModal(html);
             TaliraGraf.zobrazGraf(_supabase, z, document.getElementById('graf-ceny'));
+        }
+
+        function cenaOdtienu(v) {
+            return (v.nova ? `<strong>${esc(v.nova)} €</strong>` : '') + (v.stara ? `<s>${esc(v.stara)} €</s>` : '');
+        }
+
+        function vyberOdtien(id, i) {
+            const z = vsetkyZlavy.find(item => item.id === id);
+            const v = z && z.varianty && z.varianty[i];
+            if (!v) return;
+            document.querySelectorAll('.odtiene .odtien-chip').forEach((b, j) => {
+                b.classList.toggle('aktivny', j === i);
+                b.setAttribute('aria-checked', j === i ? 'true' : 'false');
+            });
+            document.getElementById('odtien-nazov').textContent = v.nazov || '';
+            document.getElementById('odtien-cena').innerHTML = cenaOdtienu(v);
+            const foto = document.getElementById('modal-foto');
+            if (foto && v.obrazok) foto.src = v.obrazok;
         }
 
         function zobrazModal(html) {

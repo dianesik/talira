@@ -11,6 +11,7 @@ import {
   extrahujDetail,
 } from './adapters/tetadrogeria.js';
 import { jeVyluceny } from './filters.js';
+import { zlucPodlaNazvu } from './odtiene.js';
 
 // Tetadrogeria.sk — sekcia /zlava/
 // Stránka nepodporuje radenie podľa % zľavy → scrapujeme všetko a radíme sami.
@@ -206,6 +207,8 @@ function toRow(p) {
     cena_po_kupone: null,
     pocet_kusov: null,
     status: 'new',
+    // vône/odtiene toho istého produktu (každý s vlastnou fotkou), ak sa zlúčili
+    ...(Array.isArray(p.varianty) && p.varianty.length ? { varianty: p.varianty } : {}),
   };
 }
 
@@ -283,16 +286,22 @@ async function main() {
     const filtrovane = finalneProdukty
       .filter(p => p.zlavnene_percento >= args.minZlava)
       .filter(p => !jeVyluceny({ produkt: p.produkt, kategoria: KATEGORIA }))
-      .filter(p => !jeVylucenaZnacka(p.produkt, vyluceneZnacky))
-      .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento);
+      .filter(p => !jeVylucenaZnacka(p.produkt, vyluceneZnacky));
 
-    console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom)`);
+    // Vône/odtiene toho istého produktu → jeden záznam s poľom `varianty`
+    const zluceneProdukty = zlucPodlaNazvu(filtrovane)
+      .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento);
+    const pocetZlucenych = zluceneProdukty.filter(p => p.varianty).length;
+    filtrovane.length = 0;
+    filtrovane.push(...zluceneProdukty);
+
+    console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom, ${pocetZlucenych} s variantmi)`);
 
     // === FAZA 4: Uloženie do Supabase ===
     console.log(`\nFáza 4 — ukladanie do DB...`);
     for (const p of filtrovane) {
       const prefix = args.dryRun ? '[dry]' : 'ULOZENY';
-      console.log(`  ${prefix} ${p.zlavnene_percento}% | ${p.nova_cena} € → ${p.povodna_cena} € | ${p.produkt}`);
+      console.log(`  ${prefix} ${p.zlavnene_percento}% | ${p.nova_cena} € → ${p.povodna_cena} € | ${p.produkt}${p.varianty ? ` [${p.varianty.length} variantov]` : ''}`);
 
       if (store) {
         try {

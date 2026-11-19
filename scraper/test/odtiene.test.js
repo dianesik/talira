@@ -111,3 +111,75 @@ test('kuponoveCenyZJsonLd', () => {
   assert.equal(m.get('kcl1'), 17.3);
   assert.equal(m.has('kcl2'), false);
 });
+
+// ─── Teta drogéria: spájanie podľa názvu ────────────────────────────────────
+import { zlucPodlaNazvu, rozdelVelkost } from '../src/odtiene.js';
+
+const tp = (produkt, nova, stara, img) => ({
+  produkt, url: `https://teta.sk/${encodeURIComponent(produkt)}/`, obrazok_url: img || `https://teta.sk/img/${encodeURIComponent(produkt)}.jpg`,
+  nova_cena: nova, povodna_cena: stara, zlavnene_percento: Math.round((1 - nova / stara) * 100),
+});
+
+test('rozdelVelkost: veľkosť na konci názvu', () => {
+  assert.deepEqual(rozdelVelkost('Lenor perličky Cotton Fresh 195 g'), { zaklad: 'Lenor perličky Cotton Fresh', velkost: '195 g' });
+  assert.deepEqual(rozdelVelkost('Gél 2 x 50 ml'), { zaklad: 'Gél', velkost: '2 x 50 ml' });
+  assert.deepEqual(rozdelVelkost('Bez veľkosti'), { zaklad: 'Bez veľkosti', velkost: '' });
+});
+
+test('zlucPodlaNazvu: vône Lenor → jeden produkt, vlastná fotka a URL, bez farby', () => {
+  const r = zlucPodlaNazvu([
+    tp('Lenor vonné perličky do prania Floral Bouquet 195 g', 4.19, 6.99),
+    tp('Jar Platinum 500 ml', 3, 5),
+    tp('Lenor vonné perličky do prania Cotton Fresh 195 g', 4.19, 6.99),
+    tp('Lenor vonné perličky do prania Gold Orchid 195 g', 4.19, 6.99),
+    tp('Lenor vonné perličky do prania Spring Awakening 195 g', 4.19, 6.99),
+  ]);
+  assert.equal(r.length, 2);
+  assert.equal(r[0].produkt, 'Lenor vonné perličky do prania 195 g');
+  assert.deepEqual(r[0].varianty.map(v => v.nazov), ['Floral Bouquet', 'Cotton Fresh', 'Gold Orchid', 'Spring Awakening']);
+  assert.ok(r[0].varianty.every(v => v.obrazok && v.url && !('farba' in v)));
+  assert.equal(r[0].obrazok_url, r[0].varianty[0].obrazok);
+  assert.equal(r[0].nova_cena, 4.19);
+  assert.equal(r[0].povodna_cena, 6.99);
+  assert.equal(r[1].produkt, 'Jar Platinum 500 ml');
+});
+
+test('zlucPodlaNazvu: odtiene Maybelline s číslom, cena najlacnejšieho', () => {
+  const r = zlucPodlaNazvu([
+    tp('Maybelline New York Superfluff gél na obočie 257 Medium Brown 5 ml', 6.99, 11.69),
+    tp('Maybelline New York Superfluff gél na obočie 260 Deep Brown 5 ml', 6.49, 11.69),
+    tp('Maybelline New York Superfluff gél na obočie 250 Blonde 5 ml', 6.99, 11.69),
+  ]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].produkt, 'Maybelline New York Superfluff gél na obočie 5 ml');
+  assert.deepEqual(r[0].varianty.map(v => v.nazov), ['257 Medium Brown', '260 Deep Brown', '250 Blonde']);
+  assert.equal(r[0].nova_cena, 6.49);
+});
+
+test('zlucPodlaNazvu: rôzne produkty alebo veľkosti sa nespájajú', () => {
+  const vstup = [
+    tp('Nivea sprchový gél Care 250 ml', 2, 4),
+    tp('Nivea sprchový krém Soft 250 ml', 2, 4),          // spoločný základ len 2 slová
+    tp('Lenor aviváž Gold Orchid 1 l', 5, 9),
+    tp('Lenor aviváž Gold Orchid 2 l', 8, 14),             // iná veľkosť
+    tp('Samotný produkt 100 ml', 1, 2),
+  ];
+  const r = zlucPodlaNazvu(vstup);
+  assert.equal(r.length, vstup.length);
+  assert.ok(r.every(p => !p.varianty));
+});
+
+test('zlucPodlaNazvu: stabilný kľúč URL nezávisí od najlacnejšieho', () => {
+  const a = zlucPodlaNazvu([tp('Lenor vonné perličky do prania Floral Bouquet 195 g', 4, 7), tp('Lenor vonné perličky do prania Cotton Fresh 195 g', 5, 7)]);
+  const b = zlucPodlaNazvu([tp('Lenor vonné perličky do prania Floral Bouquet 195 g', 5, 7), tp('Lenor vonné perličky do prania Cotton Fresh 195 g', 4, 7)]);
+  assert.equal(a[0].url, b[0].url);
+});
+
+test('zostavVarianty: obrazok sa prenesie len pri platnej http(s) URL', () => {
+  const r = zostavVarianty([
+    { nazov: 'A', nova: 1, stara: 2, url: 'u1', obrazok: 'https://x/a.jpg' },
+    { nazov: 'B', nova: 1, stara: 2, url: 'u2', obrazok: 'javascript:alert(1)' },
+  ]);
+  assert.equal(r.varianty[0].obrazok, 'https://x/a.jpg');
+  assert.equal('obrazok' in r.varianty[1], false);
+});
