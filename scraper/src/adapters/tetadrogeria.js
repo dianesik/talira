@@ -1,31 +1,15 @@
 import { parsePrice } from '../normalize.js';
 
+const ZAKLAD_URL = 'https://www.tetadrogerie.sk';
+
 // Extrahuje URL produktov z listing stranky tetadrogeria.sk
 export function extrahujUrlZListingu(html) {
   const urls = new Set();
 
-  // Vzor 1: href na /produkt/ alebo slug s .html koncovkou
-  const r1 = /href="(\/[^"#?]+\.html)"/g;
-  for (const m of html.matchAll(r1)) {
-    const u = m[1];
-    // Vyluc navigaciu, kategorie, staticke stranky
-    if (/\/(zlava|akcie|kategoria|contact|about|cart|checkout|search|basket|login|register|wishlist|compare)/i.test(u)) continue;
-    if (u.split('/').filter(Boolean).length < 2) continue;
-    urls.add('https://www.tetadrogeria.sk' + u);
-  }
-
-  // Vzor 2: href obsahujuci /p/ alebo /produkt/
-  const r2 = /href="(\/(?:p|produkt|product)\/[^"#?]+)"/g;
-  for (const m of html.matchAll(r2)) {
-    urls.add('https://www.tetadrogeria.sk' + m[1]);
-  }
-
-  // Vzor 3: plne URL na ten isty domen
-  const r3 = /href="(https:\/\/www\.tetadrogeria\.sk\/[^"#?]+\.html)"/g;
-  for (const m of html.matchAll(r3)) {
-    const u = m[1];
-    if (/\/(zlava|akcie|kategoria|contact|about|cart|checkout|search|basket|login|register|wishlist|compare)/i.test(u)) continue;
-    urls.add(u);
+  // Produktove URL: /produkty/Kategoria-/DXXXXXX-Nazov-produktu/
+  const r = /href="(\/produkty\/[^"]+\/D\d+[^"]*\/)"/g;
+  for (const m of html.matchAll(r)) {
+    urls.add(ZAKLAD_URL + m[1]);
   }
 
   return [...urls];
@@ -33,30 +17,13 @@ export function extrahujUrlZListingu(html) {
 
 // Extrahuje produkty priamo z listingoveho HTML.
 // Vracia pole { produkt, url, obrazok_url, povodna_cena, nova_cena, zlavnene_percento }
-// Vyzaduje aspon povodnu a novu cenu; percento vypocita ak chyba.
 export function extrahujProduktyZListingu(html) {
-  const produkty = [];
-  const zakladUrl = 'https://www.tetadrogeria.sk';
-
-  // Cistý text pre orientaciu, ale parsujeme na HTML urovni
-  // Hladame opakovane bloky — kazdy produktovy card
-  // Vzory pre produkt kart:
-  //  <article ...> alebo <div class="...product..."> alebo <li class="...product...">
-
-  // Stratégia: najdeme vsetky "bloky" so zlavu ukazujuce obe ceny
-  // Typicky HTML kard obsahuje:
-  //   - <a href="/url.html"> s nazvom a obrazkom
-  //   - .price-old / .old-price / .regular-price
-  //   - .price-new / .price / .special-price / .sale-price
-  //   - .discount / .badge / .percent
-
-  // Extrahuj JSON-LD ItemList alebo viacero Product schém (ak su v listingu)
+  // Pokus o JSON-LD (tento web ho pravdepodobne nepouziva v listingu)
   const ldProducts = _extrahujJsonLdProdukty(html);
   if (ldProducts.length > 0) return ldProducts;
 
-  // Fallback: regex-based card extraction
-  // Rozdelime HTML na "karty" hladanim opakovaneho vzoru
-  return _extrahujKarty(html, zakladUrl);
+  // Fallback: regex parsovanie kart dlazdice
+  return _extrahujKarty(html);
 }
 
 function _extrahujJsonLdProdukty(html) {
@@ -120,95 +87,62 @@ function _ldItemNaProdukt(ld) {
 }
 
 // Regex-based extrakcia kart — fallback ked nie je JSON-LD
-function _extrahujKarty(html, zakladUrl) {
+// HTML struktura: <div class="dlazdice [extra-triedy]" data-kod_id="...">
+//   <div class="dlazdice_img"><a href="/produkty/Kat/DXXXXXX-Nazov/"><div class="bublinka bg_black">-26%</div><img src="../prilohy/XXX.jpg"></a></div>
+//   <div class="dlazdice_nadpis"><a href="..." class="nazov">Nazov produktu</a></div>
+//   <div class="cena_wrap"><div><div class="old_price">22,99</div><div class="cena  akciova_cena">16,99</div></div></div>
+// </div>
+function _extrahujKarty(html) {
   const produkty = [];
 
-  // Najdeme produktove karty podla typickych vzorcov pre tento typ eshopu
-  // Hladame bloky obsahujuce aspon: href + staru cenu + novu cenu
-  // Typicky: <div class="product ...">...</div> alebo <article ...>
-
-  // Rozdelenie podla produkt-class blokov
-  const cardSplit = html.split(/(?=<(?:article|div|li)\b[^>]+class="[^"]*(?:product|item|card)[^"]*")/i);
+  // Rozdelenie na karty podla class="dlazdice
+  const cardSplit = html.split(/(?=<div class="dlazdice\b)/i);
 
   for (const block of cardSplit) {
-    if (block.length < 50) continue;
+    if (block.length < 200) continue;
 
-    // Url produktu
-    const urlM = block.match(/href="(\/[^"#?]+(?:\.html|\.htm|\/))"/);
+    // Produktova URL: /produkty/Kategoria/DXXXXXX-Nazov/
+    const urlM = block.match(/href="(\/produkty\/[^"]+\/D\d+[^"]*\/)"/);
     if (!urlM) continue;
-    const url = zakladUrl + urlM[1];
+    const url = ZAKLAD_URL + urlM[1];
 
-    // Obrazok
-    const imgM = block.match(/(?:src|data-src)="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/i)
-      || block.match(/(?:src|data-src)="(\/[^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/i);
-    const obrazok_url = imgM
-      ? (imgM[1].startsWith('http') ? imgM[1] : zakladUrl + imgM[1])
-      : null;
-
-    // Nazov produktu — z title atributu alebo alt alebo textu linky
-    const nameM = block.match(/(?:title|alt)="([^"]{5,120})"/i)
-      || block.match(/<[ah][^>]*>\s*([A-ZÁČĎÉÍĽŇÓŠŤÚÝŽ][^<]{4,100})<\/[ah]>/i);
-    const produkt = nameM ? nameM[1].trim() : null;
+    // Nazov z class="nazov"
+    const nameM = block.match(/class="nazov"[^>]*>([\s\S]+?)<\/a>/);
+    if (!nameM) continue;
+    const produkt = nameM[1].replace(/\s+/g, ' ').trim();
     if (!produkt) continue;
 
-    // Ceny — hladame pary stara/nova
-    const { povodna_cena, nova_cena } = _extrahujCenyZBloku(block);
-    if (!povodna_cena || !nova_cena || nova_cena >= povodna_cena) continue;
+    // Stara cena: class="old_price" — ciarkou ako desatinny oddelovac, bez €
+    const oldPriceM = block.match(/class="old_price"[^>]*>\s*([\d,]+)\s*</);
+    if (!oldPriceM) continue;
+    const povodna_cena = parseFloat(oldPriceM[1].replace(',', '.'));
 
-    // Percento — z badge alebo vypocitame
-    let zlavnene_percento = _extrahujPercentoZBloku(block);
-    if (!zlavnene_percento) {
+    // Nova cena: class="cena  akciova_cena" (dvojmedzera!) — bez €
+    const newPriceM = block.match(/class="cena[^"]*akciova_cena[^"]*"[^>]*>\s*([\d,\s]+?)\s*</);
+    if (!newPriceM) continue;
+    const nova_cena = parseFloat(newPriceM[1].replace(/\s/g, '').replace(',', '.'));
+
+    if (!povodna_cena || !nova_cena || isNaN(povodna_cena) || isNaN(nova_cena)) continue;
+    if (nova_cena >= povodna_cena) continue;
+
+    // Percento zlaky z bublinka badge
+    let zlavnene_percento;
+    const percM = block.match(/class="bublinka[^"]*"[^>]*>\s*-?\s*(\d+)\s*%/);
+    if (percM) {
+      zlavnene_percento = parseInt(percM[1], 10);
+    } else {
       zlavnene_percento = Math.floor(((povodna_cena - nova_cena) / povodna_cena) * 100);
     }
     if (zlavnene_percento <= 0) continue;
+
+    // Obrazok: src="../prilohy/XXX.jpg" → https://www.tetadrogerie.sk/prilohy/XXX.jpg
+    const imgM = block.match(/src="\.\.\/prilohy\/([^"]+)"/);
+    const obrazok_url = imgM ? `${ZAKLAD_URL}/prilohy/${imgM[1]}` : null;
 
     produkty.push({ produkt, url, obrazok_url, povodna_cena, nova_cena, zlavnene_percento });
   }
 
   return produkty;
-}
-
-function _extrahujCenyZBloku(block) {
-  // Hladame vzor: kriznuta (stara) cena a normalna (nova) cena
-  // Typicke triedy: old-price, price-old, regular-price, was-price, compare-price
-  //                 new-price, price-new, special-price, sale-price, current-price
-
-  const textPlain = block
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#160;/g, ' ')
-    .replace(/[ \t]+/g, ' ');
-
-  // Vzor: "X € ... Y €" kde X > Y (stara a nova)
-  const ceny = [];
-  const cenaRe = /(\d{1,4}(?:[\s.]\d{3})*(?:,\d{2})?)\s*€/g;
-  for (const m of textPlain.matchAll(cenaRe)) {
-    const val = parsePrice(m[1] + ' €');
-    if (val && val > 0) ceny.push(val);
-  }
-
-  if (ceny.length < 2) return { povodna_cena: null, nova_cena: null };
-
-  // Predpoklada: prva cena vyssia (stara) a druha nizsia (nova)
-  // Alebo najvyssia a najnizsie
-  const max = Math.max(...ceny);
-  const min = Math.min(...ceny);
-  if (max === min) return { povodna_cena: null, nova_cena: null };
-
-  // Overime aspon 10% zlavu
-  if ((max - min) / max < 0.05) return { povodna_cena: null, nova_cena: null };
-
-  return { povodna_cena: max, nova_cena: min };
-}
-
-function _extrahujPercentoZBloku(block) {
-  // Vzor: "-40%" alebo "40%" v badge/span
-  const m = block.match(/[-–]?\s*(\d{1,3})\s*%/);
-  if (m) {
-    const p = parseInt(m[1], 10);
-    if (p > 0 && p < 100) return p;
-  }
-  return null;
 }
 
 // Parsuje detail stranku produktu na tetadrogeria.sk
