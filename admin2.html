@@ -926,6 +926,7 @@
     }
     .sk-img img { max-width: 100%; max-height: 100%; object-fit: contain; padding: 8px; }
     .sk-img-ph  { font-size: 32px; color: var(--text-3); }
+    .foto-maketa { opacity: 0.9; max-width: 100%; max-height: 100%; object-fit: contain; }
     .sk-body    { padding: 10px 12px; }
     .sk-eshop {
       font-size: 10px; font-weight: 600; letter-spacing: 0.05em;
@@ -992,6 +993,18 @@
     .sk-var-cena b { color: var(--accent); font-weight: 700; }
     .sk-var-cena s { display: block; color: var(--text-3); font-size: 11px; }
     a.sk-var-link { color: inherit; text-decoration: none; }
+
+    /* úprava variantov v drawer-i */
+    .sk-var-sekcia { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .sk-var-sekcia-hlava { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; font-size: 13px; }
+    .sk-var-sekcia-hlava span { color: var(--text-3); font-size: 12px; }
+    .sk-var-edit { display: grid; grid-template-columns: 56px 1fr 32px; gap: 8px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .sk-var-edit-foto { width: 56px; height: 56px; background: #fff; border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .sk-var-edit-foto img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .sk-var-edit-polia { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .sk-var-edit-polia .fl-input { padding: 8px 10px; font-size: 13px; }
+    .sk-var-edit-ceny { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .sk-var-sekcia-akcie { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
     /* pagination */
     .pager {
@@ -1817,6 +1830,14 @@
       <div class="fl-group">
         <input type="url" class="fl-input" id="sk-d-obrazok" placeholder=" ">
         <label class="fl-label" for="sk-d-obrazok">URL obrázka</label>
+      </div>
+      <div id="sk-d-varianty-wrap" class="sk-var-sekcia" style="display:none;">
+        <div class="sk-var-sekcia-hlava"><strong>Varianty</strong><span>Uprav každý variant zvlášť — názov, ceny, odkaz aj fotku. Hlavná cena sa prepočíta z najlacnejšieho.</span></div>
+        <div id="sk-d-varianty"></div>
+        <div class="sk-var-sekcia-akcie">
+          <button type="button" class="btn-secondary" onclick="skPridajVariant()">+ Pridať variant</button>
+          <button type="button" class="btn-secondary" onclick="rozdelitSkener()">Rozdeliť na samostatné produkty</button>
+        </div>
       </div>
     </div>
     <div class="drawer-footer">
@@ -2753,6 +2774,16 @@
     return 'pred ' + Math.floor(diff / 86400) + ' d';
   }
 
+  /* Maketa produktu, keď e-shop fotku nemá (rovnaká ako na webe) */
+  var FOTO_MAKETA = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">' +
+    '<rect x="50" y="34" width="60" height="48" rx="5" fill="#faf2f6" stroke="#e2d1d9" stroke-width="2"/>' +
+    '<path d="M50 50h60" stroke="#e2d1d9" stroke-width="2"/>' +
+    '<path d="M80 34v48" stroke="#e2d1d9" stroke-width="2"/>' +
+    '<text x="80" y="102" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#b9aab1">Bez fotky</text>' +
+    '</svg>');
+  var FOTO_MAKETA_HTML = '<img class="foto-maketa" src="' + FOTO_MAKETA + '" alt="Bez fotky">';
+
   function _escHtml(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
@@ -2859,7 +2890,7 @@
       '<div class="pk-img">' +
         (z.obrazok_url
           ? '<img src="' + _escHtml(z.obrazok_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
-          : '<span class="pk-img-placeholder">&#128247;</span>') +
+          : FOTO_MAKETA_HTML) +
         '<span class="pk-stav-badge"><span class="badge ' + (akt ? 'badge-green' : 'badge-gray') + '">' + (akt ? 'Aktívna' : 'Vypnutá') + '</span></span>' +
       '</div>' +
       '<div class="pk-body">' +
@@ -2892,7 +2923,7 @@
       '<div class="pr-img">' +
         (z.obrazok_url
           ? '<img src="' + _escHtml(z.obrazok_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
-          : '<span class="pr-img-placeholder">&#128247;</span>') +
+          : FOTO_MAKETA_HTML) +
       '</div>' +
       '<div class="pr-info">' +
         '<div class="pr-nazov">' + _escHtml(z.produkt || '—') + '</div>' +
@@ -3329,8 +3360,8 @@
       '<div class="sk-check">&#10003;</div>' +
       '<div class="sk-img">' +
         (x.obrazok_url
-          ? '<img src="' + _escHtml(x.obrazok_url) + '" loading="lazy" onerror="this.style.display=\'none\'">'
-          : '<span class="sk-img-ph">&#128247;</span>') +
+          ? '<img src="' + _escHtml(x.obrazok_url) + '" loading="lazy" onerror="this.onerror=null;this.src=FOTO_MAKETA">'
+          : FOTO_MAKETA_HTML) +
       '</div>' +
       '<div class="sk-body">' +
         '<div class="sk-eshop">' + eshopHtml + '</div>' +
@@ -3680,7 +3711,7 @@
 
   async function upravSkener(id) {
     var { data, error } = await _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, typ_parfumu, status, zlavnene_percento, kupon_kod, platna_do, eshop_akcia_id')
+      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, typ_parfumu, status, zlavnene_percento, kupon_kod, platna_do, eshop_akcia_id, varianty')
       .eq('id', id).single();
     if (error || !data) { zobrazToast('Chyba načítania produktu', 'danger'); return; }
 
@@ -3692,6 +3723,7 @@
     document.getElementById('sk-d-percento').value = data.zlavnene_percento || '';
     document.getElementById('sk-d-kupon').value    = data.kupon_kod || '';
     document.getElementById('sk-d-obrazok').value  = data.obrazok_url || '';
+    skNacitajVarianty(data.varianty);
     document.getElementById('sk-d-platna-do').value = data.platna_do ? data.platna_do.substring(0, 10) : '';
 
     _naplnKategorieSelect('sk-d-kategoria', data.kategoria);
@@ -3701,6 +3733,123 @@
     _nacitajAkcieDoSkDrawer(data.eshop_akcia_id);
 
     otvorDrawer('sk-drawer');
+  }
+
+  /* ═══════════ VARIANTY V DRAWERI (úprava jednotlivých variantov + rozdelenie) ═══════════ */
+  function skVariantRiadok(v) {
+    v = v || {};
+    var e = function(s) { return _escHtml(s == null ? '' : s); };
+    var div = document.createElement('div');
+    div.className = 'sk-var-edit';
+    div.innerHTML =
+      '<div class="sk-var-edit-foto">' + (v.obrazok ? '<img src="' + e(v.obrazok) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '</div>' +
+      '<div class="sk-var-edit-polia">' +
+        '<input type="text" class="fl-input sk-ve-nazov" placeholder="Názov variantu (napr. Lemon 750 ml)" value="' + e(v.nazov) + '">' +
+        '<div class="sk-var-edit-ceny">' +
+          '<input type="number" step="0.01" class="fl-input sk-ve-stara" placeholder="Pôvodná €" value="' + e(v.stara) + '">' +
+          '<input type="number" step="0.01" class="fl-input sk-ve-nova" placeholder="Nová €" value="' + e(v.nova) + '">' +
+        '</div>' +
+        '<input type="text" class="fl-input sk-ve-url" placeholder="URL variantu" value="' + e(v.url) + '">' +
+        '<input type="text" class="fl-input sk-ve-obrazok" placeholder="URL fotky variantu" value="' + e(v.obrazok) + '">' +
+      '</div>' +
+      '<button type="button" class="btn-icon sk-ve-del" title="Odstrániť variant" onclick="this.closest(\'.sk-var-edit\').remove()">&#10005;</button>';
+    var inp = div.querySelector('.sk-ve-obrazok');
+    inp.addEventListener('change', function() {
+      var f = div.querySelector('.sk-var-edit-foto');
+      f.innerHTML = inp.value.trim() ? '<img src="' + e(inp.value.trim()) + '" alt="" onerror="this.style.display=\'none\'">' : '';
+    });
+    return div;
+  }
+
+  function skPridajVariant(v) {
+    var kont = document.getElementById('sk-d-varianty');
+    if (kont) kont.appendChild(skVariantRiadok(v));
+  }
+
+  function skNacitajVarianty(varianty) {
+    var wrap = document.getElementById('sk-d-varianty-wrap');
+    var kont = document.getElementById('sk-d-varianty');
+    if (!wrap || !kont) return;
+    kont.innerHTML = '';
+    var ma = Array.isArray(varianty) && varianty.length > 0;
+    wrap.style.display = ma ? 'block' : 'none';
+    wrap.dataset.mal = ma ? '1' : '';
+    if (ma) varianty.forEach(function(v) { kont.appendChild(skVariantRiadok(v)); });
+  }
+
+  // Vráti pole variantov z formulára; null = produkt nemal varianty a nemá ich ani teraz
+  function skZozbierajVarianty() {
+    var wrap = document.getElementById('sk-d-varianty-wrap');
+    if (!wrap || !wrap.dataset.mal) return undefined;   // nechaj tak, ako je v databáze
+    var out = [];
+    document.querySelectorAll('#sk-d-varianty .sk-var-edit').forEach(function(r) {
+      var nazov = r.querySelector('.sk-ve-nazov').value.trim();
+      if (!nazov) return;
+      var nova = parseFloat(r.querySelector('.sk-ve-nova').value);
+      var stara = parseFloat(r.querySelector('.sk-ve-stara').value);
+      var v = { nazov: nazov, stara: isNaN(stara) ? null : stara, nova: isNaN(nova) ? null : nova, url: r.querySelector('.sk-ve-url').value.trim() || null };
+      var foto = r.querySelector('.sk-ve-obrazok').value.trim();
+      if (foto) v.obrazok = foto;
+      out.push(v);
+    });
+    return out;
+  }
+
+  // Cena hlavného záznamu = najlacnejší zľavnený variant (rovnako ako pri scrapovaní)
+  function skCenyZVariantov(varianty) {
+    var zlavnene = varianty.filter(function(v) { return v.nova != null && v.stara && v.stara > v.nova; });
+    var zdroj = zlavnene.length ? zlavnene : varianty.filter(function(v) { return v.nova != null; });
+    if (!zdroj.length) return null;
+    var n = zdroj.reduce(function(a, b) { return b.nova < a.nova ? b : a; });
+    return { nova: n.nova, stara: n.stara || null, perc: n.stara ? Math.round((1 - n.nova / n.stara) * 100) : null };
+  }
+
+  // Rozdelí zlúčený produkt späť na samostatné karty (každý variant = jedna karta)
+  async function rozdelitSkener() {
+    var id = document.getElementById('sk-d-id').value;
+    if (!id) return;
+    var { data: host, error } = await _supabase.from('scraper_produkty').select('*').eq('id', id).single();
+    if (error || !host) { zobrazToast('Chyba načítania: ' + (error ? error.message : ''), 'danger'); return; }
+    var varianty = Array.isArray(host.varianty) ? host.varianty : [];
+    if (varianty.length < 2) { zobrazToast('Tento produkt nemá varianty na rozdelenie.', 'info'); return; }
+    if (!confirm('Rozdeliť „' + host.produkt + '" na ' + varianty.length + ' samostatných kariet?')) return;
+
+    var kluc = host.notino_url ? 'notino_url' : 'alza_url';
+    var hostUrl = host[kluc] || host.odkaz_url || null;
+    var poradieHost = varianty.findIndex(function(v) { return v.url && v.url === hostUrl; });
+    if (poradieHost < 0) poradieHost = 0;
+
+    var zaklad = {};
+    Object.keys(host).forEach(function(k) { if (['id', 'created_at', 'updated_at'].indexOf(k) < 0) zaklad[k] = host[k]; });
+    var kartaZVariantu = function(v) {
+      var r = {};
+      Object.keys(zaklad).forEach(function(k) { r[k] = zaklad[k]; });
+      r.produkt = (host.produkt + ' ' + v.nazov).replace(/ +/g, ' ').trim();
+      r.nova_cena = v.nova;
+      r.povodna_cena = v.stara || null;
+      r.zlavnene_percento = v.stara && v.nova ? Math.round((1 - v.nova / v.stara) * 100) : host.zlavnene_percento;
+      r.obrazok_url = v.obrazok || host.obrazok_url || null;
+      r.varianty = null;
+      r.cena_po_kupone = null;
+      r.status = 'new';
+      if (v.url) { r.odkaz_url = v.url; r[kluc] = v.url; }
+      return r;
+    };
+
+    var nove = [];
+    varianty.forEach(function(v, i) { if (i !== poradieHost) nove.push(kartaZVariantu(v)); });
+    var bezUrl = nove.filter(function(r) { return !r[kluc] || r[kluc] === hostUrl; });
+    if (bezUrl.length) { zobrazToast('Niektoré varianty nemajú vlastnú URL, rozdelenie nie je možné. Doplň im URL v zozname variantov.', 'danger'); return; }
+
+    var hostPatch = kartaZVariantu(varianty[poradieHost]);
+    delete hostPatch[kluc];   // kľúč hostiteľa ostáva
+    var { error: e1 } = await _supabase.from('scraper_produkty').update(hostPatch).eq('id', id);
+    if (e1) { zobrazToast('Chyba pri rozdelení: ' + e1.message, 'danger'); return; }
+    var { error: e2 } = await _supabase.from('scraper_produkty').insert(nove);
+    if (e2) { zobrazToast('Prvá karta sa upravila, ostatné sa nepodarilo vytvoriť: ' + e2.message, 'danger'); return; }
+    zatvoriDrawer('sk-drawer');
+    zobrazToast('Rozdelené na ' + varianty.length + ' samostatných kariet.', 'success');
+    _nacitajSkenerPage();
   }
 
   async function ulozSkener() {
@@ -3727,6 +3876,18 @@
       platna_do:         document.getElementById('sk-d-platna-do').value || null,
       eshop_akcia_id:    akciaId,
     };
+    // upravené varianty (ak ich produkt má) → uložia sa a hlavná cena sa prepočíta z najlacnejšieho
+    var varianty = skZozbierajVarianty();
+    if (varianty !== undefined) {
+      update.varianty = varianty.length ? varianty : null;
+      var ceny = varianty.length ? skCenyZVariantov(varianty) : null;
+      if (ceny) {
+        update.nova_cena = ceny.nova;
+        update.povodna_cena = ceny.stara;
+        if (ceny.perc != null) update.zlavnene_percento = ceny.perc;
+      }
+      if (varianty.length && varianty[0].obrazok && !update.obrazok_url) update.obrazok_url = varianty[0].obrazok;
+    }
     var originalStatus = document.getElementById('sk-d-original-status').value;
     var btn = document.getElementById('sk-d-submit');
     if (btn) { btn.disabled = true; btn.textContent = 'Ukladám…'; }

@@ -253,3 +253,14 @@ test('zlucPodlaNazvu: viacslovné vône (Listerine) sa zlúčia', () => {
   assert.equal(r[0].produkt, 'Listerine ústna voda 500 ml');
   assert.equal(r[0].varianty.length, 3);
 });
+
+test('zlucPodlaNazvu: podobné názvy s rôznou veľkosťou (Garnier Cryo Jelly) sa zlúčia', () => {
+  const r = zlucPodlaNazvu([
+    tp('Garnier Cryo Jelly textilná pleťová maska s chladivým efektom -7 °C, 27 g', 1.99, 3.49),
+    tp('Garnier Cryo Jelly očná textilná maska s chladivým efektom -7 °C, 5 g', 1.99, 3.49),
+  ]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].varianty.length, 2);
+  assert.match(r[0].produkt, /^Garnier Cryo Jelly/);
+  assert.ok(r[0].varianty.every(v => /g$/.test(v.nazov)));
+});

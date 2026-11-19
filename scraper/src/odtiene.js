@@ -101,6 +101,7 @@ export function nazovBezOdtiena(produkt, nazvyOdtienov = []) {
 
 const MIN_ZAKLAD_S_VELKOSTOU = 2;   // spoločný začiatok + koniec názvu (v slovách), keď je známa veľkosť balenia
 const MIN_ZAKLAD_BEZ_VELKOSTI = 4;   // bez veľkosti musí byť spoločný základ dlhší (nespájať rôzne modely)
+const MIN_ZAKLAD_RAZNE_VELKOSTI = 5; // pri rôznych veľkostiach musí byť spoločný základ aspoň 5 slov
 const MAX_SLOV_VARIANTU = 6;         // názov variantu (vône / odtieňa) nemá byť dlhší ako 6 slov
 
 const JEDNOTKA = '(?:ml|l|g|kg|mg|ks|cm|mm|m)';
@@ -300,6 +301,30 @@ export function zlucPodlaNazvu(produkty) {
     const m = zlucClenov(clenovia, {
       produkt: clenovia[0].zaklad,
       nazvyVariantov: clenovia.map(c => c.velkost),
+    });
+    if (m) zaber(m, clenovia);
+  }
+
+  // 3. veľmi podobné názvy aj pri rôznej veľkosti (napr. Garnier Cryo Jelly pleťová maska 27 g / očná maska 5 g):
+  //    dlhý spoločný základ (aspoň 5 slov), rozdiel je v strede a/alebo vo veľkosti.
+  const zvysne = [];
+  for (const it of polozky) {
+    if (preskoc.has(it.idx) || jeParfum(it.p)) continue;
+    const { zaklad, velkost } = vytiahniVelkost(it.p.produkt);
+    const slovaBez = slova(zaklad);
+    if (slovaBez.length < MIN_ZAKLAD_RAZNE_VELKOSTI + 1) continue;
+    zvysne.push({ ...it, velkost, slova: slovaBez });
+  }
+  for (const s of najdiSkupiny(zvysne, MIN_ZAKLAD_RAZNE_VELKOSTI)) {
+    const clenovia = [...s.polozky].sort((a, b) => a.idx - b.idx);
+    const rozneVelkosti = new Set(clenovia.map(c => c.velkost.toLowerCase().replace(/\s+/g, ''))).size > 1;
+    const prvy = clenovia[0];
+    const m = zlucClenov(clenovia, {
+      produkt: [...prvy.slova.slice(0, s.lcp), ...prvy.slova.slice(prvy.slova.length - s.lcs), rozneVelkosti ? '' : prvy.velkost]
+        .filter(Boolean).join(' '),
+      nazvyVariantov: clenovia.map(c =>
+        [c.slova.slice(s.lcp, c.slova.length - s.lcs).join(' '), rozneVelkosti ? c.velkost : '']
+          .filter(Boolean).join(' ') || 'Základný'),
     });
     if (m) zaber(m, clenovia);
   }
