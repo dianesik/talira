@@ -37,13 +37,38 @@
         'telová kozmetika': 'telo',
     };
 
-    /* rôzne názvy tej istej podkategórie -> jeden názov */
+    /* rôzne názvy tej istej podkategórie -> jeden názov.
+       Podkategória = typ produktu (krém, sérum, rúž), nie účinok (hydratácia). */
     const PODKAT_ZLUCENIE = {
+        // parfémy
         'dámske parfémy': 'dámske', 'dámske vône': 'dámske',
         'pánske parfémy': 'pánske', 'pánske vône': 'pánske',
         'unisex parfémy': 'unisex', 'unisex vône': 'unisex',
-        'stylingové produkty': 'styling',
+        // pleť
+        'čistiaca kozmetika': 'čistenie a odlíčenie',
+        'hydratácia': 'pleťové krémy',
+        'sérum': 'séra a oleje',
         'maska na tvár': 'pleťové masky',
+        // vlasy
+        'vlasové séra': 'séra a oleje',
+        'olejčeky na vlasy': 'séra a oleje',
+        'vlasové masky a séra': 'masky a kúry',
+        'stylingové produkty': 'styling',
+        // líčenie
+        'foundation a bázy': 'make-up a púdre',
+        'nadácie a pudre': 'make-up a púdre',
+        'púder a korektor': 'make-up a púdre',
+        'bronzer a tvárenka': 'tvárenky a bronzery',
+        'riasenky a mihalnice': 'riasenky',
+        'lak na nechty': 'nechty',
+        // telo
+        'telové mlieko a krémy': 'telové mlieka a krémy',
+        // technika
+        'myši': 'myši a klávesnice',
+        'klávesnice': 'myši a klávesnice',
+        // deti
+        'bábiky': 'hračky',
+        'technológia': 'hračky',
     };
 
     /* podkategórie, ktoré nič nespresňujú (rovnaké ako kategória) – nezobrazujú sa */
@@ -51,18 +76,18 @@
 
     /* podkategórie, o ktorých vieme – čokoľvek iné admin nahlási ako nové */
     const ZNAME_PODKATEGORIE = {
-        'pleť': ['čistenie a odlíčenie', 'čistiaca kozmetika', 'hydratácia', 'opaľovanie', 'pleťové krémy', 'pleťové masky', 'séra a oleje', 'sérum'],
-        'líčenie': ['bronzer a tvárenka', 'foundation a bázy', 'lak na nechty', 'nadácie a pudre', 'nechty', 'očné tiene', 'púder a korektor', 'riasenky a mihalnice', 'rúže a lesky'],
-        'vlasy': ['kondicionéry', 'masky a kúry', 'olejčeky na vlasy', 'sérum', 'styling', 'šampóny', 'vlasové masky a séra', 'vlasové séra'],
+        'pleť': ['čistenie a odlíčenie', 'opaľovanie', 'pleťové krémy', 'pleťové masky', 'séra a oleje'],
+        'líčenie': ['make-up a púdre', 'nechty', 'očné tiene', 'riasenky', 'rúže a lesky', 'tvárenky a bronzery'],
+        'vlasy': ['kondicionéry', 'masky a kúry', 'séra a oleje', 'styling', 'šampóny'],
         'parfémy': ['dámske', 'pánske', 'unisex'],
-        'telo': ['peelingy', 'telové mlieko a krémy'],
+        'telo': ['peelingy', 'telové mlieka a krémy'],
         'hygiena': [],
         'zdravie': ['doplnky stravy'],
-        'deti': ['bábiky', 'prebaľovanie', 'technológia'],
+        'deti': ['hračky', 'prebaľovanie'],
         'móda': [],
         'šport': ['fitness a posilňovanie'],
         'domácnosť': [],
-        'technika': ['foto a gadgety', 'kancelária a ergonómia', 'klávesnice', 'myši', 'slúchadlá a audio'],
+        'technika': ['foto a gadgety', 'kancelária a ergonómia', 'myši a klávesnice', 'slúchadlá a audio'],
         'jedlo': [],
     };
 
@@ -140,14 +165,14 @@
 
         function polozka(text, pocet, akt, data) {
             const attr = Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ');
-            return `<button type="button" class="kat-panel-polozka${akt ? ' aktivna' : ''}" ${attr}>${esc(text)}<span class="kat-panel-pocet">${pocet}</span></button>`;
+            return `<button type="button" class="kat-panel-polozka${akt ? ' aktivna' : ''}" ${attr}>${esc(text)} <span class="kat-panel-pocet">(${pocet})</span></button>`;
         }
 
         function vykresli(kat) {
             const o = obsah(kat), s = m.stav();
             const vKat = s.kategoria === kat;
             let html = `<div class="kat-panel-obal"><div class="kat-panel-hlava"><span class="kat-panel-nazov">${esc(nazov(kat))}</span>`
-                + `<button type="button" class="kat-panel-vsetko" data-kat="${esc(kat)}">Zobraziť všetko <span class="kat-panel-pocet">${o.spolu}</span> →</button></div>`;
+                + `<button type="button" class="kat-panel-vsetko" data-kat="${esc(kat)}">Zobraziť všetko →</button></div>`;
             if (o.podkategorie.length) {
                 html += `<div class="kat-panel-stlpce">${o.podkategorie.map(([p, n]) => polozka(velke(p), n, vKat && s.podkategoria === p, { kat, pod: p })).join('')}</div>`;
             }
@@ -233,9 +258,33 @@
             zavri();
         });
         window.addEventListener('scroll', () => { if (!panel.hidden) poloha(); }, { passive: true });
-        window.addEventListener('resize', () => { if (!panel.hidden) poloha(); });
+        window.addEventListener('resize', () => { if (!panel.hidden) poloha(); sipky(); });
 
-        return { maObsah, zavri };
+        /* Šípky na posúvanie lišty, keď sa kategórie nezmestia do jedného riadku */
+        function sipky() {
+            const max = lista.scrollWidth - lista.clientWidth;
+            const l = lista.querySelector('.kat-sipka-vlavo'), p = lista.querySelector('.kat-sipka-vpravo');
+            if (l) l.hidden = lista.scrollLeft <= 2;
+            if (p) p.hidden = lista.scrollLeft >= max - 2;
+        }
+        function obnov() {
+            lista.insertAdjacentHTML('afterbegin', '<button type="button" class="kat-sipka kat-sipka-vlavo" aria-label="Posunúť kategórie doľava" hidden>‹</button>');
+            lista.insertAdjacentHTML('beforeend', '<button type="button" class="kat-sipka kat-sipka-vpravo" aria-label="Ďalšie kategórie" hidden>›</button>');
+            const akt = lista.querySelector('.btn-kategoria.aktivna');
+            if (akt && (akt.offsetLeft < lista.scrollLeft || akt.offsetLeft + akt.offsetWidth > lista.scrollLeft + lista.clientWidth)) {
+                lista.scrollLeft = akt.offsetLeft - 40;
+            }
+            sipky();
+        }
+        lista.addEventListener('scroll', sipky, { passive: true });
+        lista.addEventListener('click', e => {
+            const s = e.target.closest('.kat-sipka');
+            if (!s) return;
+            zavri();
+            lista.scrollBy({ left: (s.classList.contains('kat-sipka-vlavo') ? -1 : 1) * lista.clientWidth * 0.7, behavior: 'smooth' });
+        });
+
+        return { maObsah, zavri, obnov };
     }
 
     function esc(s) {

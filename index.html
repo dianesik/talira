@@ -56,7 +56,7 @@
             --velkost-nadpis-sekcie: 1.45em;                 /* Nadpis sekcie */
             --velkost-karta-nadpis: 1.25em;                  /* Nadpis na karte */
             --velkost-cena: 1.3em;                           /* Veľké číslo (cena / hodnotenie) */
-            --velkost-tlacidlo: 0.87em;                      /* Tlačidlá kategórií */
+            --velkost-tlacidlo: 0.8em;                       /* Tlačidlá kategórií */
             --hrubka-text: 400;                              /* Bežný text */
             --hrubka-nadpis: 300;                            /* Nadpisy */
             --hrubka-karta-nadpis: 600;                      /* Nadpis na karte */
@@ -280,21 +280,26 @@
         /* ============ KATEGÓRIE & SUBKATEGÓRIE ============ */
         .kategorie {
             background: var(--farba-kategorii);
-            padding: 16px 20px 20px;
-            text-align: center;
+            padding: 12px 20px;
             border-bottom: var(--ramik-hrubka) solid var(--farba-ramik);
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            align-items: center;
             justify-content: var(--zarovnanie-kategorii);
-            gap: 10px;
+            gap: 8px;
             position: sticky;
             top: 44px;
             z-index: 900;
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
         }
+        .kategorie::-webkit-scrollbar { display: none; }
         .btn-kategoria {
+            flex: 0 0 auto;
+            white-space: nowrap;
             background-color: var(--farba-pozadia);
             border: var(--ramik-hrubka) solid var(--farba-ramik);
-            padding: 8px 18px;
+            padding: 6px 14px;
             border-radius: var(--radius-tlacidlo);
             cursor: pointer;
             font-family: var(--font-text);
@@ -303,7 +308,7 @@
             color: var(--farba-textu);
             transition: 0.2s;
         }
-        .btn-kategoria:hover { border-color: var(--farba-akcent-tmavy); color: var(--farba-akcent-tmavy); }
+        .btn-kategoria:hover { border-color: var(--farba-akcent); }
         .btn-kategoria.aktivna {
             background: var(--farba-akcent);
             color: var(--farba-akcent-text);
@@ -311,7 +316,28 @@
             box-shadow: 0 3px 10px rgba(192, 0, 62, 0.16);
         }
 
-        .btn-kategoria.panel-otvoreny:not(.aktivna) { border-color: var(--farba-akcent-tmavy); color: var(--farba-akcent-tmavy); }
+        .btn-kategoria.panel-otvoreny:not(.aktivna) { border-color: var(--farba-akcent); }
+        .kat-sipka {
+            position: sticky;
+            z-index: 1;
+            flex: 0 0 auto;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            font-size: 1.2em;
+            line-height: 1;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .kat-sipka:hover { border-color: var(--farba-akcent); }
+        .kat-sipka-vlavo { left: 0; margin-right: -40px; }
+        .kat-sipka-vpravo { right: 0; margin-left: -40px; }
+        .kat-sipka::before { content: ''; position: absolute; top: -14px; bottom: -14px; z-index: -1; pointer-events: none; }
+        .kat-sipka-vlavo::before { left: -24px; right: -18px; background: linear-gradient(to left, transparent, var(--farba-kategorii) 45%); }
+        .kat-sipka-vpravo::before { left: -18px; right: -24px; background: linear-gradient(to right, transparent, var(--farba-kategorii) 45%); }
 
         /* Štítok s vybranou podkategóriou pod lištou (Pleť › Sérum ✕) */
         .sub-kategorie {
@@ -349,6 +375,64 @@
             line-height: 1;
         }
         .vyber-stitok button:hover { background: var(--farba-akcent); color: var(--farba-akcent-text); }
+
+/* ============ PREHLIADAČ ZNAČIEK (kategória Značky) ============ */
+        #znacky-prehliadac { background: var(--farba-subkategorii); border-bottom: var(--ramik-hrubka) solid var(--farba-ramik); }
+        .znacky-obal { max-width: var(--max-sirka); margin: 0 auto; padding: 16px var(--odsadenie-obsahu) 20px; }
+        .znacky-nacitavam { color: var(--farba-textu-tlmeny); }
+        .znacky-pismena {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 14px;
+            padding: 8px 10px;
+            background: var(--farba-plocha);
+            border-radius: var(--radius-box);
+        }
+        .znacky-pismeno {
+            min-width: 32px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            font-family: var(--font-nadpis);
+            font-size: 14px;
+            font-weight: 400;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .znacky-pismeno:hover { border-color: var(--farba-akcent); }
+        .znacky-skupina { scroll-margin-top: 120px; margin-bottom: 12px; }
+        .znacky-skupina-pismeno {
+            font-family: var(--font-nadpis);
+            font-size: 15px;
+            font-weight: 300;
+            color: var(--farba-textu-tlmeny);
+            padding: 3px 0;
+            margin-bottom: 8px;
+            border-bottom: 1px solid var(--farba-ramik);
+        }
+        .znacky-zoznam { display: flex; flex-wrap: wrap; gap: 6px; }
+        .znacka-btn {
+            padding: 6px 14px;
+            border-radius: var(--radius-tlacidlo);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            font-family: var(--font-text);
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .znacka-btn:hover { border-color: var(--farba-akcent); }
+        .znacka-btn.aktivna { background: var(--farba-akcent); border-color: var(--farba-akcent); color: var(--farba-akcent-text); }
+        .znacka-pocet { font-size: 0.9em; font-weight: 400; opacity: 0.6; }
+        .znacky-filtrovane { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--farba-textu-tlmeny); }
+        .znacky-aktivna { padding: 3px 12px; border-radius: var(--radius-tlacidlo); background: var(--farba-akcent); color: var(--farba-akcent-text); font-weight: 600; }
+        .znacky-zrusit { font-size: 12px; color: var(--farba-textu-tlmeny); background: none; border: none; cursor: pointer; text-decoration: underline; }
 
         /* Rozbaľovací panel s podkategóriami (otvára sa nad kategóriou) */
         .kat-panel {
@@ -394,12 +478,12 @@
             color: var(--farba-akcent);
         }
         .kat-panel-vsetko:hover { text-decoration: underline; text-underline-offset: 3px; }
-        .kat-panel-stlpce { columns: 210px; column-gap: 36px; }
+        .kat-panel-stlpce { columns: 180px; column-gap: 28px; }
         .kat-panel-polozka {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: baseline;
-            gap: 12px;
+            gap: 5px;
             width: 100%;
             break-inside: avoid;
             background: none;
@@ -1142,7 +1226,7 @@
                 align-items: center;
                 min-height: 44px;
             }
-            .btn-kategoria { padding: 8px 16px; }
+            .btn-kategoria { padding: 8px 14px; }
             .btn-subkategoria { padding: 8px 18px; }
 
             .kategorie { top: 42px; }
@@ -1307,7 +1391,7 @@
     <div class="kategorie" id="lista-kategorii"></div>
     <div class="sub-kategorie" id="lista-subkategorii"></div>
     <div class="kat-panel" id="kat-panel" hidden></div>
-    <div id="znacky-prehliadac" style="display:none; background:var(--farba-subkategorii,#fff3f9); border-bottom:1px solid var(--farba-okraj,#e8e0eb);"></div>
+    <div id="znacky-prehliadac" style="display:none;"></div>
 
     <div class="obsah sekcia-akcie">
         <div class="sekcia-hlavicka-flex">
@@ -1572,6 +1656,7 @@
                 const rozbal = katPanel && katPanel.maObsah(val) ? ' aria-haspopup="true" aria-expanded="false"' : '';
                 return `<button type="button" class="btn-kategoria ${aktualnaKategoria === val ? 'aktivna' : ''}" data-kat="${esc(val)}"${rozbal} onclick="filtrujKategoriu('${val}')">${esc(nazov)}</button>`;
             }).join('');
+            if (katPanel) katPanel.obnov();
 
             vygenerujSubbarPodkategorii();
         }
@@ -1662,52 +1747,41 @@
             const el = document.getElementById('znacky-prehliadac');
             if (!el) return;
             if (!nacitaneBrandy.length) {
-                el.innerHTML = '<div style="padding:16px 20px; color:#888;">Načítavam značky…</div>';
+                el.innerHTML = '<div class="znacky-obal znacky-nacitavam">Načítavam značky…</div>';
                 el.style.display = 'block';
                 return;
             }
             const zive = vsetkyZlavy.filter(z => jePonukaAktivna(z));
+            const videne = new Set();
             const pocty = {};
             nacitaneBrandy.forEach(b => {
-                const n = b.toLowerCase();
-                const c = zive.filter(z => (z.produkt || '').toLowerCase().includes(n)).length;
+                const kluc = b.normalize('NFC').trim().toLowerCase();
+                if (videne.has(kluc)) return;
+                videne.add(kluc);
+                const c = zive.filter(z => (z.produkt || '').toLowerCase().includes(kluc)).length;
                 if (c > 0) pocty[b] = c;
             });
-            const zoznB = nacitaneBrandy.filter(b => pocty[b]);
             const skupiny = {};
-            zoznB.forEach(b => {
+            Object.keys(pocty).forEach(b => {
                 const p = b.charAt(0).toUpperCase();
-                if (!skupiny[p]) skupiny[p] = [];
-                skupiny[p].push(b);
+                (skupiny[p] = skupiny[p] || []).push(b);
             });
-            const pismenka = Object.keys(skupiny).sort();
-            const navHtml = `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px;padding:8px 10px;background:rgba(0,0,0,.04);border-radius:8px;">` +
-                pismenka.map(p =>
-                    `<button onclick="document.getElementById('zp-${p}').scrollIntoView({behavior:'smooth',block:'start'})" ` +
-                    `style="min-width:30px;padding:4px 7px;border-radius:6px;font-size:13px;font-weight:600;` +
-                    `border:1px solid var(--farba-okraj,#e5e7eb);background:#fff;color:var(--farba-text,#1a1a1a);cursor:pointer;">${p}</button>`
-                ).join('') + `</div>`;
+            const pismenka = Object.keys(skupiny).sort((a, b) => a.localeCompare(b, 'sk'));
+            const navHtml = `<div class="znacky-pismena">` +
+                pismenka.map(p => `<button type="button" class="znacky-pismeno" onclick="document.getElementById('zp-${p}').scrollIntoView({behavior:'smooth',block:'start'})">${p}</button>`).join('') +
+                `</div>`;
             const aktBadge = aktualnaZnacka
-                ? `<div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;">` +
-                  `<span style="font-size:13px;color:#888;">Filtrované:</span>` +
-                  `<span style="padding:3px 12px;border-radius:20px;background:var(--farba-akcent);color:var(--farba-akcent-text);font-size:13px;font-weight:600;">${esc(aktualnaZnacka)}</span>` +
-                  `<button onclick="zmazZnacku()" style="font-size:12px;color:#888;background:none;border:none;cursor:pointer;text-decoration:underline;">Zrušiť</button></div>`
+                ? `<div class="znacky-filtrovane"><span>Filtrované:</span><span class="znacky-aktivna">${esc(aktualnaZnacka)}</span>` +
+                  `<button type="button" class="znacky-zrusit" onclick="zmazZnacku()">Zrušiť</button></div>`
                 : '';
             const brandsHtml = pismenka.map(p =>
-                `<div id="zp-${p}" style="scroll-margin-top:120px;margin-bottom:10px;">` +
-                `<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#999;padding:3px 0;border-bottom:1px solid var(--farba-okraj,#e5e7eb);margin-bottom:6px;">${p}</div>` +
-                `<div style="display:flex;flex-wrap:wrap;gap:6px;">` +
-                skupiny[p].map(b => {
-                    const isA = aktualnaZnacka === b;
-                    return `<button onclick="filtrujPodlaZnacky(${JSON.stringify(b)})" ` +
-                        `style="padding:5px 14px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;` +
-                        `border:1px solid ${isA ? 'var(--farba-akcent)' : 'var(--farba-ramik)'};` +
-                        `background:${isA ? 'var(--farba-akcent)' : '#fff'};` +
-                        `color:${isA ? 'var(--farba-akcent-text)' : 'var(--farba-textu)'};">` +
-                        `${esc(b)}<span style="font-size:11px;opacity:.6;margin-left:4px;">${pocty[b]}</span></button>`;
-                }).join('') + `</div></div>`
+                `<div class="znacky-skupina" id="zp-${p}"><div class="znacky-skupina-pismeno">${p}</div><div class="znacky-zoznam">` +
+                skupiny[p].map(b =>
+                    `<button type="button" class="znacka-btn${aktualnaZnacka === b ? ' aktivna' : ''}" onclick="filtrujPodlaZnacky(${esc(JSON.stringify(b))})">` +
+                    `${esc(b)} <span class="znacka-pocet">(${pocty[b]})</span></button>`
+                ).join('') + `</div></div>`
             ).join('');
-            el.innerHTML = `<div style="padding:14px 20px;">${aktBadge}${navHtml}${brandsHtml}</div>`;
+            el.innerHTML = `<div class="znacky-obal">${aktBadge}${navHtml}${brandsHtml}</div>`;
             el.style.display = 'block';
         }
 

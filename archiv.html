@@ -55,7 +55,7 @@
             --velkost-nadpis-sekcie: 1.3em;                  /* Nadpis sekcie */
             --velkost-karta-nadpis: 1.12em;                  /* Nadpis na karte */
             --velkost-cena: 1.35em;                          /* Veľké číslo (cena / hodnotenie) */
-            --velkost-tlacidlo: 0.85em;                      /* Tlačidlá kategórií */
+            --velkost-tlacidlo: 0.8em;                       /* Tlačidlá kategórií */
             --hrubka-text: 400;                              /* Bežný text */
             --hrubka-nadpis: 800;                            /* Nadpisy */
             --hrubka-karta-nadpis: 700;                      /* Nadpis na karte */
@@ -316,21 +316,26 @@
         /* ============ KATEGÓRIE & SUBKATEGÓRIE ============ */
         .kategorie {
             background-color: var(--farba-kategorii);
-            padding: 16px 20px;
-            text-align: center;
+            padding: 12px 20px;
             border-bottom: var(--ramik-hrubka) solid var(--farba-ramik);
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            align-items: center;
             justify-content: var(--zarovnanie-kategorii);
-            gap: 10px;
+            gap: 8px;
             position: sticky;
             top: 44px;
             z-index: 900;
             box-shadow: 0 1px 0 var(--farba-ramik);
         }
+        .kategorie::-webkit-scrollbar { display: none; }
         .btn-kategoria {
+            flex: 0 0 auto;
+            white-space: nowrap;
             background-color: var(--farba-pozadia);
             border: var(--ramik-hrubka) solid var(--farba-ramik);
-            padding: 8px 18px;
+            padding: 6px 14px;
             border-radius: var(--radius-tlacidlo);
             cursor: pointer;
             font-family: var(--font-text);
@@ -339,7 +344,7 @@
             color: var(--farba-textu);
             transition: 0.2s;
         }
-        .btn-kategoria:hover { border-color: var(--farba-akcent-tmavy); color: var(--farba-akcent-tmavy); }
+        .btn-kategoria:hover { border-color: var(--farba-akcent); }
         .btn-kategoria.aktivna {
             background: var(--farba-akcent);
             color: var(--farba-akcent-text);
@@ -347,7 +352,28 @@
             box-shadow: 0 3px 10px rgba(26, 107, 126,0.16);
         }
 
-        .btn-kategoria.panel-otvoreny:not(.aktivna) { border-color: var(--farba-akcent-tmavy); color: var(--farba-akcent-tmavy); }
+        .btn-kategoria.panel-otvoreny:not(.aktivna) { border-color: var(--farba-akcent); }
+        .kat-sipka {
+            position: sticky;
+            z-index: 1;
+            flex: 0 0 auto;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            font-size: 1.2em;
+            line-height: 1;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .kat-sipka:hover { border-color: var(--farba-akcent); }
+        .kat-sipka-vlavo { left: 0; margin-right: -40px; }
+        .kat-sipka-vpravo { right: 0; margin-left: -40px; }
+        .kat-sipka::before { content: ''; position: absolute; top: -14px; bottom: -14px; z-index: -1; pointer-events: none; }
+        .kat-sipka-vlavo::before { left: -24px; right: -18px; background: linear-gradient(to left, transparent, var(--farba-kategorii) 45%); }
+        .kat-sipka-vpravo::before { left: -18px; right: -24px; background: linear-gradient(to right, transparent, var(--farba-kategorii) 45%); }
 
         /* Štítok s vybranou podkategóriou pod lištou (Pleť › Sérum ✕) */
         .sub-kategorie {
@@ -430,12 +456,12 @@
             color: var(--farba-akcent);
         }
         .kat-panel-vsetko:hover { text-decoration: underline; text-underline-offset: 3px; }
-        .kat-panel-stlpce { columns: 210px; column-gap: 36px; }
+        .kat-panel-stlpce { columns: 180px; column-gap: 28px; }
         .kat-panel-polozka {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: baseline;
-            gap: 12px;
+            gap: 5px;
             width: 100%;
             break-inside: avoid;
             background: none;
@@ -1380,6 +1406,7 @@
                 const rozbal = katPanel && katPanel.maObsah(val) ? ' aria-haspopup="true" aria-expanded="false"' : '';
                 return `<button type="button" class="btn-kategoria ${aktualnaKategoria === val ? 'aktivna' : ''}" data-kat="${esc(val)}"${rozbal} onclick="filtrujKategoriu('${val}')">${esc(nazov)}</button>`;
             }).join('');
+            if (katPanel) katPanel.obnov();
 
             vygenerujSubbarPodkategorii();
         }
