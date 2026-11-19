@@ -3300,7 +3300,7 @@
     if (!v.length) return '';
     var cena = function(n) { return n != null && n !== '' ? Number(n).toFixed(2) + ' €' : ''; };
     return '<button type="button" class="sk-var-prepinac" aria-expanded="false">' +
-        '<span>' + v.length + ' variantov (vône / odtiene)</span><span class="sk-var-sipka">&#9662;</span></button>' +
+        '<span>' + v.length + ' variantov (veľkosti, vône, odtiene)</span><span class="sk-var-sipka">&#9662;</span></button>' +
       '<div class="sk-var-zoznam">' + v.map(function(r) {
         var foto = r.obrazok
           ? '<img src="' + _escHtml(r.obrazok) + '" loading="lazy" alt="" onerror="this.style.display=\'none\'">' : '';

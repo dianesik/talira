@@ -26,6 +26,7 @@ import { writeFile } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
 // store.js má upsertDoKatalogu (store-notino.js ho nemal → ukladanie do DB padalo).
 import { createStore } from './store.js';
+import { zlucStaging } from './zluc-staging.js';
 import { odtieneZNotina, percentoZlavy } from './odtiene.js';
 import {
   extrahujCenyZDetailu,
@@ -458,6 +459,9 @@ async function main() {
 
     console.log(`\nHotovo. Sken: ${sken}, nájdené ≥${args.minZlava}%: ${najd}.`);
     if (!args.dryRun) console.log(`Uložené: ${uloz}.`);
+
+    // Vône / odtiene / veľkosti toho istého produktu → jeden záznam s variantmi
+    if (!args.dryRun) await zlucStaging({ eshop: 'Notino' }).catch(e => console.warn(`  WARN zlučovanie variantov: ${e.message}`));
   } finally {
     await browser.close();
   }

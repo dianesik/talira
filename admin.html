@@ -2554,7 +2554,7 @@
 
               <input id="spnazov-${x.id}" value="${escAttr(x.produkt || '')}" placeholder="Názov produktu" aria-label="Názov produktu" style="margin-bottom:4px; font-weight:700;">
               ${Array.isArray(x.varianty) && x.varianty.length ? `<details class="skener-varianty">
-                <summary>${x.varianty.length} variantov (vône / odtiene)</summary>
+                <summary>${x.varianty.length} variantov (veľkosti, vône, odtiene)</summary>
                 ${x.varianty.map(v => `<div class="skener-var-riadok">
                   ${v.obrazok ? `<img class="skener-var-foto" src="${escAttr(v.obrazok)}" alt="" loading="lazy">` : '<span></span>'}
                   <span>${v.url ? `<a href="${escAttr(v.url)}" target="_blank" rel="noopener">${escAttr(v.nazov || '')}</a>` : escAttr(v.nazov || '')}</span>

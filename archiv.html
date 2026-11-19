@@ -1846,7 +1846,9 @@
             const uspora = (z.povodna_cena && z.nova_cena && !maVarianty) ? (z.povodna_cena - z.nova_cena).toFixed(2) : null;
 
             let variantyHtml = '';
-            const maFotky = maVarianty && z.varianty.some(v => v.obrazok);
+            /* čipy: varianty s vlastnou fotkou alebo veľkosti balenia (50 ml, 100 ml) */
+            const jeVelkost = v => /^(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:ml|l|g|kg|mg|ks|cm|mm|m)$/i.test(String(v.nazov || '').trim());
+            const maFotky = maVarianty && (z.varianty.some(v => v.obrazok) || z.varianty.every(jeVelkost));
             if (maFotky) {
                 const v0 = z.varianty[0];
                 variantyHtml = `

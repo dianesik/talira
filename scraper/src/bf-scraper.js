@@ -7,6 +7,7 @@ import { Fetcher } from './fetch-browser.js';
 import { extrahujZoStranky } from './adapters/alza.js';
 import { mapKategorie, zlavnenePercento } from './normalize.js';
 import { createStore } from './store.js';
+import { zlucStaging } from './zluc-staging.js';
 import { odkryAlzaDniKategorie } from './discover.js';
 import { jeVyluceny, jeVylucenaKategoriaAlza } from './filters.js';
 
@@ -259,6 +260,9 @@ async function main() {
   console.log(`\nHotovo. Skenovanych ${stats.skenovanych} produktov, ${stats.celkovo} unikatnych.`);
   if (stats.ulozenych > 0) console.log(`Ulozenych do skenera: ${stats.ulozenych}.`);
   else if (args.dryRun) console.log('(dry-run: ziadne ulozenie do DB)');
+
+  // Vône / odtiene / veľkosti toho istého produktu → jeden záznam s variantmi
+  if (!args.dryRun) await zlucStaging({ eshop: 'Alza' }).catch(e => console.warn(`  WARN zlučovanie variantov: ${e.message}`));
 
   if (extraKupony.length > 0) {
     const { writeFileSync } = await import('node:fs');

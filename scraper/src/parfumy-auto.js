@@ -178,7 +178,7 @@ async function reviewPerfumes() {
   // 2. Načítaj nové produkty
   let q = supabase
     .from('scraper_produkty')
-    .select('id, produkt, eshop, kategoria, podkategoria, typ_parfumu, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, odkaz_url, alza_url')
+    .select('id, produkt, eshop, kategoria, podkategoria, typ_parfumu, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, odkaz_url, alza_url, varianty')
     .eq('status', 'new');
   if (ESHOP_ARG !== 'all') q = q.eq('eshop', ESHOP_ARG);
 
@@ -255,6 +255,8 @@ async function reviewPerfumes() {
       odkaz_url:         p.odkaz_url || p.alza_url || null,
       platna_do:         null,   // Vivantis: žiadna platnosť
       je_aktivna:        true,
+      // veľkosti / vône toho istého parfumu (zlúčené v čakárni)
+      ...(Array.isArray(p.varianty) && p.varianty.length ? { varianty: p.varianty } : {}),
     };
 
     if (!DRY_RUN) {

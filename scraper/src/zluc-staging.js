@@ -1,0 +1,131 @@
+// Zlúči v čakárni (scraper_produkty, status = 'new') produkty, ktoré sú v podstate ten istý produkt
+// (iná vôňa / odtieň / veľkosť), do JEDNÉHO záznamu s poľom `varianty`.
+//
+// Spúšťa sa automaticky na konci každého scrapera (Alza, Black Friday, Notino, Vivantis, Vivantis BF),
+// alebo ručne:   npm run zluc            (všetky e-shopy)
+//                npm run zluc:dry        (len vypíše, čo by zlúčil)
+//                node src/zluc-staging.js --eshop Notino
+//
+// Pravidlá spájania sú v odtiene.js (zlucPodlaNazvu). Záznamy, ktoré už varianty majú
+// (odtiene z Notina / Vivantisu, Teta drogéria), sa nemenia. Schválené / zamietnuté sa nedotýkame.
+
+import 'dotenv/config';
+import { fileURLToPath } from 'url';
+import { createClient } from '@supabase/supabase-js';
+import { zlucPodlaNazvu, zostavVarianty, percentoZlavy } from './odtiene.js';
+
+const urlRiadku = r => r.odkaz_url || r.alza_url || r.notino_url || null;
+const maVarianty = r => Array.isArray(r.varianty) && r.varianty.length > 0;
+
+async function nacitajNove(supabase, eshop) {
+  const DAVKA = 1000;
+  let vsetky = [];
+  for (let od = 0; ; od += DAVKA) {
+    let q = supabase.from('scraper_produkty').select('*').eq('status', 'new')
+      .order('id', { ascending: true }).range(od, od + DAVKA - 1);
+    if (eshop) q = q.eq('eshop', eshop);
+    const { data, error } = await q;
+    if (error) throw error;
+    vsetky = vsetky.concat(data || []);
+    if (!data || data.length < DAVKA) break;
+  }
+  return vsetky;
+}
+
+export async function zlucStaging({ supabase, eshop = null, dryRun = false, log = console.log } = {}) {
+  if (!supabase) {
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      log('  zlučovanie variantov preskočené (chýba SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)');
+      return { zlucenych: 0, odstranenych: 0 };
+    }
+    supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  }
+
+  const riadky = await nacitajNove(supabase, eshop);
+  const hostitelia = riadky.filter(maVarianty);
+  const kandidati = riadky.filter(r => !maVarianty(r));
+  const naZmazanie = new Set();
+  let zlucenych = 0;
+
+  // Riadky, ktoré scraper znova vložil, hoci ich URL už je medzi variantmi zlúčeného produktu → preč
+  const znameUrl = new Set(hostitelia.flatMap(h => h.varianty.map(v => v.url).filter(Boolean)));
+  const nezname = [];
+  for (const r of kandidati) {
+    if (znameUrl.has(urlRiadku(r))) naZmazanie.add(r.id); else nezname.push(r);
+  }
+
+  const podlaEshopu = new Map();
+  for (const r of nezname) {
+    const k = r.eshop || '';
+    if (!podlaEshopu.has(k)) podlaEshopu.set(k, []);
+    podlaEshopu.get(k).push(r);
+  }
+
+  const aktualizacie = [];   // { id, patch }
+  for (const [e, zoznam] of podlaEshopu) {
+    const zluceneZaznamy = zlucPodlaNazvu(zoznam).filter(p => p._clenovia);
+    for (const m of zluceneZaznamy) {
+      const clenovia = m._clenovia;
+      // už existuje zlúčený produkt s rovnakým názvom? → varianty sa pripoja k nemu
+      const existujuci = hostitelia.find(h => h.eshop === e && String(h.produkt).toLowerCase() === m.produkt.toLowerCase());
+      let cielId = m.id;
+      let varianty = m.varianty;
+      let cena = { nova: m.nova_cena, stara: m.povodna_cena, perc: m.zlavnene_percento, kupon: m };
+      if (existujuci) {
+        cielId = existujuci.id;
+        const uz = new Set(existujuci.varianty.map(v => v.url));
+        const spolu = zostavVarianty([...existujuci.varianty, ...m.varianty.filter(v => !uz.has(v.url))]);
+        if (spolu) {
+          varianty = spolu.varianty;
+          cena = { nova: spolu.najlacnejsi.nova, stara: spolu.najlacnejsi.stara, perc: percentoZlavy(spolu.najlacnejsi.stara, spolu.najlacnejsi.nova), kupon: null };
+        }
+      }
+      const patch = {
+        produkt: m.produkt,
+        nova_cena: cena.nova,
+        povodna_cena: cena.stara,
+        zlavnene_percento: cena.perc,
+        obrazok_url: m.obrazok_url,
+        varianty,
+      };
+      if (!existujuci) {
+        for (const k of ['kupon_kod', 'kupon_zlava_perc', 'cena_po_kupone']) if (k in m) patch[k] = m[k];
+      } else {
+        delete patch.produkt;
+        delete patch.obrazok_url;
+      }
+      aktualizacie.push({ id: cielId, patch });
+      for (const c of clenovia) if (c.id !== cielId) naZmazanie.add(c.id);
+      zlucenych++;
+      log(`  [${e}] ${m.produkt} ← ${clenovia.length} záznamov (${varianty.map(v => v.nazov).join(', ')})${existujuci ? ' [pripojené k existujúcemu]' : ''}`);
+    }
+  }
+
+  if (!dryRun) {
+    for (const u of aktualizacie) {
+      const { error } = await supabase.from('scraper_produkty').update(u.patch).eq('id', u.id);
+      if (error) {
+        if (/varianty/i.test(error.message || '')) {
+          log('  WARN: scraper_produkty nemá stĺpec varianty — spusti migráciu 20261119_scraper_produkty_varianty.sql');
+          return { zlucenych: 0, odstranenych: 0 };
+        }
+        log(`  WARN update ${u.id}: ${error.message}`);
+        naZmazanie.delete(u.id);
+      }
+    }
+    const ids = [...naZmazanie];
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await supabase.from('scraper_produkty').delete().in('id', ids.slice(i, i + 200));
+      if (error) log(`  WARN delete: ${error.message}`);
+    }
+  }
+  log(`Zlučovanie variantov${dryRun ? ' (dry-run)' : ''}: ${zlucenych} produktov s variantmi, ${naZmazanie.size} samostatných záznamov odstránených z čakárne`);
+  return { zlucenych, odstranenych: naZmazanie.size };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const a = process.argv.slice(2);
+  const i = a.indexOf('--eshop');
+  zlucStaging({ eshop: i >= 0 ? a[i + 1] : null, dryRun: a.includes('--dry-run') })
+    .catch(e => { console.error(e); process.exit(1); });
+}

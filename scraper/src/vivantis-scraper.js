@@ -3,6 +3,7 @@ import { chromium } from 'playwright-extra';
 import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 chromium.use(StealthPlugin());
 import { createStore } from './store.js';
+import { zlucStaging } from './zluc-staging.js';
 import { extrahujUrlZListingu, extrahujDetail, kuponoveCenyZJsonLd } from './adapters/vivantis.js';
 import {
   nacitajOdtieneVivantis, suOdtieneVivantis, farbyOdtienovVivantis, zostavVariantyVivantis,
@@ -298,6 +299,9 @@ async function main() {
   } finally {
     await browser.close();
   }
+
+  // Vône / odtiene / veľkosti toho istého produktu → jeden záznam s variantmi
+  if (!args.dryRun) await zlucStaging({ eshop: 'Vivantis' }).catch(e => console.warn(`  WARN zlučovanie variantov: ${e.message}`));
 
   console.log(`\n${'='.repeat(50)}`);
   console.log(`CELKOVO ULOŽENÝCH: ${celkoveUlozene}`);

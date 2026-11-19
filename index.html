@@ -2192,7 +2192,9 @@
 
             let variantyHtml = '';
             const farbyOdtienov = maVarianty ? window.TaliraOdtiene.odtieneVariantov(z.varianty) : null;
-            const maFotky = maVarianty && z.varianty.some(v => v.obrazok);
+            /* čipy: varianty s vlastnou fotkou alebo veľkosti balenia (50 ml, 100 ml) */
+            const jeVelkost = v => /^(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:ml|l|g|kg|mg|ks|cm|mm|m)$/i.test(String(v.nazov || '').trim());
+            const maFotky = maVarianty && (z.varianty.some(v => v.obrazok) || z.varianty.every(jeVelkost));
             if (maFotky) {
                 const v0 = z.varianty[0];
                 variantyHtml = `

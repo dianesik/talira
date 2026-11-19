@@ -33,6 +33,8 @@
     "tetadrogeria:detail-dry": "node src/tetadrogeria-scraper.js --min-zlava 40 --detail --dry-run",
     "scrape:all": "node src/index.js --alzadni-odkryt && node src/notino-scraper.js --min-zlava 40 && node src/notino-scraper.js --url /parfemy/vypredaj/ --min-zlava 40",
     "scrape:all-dry": "node src/index.js --alzadni-odkryt --dry-run && node src/notino-scraper.js --min-zlava 40 --dry-run && node src/notino-scraper.js --url /parfemy/vypredaj/ --min-zlava 40 --dry-run",
+    "zluc": "node src/zluc-staging.js",
+    "zluc:dry": "node src/zluc-staging.js --dry-run",
     "test": "node --test",
     "review:auto": "node src/review-auto.js --eshop all",
     "review:auto-dry": "node src/review-auto.js --eshop all --dry-run",

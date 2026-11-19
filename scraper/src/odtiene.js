@@ -91,18 +91,22 @@ export function nazovBezOdtiena(produkt, nazvyOdtienov = []) {
   return n;
 }
 
-// ─── Spájanie podľa názvu (Teta drogéria) ───────────────────────────────────
-// E-shop vedie každú vôňu/odtieň ako samostatnú kartu v zozname, bez detailu:
+// ─── Spájanie podľa názvu (všetky e-shopy) ──────────────────────────────────
+// Niektoré e-shopy vedú každú vôňu / odtieň / veľkosť ako samostatnú kartu bez detailu:
 //   "Lenor vonné perličky do prania Floral Bouquet 195 g"
-//   "Lenor vonné perličky do prania Cotton Fresh 195 g"
-// Spoločný základ názvu + rovnaká veľkosť balenia = jeden produkt, rozdiel = variant.
-// Farbu NEvymýšľame — vône ju nemajú, `farba` ostane prázdna.
+//   "Lenor vonné perličky do prania Cotton Fresh 195 g"       → vône (rovnaká veľkosť)
+//   "Dior Sauvage EDT 60 ml" + "Dior Sauvage EDT 100 ml"       → veľkosti (rovnaký názov)
+// Spoločný základ názvu = jeden produkt, rozdiel = variant.
+// Farbu NEvymýšľame — vône a veľkosti ju nemajú, `farba` ostane prázdna.
 
 const MIN_SPOLOCNYCH_SLOV = 3;  // základ musí mať aspoň 3 slová ("Lenor vonné perličky …")
 const MAX_SLOV_VARIANTU   = 4;  // názov variantu nemá byť dlhší ako 4 slová
 
+const JEDNOTKA = '(?:ml|l|g|kg|mg|ks|cm|mm|m)';
 // koncová veľkosť balenia: "195 g", "5 ml", "2 x 50 ml", "1,5 l", "24 ks"
-const VELKOST_NA_KONCI = /\s+((?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:ml|l|g|kg|mg|ks|cm|mm|m))\s*$/i;
+const VELKOST_NA_KONCI = new RegExp('\\s+((?:\\d+\\s*x\\s*)?\\d+(?:[.,]\\d+)?\\s*' + JEDNOTKA + ')\\s*$', 'i');
+// veľkosť kdekoľvek v názve (aj v zátvorke: "Názov (50 ml)")
+const VELKOST_KDEKOLVEK = new RegExp('(?:^|[\\s(])((?:\\d+\\s*x\\s*)?\\d+(?:[.,]\\d+)?\\s*' + JEDNOTKA + ')(?=[\\s),;]|$)', 'i');
 
 export function rozdelVelkost(nazov) {
   const n = String(nazov || '').replace(/\s+/g, ' ').trim();
@@ -111,8 +115,31 @@ export function rozdelVelkost(nazov) {
   return { zaklad: n.slice(0, m.index).trim(), velkost: m[1].replace(/\s+/g, ' ').trim() };
 }
 
+/** Názov bez veľkosti kdekoľvek v texte + samotná veľkosť: "Dior Sauvage EDT 100 ml" → {zaklad:"Dior Sauvage EDT", velkost:"100 ml"} */
+export function vytiahniVelkost(nazov) {
+  const n = String(nazov || '').replace(/\s+/g, ' ').trim();
+  const m = n.match(VELKOST_KDEKOLVEK);
+  if (!m) return { zaklad: n, velkost: '' };
+  const start = m.index + (m[0].length - m[1].length);
+  const zaklad = (n.slice(0, start) + ' ' + n.slice(start + m[1].length))
+    .replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/[\s,;-]+$/, '').trim();
+  return { zaklad, velkost: m[1].replace(/\s+/g, ' ').trim() };
+}
+
+// hodnota veľkosti na triedenie: "1,5 l" → 1500, "2 x 50 ml" → 100
+function hodnotaVelkosti(v) {
+  const m = String(v).toLowerCase().match(/^(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*([a-z]+)$/);
+  if (!m) return 0;
+  const k = (m[3] === 'l' || m[3] === 'kg') ? 1000 : 1;
+  return (m[1] ? Number(m[1]) : 1) * parseFloat(m[2].replace(',', '.')) * k;
+}
+
 const slova = s => s.split(' ').filter(Boolean);
 const kluc = w => w.toLowerCase();
+const urlZaznamu = p => p.url || p.odkaz_url || p.alza_url || p.notino_url || null;
+const cenaZaznamu = p => (p.cena_po_kupone != null && p.cena_po_kupone < p.nova_cena ? p.cena_po_kupone : p.nova_cena);
+const jeParfum = p => !!p.typ_parfumu || /parf/i.test(p.kategoria || '')
+  || /eau de (toilette|parfum|cologne)|\b(edt|edp|edc)\b/i.test(p.produkt || '');
 
 function spolocnyZaciatok(poleSlov) {
   const prvy = poleSlov[0];
@@ -141,61 +168,104 @@ function najdiSkupiny(polozky) {
   return [...podla.values()].flatMap(najdiSkupiny);
 }
 
+// Zlúči členov skupiny do jedného záznamu (alebo null, ak z nich nevzíde aspoň 2 varianty).
+function zlucClenov(clenovia, { produkt, nazvyVariantov }) {
+  const fotky = new Set(clenovia.map(c => c.p.obrazok_url).filter(Boolean));
+  const fotkaKazdemu = fotky.size > 1;   // rovnaká fotka všade = čipy bez fotky
+  const res = zostavVarianty(clenovia.map((c, i) => ({
+    nazov: nazvyVariantov[i],
+    stara: c.p.povodna_cena,
+    nova: cenaZaznamu(c.p),
+    url: urlZaznamu(c.p),
+    obrazok: fotkaKazdemu ? c.p.obrazok_url : null,
+  })));
+  if (!res) return null;
+  const n = res.najlacnejsi;
+  const clenN = clenovia.find(c => urlZaznamu(c.p) === n.url) || clenovia[0];
+  // hostiteľ = člen so stabilnou (najmenšou) URL; najlacnejší sa medzi behmi mení
+  const hostitel = [...clenovia].sort((a, b) => String(urlZaznamu(a.p)).localeCompare(String(urlZaznamu(b.p))))[0];
+  const prvaFotka = res.varianty[0].obrazok || clenovia[0].p.obrazok_url || null;
+  return {
+    ...hostitel.p,
+    produkt,
+    url: urlZaznamu(hostitel.p),
+    obrazok_url: fotkaKazdemu ? prvaFotka : (clenN.p.obrazok_url || prvaFotka),
+    povodna_cena: n.stara,
+    nova_cena: clenN.p.nova_cena,
+    zlavnene_percento: clenN.p.zlavnene_percento ?? percentoZlavy(n.stara, n.nova),
+    kupon_kod: clenN.p.kupon_kod ?? null,
+    kupon_zlava_perc: clenN.p.kupon_zlava_perc ?? null,
+    cena_po_kupone: clenN.p.cena_po_kupone ?? null,
+    varianty: res.varianty,
+    _clenovia: clenovia.map(c => c.p),
+  };
+}
+
 /**
- * Spojí produkty, ktoré sa líšia len vôňou/odtieňom v názve, do jedného záznamu s `varianty`.
- * Vstup: [{ produkt, url, obrazok_url, povodna_cena, nova_cena, zlavnene_percento, … }]
- * Výstup: pole produktov v pôvodnom poradí (zlúčený je na mieste prvého člena);
- *   zlúčený = { …prvý člen, produkt: základ + veľkosť, nova/povodna/% najlacnejšieho,
- *               url najlacnejšieho, obrazok_url prvého variantu, varianty: [...] }
+ * Spojí produkty, ktoré sú v podstate ten istý produkt, do jedného záznamu s `varianty`.
+ *   1. Vône/odtiene: rovnaká koncová veľkosť + spoločný základ názvu (parfumy sa takto NEspájajú —
+ *      "Parfum" a "Intense" sú rôzne parfumy).
+ *   2. Veľkosti: rovnaký názov bez veľkosti, aspoň 2 rôzne veľkosti (aj parfumy: 50 ml / 100 ml).
+ * Vstup: [{ produkt, url|odkaz_url|alza_url, obrazok_url, povodna_cena, nova_cena, zlavnene_percento, … }]
+ * Výstup: pole v pôvodnom poradí (zlúčený je na mieste prvého člena); zlúčený nesie `varianty`
+ *   a `_clenovia` (pôvodné záznamy, ktoré do neho padli).
  */
 export function zlucPodlaNazvu(produkty) {
-  const polozky = (produkty || []).map((p, idx) => {
+  const vstup = produkty || [];
+  const polozky = vstup.map((p, idx) => {
     const { zaklad, velkost } = rozdelVelkost(p.produkt);
     return { p, idx, zaklad, velkost, slova: slova(zaklad) };
   });
 
-  // rovnaká veľkosť + rovnaké prvé slová (aby sme nezoskupovali celý e-shop naraz)
+  const zlucene = new Map(); // idx prvého člena → zlúčený produkt
+  const preskoc = new Set();
+  const zaber = (m, clenovia) => {
+    zlucene.set(Math.min(...clenovia.map(c => c.idx)), m);
+    for (const c of clenovia) preskoc.add(c.idx);
+  };
+
+  // 1. vône / odtiene — rovnaká veľkosť, rôzny koniec názvu (nie parfumy)
   const podlaVelkosti = new Map();
   for (const it of polozky) {
-    if (it.slova.length < MIN_SPOLOCNYCH_SLOV + 1) continue;
+    if (!it.velkost || it.slova.length < MIN_SPOLOCNYCH_SLOV + 1 || jeParfum(it.p)) continue;
     const k = it.velkost.toLowerCase().replace(/\s+/g, '');
     if (!podlaVelkosti.has(k)) podlaVelkosti.set(k, []);
     podlaVelkosti.get(k).push(it);
   }
-
-  const zlucene = new Map(); // idx prvého člena → zlúčený produkt
-  const preskoc = new Set();
   for (const skupinaVelkosti of podlaVelkosti.values()) {
     for (const s of najdiSkupiny(skupinaVelkosti)) {
       const clenovia = [...s.polozky].sort((a, b) => a.idx - b.idx);
-      const res = zostavVarianty(clenovia.map(c => ({
-        nazov: c.slova.slice(s.lcp).join(' '),
-        stara: c.p.povodna_cena,
-        nova: c.p.nova_cena,
-        url: c.p.url,
-        obrazok: c.p.obrazok_url,
-      })));
-      if (!res) continue;
       const prvy = clenovia[0];
-      const zaklad = prvy.slova.slice(0, s.lcp).join(' ');
-      const n = res.najlacnejsi;
-      zlucene.set(prvy.idx, {
-        ...prvy.p,
-        produkt: [zaklad, prvy.velkost].filter(Boolean).join(' '),
-        // stabilný kľúč záznamu: najmenšia URL člena (najlacnejší sa medzi behmi mení)
-        url: res.varianty.map(v => v.url).filter(Boolean).sort()[0] || prvy.p.url,
-        obrazok_url: res.varianty[0].obrazok || prvy.p.obrazok_url || null,
-        povodna_cena: n.stara,
-        nova_cena: n.nova,
-        zlavnene_percento: percentoZlavy(n.stara, n.nova),
-        varianty: res.varianty,
+      const m = zlucClenov(clenovia, {
+        produkt: [prvy.slova.slice(0, s.lcp).join(' '), prvy.velkost].filter(Boolean).join(' '),
+        nazvyVariantov: clenovia.map(c => c.slova.slice(s.lcp).join(' ')),
       });
-      for (const c of clenovia) preskoc.add(c.idx);
+      if (m) zaber(m, clenovia);
     }
   }
 
+  // 2. veľkosti — rovnaký názov bez veľkosti
+  const podlaZakladu = new Map();
+  for (const it of polozky) {
+    if (preskoc.has(it.idx)) continue;
+    const { zaklad, velkost } = vytiahniVelkost(it.p.produkt);
+    if (!velkost || slova(zaklad).length < 2) continue;
+    const k = zaklad.toLowerCase();
+    if (!podlaZakladu.has(k)) podlaZakladu.set(k, []);
+    podlaZakladu.get(k).push({ ...it, zaklad, velkost });
+  }
+  for (const skupina of podlaZakladu.values()) {
+    if (new Set(skupina.map(c => c.velkost.toLowerCase().replace(/\s+/g, ''))).size < 2) continue;
+    const clenovia = [...skupina].sort((a, b) => hodnotaVelkosti(a.velkost) - hodnotaVelkosti(b.velkost) || a.idx - b.idx);
+    const m = zlucClenov(clenovia, {
+      produkt: clenovia[0].zaklad,
+      nazvyVariantov: clenovia.map(c => c.velkost),
+    });
+    if (m) zaber(m, clenovia);
+  }
+
   const vysledok = [];
-  (produkty || []).forEach((p, idx) => {
+  vstup.forEach((p, idx) => {
     if (zlucene.has(idx)) vysledok.push(zlucene.get(idx));
     else if (!preskoc.has(idx)) vysledok.push(p);
   });

@@ -25,6 +25,7 @@ import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 chromium.use(StealthPlugin());
 import { writeFileSync, readFileSync, existsSync, appendFileSync } from 'node:fs';
 import { createStore } from './store.js';
+import { zlucStaging } from './zluc-staging.js';
 import { zostavVarianty, percentoZlavy, priemernaFarbaObrazka } from './odtiene.js';
 
 const BF_BASE_URL = 'https://www.vivantis.sk/black-friday-akcia/';
@@ -561,6 +562,9 @@ async function main() {
       if (nove.length > 0) console.log(`Nové kozmetika značky (čakajú na schválenie): ${nove.join(', ')}`);
     }
   }
+
+  // Vône / odtiene / veľkosti toho istého produktu → jeden záznam s variantmi
+  if (store) await zlucStaging({ eshop: 'Vivantis' }).catch(e => console.warn(`  WARN zlučovanie variantov: ${e.message}`));
 
   // JSON 1 = všetky varianty, zoradené od najvyššej zľavy
   vsetkyVarianty.sort((a, b) => (b.zlavnenePercento || -1) - (a.zlavnenePercento || -1));

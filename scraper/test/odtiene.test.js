@@ -161,7 +161,7 @@ test('zlucPodlaNazvu: rôzne produkty alebo veľkosti sa nespájajú', () => {
     tp('Nivea sprchový gél Care 250 ml', 2, 4),
     tp('Nivea sprchový krém Soft 250 ml', 2, 4),          // spoločný základ len 2 slová
     tp('Lenor aviváž Gold Orchid 1 l', 5, 9),
-    tp('Lenor aviváž Gold Orchid 2 l', 8, 14),             // iná veľkosť
+    tp('Lenor aviváž Spring Awakening 2 l', 8, 14),        // iná vôňa aj veľkosť
     tp('Samotný produkt 100 ml', 1, 2),
   ];
   const r = zlucPodlaNazvu(vstup);
@@ -182,4 +182,35 @@ test('zostavVarianty: obrazok sa prenesie len pri platnej http(s) URL', () => {
   ]);
   assert.equal(r.varianty[0].obrazok, 'https://x/a.jpg');
   assert.equal('obrazok' in r.varianty[1], false);
+});
+
+test('zlucPodlaNazvu: veľkosti toho istého produktu (aj parfum) → varianty "50 ml", "100 ml"', () => {
+  const par = (produkt, nova, stara) => ({ ...tp(produkt, nova, stara, 'https://x/rovnaka.jpg'), typ_parfumu: 'EDT', kategoria: 'Parfémy' });
+  const r = zlucPodlaNazvu([
+    par('Dior Sauvage EDT 100 ml', 80, 120),
+    par('Dior Sauvage EDT 60 ml', 60, 95),
+    par('Dior Sauvage EDP 100 ml', 90, 130),
+  ]);
+  assert.equal(r.length, 2);
+  const m = r[0];
+  assert.equal(m.produkt, 'Dior Sauvage EDT');
+  assert.deepEqual(m.varianty.map(v => v.nazov), ['60 ml', '100 ml']);
+  assert.ok(m.varianty.every(v => !('obrazok' in v)));   // rovnaká fotka → čipy bez fotky
+  assert.equal(m.nova_cena, 60);
+  assert.equal(m._clenovia.length, 2);
+  assert.equal(r[1].produkt, 'Dior Sauvage EDP 100 ml');
+});
+
+test('zlucPodlaNazvu: rôzne parfumy s rovnakou veľkosťou sa nespájajú ako vône', () => {
+  const par = (produkt) => ({ ...tp(produkt, 50, 100), typ_parfumu: 'EDP' });
+  const r = zlucPodlaNazvu([par('Paco Rabanne 1 Million Parfum 100 ml'), par('Paco Rabanne 1 Million Intense 100 ml')]);
+  assert.equal(r.length, 2);
+  assert.ok(r.every(p => !p.varianty));
+});
+
+test('zlucPodlaNazvu: veľkosť v zátvorke (Vivantis) sa zlúči', () => {
+  const r = zlucPodlaNazvu([tp('Chanel Coco Mademoiselle (50 ml)', 90, 130), tp('Chanel Coco Mademoiselle (100 ml)', 120, 170)]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].produkt, 'Chanel Coco Mademoiselle');
+  assert.deepEqual(r[0].varianty.map(v => v.nazov), ['50 ml', '100 ml']);
 });
