@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { chromium } from 'playwright-extra';
 import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 import { writeFileSync } from 'fs';
+import { createClient } from '@supabase/supabase-js';
 chromium.use(StealthPlugin());
 import { createStore } from './store.js';
 import {
@@ -44,6 +45,23 @@ function parseArgs(argv) {
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Načíta zoznam vylúčených kozmetických značiek z Supabase.
+// Pri dry-run alebo keď chýbajú env, vráti prázdne pole.
+async function nacitajVyluceneZnacky() {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return [];
+  try {
+    const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const { data } = await sb.from('kozmetika_vylucene_znacky').select('znacka');
+    return data ? data.map(r => r.znacka.toLowerCase()) : [];
+  } catch { return []; }
+}
+
+function jeVylucenaZnacka(nazov, vyluceneZnacky) {
+  if (!vyluceneZnacky.length) return false;
+  const n = nazov.toLowerCase();
+  return vyluceneZnacky.some(z => n.includes(z));
+}
 
 async function startBrowser() {
   const browser = await chromium.launch({ headless: true });
@@ -257,9 +275,15 @@ async function main() {
     // === FAZA 3: Filter + zoradenie podľa % zľavy ===
     console.log(`\nFáza 3 — filter ≥${args.minZlava}% a zoradenie...`);
 
+    const vyluceneZnacky = await nacitajVyluceneZnacky();
+    if (vyluceneZnacky.length > 0) {
+      console.log(`  Vylúčené značky (${vyluceneZnacky.length}): ${vyluceneZnacky.join(', ')}`);
+    }
+
     const filtrovane = finalneProdukty
       .filter(p => p.zlavnene_percento >= args.minZlava)
       .filter(p => !jeVyluceny({ produkt: p.produkt, kategoria: KATEGORIA }))
+      .filter(p => !jeVylucenaZnacka(p.produkt, vyluceneZnacky))
       .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento);
 
     console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom)`);
