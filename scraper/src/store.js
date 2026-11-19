@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { generujMatchKey } from './matching.js';
 import { zlucStaging } from './zluc-staging.js';
+import { kategorizujStaging } from './kategorizuj-staging.js';
 
 export function createStore({ zlucitNaKonci = true } = {}) {
   const supabase = createClient(
@@ -369,6 +370,9 @@ export function createStore({ zlucitNaKonci = true } = {}) {
       for (const eshop of dotknute) {
         try { await zlucStaging({ supabase, eshop }); }
         catch (e) { console.warn(`  WARN zlučovanie variantov (${eshop}): ${e.message}`); }
+        // potom zaradenie do kategórií a podkategórií (pravidlá + AI návrh na potvrdenie)
+        try { await kategorizujStaging({ supabase, eshop }); }
+        catch (e) { console.warn(`  WARN zaraďovanie do kategórií (${eshop}): ${e.message}`); }
       }
     });
   }

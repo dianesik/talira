@@ -115,6 +115,7 @@
     .badge-green  { background: var(--success-bg); color: var(--success-text); }
     .badge-red    { background: var(--danger-bg);  color: var(--danger-text);  }
     .badge-amber  { background: #f2f9c8;            color: #6b7a00;             } /* lime – Pantone 6424 C */
+    .badge-navrh  { background: #fff; color: var(--accent); border: 1px dashed var(--accent); } /* navrhnutá kategória na potvrdenie */
     .badge-pink   { background: var(--accent-bg);  color: var(--accent-text);  }
     .badge-gray   { background: var(--surface-2);  color: var(--text-2);       }
     .badge-blue   { background: #e0f2f7;           color: #1a6b7a;             } /* sky – Pantone 635 C */
@@ -1533,6 +1534,7 @@
             <span class="bulk-bar-pocet" id="sk-bulk-pocet"></span>
             <button class="bulk-bar-btn publikovat" id="sk-bulk-btn-pub" onclick="publikovatVybrateSkener()">&#10003; Publikovať vybrané</button>
             <button class="bulk-bar-btn zamietnut" id="sk-bulk-btn-zam" onclick="zamietnuVybrateSkener()">&#10005; Zamietnuť vybrané</button>
+            <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-potvrd" onclick="potvrdKategorieSkener()" title="Označeným kartám potvrdí navrhnutú kategóriu a podkategóriu">&#10003; Potvrdiť kategórie</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-spojit" onclick="spojitVybrateSkener()" title="Označené karty spojí do jedného produktu s variantmi">&#8644; Spojiť do jedného</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-vrat" onclick="vratDoNovychSkener()" style="display:none;">&#8635; Vrátiť do Nových</button>
             <button class="bulk-bar-btn zrusit" onclick="zrusitVyberSkener()">Zrušiť výber</button>
@@ -3075,7 +3077,7 @@
       _supabase.from('scraper_produkty').select('*', { count: 'exact', head: true }).in('status', ['approved', 'published']),
       _supabase.from('scraper_produkty').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
       _supabase.from('scraper_produkty')
-        .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, created_at', { count: 'exact' })
+        .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, potrebuje_kategoriu, created_at', { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(0, _skenerPageSize - 1),
     ]);
@@ -3160,7 +3162,7 @@
     var kat   = document.getElementById('sk-filter-kat')?.value    || '';
 
     var query = _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, created_at', { count: 'exact' })
+      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, potrebuje_kategoriu, created_at', { count: 'exact' })
       .order('created_at', { ascending: false });
 
     if (q)     query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
@@ -3370,7 +3372,9 @@
         '<div class="sk-meta">' +
           '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span>' +
           (x.zlavnene_percento ? '<span class="badge badge-pink">&minus;' + x.zlavnene_percento + '%</span>' : '') +
-          (x.kategoria ? '<span class="badge badge-gray">' + _escHtml(x.kategoria) + (x.podkategoria ? ' › ' + _escHtml(x.podkategoria) : '') + '</span>' : '') +
+          (x.kategoria ? '<span class="badge ' + ((x.potrebuje_kategoriu === true && x.podkategoria) ? 'badge-navrh' : 'badge-gray') + '"' +
+            ((x.potrebuje_kategoriu === true && x.podkategoria) ? ' title="Návrh od systému (AI / pravidlá) — skontroluj a potvrď"' : '') + '>' +
+            ((x.potrebuje_kategoriu === true && x.podkategoria) ? 'Návrh: ' : '') + _escHtml(x.kategoria) + (x.podkategoria ? ' › ' + _escHtml(x.podkategoria) : '') + '</span>' : '') +
         '</div>' +
         ((x.nova_cena != null || x.povodna_cena != null) ?
           '<div class="sk-cena">' +
@@ -3687,6 +3691,19 @@
     _skenerBulkKoniec(bar, pocetEl);
   }
 
+  /* Potvrdí navrhnuté kategórie (AI / pravidlá) u označených kariet bez ďalšej úpravy */
+  async function potvrdKategorieSkener() {
+    var ids = Array.from(_vybrateSkener);
+    if (ids.length === 0) { zobrazToast('Označ karty, ktorých kategórie chceš potvrdiť.', 'info'); return; }
+    var chunks = _chunkArr(ids, 200);
+    for (var i = 0; i < chunks.length; i++) {
+      var { error } = await _supabase.from('scraper_produkty').update({ potrebuje_kategoriu: false }).in('id', chunks[i]);
+      if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
+    }
+    zobrazToast('Kategórie potvrdené (' + ids.length + ').', 'success');
+    _skenerBulkKoniec(document.getElementById('sk-bulk-bar'), document.getElementById('sk-bulk-pocet'));
+  }
+
   async function vratDoNovychSkener() {
     var pocet = _vybrateSkener.size;
     if (pocet === 0) return;
@@ -3875,6 +3892,7 @@
       obrazok_url:       document.getElementById('sk-d-obrazok').value.trim() || null,
       platna_do:         document.getElementById('sk-d-platna-do').value || null,
       eshop_akcia_id:    akciaId,
+      potrebuje_kategoriu: false,   // človek si produkt pozrel → kategória je potvrdená
     };
     // upravené varianty (ak ich produkt má) → uložia sa a hlavná cena sa prepočíta z najlacnejšieho
     var varianty = skZozbierajVarianty();
