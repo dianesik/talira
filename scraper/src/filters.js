@@ -6,6 +6,16 @@ export const VYLUCENE_SLOVA = [
   'audiokniha', 'komiks', 'manga',
 ];
 
+// ─── Potreby pre zvieratá (krmivo, pamlsky, stelivo…) — Talira ich nechce ───────
+// Platí pre všetky e-shopy. Kontroluje sa názov produktu (case-insensitive, bez diakritiky).
+// Vzory sú regulárne výrazy; pridaj ďalšie podľa potreby.
+export const VYLUCENE_ZVIERATA = [
+  /(?<![\p{L}])(?:pre (?:psov|psa|mačky|macky|mačku|mačiatka|šteňatá|stenata|zvieratá|zvierata|domáce zvieratá|hlodavce|vtáky|ryby))(?![\p{L}])/u,
+  /(?<![\p{L}])(?:psov|psí|psia|psie|mačiek|mačací|mačacie|zvierat|zvieratá)(?![\p{L}])/u,
+  /(?<![\p{L}])(?:krmivo|granule|kapsičky|kapsicky|pamlsky|stelivo|obojok|vodítko)(?![\p{L}])/u,
+  /(?<![\p{L}])(?:whiskas|pedigree|felix|sheba|purina|brit care|perfect fit|dreamies|kitekat|chappi|cesar|friskies|hill'?s|royal canin|acana|orijen|josera|eukanuba|catsan)(?![\p{L}])/u,
+];
+
 // ─── Predpony názvu (Alza formátuje ako "Kategória: Produkt") ────────────────
 // Príklad: "Kniha: Harry Potter" → vylúčené kvôli predpone "Kniha:"
 export const VYLUCENE_PREDPONY = [
@@ -118,6 +128,12 @@ export function priradZPravidiel(nazov = '', pravidla) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Potreby pre psov / mačky / iné zvieratá (podľa názvu). */
+export function jeProduktPreZvierata(nazov = '') {
+  const n = String(nazov).toLowerCase();
+  return VYLUCENE_ZVIERATA.some(re => re.test(n));
+}
+
 /**
  * Vráti true ak má byť produkt vylúčený.
  * @param {{ produkt?: string, kategoria?: string, znacka?: string }} p
@@ -128,6 +144,7 @@ export function jeVyluceny({ produkt = '', kategoria = '', znacka = '' } = {}) {
   for (const slovo of VYLUCENE_SLOVA) {
     if (n.includes(slovo.toLowerCase())) return true;
   }
+  if (jeProduktPreZvierata(produkt)) return true;
   for (const predpona of VYLUCENE_PREDPONY) {
     if (produkt.startsWith(predpona)) return true;
   }
