@@ -24,7 +24,7 @@ const KATEGORIA = 'Drogéria';
 
 function parseArgs(argv) {
   const a = {
-    minZlava: 30,
+    minZlava: 40,
     dryRun: false,
     limit: Infinity,
     dumpHtml: false,     // --dump-html: uloži listing HTML na debug
