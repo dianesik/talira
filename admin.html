@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel | Bohatí bez peňazí</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="kategorie.js"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -442,6 +443,14 @@
       .panel-nadpis { font-size: .95em; font-weight: 700; color: var(--c-text); margin-bottom: 14px; }
       .dva-stlpce { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 
+      /* ─── UPOZORNENIE NA NEZARADENÉ KATEGÓRIE ─── */
+      .upozornenie-kat { display: none; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid var(--c-warning); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 22px; color: var(--c-text); font-size: 14px; line-height: 1.55; }
+      .upozornenie-kat h3 { margin: 0 0 8px; font-size: 1em; font-weight: 800; }
+      .upozornenie-kat h4 { margin: 12px 0 4px; font-size: .86em; font-weight: 700; }
+      .upozornenie-kat ul { margin: 0; padding-left: 18px; }
+      .upozornenie-kat p { margin: 12px 0 0; font-size: .86em; color: var(--c-text-2); }
+      .upozornenie-kat code { background: #fef3c7; padding: 1px 6px; border-radius: 4px; }
+
       /* ─── KPI CARDS ─── */
       .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
       .kpi-karta { background: var(--c-surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; border-top: 3px solid transparent; }
@@ -495,6 +504,12 @@
       .skener-karta { background: var(--c-surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; gap: 16px; }
       .skener-karta.stav-neaktivna { opacity: .6; }
       .skener-karta-left { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px; }
+      .skener-varianty { margin: 0 0 6px; border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: #fff; }
+      .skener-varianty summary { cursor: pointer; padding: 6px 10px; font-size: 0.82em; font-weight: 700; }
+      .skener-var-riadok { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; padding: 5px 10px; border-top: 1px solid var(--c-border); font-size: 0.8em; }
+      .skener-var-foto { width: 40px; height: 40px; object-fit: contain; background: #fff; border: 1px solid var(--c-border); border-radius: 4px; }
+      .skener-var-cena { text-align: right; white-space: nowrap; }
+      .skener-var-cena s { display: block; color: #98908f; font-size: 0.9em; }
       .skener-foto { width: 84px; height: 84px; object-fit: cover; border-radius: var(--radius-sm); background: #f8fafc; }
       .skener-foto-nieco { width: 84px; height: 84px; background: #f8fafc; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 2em; }
       .skener-scarcity { font-size: 11px; font-weight: 600; text-align: center; }
@@ -545,7 +560,12 @@
       /* ─── VARIANTS FORM ─── */
       .form-variants-box { border: 1.5px solid var(--c-border); border-radius: var(--radius); padding: 14px; margin-top: 6px; background: var(--c-bg); }
       .variant-item { margin-bottom: 10px; }
-      .variant-item-grid { display: grid; grid-template-columns: 1fr 100px 100px auto; gap: 8px; margin-bottom: 4px; }
+      .variant-item-grid { display: grid; grid-template-columns: auto 1fr 100px 100px auto; gap: 8px; margin-bottom: 4px; align-items: center; }
+      .var-odtien { display: flex; align-items: center; gap: 4px; margin: 0; cursor: pointer; }
+      .var-odtien input[type="color"] { width: 34px; height: 34px; padding: 2px; border-radius: 50%; border: 1px solid var(--c-border); background: none; cursor: pointer; margin: 0; }
+      .var-odtien input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+      .var-odtien input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+      .var-odtien input[type="checkbox"] { width: auto; margin: 0; }
       .variant-item-grid input { margin-bottom: 0; }
       .var-url { margin-bottom: 0; font-size: 12px; }
       .checkbox-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
@@ -733,6 +753,8 @@
           </header>
 
           <main class="dash-content" id="hlavny-obsah">
+
+            <div class="upozornenie-kat" id="upozornenie-kategorie" role="status"></div>
 
             <!-- PREHĽAD -->
             <section class="sekcia" id="sekcia-prehlad" style="display: block;">
@@ -1597,19 +1619,27 @@
         document.body.classList.remove('modal-otvoreny');
       }
 
-      function pridajVariantRiadok(nazov = '', stara = '', nova = '', url = '') {
+      function pridajVariantRiadok(nazov = '', stara = '', nova = '', url = '', farba = '', obrazok = '') {
         const wrapper = document.getElementById('kontajner-variantov');
         const div = document.createElement('div');
         div.className = 'variant-item';
+        const e = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const odhad = window.TaliraOdtiene.farbaVariantu({ nazov });
         div.innerHTML = `
           <div class="variant-item-grid">
-            <input type="text" placeholder="Presný model (napr. White / Black)" class="var-nazov" value="${nazov}">
-            <input type="number" step="0.01" placeholder="Pôvodná €" class="var-stara" value="${stara}">
-            <input type="number" step="0.01" placeholder="Nová €" class="var-nova" value="${nova}">
+            <label class="var-odtien" title="Farba odtieňa – na webe sa zobrazí ako krúžok">
+              <input type="color" class="var-farba" value="${e(farba || odhad || '#cccccc')}" aria-label="Farba odtieňa">
+              <input type="checkbox" class="var-ma-farbu" ${farba ? 'checked' : ''} aria-label="Použiť vlastnú farbu odtieňa">
+            </label>
+            <input type="text" placeholder="Odtieň / model (napr. 168 Copper Attraction)" class="var-nazov" value="${e(nazov)}">
+            <input type="number" step="0.01" placeholder="Pôvodná €" class="var-stara" value="${e(stara)}">
+            <input type="number" step="0.01" placeholder="Nová €" class="var-nova" value="${e(nova)}">
             <button type="button" class="btn-del-variant" onclick="this.closest('.variant-item').remove()">✕</button>
           </div>
-          <input type="text" placeholder="Presná URL adresa na tento konkrétny model" class="var-url" value="${url}" style="margin-bottom: 0;">
+          <input type="text" placeholder="Presná URL adresa na tento konkrétny model" class="var-url" value="${e(url)}" style="margin-bottom: 4px;">
+          <input type="text" placeholder="URL fotky tohto variantu (voliteľné — na webe sa ukáže po výbere)" class="var-obrazok" value="${e(obrazok)}" style="margin-bottom: 0;">
         `;
+        div.querySelector('.var-farba').addEventListener('input', () => { div.querySelector('.var-ma-farbu').checked = true; });
         wrapper.appendChild(div);
       }
 
@@ -1621,7 +1651,9 @@
           const stara = parseFloat(it.querySelector('.var-stara').value) || null;
           const nova = parseFloat(it.querySelector('.var-nova').value) || null;
           const url = it.querySelector('.var-url').value.trim();
-          if (nazov) varianty.push({ nazov, stara, nova, url });
+          const farba = it.querySelector('.var-ma-farbu').checked ? it.querySelector('.var-farba').value : null;
+          const obrazok = (it.querySelector('.var-obrazok')?.value || '').trim();
+          if (nazov) varianty.push({ nazov, stara, nova, url, ...(farba ? { farba } : {}), ...(obrazok ? { obrazok } : {}) });
         });
         return varianty;
       }
@@ -1708,6 +1740,9 @@
         });
         document.getElementById('zoznam-kategorii-napoveda').innerHTML = unikatneKats.map(k => `<option value="${k}">`).join('');
 
+        const { data: akcieKat } = await _supabase.from('eshop_akcie').select('kategorie');
+        zobrazUpozornenieKategorii(window.TaliraKategorie.skontroluj(zlavy, akcieKat));
+
         document.getElementById('akcia-kategorie-checkboxy').innerHTML = unikatneKats.map(k => `
           <label><input type="checkbox" name="akcia_kategorie" value="${k.toLowerCase()}"> ${k}</label>
         `).join('');
@@ -1727,6 +1762,25 @@
         filterAkciaEshopSel.innerHTML = '<option value="vsetky">Všetky e-shopy</option>' + vsetkyEshopy.map(e => `<option value="${e.toLowerCase()}">${e}</option>`).join('');
 
         aktualizujNapoveduPodkategorii();
+      }
+
+      function zobrazUpozornenieKategorii({ kategorie, podkategorie }) {
+        const box = document.getElementById('upozornenie-kategorie');
+        if (!kategorie.length && !podkategorie.length) { box.style.display = 'none'; return; }
+        const zliav = n => n === 1 ? '1 zľava' : n < 5 ? `${n} zľavy` : `${n} zliav`;
+        const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        let html = `<h3>Treba zaradiť nové kategórie</h3>`;
+        if (kategorie.length) {
+          html += `<h4>Nezaradené kategórie – na webe ich nevidno v lište, len vo „Všetky akcie“</h4><ul>`
+            + kategorie.map(k => `<li><strong>${e(k.nazov)}</strong> (${zliav(k.pocet)})</li>`).join('') + `</ul>`;
+        }
+        if (podkategorie.length) {
+          html += `<h4>Nové podkategórie – na webe sa už zobrazujú, len ich treba skontrolovať</h4><ul>`
+            + podkategorie.map(p => `<li>${e(p.kategoria)} › <strong>${e(p.podkategoria)}</strong> (${zliav(p.pocet)})</li>`).join('') + `</ul>`;
+        }
+        html += `<p>Zaraďujú sa v súbore <code>kategorie.js</code> – stačí napísať Claudovi, kam ktorá patrí.</p>`;
+        box.innerHTML = html;
+        box.style.display = 'block';
       }
 
       // Navrhy podkategorii: predvoleny zoznam pre kategoriu + vsetky uz ulozene v DB.
@@ -1864,7 +1918,7 @@
 
         vycistiVarianty();
         if (z.varianty && Array.isArray(z.varianty)) {
-          z.varianty.forEach(v => pridajVariantRiadok(v.nazov, v.stara, v.nova, v.url));
+          z.varianty.forEach(v => pridajVariantRiadok(v.nazov, v.stara, v.nova, v.url, v.farba, v.obrazok));
         }
 
         aktualizujNapoveduPodkategorii();
@@ -2499,6 +2553,14 @@
               </div>
 
               <input id="spnazov-${x.id}" value="${escAttr(x.produkt || '')}" placeholder="Názov produktu" aria-label="Názov produktu" style="margin-bottom:4px; font-weight:700;">
+              ${Array.isArray(x.varianty) && x.varianty.length ? `<details class="skener-varianty">
+                <summary>${x.varianty.length} variantov (veľkosti, vône, odtiene)</summary>
+                ${x.varianty.map(v => `<div class="skener-var-riadok">
+                  ${v.obrazok ? `<img class="skener-var-foto" src="${escAttr(v.obrazok)}" alt="" loading="lazy">` : '<span></span>'}
+                  <span>${v.url ? `<a href="${escAttr(v.url)}" target="_blank" rel="noopener">${escAttr(v.nazov || '')}</a>` : escAttr(v.nazov || '')}</span>
+                  <span class="skener-var-cena"><strong>${fmtCena(v.nova)}</strong>${v.stara ? `<s>${fmtCena(v.stara)}</s>` : ''}</span>
+                </div>`).join('')}
+              </details>` : ''}
               ${x.eshop === 'Notino'
                 ? `<a class="skener-alza-zdroj" href="${escAttr(x.notino_url || '')}" target="_blank" rel="noopener">Notino › ${escAttr(x.kategoria || 'kategória')}</a>`
                 : `<a class="skener-alza-zdroj" href="${escAttr(x.alza_url || '')}" target="_blank" rel="noopener" title="Zdroj na Alze: ${escAttr(x.alza_kategoria || '')}">Alza › ${escAttr(x.alza_kategoria || 'kategória')}${x.alza_podkategoria ? ' › ' + escAttr(x.alza_podkategoria) : ''}</a>`
@@ -2640,7 +2702,9 @@
             verdikt,
             platna_do,
             eshop_akcia_id,
-            je_aktivna: true
+            je_aktivna: true,
+            // odtiene kozmetiky zo scrapera (krúžky na webe)
+            ...(Array.isArray(p.varianty) && p.varianty.length ? { varianty: p.varianty } : {})
           }]);
           if (zobrazChybuSupabase(eZlavy, 'Publikovanie')) return;
 

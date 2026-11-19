@@ -1,5 +1,5 @@
 -- =====================================================================
--- ZABEZPECENIE PROJEKTU "BOHATI BEZ PENAZI"  (2026-09-14)
+-- ZABEZPECENIE PROJEKTU "TALIRA"  (2026-09-14)
 -- RLS na vsetkych tabulkach + supabase auth admin_users
 -- ---------------------------------------------------------------------
 -- PORADIE DODRZIAVAT:

@@ -206,6 +206,8 @@ function toRow(p) {
     cena_po_kupone: null,
     pocet_kusov: null,
     status: 'new',
+    // vône/odtiene toho istého produktu (každý s vlastnou fotkou), ak sa zlúčili
+    ...(Array.isArray(p.varianty) && p.varianty.length ? { varianty: p.varianty } : {}),
   };
 }
 
@@ -286,6 +288,8 @@ async function main() {
       .filter(p => !jeVylucenaZnacka(p.produkt, vyluceneZnacky))
       .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento);
 
+    // Vône / odtiene / veľkosti toho istého produktu sa spoja automaticky po skončení
+    // scrapera (store.js → zluc-staging.js), rovnako ako pri všetkých ostatných e-shopoch.
     console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom)`);
 
     // === FAZA 4: Uloženie do Supabase ===

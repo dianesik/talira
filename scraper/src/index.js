@@ -131,10 +131,12 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
       };
     });
 
-    const vlozene = store ? await store.upsertProdukty(radky) : radky;
-    lokalneUlozene += vlozene.length;
-    stats.ulozenych += vlozene.length;
-    console.log(`  [${kategoria.nazov}] strana ${strana + 1}: ULOZENYCH ${vlozene.length} → ${radky.map(r => r.produkt).slice(0, 3).join(' | ')}${radky.length > 3 ? ' ...' : ''}`);
+    const res = store ? await store.upsertDoKatalogu(radky) : null;
+    const pocetUlozenych = res ? (res.staging + res.snapshots) : radky.length;
+    lokalneUlozene += pocetUlozenych;
+    stats.ulozenych += pocetUlozenych;
+    const resInfo = res ? ` (staging:${res.staging} snap:${res.snapshots} akt:${res.aktivovane})` : '';
+    console.log(`  [${kategoria.nazov}] strana ${strana + 1}: ULOZENYCH ${pocetUlozenych}${resInfo} → ${radky.map(r => r.produkt).slice(0, 3).join(' | ')}${radky.length > 3 ? ' ...' : ''}`);
 
     if (stats.celkovo >= args.limit) break;
   }
@@ -225,6 +227,7 @@ async function main() {
   console.log(`\nHotovo. Skenovanych ${stats.skenovanych} produktov, ${stats.celkovo} unikatnych.`);
   if (stats.ulozenych > 0) console.log(`Ulozenych do skenera: ${stats.ulozenych}.`);
   else if (args.dryRun) console.log('(dry-run: ziadne ulozenie do DB)');
+
 }
 
 main().catch(e => {

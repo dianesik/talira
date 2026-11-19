@@ -3,37 +3,115 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Bohatí bez peňazí – kurátorsky vybrané a overené beauty zľavy. ">
-    <title>Bohatí bez peňazí | Najlepšie beauty zľavy</title>
+    <meta name="description" content="Talira – kurátorsky vybrané a overené beauty zľavy prémiových značiek.">
+    <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="kategorie.js"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
       const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
     </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+        /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
+           Hlavná stránka (index.html). Všetky farby, písma, veľkosti, tvary a rozloženie.
+           Celý blok až po KONIEC môžeš nahradiť kódom z Dizajnového ihriska.
+           =================================================================== */
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap');
 
         :root {
-            --farba-pozadia: #fef6fa;
-            --farba-hlavicky: #ffffff;
-            --farba-kategorii: #ffffff;
-            --farba-subkategorii: #fff3f9;
-            --farba-textu: #141414;
-            --farba-cervena-zlava: #d90065;
-            --farba-bannera: #b80057;
-            --farba-ruzova-akcent: #ff309b;
-            --farba-ruzova-soft: #ffe3f1;
-            --farba-stara-cena: #98908f;
-            --farba-ramik-karty: #f2dfea;
-            --farba-paticka: #ffffff;
-            --farba-hairline: rgba(0, 0, 0, 0.06);
-            --tien-karta: 0 2px 10px rgba(255, 48, 155, 0.04);
-            --tien-vznak: 0 8px 28px rgba(20, 20, 20, 0.10);
-            --tracking-nadpis: -0.02em;
-            --tracking-stitok: 0.04em;
-            --radius-karta: 24px;
+            /* ---------- Farby ---------- */
+            --farba-akcent: #E4016F;                         /* Akcent (banner, tlačidlá, štítky so zľavou) */
+            --farba-akcent-tmavy: #3B3B3B;                   /* Akcent ako text na bielom */
+            --farba-akcent-text: #ffffff;                    /* Text na akcentovom pozadí */
+            --farba-akcent-jemny: #F1FFE5;                   /* Jemný odtieň akcentu (kupón, tip) */
+            --farba-akcent-okraj: #A8FD63;                   /* Okraj kupónu a jemných prvkov */
+            --farba-pozadia: #FAFAFA;                        /* Pozadie stránky */
+            --farba-textu: #404040;                          /* Hlavný text */
+            --farba-textu-jemny: #555555;                    /* Vedľajší text */
+            --farba-textu-tlmeny: #636363;                   /* Tlmený text (popisy, dátumy) */
+            --farba-stara-cena: #888888;                     /* Prečiarknutá pôvodná cena */
+            --farba-ramik: #D0D0D0;                          /* Okraje tlačidiel a polí */
+            --farba-hairline: rgba(0, 0, 0, 0.16);           /* Jemné linky kariet (priehľadnosť) */
+            --farba-plocha: #F2F2F2;                         /* Sivá plocha (vyhľadávanie, tip) */
+            --farba-tmava: #000000;                          /* Tmavé tlačidlá (Kúpiť, aktívna strana) */
+            --farba-banner-pozadie: #FF80BD;                 /* Banner – pozadie */
+            --farba-banner-text: #FFFFFF;                    /* Banner – text */
+            --farba-hlavicky: #FFFFFF;                       /* Hlavička */
+            --farba-kategorii: #FFFFFF;                      /* Lišta kategórií */
+            --farba-karty: #FFFFFF;                          /* Karty a okná */
+            --farba-paticka: #FF80BD;                        /* Pätička */
+            --farba-paticka-text: #000000;                   /* Pätička – text */
+            --farba-paticka-ciara: #000000;                  /* Pätička – deliace čiary */
+
+            /* ---------- Písmo ---------- */
+            --font-text: 'Unbounded', sans-serif;            /* Bežný text */
+            --font-nadpis: 'Figtree', sans-serif;            /* Nadpisy */
+            --font-logo: 'Playfair Display', serif;          /* Logo Talira */
+            --font-tagline: 'Plus Jakarta Sans', sans-serif; /* Podtitul pod logom */
+            --font-mono: 'Manrope', sans-serif;              /* Technický text (kódy, štítky) */
+            --velkost-zaklad: 16px;                          /* Základná veľkosť písma */
+            --velkost-logo: 38px;                            /* Logo */
+            --velkost-banner: 0.89em;                        /* Banner */
+            --velkost-nadpis-sekcie: 1.45em;                 /* Nadpis sekcie */
+            --velkost-karta-nadpis: 1.25em;                  /* Nadpis na karte */
+            --velkost-cena: 1.3em;                           /* Veľké číslo (cena / hodnotenie) */
+            --velkost-tlacidlo: 0.8em;                       /* Tlačidlá kategórií */
+            --hrubka-text: 400;                              /* Bežný text */
+            --hrubka-nadpis: 300;                            /* Nadpisy */
+            --hrubka-karta-nadpis: 600;                      /* Nadpis na karte */
+            --hrubka-cena: 800;                              /* Veľké číslo */
+            --hrubka-tlacidlo: 700;                          /* Tlačidlá */
+            --hrubka-banner: 800;                            /* Banner */
+            --hrubka-logo: 500;                              /* Logo */
+            --tracking-nadpis: -0.01em;                      /* Nadpisy */
+            --tracking-stitok: 0.045em;                      /* Štítky a malé texty */
+            --tracking-logo: 0.115em;                        /* Logo */
+            --transform-nadpis: none;                        /* Nadpisy písať */
+
+            /* ---------- Tvary ---------- */
+            --radius-karta: 12px;                            /* Karty */
+            --radius-tlacidlo: 40px;                         /* Tlačidlá a vyhľadávanie */
+            --radius-stitok: 5px;                            /* Štítky (zľava, kupón) */
+            --radius-box: 0px;                               /* Boxy v detaile (tip, hodnotenia) */
+            --radius-modal: 0px;                             /* Okno s detailom */
+            --ramik-hrubka: 1px;                             /* Hrúbka okrajov */
+            --tien-karta: 0 14px 34px rgba(0, 0, 0, 0.16);   /* Tieň karty pri prejdení myšou */
+            --karta-hover-posun: -4px;                       /* Nadvihnutie karty pri prejdení */
+
+            /* ---------- Rozloženie ---------- */
+            --max-sirka: 1680px;                             /* Maximálna šírka obsahu */
+            --odsadenie-obsahu: 46px;                        /* Okraj obsahu po stranách */
+            --odsadenie-obsahu-y: 20px;                      /* Okraj obsahu hore */
+            --odsadenie-hlavicky: 12px;                      /* Výška hlavičky (vnútorný okraj) */
+            --medzera-mriezky: 6px;                          /* Medzera medzi kartami */
+            --min-karta-produkt: 235px;                      /* Min. šírka karty (viac = menej stĺpcov) */
+            --min-karta-akcia: 240px;                        /* Min. šírka karty akcie */
+            --pomer-karty-akcie: auto;                       /* Tvar karty akcie */
+            --vyska-obrazka: 165px;                          /* Výška obrázka produktu */
+            --padding-karty-y: 15px;                         /* Vnútorný okraj karty – zvislo */
+            --padding-karty-x: 16px;                         /* Vnútorný okraj karty – vodorovne */
+            --zarovnanie-kategorii: flex-start;              /* Zarovnanie kategórií */
+
+            /* ---------- Poradie sekcií (menšie číslo = vyššie) a zobrazenie (none = skryté) ---------- */
+            --poradie-banner: 1;                             /* Horný banner */
+            --zobrazit-banner: flex;                         /* Horný banner */
+            --poradie-hlavicka: 2;                           /* Hlavička s logom */
+            --zobrazit-hlavicka: block;                      /* Hlavička s logom */
+            --poradie-kategorie: 3;                          /* Lišta kategórií */
+            --zobrazit-kategorie: flex;                      /* Lišta kategórií */
+            --poradie-akcie: 4;                              /* Prebiehajúce akcie */
+            --zobrazit-akcie: block;                         /* Prebiehajúce akcie */
+            --poradie-produkty: 5;                           /* Zľavy na produkty */
+            --zobrazit-produkty: block;                      /* Zľavy na produkty */
+            --poradie-archiv-odkaz: 6;                       /* Tlačidlo do archívu */
+            --zobrazit-archiv-odkaz: block;                  /* Tlačidlo do archívu */
+            --poradie-paticka: 7;                            /* Pätička */
+            --zobrazit-paticka: block;                       /* Pätička */
+        }
+        /* ==================== DIZAJN TALIRA – KONIEC ==================== */
+        :root {
+            --farba-subkategorii: #ffffff;
         }
 
         * { box-sizing: border-box; }
@@ -52,7 +130,9 @@
         body {
             background-color: var(--farba-pozadia);
             color: var(--farba-textu);
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: var(--font-text);
+            font-size: var(--velkost-zaklad);
+            font-weight: var(--hrubka-text);
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
@@ -60,254 +140,386 @@
 
         body.modal-otvoreny { overflow: hidden; }
 
-        /* ============ HORNÝ BANNER BAR (sticky, elegantný blush) ============ */
+        /* ============ PORADIE A ZOBRAZENIE SEKCIÍ (hodnoty v DIZAJN TALIRA) ============ */
+        body { display: flex; flex-direction: column; }
+        .top-lista { order: var(--poradie-banner); display: var(--zobrazit-banner); }
+        .hlavicka { order: var(--poradie-hlavicka); display: var(--zobrazit-hlavicka); }
+        .kategorie { order: var(--poradie-kategorie); display: var(--zobrazit-kategorie); }
+        .sub-kategorie, #znacky-prehliadac { order: var(--poradie-kategorie); }
+        .sekcia-akcie { order: var(--poradie-akcie); display: var(--zobrazit-akcie); }
+        .sekcia-produkty { order: var(--poradie-produkty); display: var(--zobrazit-produkty); }
+        .sekcia-archiv-odkaz { order: var(--poradie-archiv-odkaz); display: var(--zobrazit-archiv-odkaz); }
+        .hlavna-paticka { order: var(--poradie-paticka); display: var(--zobrazit-paticka); }
+
+        /* ============ HORNÝ BANNER BAR ============ */
         .top-lista {
             position: sticky;
             top: 0;
             z-index: 999;
-            background: #111111;
-            color: #ff309b;
-            padding: 12px 20px;
-            font-weight: 600;
-            font-size: 0.9em;
-            display: flex;
+            background: var(--farba-banner-pozadie);
+            color: var(--farba-banner-text);
+            padding: 10px 20px;
+            font-weight: var(--hrubka-banner);
+            font-size: var(--velkost-banner);
             justify-content: center;
             align-items: center;
             text-align: center;
             cursor: pointer;
             transition: opacity 0.2s;
-            letter-spacing: 0.2px;
+            letter-spacing: 0.3px;
         }
-        .top-lista:hover { opacity: 0.95; }
+        .top-lista:hover { opacity: 0.92; }
 
-        /* ============ PLAVAJÚCA HORNÁ LIŠTA V HERO (logo vľavo, odkaz vpravo) ============ */
-        .hero-hlavicka {
+        /* ============ KOMPAKTNÝ HEADER ============ */
+        .hlavicka {
+            background: var(--farba-hlavicky);
+            border-bottom: none;
+            padding: var(--odsadenie-hlavicky) 40px;
             position: relative;
-            z-index: 3;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 18px 40px 0;
         }
-        .hlavne-logo {
-            /* Logo je štvorcové (logo.png 2000x2000), takže výška = šírka.
-               110px ponecháva hlavičku vzdušnú a neroztlačí navigáciu. */
-            height: 110px;
-            max-height: 110px;
-            width: auto;
-            display: block;
-            object-fit: contain;
-            mix-blend-mode: multiply;
-        }
-        .nav-pilulka {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(255, 255, 255, 0.55);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            color: #333;
-            border: 1px solid rgba(255, 255, 255, 0.85);
-            padding: 9px 18px;
-            border-radius: 999px;
-            font-size: 0.85em;
-            font-weight: 700;
-            text-decoration: none;
-            transition: 0.2s;
-        }
-        .nav-pilulka:hover {
-            border-color: var(--farba-ruzova-akcent);
-            color: var(--farba-ruzova-akcent);
-            box-shadow: 0 4px 12px rgba(255, 48, 155, 0.08);
-            background: rgba(255, 255, 255, 0.85);
-        }
-
-        /* ============ HERO SEKCIE S GRADIENTOM ============ */
-        .hero {
-            position: relative;
-            overflow: hidden;
-            /* Koncový stop je presne --farba-pozadia (#fef6fa), nie biela #ffffff.
-               Bez toho bol na spodku hero viditeľný odskok do studenej bielej. */
-            background: radial-gradient(120% 85% at 50% -10%, #ff2089 0%, #ff6eb5 35%, #fff0f7 70%, var(--farba-pozadia) 100%);
-        }
-        .hero-obal {
-            position: relative;
-            z-index: 2;
-            max-width: 860px;
+        .hlavicka-obal {
+            max-width: var(--max-sirka);
             margin: 0 auto;
-            padding: 64px 24px 40px;
-            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
         }
-        .hero-ktag {
-            display: inline-block;
-            font-size: 0.72em;
-            font-weight: 700;
-            letter-spacing: 4px;
-            text-transform: uppercase;
-            color: var(--farba-cervena-zlava);
-            background: #fff;
-            border: 1px solid var(--farba-ramik-karty);
-            padding: 8px 18px;
-            border-radius: 999px;
-            margin-bottom: 22px;
-            box-shadow: 0 2px 10px rgba(255, 48, 155, 0.04);
+        .hlavicka-vlavo {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            flex-shrink: 0;
         }
-        .hero-nadpis {
-            font-size: clamp(2rem, 5vw, 3.4rem);
-            font-weight: 800;
-            letter-spacing: var(--tracking-nadpis);
-            margin: 0 0 14px 0;
-            line-height: 1.12;
-            color: #111111;
+        .logo-link { text-decoration: none; }
+        .talira-logo {
+            font-family: var(--font-logo);
+            font-size: var(--velkost-logo);
+            font-weight: var(--hrubka-logo);
+            color: var(--farba-textu);
+            letter-spacing: var(--tracking-logo);
+            display: block;
+            line-height: 1;
         }
-        .hero-nadpis em {
-            font-style: normal;
-            color: var(--farba-cervena-zlava);
+        .hlavicka-tagline {
+            font-size: 11px;
+            color: var(--farba-textu-tlmeny);
+            font-weight: 400;
+            margin: 0;
+            letter-spacing: 0.02em;
+            font-family: var(--font-tagline);
         }
-        .hero-popis {
-            font-size: 1.05em;
-            color: #555555;
-            line-height: 1.7;
-            max-width: 620px;
-            margin: 0 auto 30px auto;
-        }
-
-        /* Glassmorphic vyhľadávanie */
-        .hero-search {
+        .hlavicka-vpravo {
             display: flex;
             align-items: center;
             gap: 10px;
-            max-width: 560px;
-            margin: 0 auto;
-            background: rgba(255, 255, 255, 0.62);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.85);
-            border-radius: 40px;
-            padding: 7px 7px 7px 24px;
-            box-shadow: var(--tien-vznak);
-            transition: box-shadow 0.25s, background 0.25s;
+            flex-shrink: 0;
         }
-        .hero-search:focus-within {
-            box-shadow: 0 10px 30px rgba(217, 0, 101, 0.10);
-            background: rgba(255, 255, 255, 0.85);
+        .nav-pilulka {
+            font-size: 12px;
+            font-weight: var(--hrubka-tlacidlo);
+            color: var(--farba-textu);
+            text-decoration: none;
+            white-space: nowrap;
+            padding: 8px 16px;
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
+            transition: 0.2s;
+            font-family: var(--font-text);
         }
-        .hero-search input {
+        .nav-pilulka:hover {
+            border-color: var(--farba-akcent);
+        }
+        .hlavicka-search {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--farba-pozadia);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
+            padding: 5px 5px 5px 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            min-width: 220px;
+        }
+        .hlavicka-search:focus-within {
+            border-color: var(--farba-akcent-tmavy);
+            box-shadow: 0 0 0 2px rgba(192, 0, 62, 0.06);
+            background: #ffffff;
+        }
+        .hlavicka-search input {
             flex: 1;
             min-width: 0;
             border: none;
             background: transparent;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 1rem;
-            font-weight: 600;
-            color: var(--farba-textu);
-            padding: 10px 0;
+            font-family: var(--font-text);
+            font-size: 12px;
+            font-weight: 500;
+            color: #1A1A1A;
+            padding: 6px 0;
             outline: none;
         }
-        .hero-search input::placeholder { color: #b7abad; }
-        .hero-search .search-btn {
+        .hlavicka-search input::placeholder { color: #BBBBBB; }
+        .hlavicka-search .search-btn {
             flex-shrink: 0;
-            width: 48px;
-            height: 48px;
+            width: 30px;
+            height: 30px;
             border-radius: 50%;
             border: none;
             cursor: pointer;
-            background: var(--farba-ruzova-akcent);
-            color: #fff;
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 14px rgba(255, 48, 155, 0.22);
+            transition: background 0.2s;
         }
-        .hero-search .search-btn:hover {
-            transform: translateX(2px);
-            background: var(--farba-cervena-zlava);
-        }
+        .hlavicka-search .search-btn:hover { background: var(--farba-akcent); filter: brightness(1.1); }
 
 
         /* ============ KATEGÓRIE & SUBKATEGÓRIE ============ */
         .kategorie {
-            background-color: var(--farba-kategorii);
-            padding: 16px 20px;
-            text-align: center;
-            border-bottom: 1px solid #f3e6ee;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
+            background: var(--farba-kategorii);
+            padding: 12px 20px;
+            border-bottom: var(--ramik-hrubka) solid var(--farba-ramik);
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            align-items: center;
+            justify-content: var(--zarovnanie-kategorii);
+            gap: 8px;
             position: sticky;
-            top: 44px;
+            top: var(--vyska-bannera, 44px);
             z-index: 900;
-            box-shadow: 0 1px 0 #f6ecf2;
         }
+        .kategorie::-webkit-scrollbar { display: none; }
         .btn-kategoria {
-            background-color: #fff;
-            border: 1px solid #f0dbe8;
-            padding: 8px 18px;
-            border-radius: 999px;
+            flex: 0 0 auto;
+            white-space: nowrap;
+            background-color: var(--farba-kategorii);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            padding: 6px 14px;
+            border-radius: var(--radius-tlacidlo);
             cursor: pointer;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-weight: 600;
-            font-size: 0.85em;
+            font-family: var(--font-text);
+            font-weight: var(--hrubka-tlacidlo);
+            font-size: var(--velkost-tlacidlo);
             color: var(--farba-textu);
             transition: 0.2s;
         }
-        .btn-kategoria:hover { border-color: var(--farba-ruzova-akcent); color: var(--farba-ruzova-akcent); }
+        .btn-kategoria:hover { border-color: var(--farba-akcent); }
         .btn-kategoria.aktivna {
-            background: linear-gradient(90deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
-            color: #fff;
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
             border-color: transparent;
-            box-shadow: 0 3px 10px rgba(255, 48, 155, 0.16);
+            box-shadow: 0 3px 10px rgba(192, 0, 62, 0.16);
         }
 
+        .btn-kategoria.panel-otvoreny:not(.aktivna) { border-color: var(--farba-akcent); }
+        .kat-sipka {
+            position: sticky;
+            z-index: 1;
+            flex: 0 0 auto;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            font-size: 1.2em;
+            line-height: 1;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .kat-sipka:hover { border-color: var(--farba-akcent); }
+        .kat-sipka-vlavo { left: 0; margin-right: -40px; }
+        .kat-sipka-vpravo { right: 0; margin-left: -40px; }
+        .kat-sipka::before { content: ''; position: absolute; top: -14px; bottom: -14px; z-index: -1; pointer-events: none; }
+        .kat-sipka-vlavo::before { left: -24px; right: -18px; background: linear-gradient(to left, transparent, var(--farba-kategorii) 45%); }
+        .kat-sipka-vpravo::before { left: -18px; right: -24px; background: linear-gradient(to right, transparent, var(--farba-kategorii) 45%); }
+
+        /* Štítok s vybranou podkategóriou pod lištou (Pleť › Sérum ✕) */
         .sub-kategorie {
             background-color: var(--farba-subkategorii);
             padding: 10px 20px;
-            text-align: center;
-            border-bottom: 1px solid #f9e6f1;
             display: none;
             flex-wrap: wrap;
-            justify-content: center;
+            justify-content: var(--zarovnanie-kategorii);
             gap: 8px;
-            position: sticky;
-            top: 96px;
-            z-index: 890;
+            border-bottom: var(--ramik-hrubka) solid var(--farba-ramik);
         }
-        .sub-kategorie.multi-row {
-            flex-direction: column;
+        .vyber-stitok {
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
+            padding: 5px 6px 5px 14px;
+            border-radius: var(--radius-tlacidlo);
+            background: var(--farba-akcent-jemny);
+            border: 1px solid var(--farba-akcent-okraj);
+            font-family: var(--font-text);
+            font-size: 0.8em;
+            font-weight: 600;
+            color: var(--farba-textu);
         }
-        .subbar-row {
+        .vyber-stitok-oddelovac { color: var(--farba-textu-tlmeny); font-weight: 400; }
+        .vyber-stitok button {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 0;
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            cursor: pointer;
+            font-size: 0.85em;
+            line-height: 1;
+        }
+        .vyber-stitok button:hover { background: var(--farba-akcent); color: var(--farba-akcent-text); }
+
+/* ============ PREHLIADAČ ZNAČIEK (kategória Značky) ============ */
+        #znacky-prehliadac { background: var(--farba-subkategorii); border-bottom: var(--ramik-hrubka) solid var(--farba-ramik); }
+        .znacky-obal { max-width: var(--max-sirka); margin: 0 auto; padding: 16px var(--odsadenie-obsahu) 20px; }
+        .znacky-nacitavam { color: var(--farba-textu-tlmeny); }
+        .znacky-pismena {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
-            justify-content: center;
+            gap: 4px;
+            margin-bottom: 14px;
+            padding: 8px 10px;
+            background: var(--farba-plocha);
+            border-radius: var(--radius-box);
         }
-        .btn-subkategoria {
-            background-color: #fff;
-            border: 1px solid #f2c9de;
-            padding: 5px 14px;
-            border-radius: 999px;
+        .znacky-pismeno {
+            min-width: 32px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            font-family: var(--font-nadpis);
+            font-size: 14px;
+            font-weight: 400;
             cursor: pointer;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-weight: 600;
-            font-size: 0.78em;
-            color: #6d5f66;
-            transition: 0.15s;
+            transition: border-color 0.2s;
         }
-        .btn-subkategoria:hover { border-color: var(--farba-ruzova-akcent); color: var(--farba-ruzova-akcent); }
-        .btn-subkategoria.aktivna {
-            background-color: var(--farba-ruzova-akcent);
-            color: #fff;
-            border-color: var(--farba-ruzova-akcent);
+        .znacky-pismeno:hover { border-color: var(--farba-akcent); }
+        .znacky-skupina { scroll-margin-top: 120px; margin-bottom: 12px; }
+        .znacky-skupina-pismeno {
+            font-family: var(--font-nadpis);
+            font-size: 15px;
+            font-weight: 300;
+            color: var(--farba-textu-tlmeny);
+            padding: 3px 0;
+            margin-bottom: 8px;
+            border-bottom: 1px solid var(--farba-ramik);
+        }
+        .znacky-zoznam { display: flex; flex-wrap: wrap; gap: 6px; }
+        .znacka-btn {
+            padding: 6px 14px;
+            border-radius: var(--radius-tlacidlo);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            font-family: var(--font-text);
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .znacka-btn:hover { border-color: var(--farba-akcent); }
+        .znacka-btn.aktivna { background: var(--farba-akcent); border-color: var(--farba-akcent); color: var(--farba-akcent-text); }
+        .znacka-pocet { font-size: 0.9em; font-weight: 400; opacity: 0.6; }
+        .znacky-filtrovane { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--farba-textu-tlmeny); }
+        .znacky-aktivna { padding: 3px 12px; border-radius: var(--radius-tlacidlo); background: var(--farba-akcent); color: var(--farba-akcent-text); font-weight: 600; }
+        .znacky-zrusit { font-size: 12px; color: var(--farba-textu-tlmeny); background: none; border: none; cursor: pointer; text-decoration: underline; }
+
+        /* Rozbaľovací panel s podkategóriami (otvára sa nad kategóriou) */
+        .kat-panel {
+            position: fixed;
+            left: 0;
+            right: 0;
+            z-index: 950;
+            background: var(--farba-karty);
+            border-bottom: var(--ramik-hrubka) solid var(--farba-ramik);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .kat-panel-obal {
+            max-width: var(--max-sirka);
+            margin: 0 auto;
+            padding: 20px var(--odsadenie-obsahu) 26px;
+        }
+        .kat-panel-hlava {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px 20px;
+            padding-bottom: 12px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--farba-hairline);
+        }
+        .kat-panel-nazov {
+            font-family: var(--font-nadpis);
+            font-size: 1.25em;
+            font-weight: var(--hrubka-karta-nadpis);
+            color: var(--farba-textu);
+        }
+        .kat-panel-vsetko {
+            background: none;
+            border: 0;
+            padding: 4px 0;
+            cursor: pointer;
+            font-family: var(--font-text);
+            font-size: 0.85em;
+            font-weight: var(--hrubka-tlacidlo);
+            color: var(--farba-akcent);
+        }
+        .kat-panel-vsetko:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .kat-panel-stlpce { columns: 180px; column-gap: 28px; }
+        .kat-panel-polozka {
+            display: flex;
+            justify-content: flex-start;
+            align-items: baseline;
+            gap: 5px;
+            width: 100%;
+            break-inside: avoid;
+            background: none;
+            border: 0;
+            padding: 7px 0;
+            cursor: pointer;
+            text-align: left;
+            font-family: var(--font-text);
+            font-size: 0.85em;
+            color: var(--farba-textu);
+        }
+        .kat-panel-polozka:hover { color: var(--farba-akcent); }
+        .kat-panel-polozka.aktivna { color: var(--farba-akcent); font-weight: 700; }
+        .kat-panel-pocet {
+            color: var(--farba-textu-tlmeny);
+            font-size: 0.85em;
+            font-weight: 400;
+            font-variant-numeric: tabular-nums;
+        }
+        .kat-panel-sekcia {
+            margin: 18px 0 4px;
+            font-size: 0.72em;
+            font-weight: 700;
+            letter-spacing: var(--tracking-stitok);
+            text-transform: uppercase;
+            color: var(--farba-textu-tlmeny);
+        }
+        @media (max-width: 768px) {
+            .kat-panel-obal { padding: 16px 16px 22px; }
+            .kat-panel-stlpce { columns: 2; column-gap: 20px; }
+            .kat-panel-polozka { padding: 11px 0; }
         }
 
         /* ============ OBSAH ============ */
         .obsah {
-            padding: 34px 40px;
-            max-width: 1320px;
+            padding: var(--odsadenie-obsahu-y) var(--odsadenie-obsahu);
+            max-width: var(--max-sirka);
+            width: 100%;
             margin: 0 auto;
         }
         .sekcia-hlavicka-flex {
@@ -319,8 +531,10 @@
             gap: 15px;
         }
         .sekcia-nadpis {
-            font-size: 1.3em;
-            font-weight: 800;
+            font-family: var(--font-nadpis);
+            font-size: var(--velkost-nadpis-sekcie);
+            font-weight: var(--hrubka-nadpis);
+            text-transform: var(--transform-nadpis);
             margin: 0;
             letter-spacing: var(--tracking-nadpis);
         }
@@ -334,33 +548,33 @@
         }
         .zoradenie-select {
             padding: 10px 14px;
-            border-radius: 999px;
-            border: 1px solid #ecd5e2;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            border-radius: var(--radius-tlacidlo);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            font-family: var(--font-text);
             font-size: 0.88em;
             background: #fff;
             cursor: pointer;
             outline: none;
             transition: border-color 0.2s;
         }
-        .zoradenie-select:focus { border-color: var(--farba-ruzova-akcent); }
+        .zoradenie-select:focus { border-color: var(--farba-akcent-tmavy); }
 
         #zoznam-akcii-eshopov {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-            gap: 22px;
+            grid-template-columns: repeat(auto-fill, minmax(min(var(--min-karta-akcia), 100%), 1fr));
+            gap: var(--medzera-mriezky);
             margin-bottom: 40px;
         }
         #zoznam-zliav {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 22px;
+            grid-template-columns: repeat(auto-fill, minmax(min(var(--min-karta-produkt), 100%), 1fr));
+            gap: var(--medzera-mriezky);
         }
 
         /* ============ KARTY ============ */
         .karta {
-            background-color: #fef2f7;
-            border: 1px solid var(--farba-ramik-karty);
+            background-color: var(--farba-karty);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
             border-radius: var(--radius-karta);
             display: flex;
             flex-direction: column;
@@ -369,39 +583,31 @@
             transition: transform 0.22s ease, box-shadow 0.22s ease;
         }
         .karta:hover {
-            transform: translateY(-4px);
+            transform: translateY(var(--karta-hover-posun));
             box-shadow: var(--tien-karta);
         }
 
-        /* Pastelové podfarbenie podľa kategórie */
-        .kat-plet         { background: #fdf0f6; }
-        .kat-vlasy        { background: #f7eeff; }
-        .kat-parfemy      { background: #f1eefd; }
-        .kat-hygiena      { background: #fef1ee; }
-        .kat-moda         { background: #fbf4e8; }
-        .kat-jedlo        { background: #fef6e3; }
-        .kat-domacnost    { background: #f3f7ef; }
-        .kat-technika     { background: #eef2fb; }
-        .kat-sport        { background: #eff8f3; }
-        .kat-zdravie      { background: #eef7f9; }
-        .kat-ostatne      { background: #fdf3f8; }
+        /* Kategórie – jednotné biele pozadie */
+        .kat-plet, .kat-vlasy, .kat-parfemy, .kat-hygiena, .kat-moda,
+        .kat-jedlo, .kat-domacnost, .kat-technika, .kat-sport, .kat-zdravie,
+        .kat-ostatne { background: var(--farba-karty); }
 
         .karta-akcia {
-            aspect-ratio: 4 / 3;
-            background: linear-gradient(150deg, #fff2f8 0%, #fde9f3 60%, #ffdcea 100%);
+            aspect-ratio: var(--pomer-karty-akcie);
+            background: var(--farba-karty);
         }
         .karta-produkt {
             /* bez aspect-ratio: karta rastie s obsahom a .karta-info si
                zvyšok natiahne, takže obrázok zostáva vždy vo výške 165px */
-            background: #ffffff;
-            border: 1px solid var(--farba-hairline);
+            background: var(--farba-karty);
+            border: var(--ramik-hrubka) solid var(--farba-hairline);
         }
         .karta-produkt:hover {
             box-shadow: 0 4px 16px rgba(20, 20, 20, 0.06);
         }
 
         .karta-info {
-            padding: 26px 26px 14px;
+            padding: var(--padding-karty-y) var(--padding-karty-x) 12px;
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
@@ -411,7 +617,7 @@
             justify-content: space-between;
             align-items: flex-start;
             gap: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 8px;
         }
 
         /* Malý biely pill: logo e-shopu */
@@ -419,11 +625,11 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: #fff;
-            border: 1px solid var(--farba-hairline);
-            padding: 6px 13px;
-            border-radius: 999px;
-            box-shadow: 0 1px 4px rgba(20, 20, 20, 0.04);
+            background: none;
+            border: none;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
             max-width: 100%;
             min-width: 0;
             flex-shrink: 1;
@@ -440,12 +646,13 @@
             flex-shrink: 0;
         }
         .eshop-logo-kocka img { max-width: 90%; max-height: 90%; object-fit: contain; }
-        .eshop-logo-fallback { font-size: 0.8em; font-weight: 800; color: var(--farba-ruzova-akcent); }
+        .eshop-logo-fallback { font-size: 0.8em; font-weight: 800; color: var(--farba-akcent-tmavy); }
         .eshop-badge-name {
-            font-size: 0.78em;
-            font-weight: 700;
-            color: #4d4448;
-            letter-spacing: var(--tracking-stitok);
+            font-family: var(--font-nadpis);
+            font-size: 0.82em;
+            font-weight: 600;
+            color: var(--farba-textu-jemny);
+            letter-spacing: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -453,10 +660,10 @@
 
         /* Badge zľavy */
         .zlava-percento {
-            background: linear-gradient(135deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
-            color: white;
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
             padding: 4px 10px;
-            border-radius: 999px;
+            border-radius: var(--radius-stitok);
             font-weight: 800;
             font-size: 0.85rem;
             flex-shrink: 1;
@@ -466,7 +673,6 @@
             overflow-wrap: anywhere;
             text-align: center;
             line-height: 1.3;
-            box-shadow: 0 3px 10px rgba(217, 0, 101, 0.16);
             letter-spacing: var(--tracking-stitok);
         }
         .akcia-kod-chip {
@@ -474,20 +680,19 @@
             align-items: center;
             gap: 6px;
             margin-top: 10px;
-            background: #fdf0f5;
-            border: 1px dashed #ff309b;
-            color: var(--farba-cervena-zlava);
+            background: var(--farba-akcent-jemny);
+            border: 1px dashed var(--farba-akcent-okraj);
+            color: var(--farba-akcent-tmavy);
             font-weight: 800;
             font-size: 0.82rem;
             padding: 6px 12px;
-            border-radius: 999px;
+            border-radius: var(--radius-stitok);
             cursor: pointer;
             width: fit-content;
             max-width: 100%;
             line-height: 1.2;
             transition: 0.2s;
         }
-        .akcia-kod-chip:hover { background: #ffe9f4; }
         .zlava-modal-badge {
             max-width: 100%;
             width: fit-content;
@@ -501,8 +706,9 @@
         }
 
         .karta h3 {
-            font-size: 1.12em;
-            font-weight: 700;
+            font-family: var(--font-nadpis);
+            font-size: var(--velkost-karta-nadpis);
+            font-weight: var(--hrubka-karta-nadpis);
             letter-spacing: var(--tracking-nadpis);
             margin: 0 0 6px 0;
             line-height: 1.35;
@@ -513,24 +719,24 @@
         }
         .karta-pod {
             font-size: 0.83em;
-            color: #8a7d83;
+            color: var(--farba-textu-tlmeny);
             font-weight: 400;
             line-height: 1.5;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-weight: 500;
         }
         .karta-pod .tag-varianty {
             display: inline-block;
             background: rgba(255, 255, 255, 0.8);
             border: 1px solid var(--farba-hairline);
-            color: var(--farba-ruzova-akcent);
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--farba-akcent-tmavy);
+            font-family: var(--font-text);
             font-style: normal;
             font-weight: 700;
             font-size: 0.78em;
             letter-spacing: var(--tracking-stitok);
             padding: 3px 10px;
-            border-radius: 999px;
+            border-radius: var(--radius-stitok);
             margin-top: 8px;
         }
 
@@ -541,7 +747,7 @@
             margin-top: 12px;
             flex-wrap: wrap;
         }
-        .cena-nova { font-size: 1.35em; font-weight: 800; color: var(--farba-textu); line-height: 1; }
+        .cena-nova { font-size: var(--velkost-cena); font-weight: var(--hrubka-cena); color: var(--farba-textu); line-height: 1; }
         .cena-stara { text-decoration: line-through; color: var(--farba-stara-cena); font-size: 0.86em; }
 
         /* Obrázok produktu: FIXNÁ výška pre všetky karty.
@@ -550,13 +756,13 @@
    bolo miniatúrne alebo orezané. Teraz má každá karta presne 165px
            bieleho plochy a obrázok sa v nej vycentruje bez orezania. */
         .karta-media {
-            flex: 0 0 165px;
-            height: 165px;
+            flex: 0 0 var(--vyska-obrazka);
+            height: var(--vyska-obrazka);
             min-height: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            background-color: #ffffff;
+            background-color: var(--farba-karty);
             overflow: hidden;
             padding: 8px;
         }
@@ -575,8 +781,8 @@
         .karta-akcia .karta-info { flex: 1; justify-content: space-between; }
         .btn-detail {
             margin-top: auto;
-            color: #8a7d83;
-            font-weight: 700;
+            color: #9A9A9A;
+            font-weight: 400;
             font-size: 0.85em;
             display: flex;
             align-items: center;
@@ -584,7 +790,7 @@
             padding-top: 14px;
         }
         .btn-detail::after { content: '→'; transition: transform 0.2s; }
-        .karta:hover .btn-detail { color: var(--farba-cervena-zlava); }
+        .karta:hover .btn-detail { color: var(--farba-akcent-tmavy); }
         .karta:hover .btn-detail::after { transform: translateX(4px); }
 
 
@@ -599,36 +805,36 @@
         }
         .paginacia-btn,
         .paginacia-strana {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: var(--font-text);
             font-size: 0.86em;
             font-weight: 700;
             min-width: 44px;
             padding: 9px 15px;
-            background-color: #fff;
-            color: #6d5f66;
-            border: 1.5px solid #f0dbe8;
-            border-radius: 999px;
+            background-color: var(--farba-pozadia);
+            color: var(--farba-textu-tlmeny);
+            border: 1.5px solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
             cursor: pointer;
             transition: 0.18s;
         }
         .paginacia-btn:hover:not(:disabled),
         .paginacia-strana:hover:not(.aktivna) {
-            border-color: var(--farba-ruzova-akcent);
-            color: var(--farba-ruzova-akcent);
+            border-color: var(--farba-akcent-tmavy);
+            color: var(--farba-akcent-tmavy);
             transform: translateY(-1px);
         }
         .paginacia-strana.aktivna {
-            background-color: #111111;
-            border-color: #111111;
+            background-color: var(--farba-tmava);
+            border-color: var(--farba-tmava);
             color: #fff;
             cursor: default;
         }
         .paginacia-btn:disabled {
             opacity: 0.42;
             cursor: not-allowed;
-            background-color: #f7f1f6;
+            background-color: var(--farba-plocha);
         }
-        .paginacia-oddelovac { color: #b7abad; padding: 0 2px; font-weight: 700; }
+        .paginacia-oddelovac { color: #bbbbbb; padding: 0 2px; font-weight: 700; }
 
         /* jemný prechod pri prekresľovaní stránky (bez reloadu) */
         @keyframes archivFadeIn {
@@ -647,7 +853,7 @@
         /* ============ ODKAZ NA ARCHÍV (samostatná podstránka archiv.html) ============ */
         .archiv-odkaz-sekcia {
             margin-top: 60px;
-            border-top: 1px solid #ecd5e2;
+            border-top: var(--ramik-hrubka) solid var(--farba-ramik);
             padding-top: 40px;
         }
         .archiv-odkaz {
@@ -660,23 +866,23 @@
             max-width: 620px;
             margin: 0 auto;
             padding: 20px 26px;
-            background-color: #fff;
-            border: 1.5px solid #ecd5e2;
+            background-color: var(--farba-akcent);
+            border: 1.5px solid var(--farba-akcent);
             border-radius: var(--radius-karta);
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: var(--font-text);
             font-weight: 700;
             font-size: 0.98em;
-            color: #6d5f66;
+            color: var(--farba-akcent-text);
             text-decoration: none;
             text-align: left;
             cursor: pointer;
             transition: 0.2s;
         }
         .archiv-odkaz:hover {
-            border-color: var(--farba-ruzova-akcent);
-            color: var(--farba-ruzova-akcent);
+            filter: brightness(1.08);
+            color: var(--farba-akcent-text);
             transform: translateY(-2px);
-            box-shadow: var(--tien-karta);
+            box-shadow: 0 6px 20px rgba(192, 0, 62, 0.25);
         }
         .archiv-odkaz-textovo {
             transition: transform 0.2s;
@@ -686,12 +892,13 @@
         /* ============ PÄTIČKA ============ */
         .hlavna-paticka {
             background-color: var(--farba-paticka);
-            border-top: 1px solid #f3e6ee;
+            color: var(--farba-paticka-text, var(--farba-textu));
+            border-top: var(--ramik-hrubka) solid var(--farba-paticka-ciara, var(--farba-ramik));
             padding: 40px 30px 25px;
             margin-top: 70px;
         }
         .paticka-obal {
-            max-width: 1250px;
+            max-width: var(--max-sirka);
             margin: 0 auto;
             display: flex;
             justify-content: space-between;
@@ -701,27 +908,29 @@
         }
         .paticka-stlpec h4 {
             margin: 0 0 12px 0;
+            font-family: var(--font-text);
             font-size: 0.95em;
-            font-weight: 800;
+            font-weight: 700;
             text-transform: uppercase;
         }
+        .paticka-popis { font-size: 0.85em; max-width: 320px; margin: 0; line-height: 1.6; }
         .paticka-odkazy { list-style: none; padding: 0; margin: 0; }
         .paticka-odkaz-btn {
-            color: #555;
+            color: var(--farba-paticka-text, var(--farba-textu-jemny));
             font-size: 0.9em;
             text-decoration: underline;
             text-underline-offset: 3px;
             font-weight: 600;
         }
-        .paticka-odkaz-btn:hover { color: var(--farba-ruzova-akcent); }
+        .paticka-odkaz-btn:hover { color: var(--farba-akcent-tmavy); }
         .paticka-copyright {
-            max-width: 1250px;
+            max-width: var(--max-sirka);
             margin: 30px auto 0;
             padding-top: 20px;
-            border-top: 1px solid #f7edf2;
+            border-top: 1px solid var(--farba-paticka-ciara, var(--farba-ramik));
             text-align: center;
             font-size: 0.8em;
-            color: #8a7d83;
+            color: var(--farba-paticka-text, var(--farba-textu-tlmeny));
         }
 
         /* ============ MODAL ============ */
@@ -729,7 +938,7 @@
             position: fixed;
             top: 0; left: 0;
             width: 100vw; height: 100vh;
-            background: rgba(30, 8, 20, 0.55);
+            background: rgba(0, 0, 0, 0.5);
             display: none;
             align-items: center;
             justify-content: center;
@@ -739,8 +948,8 @@
             backdrop-filter: blur(6px);
         }
         .modal-okno {
-            background: #fff;
-            border-radius: 24px;
+            background: var(--farba-karty);
+            border-radius: var(--radius-modal);
             max-width: 520px;
             width: 100%;
             padding: 30px;
@@ -749,67 +958,68 @@
             max-height: 90vh;
             overflow-y: auto;
             overflow-x: hidden;
-            box-shadow: 0 18px 44px rgba(30, 8, 20, 0.18);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.14);
         }
         .modal-zatvorit {
             position: absolute;
             right: 18px; top: 18px;
-            background: #fff2f8;
+            background: var(--farba-karty);
             border: none;
             width: 34px; height: 34px;
             border-radius: 50%;
             font-size: 1.1em;
             font-weight: bold;
             cursor: pointer;
-            color: #5f4a54;
+            color: #555555;
             display: flex; align-items: center; justify-content: center;
             transition: 0.2s;
             z-index: 2;
         }
-        .modal-zatvorit:hover { background: var(--farba-ruzova-soft); color: #000; }
+        .modal-zatvorit:hover { background: var(--farba-plocha); color: #000; }
 
         .karta-eshop-label {
-            color: var(--farba-ruzova-akcent);
+            color: var(--farba-akcent-tmavy);
             font-size: 0.76em;
             text-transform: uppercase;
-            font-weight: 800;
+            font-family: var(--font-nadpis);
+            font-weight: 500;
             letter-spacing: var(--tracking-stitok);
         }
 
         .insider-tip-box {
-            background: linear-gradient(135deg, #fff2f8, #ffe9f4);
+            background: var(--farba-plocha);
             border: 1px solid var(--farba-hairline);
-            border-left: 2px solid var(--farba-ruzova-akcent);
+            border-left: 2px solid var(--farba-akcent);
             padding: 18px 20px;
-            border-radius: 12px;
+            border-radius: var(--radius-box);
             margin: 22px 0;
             line-height: 1.6;
             font-size: 0.9em;
-            font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-weight: 500;
-            color: #4d4448;
+            color: #555555;
         }
         .insider-tip-box strong {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: var(--font-text);
             font-style: normal;
             font-weight: 700;
             letter-spacing: var(--tracking-stitok);
-            color: var(--farba-cervena-zlava);
+            color: var(--farba-akcent-tmavy);
         }
 
         .varianty-list-box {
             margin: 18px 0;
             border: 1px solid var(--farba-hairline);
-            border-radius: 14px;
+            border-radius: var(--radius-box);
             overflow: hidden;
-            background: #fff;
+            background: var(--farba-karty);
         }
         .variant-riadok {
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding: 12px 16px;
-            border-bottom: 1px solid #f6ecf2;
+            border-bottom: 1px solid var(--farba-ramik);
             gap: 10px;
         }
         .variant-riadok:last-child { border-bottom: none; }
@@ -817,30 +1027,30 @@
         .var-title { font-weight: 700; font-size: 0.92em; }
         .var-prices { font-size: 0.85em; margin-top: 2px; }
         .var-btn-kupit {
-            background-color: var(--farba-textu);
+            background-color: var(--farba-tmava);
             color: white;
             text-decoration: none;
             padding: 7px 15px;
-            border-radius: 999px;
+            border-radius: var(--radius-tlacidlo);
             font-weight: 700;
             font-size: 0.82em;
             transition: 0.2s;
         }
-        .var-btn-kupit:hover { background-color: var(--farba-cervena-zlava); }
+        .var-btn-kupit:hover { background-color: var(--farba-akcent); color: var(--farba-akcent-text); }
 
         .btn-modal-akcia {
             display: block;
             text-align: center;
-            background: linear-gradient(90deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
-            color: white;
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
             text-decoration: none;
             padding: 15px;
-            border-radius: 14px;
+            border-radius: var(--radius-box);
             font-weight: 700;
             font-size: 1em;
             margin-top: 20px;
             transition: 0.2s;
-            box-shadow: 0 4px 12px rgba(217, 0, 101, 0.18);
+            box-shadow: 0 4px 12px rgba(192, 0, 62, 0.15);
         }
         .btn-modal-akcia:hover { filter: brightness(1.06); transform: translateY(-1px); }
         .btn-modal-akcia.vypnute { background: #ece2e7; color: #a99aa0; box-shadow: none; pointer-events: none; }
@@ -862,37 +1072,120 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-            background: #fdf0f5;
-            border-left: 4px solid var(--farba-ruzova-akcent);
+            background: var(--farba-plocha);
+            border-left: 4px solid var(--farba-akcent);
             padding: 13px 15px;
-            border-radius: 12px;
+            border-radius: var(--radius-box);
             font-size: 0.88em;
             margin: 15px 0;
-            border: 1px solid var(--farba-ramik-karty);
+            border: 1px solid var(--farba-ramik);
         }
-        .modal-prepojena-akcia span { color: var(--farba-cervena-zlava); font-weight: 800; }
+        .modal-prepojena-akcia span { color: var(--farba-akcent-tmavy); font-weight: 800; }
         .modal-prepojena-akcia strong { flex: 1; min-width: 0; }
+        .modal-prepojena-akcia .akcia-kod-chip { margin-top: 0; cursor: default; }
+
+        /* ============ ODTIENE VARIANTOV (krúžky) ============ */
+        .odtiene { margin: 18px 0 0; }
+        .odtiene-hlava { font-size: 0.9em; color: var(--farba-textu-tlmeny); margin-bottom: 10px; }
+        .odtiene-hlava strong { color: var(--farba-textu); font-weight: 700; margin-left: 6px; }
+        .odtiene-kruzky { display: flex; flex-wrap: wrap; gap: 10px; }
+        .odtien {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            background: var(--odtien);
+            box-shadow: inset 0 0 0 3px var(--farba-karty);
+            cursor: pointer;
+            padding: 0;
+            transition: box-shadow 0.15s;
+        }
+        .odtien:hover { box-shadow: inset 0 0 0 3px var(--farba-karty), 0 0 0 1px var(--farba-ramik); }
+        .odtien.aktivny { border-color: var(--farba-textu); box-shadow: inset 0 0 0 3px var(--farba-karty), 0 0 0 1px var(--farba-textu); }
+        .odtien-cena { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+        .odtien-cena strong { font-size: 1.3em; font-weight: var(--hrubka-cena); color: var(--farba-textu); }
+        .odtien-cena s { color: var(--farba-stara-cena); font-size: 0.9em; }
+
+        /* Čipy variantov s fotkou (vône / odtiene bez farby): fotka + názov, po výbere sa zmení fotka, cena a odkaz */
+        .odtiene-cipy { display: flex; flex-wrap: wrap; gap: 8px; }
+        .odtien-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            padding: 4px 12px 4px 4px;
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            border-radius: var(--radius-tlacidlo);
+            font-family: var(--font-text);
+            font-size: 0.85em;
+            line-height: 1.25;
+            text-align: left;
+            cursor: pointer;
+        }
+        .odtien-chip img { width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: calc(var(--radius-tlacidlo) / 2); flex-shrink: 0; }
+        .odtien-chip:not(:has(img)) { padding-left: 12px; }
+        .odtien-chip:hover { border-color: var(--farba-akcent); }
+        .odtien-chip.aktivny { border-color: var(--farba-textu); box-shadow: 0 0 0 1px var(--farba-textu); font-weight: 700; }
         .mini-badge {
-            background: linear-gradient(135deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
-            color: #fff;
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
             padding: 3px 10px;
-            border-radius: 999px;
+            border-radius: var(--radius-stitok);
             font-size: 0.78rem;
             font-weight: 700;
         }
+
+        /* ============ LOGO E-SHOPU PRI CENE (detail produktu) ============ */
+        .modal-logo-cena { margin-left: auto; align-self: center; display: inline-flex; }
+
+        /* ============ GRAF VÝVOJA CENY (detail produktu) ============ */
+        .graf { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--farba-hairline); }
+        .graf-hlava { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+        .graf-nadpis { margin: 0; font-family: var(--font-nadpis); font-size: 1.05em; font-weight: var(--hrubka-karta-nadpis); color: var(--farba-textu); }
+        .graf-obdobia { display: flex; gap: 4px; flex-wrap: wrap; }
+        .graf-obdobia button {
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            border-radius: var(--radius-tlacidlo);
+            padding: 4px 10px;
+            font-family: var(--font-text);
+            font-size: 0.7em;
+            cursor: pointer;
+        }
+        .graf-obdobia button:hover { border-color: var(--farba-akcent); }
+        .graf-obdobia button[aria-pressed="true"] { background: var(--farba-tmava); border-color: var(--farba-tmava); color: #ffffff; }
+        .graf-svg { width: 100%; height: auto; display: block; overflow: visible; }
+        .graf-mriezka { stroke: var(--farba-hairline); stroke-width: 1; }
+        .graf-os { fill: var(--farba-textu-tlmeny); font-size: 11px; font-family: var(--font-nadpis); }
+        .graf-cena { fill: none; stroke: var(--farba-akcent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+        .graf-povodna { fill: none; stroke: var(--farba-stara-cena); stroke-width: 1.5; stroke-dasharray: 4 4; }
+        .graf-bod { fill: var(--farba-karty); stroke: var(--farba-akcent); stroke-width: 2; }
+        .graf-bod.posledny { fill: var(--farba-akcent); }
+        .graf-legenda { display: flex; gap: 16px; font-size: 0.75em; color: var(--farba-textu-tlmeny); margin: 4px 0 12px; }
+        .graf-legenda span::before { content: ''; display: inline-block; width: 14px; border-top: 2.5px solid var(--farba-akcent); vertical-align: middle; margin-right: 6px; }
+        .graf-legenda .graf-legenda-povodna::before { border-top: 1.5px dashed var(--farba-stara-cena); }
+        .graf-statistiky { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .graf-statistiky div { background: var(--farba-plocha); border-radius: var(--radius-box); padding: 10px 12px; }
+        .graf-statistiky span { display: block; font-size: 0.72em; color: var(--farba-textu-tlmeny); margin-bottom: 2px; }
+        .graf-statistiky b { font-size: 0.95em; font-variant-numeric: tabular-nums; color: var(--farba-textu); }
+        .graf-verdikt, .graf-poznamka { margin: 12px 0 0; font-size: 0.82em; color: var(--farba-textu-jemny); line-height: 1.5; }
+        @media (max-width: 480px) { .graf-statistiky { grid-template-columns: 1fr; } }
 
         /* ============ BACK TO TOP ============ */
         #btn-back-to-top {
             position: fixed;
             bottom: 30px; right: 30px;
-            background: linear-gradient(135deg, var(--farba-cervena-zlava), var(--farba-ruzova-akcent));
-            color: white;
+            background: var(--farba-akcent);
+            color: var(--farba-akcent-text);
             border: none;
             border-radius: 50%;
             width: 48px; height: 48px;
             font-size: 1.5em;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(217, 0, 101, 0.18);
+            box-shadow: 0 4px 12px rgba(192, 0, 62, 0.15);
             display: none;
             align-items: center;
             justify-content: center;
@@ -923,13 +1216,14 @@
         }
 
         /* drag handle - signalizuje, ze okno je vytahovatelne */
+        /* úchytka okna: len na mobile, kde sa okno vysúva zospodu */
         .modal-okno::before {
             content: '';
-            display: block;
+            display: none;
             width: 40px;
             height: 4px;
             border-radius: 999px;
-            background: #e0ccd6;
+            background: var(--farba-ramik);
             margin: -8px auto 14px;
         }
 
@@ -940,6 +1234,9 @@
 
         /* ---------- 768px: tablety a velke telefony ---------- */
         @media (max-width: 768px) {
+            .hlavicka { padding: 10px 16px; }
+            .hlavicka-search { min-width: 0; width: 180px; }
+            .nav-pilulka { padding: 7px 12px; font-size: 11px; }
             /* Výška jednoradkovej lišty kategórií (10px padding + 44px dotyková
                plocha + 10px padding + 1px border). Z nej sa odvádza sticky offset
                pre .sub-kategorie, aby sa lišty nikdy neprekryli.
@@ -1012,10 +1309,10 @@
                 align-items: center;
                 min-height: 44px;
             }
-            .btn-kategoria { padding: 8px 16px; }
+            .btn-kategoria { padding: 8px 14px; }
             .btn-subkategoria { padding: 8px 18px; }
 
-            .kategorie { top: 42px; }
+            .kategorie { top: var(--vyska-bannera, 42px); }
             .sub-kategorie { top: calc(42px + var(--vyska-listy-kat)); }
             .obsah { padding: 24px 16px; }
             .karta-obrazok { filter: none; }
@@ -1088,6 +1385,7 @@
                 animation: slideUp 0.25s ease-out;
                 overscroll-behavior: contain;
             }
+            .modal-okno::before { display: block; }
             /* minimalna dotykova plocha 44x44px podla WCAG 2.5.5 */
             .modal-zatvorit {
                 width: 44px;
@@ -1128,6 +1426,8 @@
 
         /* ---------- 480px: male telefony ---------- */
         @media (max-width: 480px) {
+            .hlavicka-search { display: none; }
+            .hlavicka-tagline { display: none; }
             /* padding lišty je tu 8px namiesto 10px, takže jej výška klesne
                z 65px na 61px. Premennú treba prepočítať, inak by
                .sub-kategorie visela o 4px nízšie a lišty by sa prekrývali. */
@@ -1151,39 +1451,40 @@
         <span id="public-banner">Načítavam akcie dňa...</span>
     </div>
 
-    <!-- HERO SEKCIES S GRADIENTOM + GLASSMORPHIC VYHLADAVANIE -->
-    <section class="hero">
-        <div class="hero-hlavicka">
-            <a href="index.html">
-                <img src="logo.png" alt="Bohatí bez peňazí" class="hlavne-logo">
-            </a>
-            <a href="overene-eshopy.html" class="nav-pilulka">Overené e-shopy</a>
-        </div>
-        <div class="hero-obal">
-            <span class="hero-ktag">Bohatí bez peňazí</span>
-            <h1 class="hero-nadpis">Skutočné zľavy bez marketingu a trikov</h1>
-            <p class="hero-popis">Denný výber najväčších zliav v overených e-shopoch.</p>
-            <div class="hero-search">
-                <input type="text" id="verejne-vyhladavanie" placeholder="Hľadaj produkt, značku..." onkeyup="debounceFiltre()" aria-label="Vyhľadávanie produktov a značiek">
-                <button type="button" class="search-btn" onclick="aplikujFiltre()" aria-label="Vyhľadať">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-                </button>
+    <!-- KOMPAKTNÝ HEADER -->
+    <header class="hlavicka">
+        <div class="hlavicka-obal">
+            <div class="hlavicka-vlavo">
+                <a href="index.html" class="logo-link">
+                    <span class="talira-logo">Talira</span>
+                </a>
+                <p class="hlavicka-tagline">Nájdi zľavu, ktorú si zaslúžiš.</p>
+            </div>
+            <div class="hlavicka-vpravo">
+                <a href="overene-eshopy.html" class="nav-pilulka">Overené e-shopy</a>
+                <div class="hlavicka-search">
+                    <input type="text" id="verejne-vyhladavanie" placeholder="Hľadaj produkt, značku..." onkeyup="debounceFiltre()" aria-label="Vyhľadávanie produktov a značiek">
+                    <button type="button" class="search-btn" onclick="aplikujFiltre()" aria-label="Vyhľadať">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </button>
+                </div>
             </div>
         </div>
-    </section>
+    </header>
 
     <div class="kategorie" id="lista-kategorii"></div>
     <div class="sub-kategorie" id="lista-subkategorii"></div>
-    <div id="znacky-prehliadac" style="display:none; background:var(--farba-subkategorii,#fff3f9); border-bottom:1px solid var(--farba-okraj,#e8e0eb);"></div>
+    <div class="kat-panel" id="kat-panel" hidden></div>
+    <div id="znacky-prehliadac" style="display:none;"></div>
 
-    <div class="obsah">
+    <div class="obsah sekcia-akcie">
         <div class="sekcia-hlavicka-flex">
             <h2 class="sekcia-nadpis">Prebiehajúce akcie e-shopov</h2>
         </div>
         <div id="zoznam-akcii-eshopov"></div>
     </div>
 
-    <div class="obsah" style="padding-top: 0;">
+    <div class="obsah sekcia-produkty" style="padding-top: 0;">
         <div class="sekcia-hlavicka-flex">
             <h2 class="sekcia-nadpis" id="nadpis-produkty">Overené zľavy podľa zoradenia</h2>
             <div class="zoradenie-box">
@@ -1198,7 +1499,9 @@
         </div>
         <div id="zoznam-zliav"></div>
         <div id="paginacia-produktov"></div>
+    </div>
 
+    <div class="obsah sekcia-archiv-odkaz" style="padding-top: 0;">
         <div class="archiv-odkaz-sekcia">
             <a href="archiv.html" class="archiv-odkaz" id="archiv-odkaz">
                 <span id="label-odkaz-archiv" class="archiv-odkaz-textovo">Prejsť do archívu vypršaných akcií (0) →</span>
@@ -1209,9 +1512,9 @@
     <footer class="hlavna-paticka">
         <div class="paticka-obal">
             <div class="paticka-stlpec">
-                <h4>Bohatí bez peňazí</h4>
-                <p style="font-size: 0.85em; color: #6d5f66; max-width: 320px; margin: 0; line-height: 1.6;">
-                    Nezávislý sprievodca reálnymi zľavami. 
+                <h4>Talira</h4>
+                <p class="paticka-popis">
+                    Kurátorsky vybrané zľavy prémiových značiek.
                 </p>
             </div>
             <div class="paticka-stlpec">
@@ -1224,7 +1527,7 @@
             </div>
         </div>
         <div class="paticka-copyright">
-            © 2026 Bohatí bez peňazí. Všetky práva vyhradené.
+            © 2026 Talira. Všetky práva vyhradené.
         </div>
     </footer>
 
@@ -1311,7 +1614,7 @@
             const slova = t.replace(/[()]/g, ' ').split(/[\s,;/|—–:]+/);
             for (const w of slova) {
                 const token = w.trim();
-                if (token.length >= 4 && /^[A-Z][A-Z0-9]+$/.test(token) && !vyjmene.includes(token.toUpperCase())) {
+                if (token.length >= 4 && /^(?=[0-9]*[A-Z])[A-Z0-9]+$/.test(token) && !vyjmene.includes(token.toUpperCase())) {
                     kod = token.toUpperCase();
                     break;
                 }
@@ -1388,8 +1691,8 @@
 
         async function nacitajVsetko() {
             const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.has('kategoria')) aktualnaKategoria = urlParams.get('kategoria').toLowerCase();
-            if (urlParams.has('podkategoria')) aktualnaPodkategoria = urlParams.get('podkategoria').toLowerCase();
+            if (urlParams.has('kategoria')) { const k = urlParams.get('kategoria').toLowerCase(); aktualnaKategoria = k === 'znacky' ? k : (KAT.hlavna(k) || 'všetky'); }
+            if (urlParams.has('podkategoria')) aktualnaPodkategoria = KAT.podkat(urlParams.get('podkategoria')) || 'všetky';
             if (urlParams.has('typ')) aktualnyTyp = urlParams.get('typ');
             if (urlParams.has('znacka')) aktualnaZnacka = urlParams.get('znacka');
             if (urlParams.has('zoradenie')) document.getElementById('filter-zoradenie').value = urlParams.get('zoradenie');
@@ -1407,6 +1710,7 @@
             const { data: brandyData } = await _supabase.from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).order('znacka');
             nacitaneBrandy = (brandyData || []).map(r => r.znacka);
 
+            pripojPanelKategorii();
             vygenerujTlacidlaKategorii();
             nacitajBanner();
             if (aktualnaKategoria === 'znacky') renderZnackyPrehliadac();
@@ -1425,100 +1729,59 @@
             window.history.replaceState({}, '', url);
         }
 
+        const KAT = window.TaliraKategorie;
+        let katPanel = null;
+
         function vygenerujTlacidlaKategorii() {
             const lista = document.getElementById('lista-kategorii');
-            let unikatne = ["Všetky akcie", "Pleť", "Vlasy", "Parfémy", "Hygiena", "Móda", "Jedlo", "Domácnosť", "Technika", "Šport", "Zdravie", "Značky"];
+            const tlacidla = [['všetky', 'Všetky akcie'], ...KAT.HLAVNE, ['znacky', 'Značky']];
 
-            vsetkyZlavy.forEach(z => {
-                if (z.kategoria) {
-                    let f = z.kategoria.trim();
-                    f = f.charAt(0).toUpperCase() + f.slice(1);
-                    if (f.toLowerCase() !== "ostatné" && !unikatne.some(k => k.toLowerCase() === f.toLowerCase())) unikatne.push(f);
-                }
-            });
-
-            lista.innerHTML = unikatne.map(kat => {
-                const val = kat === "Všetky akcie" ? "všetky" : kat === "Značky" ? "znacky" : kat.toLowerCase();
-                return `<button type="button" class="btn-kategoria ${aktualnaKategoria === val ? 'aktivna' : ''}" onclick="filtrujKategoriu('${val}')">${esc(kat)}</button>`;
+            lista.innerHTML = tlacidla.map(([val, nazov]) => {
+                const rozbal = katPanel && katPanel.maObsah(val) ? ' aria-haspopup="true" aria-expanded="false"' : '';
+                return `<button type="button" class="btn-kategoria ${aktualnaKategoria === val ? 'aktivna' : ''}" data-kat="${esc(val)}"${rozbal} onclick="filtrujKategoriu('${val}')">${esc(nazov)}</button>`;
             }).join('');
+            if (katPanel) katPanel.obnov();
 
             vygenerujSubbarPodkategorii();
         }
 
-        const PODKAT_ALIAS = { 'dámske parfémy': 'dámske', 'pánske parfémy': 'pánske', 'unisex parfémy': 'unisex' };
-        const PODKAT_SKIP  = new Set(['parfémy', 'eau de cologne']);
-        const PODKAT_ALIAS_GROUP = { 'dámske': ['dámske', 'dámske parfémy'], 'pánske': ['pánske', 'pánske parfémy'], 'unisex': ['unisex', 'unisex parfémy'] };
-        const TYP_ORDER = ['EDP', 'EDT', 'EDC', 'Telová vôňa'];
-
+        /* Pod lištou ukáže len vybranú podkategóriu / typ ako štítok so zrušením */
         function vygenerujSubbarPodkategorii() {
             const subBar = document.getElementById('lista-subkategorii');
-            if (aktualnaKategoria === 'všetky') {
-                subBar.style.display = 'none';
-                return;
+            const stitky = [];
+            const nazovKat = esc(KAT.nazov(aktualnaKategoria));
+            if (aktualnaPodkategoria !== 'všetky') {
+                const pod = aktualnaPodkategoria.charAt(0).toUpperCase() + aktualnaPodkategoria.slice(1);
+                stitky.push(`<span class="vyber-stitok">${nazovKat} <span class="vyber-stitok-oddelovac">›</span> ${esc(pod)}<button type="button" onclick="filtrujPodkategoriu('všetky')" aria-label="Zrušiť výber ${esc(pod)}">✕</button></span>`);
             }
+            if (aktualnyTyp !== 'všetky') {
+                stitky.push(`<span class="vyber-stitok">${nazovKat} <span class="vyber-stitok-oddelovac">›</span> ${esc(aktualnyTyp)}<button type="button" onclick="filtrujTyp('všetky')" aria-label="Zrušiť výber ${esc(aktualnyTyp)}">✕</button></span>`);
+            }
+            subBar.innerHTML = stitky.join('');
+            subBar.style.display = stitky.length ? 'flex' : 'none';
+        }
 
-            let dostupnePodkategorie = [];
-            vsetkyZlavy.forEach(z => {
-                if ((z.kategoria || '').toLowerCase() === aktualnaKategoria && z.podkategoria) {
-                    let p = z.podkategoria.trim().toLowerCase();
-                    if (PODKAT_SKIP.has(p)) return;
-                    let norm = PODKAT_ALIAS[p] || p;
-                    let pFormat = norm.charAt(0).toUpperCase() + norm.slice(1);
-                    if (!dostupnePodkategorie.some(s => s.toLowerCase() === pFormat.toLowerCase())) {
-                        dostupnePodkategorie.push(pFormat);
-                    }
-                }
+        function vyberZPanela(kategoria, podkategoria, typ) {
+            aktualnaKategoria = kategoria;
+            aktualnaPodkategoria = podkategoria;
+            aktualnyTyp = typ;
+            aktualnaZnacka = null;
+            document.getElementById('znacky-prehliadac').style.display = 'none';
+            resetujStranku();
+            aktualizujUrlParametre();
+            vygenerujTlacidlaKategorii();
+            aplikujFiltre();
+        }
+
+        function pripojPanelKategorii() {
+            katPanel = KAT.pripojPanel({
+                lista: document.getElementById('lista-kategorii'),
+                panel: document.getElementById('kat-panel'),
+                polozky: () => vsetkyZlavy.filter(z => jePonukaAktivna(z)),
+                stav: () => ({ kategoria: aktualnaKategoria, podkategoria: aktualnaPodkategoria, typ: aktualnyTyp }),
+                vyber: vyberZPanela,
+                sTypmi: true,
             });
-
-            let dostupneTypy = [];
-            if (aktualnaKategoria === 'parfémy') {
-                vsetkyZlavy.forEach(z => {
-                    if ((z.kategoria || '').toLowerCase() === 'parfémy' && z.typ_parfumu) {
-                        if (!dostupneTypy.includes(z.typ_parfumu)) dostupneTypy.push(z.typ_parfumu);
-                    }
-                });
-                dostupneTypy.sort((a, b) => {
-                    const ia = TYP_ORDER.indexOf(a), ib = TYP_ORDER.indexOf(b);
-                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-                });
-            }
-
-            if (dostupnePodkategorie.length === 0 && dostupneTypy.length === 0) {
-                subBar.style.display = 'none';
-                return;
-            }
-
-            const multiRow = dostupnePodkategorie.length > 0 && dostupneTypy.length > 0;
-            subBar.className = 'sub-kategorie' + (multiRow ? ' multi-row' : '');
-            subBar.style.display = multiRow ? 'flex' : 'flex';
-
-            let html = '';
-            const katLabel = esc(aktualnaKategoria.charAt(0).toUpperCase() + aktualnaKategoria.slice(1));
-
-            if (dostupnePodkategorie.length > 0) {
-                const rowOpen = multiRow ? '<div class="subbar-row">' : '';
-                const rowClose = multiRow ? '</div>' : '';
-                html += rowOpen;
-                html += `<button type="button" class="btn-subkategoria ${aktualnaPodkategoria === 'všetky' ? 'aktivna' : ''}" onclick="filtrujPodkategoriu('všetky')">Všetko v ${katLabel}</button>`;
-                html += dostupnePodkategorie.map(sub => {
-                    const val = sub.toLowerCase();
-                    return `<button type="button" class="btn-subkategoria ${aktualnaPodkategoria === val ? 'aktivna' : ''}" onclick="filtrujPodkategoriu('${val}')">${esc(sub)}</button>`;
-                }).join('');
-                html += rowClose;
-            }
-
-            if (dostupneTypy.length > 0) {
-                const rowOpen = multiRow ? '<div class="subbar-row">' : '';
-                const rowClose = multiRow ? '</div>' : '';
-                html += rowOpen;
-                html += `<button type="button" class="btn-subkategoria ${aktualnyTyp === 'všetky' ? 'aktivna' : ''}" onclick="filtrujTyp('všetky')">Všetky typy</button>`;
-                html += dostupneTypy.map(typ => {
-                    return `<button type="button" class="btn-subkategoria ${aktualnyTyp === typ ? 'aktivna' : ''}" onclick="filtrujTyp('${esc(typ)}')">${esc(typ)}</button>`;
-                }).join('');
-                html += rowClose;
-            }
-
-            subBar.innerHTML = html;
         }
 
         function filtrujTyp(typ) {
@@ -1568,52 +1831,41 @@
             const el = document.getElementById('znacky-prehliadac');
             if (!el) return;
             if (!nacitaneBrandy.length) {
-                el.innerHTML = '<div style="padding:16px 20px; color:#888;">Načítavam značky…</div>';
+                el.innerHTML = '<div class="znacky-obal znacky-nacitavam">Načítavam značky…</div>';
                 el.style.display = 'block';
                 return;
             }
             const zive = vsetkyZlavy.filter(z => jePonukaAktivna(z));
+            const videne = new Set();
             const pocty = {};
             nacitaneBrandy.forEach(b => {
-                const n = b.toLowerCase();
-                const c = zive.filter(z => (z.produkt || '').toLowerCase().includes(n)).length;
+                const kluc = b.normalize('NFC').trim().toLowerCase();
+                if (videne.has(kluc)) return;
+                videne.add(kluc);
+                const c = zive.filter(z => (z.produkt || '').toLowerCase().includes(kluc)).length;
                 if (c > 0) pocty[b] = c;
             });
-            const zoznB = nacitaneBrandy.filter(b => pocty[b]);
             const skupiny = {};
-            zoznB.forEach(b => {
+            Object.keys(pocty).forEach(b => {
                 const p = b.charAt(0).toUpperCase();
-                if (!skupiny[p]) skupiny[p] = [];
-                skupiny[p].push(b);
+                (skupiny[p] = skupiny[p] || []).push(b);
             });
-            const pismenka = Object.keys(skupiny).sort();
-            const navHtml = `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px;padding:8px 10px;background:rgba(0,0,0,.04);border-radius:8px;">` +
-                pismenka.map(p =>
-                    `<button onclick="document.getElementById('zp-${p}').scrollIntoView({behavior:'smooth',block:'start'})" ` +
-                    `style="min-width:30px;padding:4px 7px;border-radius:6px;font-size:13px;font-weight:600;` +
-                    `border:1px solid var(--farba-okraj,#e5e7eb);background:#fff;color:var(--farba-text,#1a1a1a);cursor:pointer;">${p}</button>`
-                ).join('') + `</div>`;
+            const pismenka = Object.keys(skupiny).sort((a, b) => a.localeCompare(b, 'sk'));
+            const navHtml = `<div class="znacky-pismena">` +
+                pismenka.map(p => `<button type="button" class="znacky-pismeno" onclick="document.getElementById('zp-${p}').scrollIntoView({behavior:'smooth',block:'start'})">${p}</button>`).join('') +
+                `</div>`;
             const aktBadge = aktualnaZnacka
-                ? `<div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;">` +
-                  `<span style="font-size:13px;color:#888;">Filtrované:</span>` +
-                  `<span style="padding:3px 12px;border-radius:20px;background:var(--farba-ruzova-akcent,#d90065);color:#fff;font-size:13px;font-weight:600;">${esc(aktualnaZnacka)}</span>` +
-                  `<button onclick="zmazZnacku()" style="font-size:12px;color:#888;background:none;border:none;cursor:pointer;text-decoration:underline;">Zrušiť</button></div>`
+                ? `<div class="znacky-filtrovane"><span>Filtrované:</span><span class="znacky-aktivna">${esc(aktualnaZnacka)}</span>` +
+                  `<button type="button" class="znacky-zrusit" onclick="zmazZnacku()">Zrušiť</button></div>`
                 : '';
             const brandsHtml = pismenka.map(p =>
-                `<div id="zp-${p}" style="scroll-margin-top:120px;margin-bottom:10px;">` +
-                `<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#999;padding:3px 0;border-bottom:1px solid var(--farba-okraj,#e5e7eb);margin-bottom:6px;">${p}</div>` +
-                `<div style="display:flex;flex-wrap:wrap;gap:6px;">` +
-                skupiny[p].map(b => {
-                    const isA = aktualnaZnacka === b;
-                    return `<button onclick="filtrujPodlaZnacky(${JSON.stringify(b)})" ` +
-                        `style="padding:5px 14px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;` +
-                        `border:1px solid ${isA ? 'var(--farba-ruzova-akcent,#d90065)' : 'var(--farba-okraj,#e5e7eb)'};` +
-                        `background:${isA ? 'var(--farba-ruzova-akcent,#d90065)' : '#fff'};` +
-                        `color:${isA ? '#fff' : 'var(--farba-text,#1a1a1a)'};">` +
-                        `${esc(b)}<span style="font-size:11px;opacity:.6;margin-left:4px;">${pocty[b]}</span></button>`;
-                }).join('') + `</div></div>`
+                `<div class="znacky-skupina" id="zp-${p}"><div class="znacky-skupina-pismeno">${p}</div><div class="znacky-zoznam">` +
+                skupiny[p].map(b =>
+                    `<button type="button" class="znacka-btn${aktualnaZnacka === b ? ' aktivna' : ''}" onclick="filtrujPodlaZnacky(${esc(JSON.stringify(b))})">` +
+                    `${esc(b)} <span class="znacka-pocet">(${pocty[b]})</span></button>`
+                ).join('') + `</div></div>`
             ).join('');
-            el.innerHTML = `<div style="padding:14px 20px;">${aktBadge}${navHtml}${brandsHtml}</div>`;
+            el.innerHTML = `<div class="znacky-obal">${aktBadge}${navHtml}${brandsHtml}</div>`;
             el.style.display = 'block';
         }
 
@@ -1666,7 +1918,7 @@
                             ${badge ? `<span class="zlava-percento" title="${esc(a.zlava_text || '')}">${esc(badge)}</span>` : ''}
                         </div>
                         <h3>${esc(a.nazov_akcie || '')}</h3>
-                        ${kod ? `<span class="akcia-kod-chip" onclick="event.stopPropagation(); otvorModalAkcie(${a.id})" title="${esc(a.zlava_text || '')}">🏷️ Kód: ${esc(kod)}</span>` : ''}
+                        ${kod ? `<span class="akcia-kod-chip" onclick="event.stopPropagation(); otvorModalAkcie(${a.id})" title="${esc(a.zlava_text || '')}">Kód: ${esc(kod)}</span>` : ''}
                         <div class="btn-detail">Zobraziť podrobnosti</div>
                     </div>
                 </div>`;
@@ -1749,14 +2001,13 @@
                 if (aktualnaKategoria === 'znacky') {
                     zhodaKat = !aktualnaZnacka || (z.produkt || '').toLowerCase().includes(aktualnaZnacka.toLowerCase());
                 } else {
-                    zhodaKat = (aktualnaKategoria === 'všetky') || ((z.kategoria || '').toLowerCase() === aktualnaKategoria);
+                    zhodaKat = (aktualnaKategoria === 'všetky') || (KAT.hlavna(z.kategoria) === aktualnaKategoria);
                 }
                 let zhodaPodkat;
                 if (aktualnaPodkategoria === 'všetky') {
                     zhodaPodkat = true;
                 } else {
-                    const aliases = PODKAT_ALIAS_GROUP[aktualnaPodkategoria] || [aktualnaPodkategoria];
-                    zhodaPodkat = aliases.includes((z.podkategoria || '').toLowerCase());
+                    zhodaPodkat = KAT.podkat(z.podkategoria) === aktualnaPodkategoria;
                 }
                 let zhodaTyp = aktualnyTyp === 'všetky' || (z.typ_parfumu || '') === aktualnyTyp;
                 let zhodaText = text === "" || (z.produkt && z.produkt.toLowerCase().includes(text)) || (z.eshop && z.eshop.toLowerCase().includes(text));
@@ -1764,7 +2015,7 @@
             }
 
             function filtrujAkciu(a) {
-                let zhodaKat = aktualnaKategoria === 'všetky' || (a.kategorie && a.kategorie.map(k => k.toLowerCase()).includes(aktualnaKategoria)) || !a.kategorie;
+                let zhodaKat = aktualnaKategoria === 'všetky' || (a.kategorie && a.kategorie.some(k => KAT.hlavna(k) === aktualnaKategoria)) || !a.kategorie;
                 let zhodaText = text === "" || (a.eshop && a.eshop.toLowerCase().includes(text)) || (a.nazov_akcie && a.nazov_akcie.toLowerCase().includes(text));
                 return zhodaKat && zhodaText;
             }
@@ -1906,7 +2157,7 @@
                 <div class="karta-eshop-label">${esc(a.eshop || '')}</div>
                 <h2 style="margin: 6px 0 12px; font-size: 1.4em; font-weight: 800;">${esc(a.nazov_akcie || '')}</h2>
                 ${badge ? `<span class="zlava-percento zlava-modal-badge">${esc(badge)}</span>` : ''}
-                ${kod ? `<div style="margin-top: 12px;"><span class="akcia-kod-chip">🏷️ Kód: ${esc(kod)}</span></div>` : ''}
+                ${kod ? `<div style="margin-top: 12px;"><span class="akcia-kod-chip">Kód: ${esc(kod)}</span></div>` : ''}
                 ${a.info ? `<div class="insider-tip-box"><strong>Insider tip:</strong><br>${esc(a.info).replace(/\n/g, '<br>')}</div>` : ''}
                 <a href="${esc(a.odkaz_url || '#')}" target="_blank" class="btn-modal-akcia ${akt ? '' : 'vypnute'}">${akt ? 'Prejsť do e-shopu' : 'Akcia vypršala'}</a>
             `;
@@ -1924,17 +2175,50 @@
             if (z.eshop_akcia_id) {
                 const akcia = vsetkyAkcie.find(a => a.id == z.eshop_akcia_id);
                 if (akcia) {
+                    /* Kupón len raz ako zelený štítok; názov akcie len keď hovorí niečo iné */
+                    const { badge, kod } = rozdelZlavaPreZobrazenie(akcia.zlava_text);
+                    const stitok = kod ? `Kód: ${kod}` : (badge || akcia.nazov_akcie || '');
+                    const porovnaj = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+                    const nazovInak = akcia.nazov_akcie && !porovnaj(akcia.nazov_akcie).includes(porovnaj(kod || badge)) && porovnaj(akcia.nazov_akcie) !== porovnaj(stitok);
                     naviazanaAkciaHtml = `
                         <div class="modal-prepojena-akcia">
-                            <span>🎁 Súvisí s akciou e-shopu:</span>
-                            <strong>${esc(akcia.nazov_akcie)}</strong>${akcia.zlava_text ? `<span class="mini-badge">${esc(akcia.zlava_text)}</span>` : ''}
+                            <span>Súvisí s akciou e-shopu:</span>
+                            ${nazovInak ? `<strong>${esc(akcia.nazov_akcie)}</strong>` : ''}
+                            ${stitok ? `<span class="akcia-kod-chip">${esc(stitok)}</span>` : ''}
                         </div>
                     `;
                 }
             }
 
             let variantyHtml = '';
-            if (maVarianty) {
+            const farbyOdtienov = maVarianty ? window.TaliraOdtiene.odtieneVariantov(z.varianty) : null;
+            /* čipy: varianty s vlastnou fotkou alebo veľkosti balenia (50 ml, 100 ml) */
+            const jeVelkost = v => /^(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:ml|l|g|kg|mg|ks|cm|mm|m)$/i.test(String(v.nazov || '').trim());
+            const maFotky = maVarianty && (z.varianty.some(v => v.obrazok) || z.varianty.every(jeVelkost));
+            if (maFotky) {
+                const v0 = z.varianty[0];
+                variantyHtml = `
+                    <div class="odtiene">
+                        <div class="odtiene-hlava">Variant:<strong id="odtien-nazov">${esc(v0.nazov || '')}</strong></div>
+                        <div class="odtiene-cipy" role="radiogroup" aria-label="Variant">
+                            ${z.varianty.map((v, i) => `<button type="button" class="odtien-chip${i ? '' : ' aktivny'}" role="radio" aria-checked="${i ? 'false' : 'true'}" title="${esc(v.nazov || '')}" onclick="vyberOdtien(${esc(JSON.stringify(z.id))}, ${i})">${v.obrazok ? `<img src="${esc(v.obrazok)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}<span>${esc(v.nazov || '')}</span></button>`).join('')}
+                        </div>
+                        <div class="odtien-cena" id="odtien-cena">${cenaOdtienu(v0)}</div>
+                        <a id="odtien-kupit" href="${esc(v0.url || z.odkaz_url || '#')}" target="_blank" class="btn-modal-akcia ${akt ? '' : 'vypnute'}">${akt ? 'Kúpiť v e-shope' : 'Akcia skončila'}</a>
+                    </div>
+                `;
+            } else if (farbyOdtienov) {
+                variantyHtml = `
+                    <div class="odtiene">
+                        <div class="odtiene-hlava">Odtieň:<strong id="odtien-nazov">${esc(z.varianty[0].nazov || '')}</strong></div>
+                        <div class="odtiene-kruzky" role="radiogroup" aria-label="Odtieň">
+                            ${z.varianty.map((v, i) => `<button type="button" class="odtien${i ? '' : ' aktivny'}" role="radio" aria-checked="${i ? 'false' : 'true'}" aria-label="${esc(v.nazov || '')}" title="${esc(v.nazov || '')}" style="--odtien: ${farbyOdtienov[i]}" onclick="vyberOdtien(${esc(JSON.stringify(z.id))}, ${i})"></button>`).join('')}
+                        </div>
+                        <div class="odtien-cena" id="odtien-cena">${cenaOdtienu(z.varianty[0])}</div>
+                        <a id="odtien-kupit" href="${esc(z.varianty[0].url || z.odkaz_url || '#')}" target="_blank" class="btn-modal-akcia ${akt ? '' : 'vypnute'}">${akt ? 'Kúpiť v e-shope' : 'Akcia skončila'}</a>
+                    </div>
+                `;
+            } else if (maVarianty) {
                 variantyHtml = `
                     <div style="margin-top: 15px;">
                         <strong style="font-size: 0.95em; display: block; margin-bottom: 8px;">Dostupné druhy a modely v akcii:</strong>
@@ -1946,7 +2230,7 @@
                                     <div class="variant-riadok">
                                         <div class="var-info-col">
                                             <div class="var-title">${esc(v.nazov || '')}</div>
-                                            <div class="var-prices"><strong style="color: var(--farba-cervena-zlava);">${vNova}</strong>${vStara}</div>
+                                            <div class="var-prices"><strong style="color: var(--farba-akcent-tmavy);">${vNova}</strong>${vStara}</div>
                                         </div>
                                         <a href="${esc(v.url || z.odkaz_url || '#')}" target="_blank" class="var-btn-kupit ${akt ? '' : 'vypnute'}">${akt ? 'Kúpiť' : 'Vypršané'}</a>
                                     </div>
@@ -1961,18 +2245,18 @@
             let staraText = z.povodna_cena ? (maVarianty ? 'od ' + z.povodna_cena + ' €' : z.povodna_cena + ' €') : '';
 
             let html = `
-                        ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" class="modal-obrazok" alt="${esc(z.produkt || '')}" onerror="this.onerror=null;this.src='${OBRAZOK_FALLBACK}'">` : ''}
+                        ${z.obrazok_url ? `<img id="modal-foto" src="${esc(z.obrazok_url)}" class="modal-obrazok" alt="${esc(z.produkt || '')}" onerror="this.onerror=null;this.src='${OBRAZOK_FALLBACK}'">` : ''}
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
                     <span class="karta-eshop-label">${esc(z.eshop || '')} • ${esc(z.kategoria || '')}${z.podkategoria ? ' • ' + esc(z.podkategoria) : ''}</span>
-                    ${logoHtmlPre(z.eshop, 26)}
                 </div>
                 <h2 style="margin: 8px 0 14px; font-size: 1.3em; font-weight: 800; line-height: 1.35;">${esc(z.produkt || '')}</h2>
                 <div style="display: flex; gap: 14px; align-items: baseline; margin-bottom: 6px; flex-wrap: wrap;">
                     <span style="font-size: 1.7em; font-weight: 800; color: var(--farba-textu); line-height: 1;">${esc(cenaText)}</span>
                     <span style="text-decoration: line-through; color: var(--farba-stara-cena);">${esc(staraText)}</span>
                     <span class="zlava-percento">-${z.zlavnene_percento || 0}%</span>
+                    <span class="modal-logo-cena">${logoHtmlPre(z.eshop, 26)}</span>
                 </div>
-                ${uspora ? `<div style="color: var(--farba-cervena-zlava); font-weight: 700; margin-bottom: 10px;">Ušetríš: ${esc(uspora)} €</div>` : ''}
+                ${uspora ? `<div style="color: var(--farba-akcent-tmavy); font-weight: 700; margin-bottom: 10px;">Ušetríš: ${esc(uspora)} €</div>` : ''}
 
                 ${naviazanaAkciaHtml}
 
@@ -1981,8 +2265,30 @@
                 ${variantyHtml}
 
                 ${!maVarianty ? `<a href="${esc(z.odkaz_url || '#')}" target="_blank" class="btn-modal-akcia ${akt ? '' : 'vypnute'}">${akt ? 'Kúpiť v e-shope' : 'Akcia skončila'}</a>` : ''}
+
+                <div id="graf-ceny"></div>
             `;
             zobrazModal(html);
+            TaliraGraf.zobrazGraf(_supabase, z, document.getElementById('graf-ceny'));
+        }
+
+        function cenaOdtienu(v) {
+            return (v.nova ? `<strong>${esc(v.nova)} €</strong>` : '') + (v.stara ? `<s>${esc(v.stara)} €</s>` : '');
+        }
+
+        function vyberOdtien(id, i) {
+            const z = vsetkyZlavy.find(item => item.id === id);
+            const v = z && z.varianty && z.varianty[i];
+            if (!v) return;
+            document.querySelectorAll('.odtiene .odtien, .odtiene .odtien-chip').forEach((b, j) => {
+                b.classList.toggle('aktivny', j === i);
+                b.setAttribute('aria-checked', j === i ? 'true' : 'false');
+            });
+            document.getElementById('odtien-nazov').textContent = v.nazov || '';
+            document.getElementById('odtien-cena').innerHTML = cenaOdtienu(v);
+            document.getElementById('odtien-kupit').href = v.url || z.odkaz_url || '#';
+            const foto = document.getElementById('modal-foto');
+            if (foto && v.obrazok) foto.src = v.obrazok;
         }
 
         function zobrazModal(html) {
