@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel | Bohatí bez peňazí</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="kategorie.js"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -442,6 +443,14 @@
       .panel-nadpis { font-size: .95em; font-weight: 700; color: var(--c-text); margin-bottom: 14px; }
       .dva-stlpce { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 
+      /* ─── UPOZORNENIE NA NEZARADENÉ KATEGÓRIE ─── */
+      .upozornenie-kat { display: none; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid var(--c-warning); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 22px; color: var(--c-text); font-size: 14px; line-height: 1.55; }
+      .upozornenie-kat h3 { margin: 0 0 8px; font-size: 1em; font-weight: 800; }
+      .upozornenie-kat h4 { margin: 12px 0 4px; font-size: .86em; font-weight: 700; }
+      .upozornenie-kat ul { margin: 0; padding-left: 18px; }
+      .upozornenie-kat p { margin: 12px 0 0; font-size: .86em; color: var(--c-text-2); }
+      .upozornenie-kat code { background: #fef3c7; padding: 1px 6px; border-radius: 4px; }
+
       /* ─── KPI CARDS ─── */
       .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
       .kpi-karta { background: var(--c-surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; border-top: 3px solid transparent; }
@@ -733,6 +742,8 @@
           </header>
 
           <main class="dash-content" id="hlavny-obsah">
+
+            <div class="upozornenie-kat" id="upozornenie-kategorie" role="status"></div>
 
             <!-- PREHĽAD -->
             <section class="sekcia" id="sekcia-prehlad" style="display: block;">
@@ -1708,6 +1719,9 @@
         });
         document.getElementById('zoznam-kategorii-napoveda').innerHTML = unikatneKats.map(k => `<option value="${k}">`).join('');
 
+        const { data: akcieKat } = await _supabase.from('eshop_akcie').select('kategorie');
+        zobrazUpozornenieKategorii(window.TaliraKategorie.skontroluj(zlavy, akcieKat));
+
         document.getElementById('akcia-kategorie-checkboxy').innerHTML = unikatneKats.map(k => `
           <label><input type="checkbox" name="akcia_kategorie" value="${k.toLowerCase()}"> ${k}</label>
         `).join('');
@@ -1727,6 +1741,25 @@
         filterAkciaEshopSel.innerHTML = '<option value="vsetky">Všetky e-shopy</option>' + vsetkyEshopy.map(e => `<option value="${e.toLowerCase()}">${e}</option>`).join('');
 
         aktualizujNapoveduPodkategorii();
+      }
+
+      function zobrazUpozornenieKategorii({ kategorie, podkategorie }) {
+        const box = document.getElementById('upozornenie-kategorie');
+        if (!kategorie.length && !podkategorie.length) { box.style.display = 'none'; return; }
+        const zliav = n => n === 1 ? '1 zľava' : n < 5 ? `${n} zľavy` : `${n} zliav`;
+        const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        let html = `<h3>Treba zaradiť nové kategórie</h3>`;
+        if (kategorie.length) {
+          html += `<h4>Nezaradené kategórie – na webe ich nevidno v lište, len vo „Všetky akcie“</h4><ul>`
+            + kategorie.map(k => `<li><strong>${e(k.nazov)}</strong> (${zliav(k.pocet)})</li>`).join('') + `</ul>`;
+        }
+        if (podkategorie.length) {
+          html += `<h4>Nové podkategórie – na webe sa už zobrazujú, len ich treba skontrolovať</h4><ul>`
+            + podkategorie.map(p => `<li>${e(p.kategoria)} › <strong>${e(p.podkategoria)}</strong> (${zliav(p.pocet)})</li>`).join('') + `</ul>`;
+        }
+        html += `<p>Zaraďujú sa v súbore <code>kategorie.js</code> – stačí napísať Claudovi, kam ktorá patrí.</p>`;
+        box.innerHTML = html;
+        box.style.display = 'block';
       }
 
       // Navrhy podkategorii: predvoleny zoznam pre kategoriu + vsetky uz ulozene v DB.
