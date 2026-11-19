@@ -9,6 +9,7 @@ import {
   extrahujUrlZListingu,
   extrahujProduktyZListingu,
   extrahujDetail,
+  extrahujObrazokZDetailu,
 } from './adapters/tetadrogeria.js';
 import { jeVyluceny } from './filters.js';
 
@@ -291,6 +292,20 @@ async function main() {
     // Vône / odtiene / veľkosti toho istého produktu sa spoja automaticky po skončení
     // scrapera (store.js → zluc-staging.js), rovnako ako pri všetkých ostatných e-shopoch.
     console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom)`);
+
+    // Karta v zozname niekedy fotku nemá → dotiahni ju z detailu produktu
+    const bezFotky = filtrovane.filter(p => !p.obrazok_url && p.url);
+    if (bezFotky.length > 0) {
+      console.log(`  ${bezFotky.length} produktov bez fotky v zozname — hľadám fotku v detaile...`);
+      const fotoPage = await context.newPage();
+      for (const p of bezFotky) {
+        const html = await fetchHtml(fotoPage, p.url);
+        p.obrazok_url = html ? extrahujObrazokZDetailu(html) : null;
+        console.log(`    ${p.obrazok_url ? 'fotka nájdená' : 'FOTKA CHÝBA'}: ${p.produkt}`);
+        await sleep(800);
+      }
+      await fotoPage.close().catch(() => {});
+    }
 
     // === FAZA 4: Uloženie do Supabase ===
     console.log(`\nFáza 4 — ukladanie do DB...`);

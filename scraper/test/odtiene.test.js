@@ -158,8 +158,8 @@ test('zlucPodlaNazvu: odtiene Maybelline s číslom, cena najlacnejšieho', () =
 
 test('zlucPodlaNazvu: rôzne produkty alebo veľkosti sa nespájajú', () => {
   const vstup = [
-    tp('Nivea sprchový gél Care 250 ml', 2, 4),
-    tp('Nivea sprchový krém Soft 250 ml', 2, 4),          // spoločný základ len 2 slová
+    tp('Nivea gél Care 250 ml', 2, 4),
+    tp('Nivea krém Soft 250 ml', 2, 4),                    // spoločné je len jedno slovo
     tp('Lenor aviváž Gold Orchid 1 l', 5, 9),
     tp('Lenor aviváž Spring Awakening 2 l', 8, 14),        // iná vôňa aj veľkosť
     tp('Samotný produkt 100 ml', 1, 2),
@@ -213,4 +213,43 @@ test('zlucPodlaNazvu: veľkosť v zátvorke (Vivantis) sa zlúči', () => {
   assert.equal(r.length, 1);
   assert.equal(r[0].produkt, 'Chanel Coco Mademoiselle');
   assert.deepEqual(r[0].varianty.map(v => v.nazov), ['50 ml', '100 ml']);
+});
+
+test('zlucPodlaNazvu: odtieň uprostred názvu (Persil, Super Lock) — spoločný začiatok aj koniec', () => {
+  const r = zlucPodlaNazvu([
+    tp('Persil Color Gel prací prostriedok 22 praní 990 ml', 4.99, 8.99),
+    tp('Persil Active Gel prací prostriedok 22 praní 990 ml', 4.99, 8.99),
+    tp('Maybelline New York Super Lock Brow Glue Black gél na obočie 8 g', 6.99, 11.79),
+    tp('Maybelline New York Super Lock Brow Glue Deep Brown gél na obočie 8 g', 6.99, 11.79),
+    tp('Maybelline New York Super Lock Brow Glue gél na obočie 8 g', 6.99, 11.79),
+  ].map(p => p).filter(Boolean));
+  assert.equal(r.length, 2);
+  assert.equal(r[0].produkt, 'Persil Gel prací prostriedok 22 praní 990 ml');
+  assert.deepEqual(r[0].varianty.map(v => v.nazov), ['Color', 'Active']);
+  assert.equal(r[1].produkt, 'Maybelline New York Super Lock Brow Glue gél na obočie 8 g');
+  assert.deepEqual(r[1].varianty.map(v => v.nazov), ['Black', 'Deep Brown', 'Základný']);
+});
+
+test('zlucPodlaNazvu: dlhší názov bez veľkosti (Garnier masky, Maybelline ceruzka) sa zlúči', () => {
+  const r = zlucPodlaNazvu([
+    tp('Garnier textilná pleťová maska Zelený čaj', 1.99, 3.49),
+    tp('Garnier textilná pleťová maska Kokos', 1.99, 3.49),
+    tp('Garnier textilná pleťová maska Granátové jablko', 1.99, 3.49),
+    tp('Samsung Galaxy S24 Ultra', 900, 1500),
+    tp('Samsung Galaxy S24 Plus', 700, 1200),
+  ]);
+  assert.equal(r.length, 3);
+  assert.equal(r[0].produkt, 'Garnier textilná pleťová maska');
+  assert.equal(r[0].varianty.length, 3);
+});
+
+test('zlucPodlaNazvu: viacslovné vône (Listerine) sa zlúčia', () => {
+  const r = zlucPodlaNazvu([
+    tp('Listerine ústna voda Smart Rinse Berry Kids 500 ml', 2.99, 5.19),
+    tp('Listerine ústna voda Clean & Fresh Mild Taste 500 ml', 2.99, 5.19),
+    tp('Listerine ústna voda Freshburst 500 ml', 2.99, 5.19),
+  ]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].produkt, 'Listerine ústna voda 500 ml');
+  assert.equal(r[0].varianty.length, 3);
 });

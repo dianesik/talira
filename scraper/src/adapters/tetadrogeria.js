@@ -2,6 +2,37 @@ import { parsePrice } from '../normalize.js';
 
 const ZAKLAD_URL = 'https://www.tetadrogerie.sk';
 
+// HTML entity v názvoch ("Clean &amp; Fresh" → "Clean & Fresh")
+export function dekodujEntity(s) {
+  return String(s ?? '')
+    .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Obrázok z karty v zozname: aj lazy-load (data-src), aj cesta bez "../" alebo absolútna.
+function _obrazokZKarty(block) {
+  const m = block.match(/<img[^>]+(?:data-src|data-original|src)="([^"]*prilohy\/[^"]+)"/i);
+  if (!m) return null;
+  const rel = m[1].replace(/^(?:\.\.\/|\/)+/, '');
+  return /^https?:\/\//i.test(m[1]) ? m[1] : `${ZAKLAD_URL}/${rel}`;
+}
+
+// Obrázok z detailu produktu (záloha, keď karta v zozname fotku nemá): og:image alebo prvý obrázok z /prilohy/.
+export function extrahujObrazokZDetailu(html) {
+  const og = html.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i)
+    || html.match(/<meta[^>]+content="([^"]+)"[^>]+property="og:image"/i);
+  if (og && /prilohy\//i.test(og[1])) return /^https?:\/\//i.test(og[1]) ? og[1] : `${ZAKLAD_URL}/${og[1].replace(/^(?:\.\.\/|\/)+/, '')}`;
+  return _obrazokZKarty(html);
+}
+
 // Extrahuje URL produktov z listing stranky tetadrogeria.sk
 export function extrahujUrlZListingu(html) {
   const urls = new Set();
@@ -76,7 +107,7 @@ function _ldItemNaProdukt(ld) {
   if (!povodna_cena || povodna_cena <= nova_cena) return null;
 
   const zlavnene_percento = Math.floor(((povodna_cena - nova_cena) / povodna_cena) * 100);
-  const name = ld.name || null;
+  const name = ld.name ? dekodujEntity(ld.name) : null;
   if (!name) return null;
 
   const rawImg = Array.isArray(ld.image) ? ld.image[0] : ld.image;
@@ -109,7 +140,7 @@ function _extrahujKarty(html) {
     // Nazov z class="nazov"
     const nameM = block.match(/class="nazov"[^>]*>([\s\S]+?)<\/a>/);
     if (!nameM) continue;
-    const produkt = nameM[1].replace(/\s+/g, ' ').trim();
+    const produkt = dekodujEntity(nameM[1].replace(/<[^>]+>/g, ' '));
     if (!produkt) continue;
 
     // Stara cena: class="old_price" — ciarkou ako desatinny oddelovac, bez €
@@ -136,8 +167,7 @@ function _extrahujKarty(html) {
     if (zlavnene_percento <= 0) continue;
 
     // Obrazok: src="../prilohy/XXX.jpg" → https://www.tetadrogerie.sk/prilohy/XXX.jpg
-    const imgM = block.match(/src="\.\.\/prilohy\/([^"]+)"/);
-    const obrazok_url = imgM ? `${ZAKLAD_URL}/prilohy/${imgM[1]}` : null;
+    const obrazok_url = _obrazokZKarty(block);
 
     produkty.push({ produkt, url, obrazok_url, povodna_cena, nova_cena, zlavnene_percento });
   }
@@ -178,7 +208,7 @@ export function extrahujDetail(html, url) {
   let obrazok_url = null;
 
   if (ld) {
-    produkt = ld.name || null;
+    produkt = ld.name ? dekodujEntity(ld.name) : null;
     const rawImg = Array.isArray(ld.image) ? ld.image[0] : ld.image;
     obrazok_url = typeof rawImg === 'string' ? rawImg : null;
 
