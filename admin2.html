@@ -1520,6 +1520,7 @@
             <span class="bulk-bar-pocet" id="sk-bulk-pocet"></span>
             <button class="bulk-bar-btn publikovat" id="sk-bulk-btn-pub" onclick="publikovatVybrateSkener()">&#10003; Publikovať vybrané</button>
             <button class="bulk-bar-btn zamietnut" id="sk-bulk-btn-zam" onclick="zamietnuVybrateSkener()">&#10005; Zamietnuť vybrané</button>
+            <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-spojit" onclick="spojitVybrateSkener()" title="Označené karty spojí do jedného produktu s variantmi">&#8644; Spojiť do jedného</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-vrat" onclick="vratDoNovychSkener()" style="display:none;">&#8635; Vrátiť do Nových</button>
             <button class="bulk-bar-btn zrusit" onclick="zrusitVyberSkener()">Zrušiť výber</button>
             <button class="bulk-bar-btn vymazat" onclick="vymazVybrateSkener()">&#128465; Zmazať</button>
@@ -3435,6 +3436,8 @@
     var btnZam  = document.getElementById('sk-bulk-btn-zam');
     var btnVrat = document.getElementById('sk-bulk-btn-vrat');
     if (!btnPub) return;
+    var btnSpoj = document.getElementById('sk-bulk-btn-spojit');
+    if (btnSpoj) btnSpoj.style.display = (stat === 'new' || stat === '') ? 'inline-flex' : 'none';
     // Nové: pub + zam; Schválené: zam + vrátiť; Zamietnuté: pub + vrátiť; Všetky: všetko
     if (stat === 'new') {
       btnPub.style.display  = 'inline-flex';
@@ -3571,6 +3574,86 @@
     } else {
       if (bar) bar.style.opacity = '1';
     }
+  }
+
+  /* Ručné spojenie: vybrané karty (status „Nové") sa spoja do JEDNÉHO produktu s variantmi.
+     Názov variantu = to, čo sa v názvoch líši; základný názov si môžeš upraviť. */
+  async function spojitVybrateSkener() {
+    var ids = Array.from(_vybrateSkener);
+    if (ids.length < 2) { zobrazToast('Označ aspoň 2 karty, ktoré chceš spojiť.', 'info'); return; }
+    var { data: riadky, error } = await _supabase.from('scraper_produkty').select('*').in('id', ids);
+    if (error || !riadky) { zobrazToast('Chyba načítania: ' + (error ? error.message : ''), 'danger'); return; }
+    if (riadky.some(function(r) { return (r.status || 'new') !== 'new'; })) {
+      zobrazToast('Spájať sa dajú len karty zo stavu „Nové".', 'danger'); return;
+    }
+    if (new Set(riadky.map(function(r) { return r.eshop; })).size > 1) {
+      zobrazToast('Spájať sa dajú len produkty z jedného e-shopu.', 'danger'); return;
+    }
+
+    var urlRiadku = function(r) { return r.odkaz_url || r.alza_url || r.notino_url || ''; };
+    var rovnake = function(a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); };
+    // spoločný začiatok a koniec názvov → čo ostane uprostred, je názov variantu
+    var tokeny = riadky.map(function(r) { return String(r.produkt || '').split(' ').filter(Boolean); });
+    var lcp = 0;
+    while (tokeny.every(function(t) { return t.length > lcp && rovnake(t[lcp], tokeny[0][lcp]); })) lcp++;
+    var lcs = 0;
+    while (tokeny.every(function(t) { return t.length - lcp > lcs && rovnake(t[t.length - 1 - lcs], tokeny[0][tokeny[0].length - 1 - lcs]); })) lcs++;
+    var navrh = tokeny[0].slice(0, lcp).concat(lcs ? tokeny[0].slice(tokeny[0].length - lcs) : []).join(' ');
+    var nazov = prompt('Názov spojeného produktu (bez vône / odtieňa):', navrh);
+    if (nazov === null) return;
+    nazov = nazov.trim();
+    if (!nazov) { zobrazToast('Názov nemôže byť prázdny.', 'danger'); return; }
+
+    // varianty: už zlúčené karty rozbalíme, ostatné sa stanú jedným variantom
+    var varianty = [];
+    var vidiene = {};
+    var pridaj = function(v) {
+      var k = v.url || v.nazov;
+      if (vidiene[k]) return;
+      vidiene[k] = true;
+      varianty.push(v);
+    };
+    riadky.forEach(function(r, i) {
+      if (Array.isArray(r.varianty) && r.varianty.length) { r.varianty.forEach(pridaj); return; }
+      var stred = tokeny[i].slice(lcp, tokeny[i].length - lcs).join(' ');
+      var cena = (r.cena_po_kupone != null && r.cena_po_kupone < r.nova_cena) ? r.cena_po_kupone : r.nova_cena;
+      var v = {
+        nazov: stred || (rovnake(r.produkt, nazov) ? 'Základný' : r.produkt),
+        stara: r.povodna_cena != null && r.povodna_cena > cena ? r.povodna_cena : null,
+        nova: cena,
+        url: urlRiadku(r) || null,
+      };
+      if (r.obrazok_url) v.obrazok = r.obrazok_url;
+      pridaj(v);
+    });
+    // rovnaká fotka všade = fotky pri variantoch netreba
+    var fotky = {};
+    varianty.forEach(function(v) { if (v.obrazok) fotky[v.obrazok] = true; });
+    if (Object.keys(fotky).length < 2) varianty.forEach(function(v) { delete v.obrazok; });
+
+    var zlavnene = varianty.filter(function(v) { return v.stara; });
+    var najl = (zlavnene.length ? zlavnene : varianty).reduce(function(a, b) { return b.nova < a.nova ? b : a; });
+    var host = riadky.slice().sort(function(a, b) { return urlRiadku(a).localeCompare(urlRiadku(b)); })[0];
+    var prva = varianty[0].obrazok || host.obrazok_url || null;
+
+    if (!confirm('Spojiť ' + riadky.length + ' kariet do jedného produktu „' + nazov + '" s ' + varianty.length + ' variantmi?')) return;
+    var patch = {
+      produkt: nazov,
+      nova_cena: najl.nova,
+      povodna_cena: najl.stara,
+      zlavnene_percento: najl.stara ? Math.round((1 - najl.nova / najl.stara) * 100) : null,
+      obrazok_url: prva,
+      varianty: varianty,
+    };
+    var { error: e1 } = await _supabase.from('scraper_produkty').update(patch).eq('id', host.id);
+    if (e1) { zobrazToast('Chyba pri spájaní: ' + e1.message, 'danger'); return; }
+    var ostatne = riadky.filter(function(r) { return r.id !== host.id; }).map(function(r) { return r.id; });
+    var { error: e2 } = await _supabase.from('scraper_produkty').delete().in('id', ostatne);
+    if (e2) { zobrazToast('Spojené, ale staré karty sa nepodarilo zmazať: ' + e2.message, 'danger'); }
+    else zobrazToast('Spojené do jedného produktu (' + varianty.length + ' variantov).', 'success');
+    var bar = document.getElementById('sk-bulk-bar');
+    var pocetEl = document.getElementById('sk-bulk-pocet');
+    _skenerBulkKoniec(bar, pocetEl);
   }
 
   async function vratDoNovychSkener() {

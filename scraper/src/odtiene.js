@@ -99,8 +99,9 @@ export function nazovBezOdtiena(produkt, nazvyOdtienov = []) {
 // Spoločný základ názvu = jeden produkt, rozdiel = variant.
 // Farbu NEvymýšľame — vône a veľkosti ju nemajú, `farba` ostane prázdna.
 
-const MIN_SPOLOCNYCH_SLOV = 3;  // základ musí mať aspoň 3 slová ("Lenor vonné perličky …")
-const MAX_SLOV_VARIANTU   = 4;  // názov variantu nemá byť dlhší ako 4 slová
+const MIN_ZAKLAD_S_VELKOSTOU = 2;   // spoločný začiatok + koniec názvu (v slovách), keď je známa veľkosť balenia
+const MIN_ZAKLAD_BEZ_VELKOSTI = 4;   // bez veľkosti musí byť spoločný základ dlhší (nespájať rôzne modely)
+const MAX_SLOV_VARIANTU = 6;         // názov variantu (vône / odtieňa) nemá byť dlhší ako 6 slov
 
 const JEDNOTKA = '(?:ml|l|g|kg|mg|ks|cm|mm|m)';
 // koncová veľkosť balenia: "195 g", "5 ml", "2 x 50 ml", "1,5 l", "24 ks"
@@ -148,24 +149,56 @@ function spolocnyZaciatok(poleSlov) {
   return k;
 }
 
-// Rozdelí skupinu na podskupiny, ktoré majú dosť dlhý spoločný základ a krátke rozdielne konce.
-function najdiSkupiny(polozky) {
-  if (polozky.length < 2) return [];
-  const lcp = spolocnyZaciatok(polozky.map(p => p.slova));
-  const zvysky = polozky.map(p => p.slova.slice(lcp));
-  const platna = lcp >= MIN_SPOLOCNYCH_SLOV
-    && zvysky.every(z => z.length >= 1 && z.length <= MAX_SLOV_VARIANTU)
-    && new Set(zvysky.map(z => z.join(' ').toLowerCase())).size === polozky.length;
-  if (platna) return [{ lcp, polozky }];
-  // inak skús užšie podskupiny (rovnaké ďalšie slovo)
-  const podla = new Map();
-  for (const p of polozky) {
-    const k = p.slova[lcp] !== undefined ? kluc(p.slova[lcp]) : '';
-    if (!podla.has(k)) podla.set(k, []);
-    podla.get(k).push(p);
+// spoločný koniec názvov (aby ostal pre každý názov aspoň prefix `lcp`)
+function spolocnyKoniec(poleSlov, lcp) {
+  const prvy = poleSlov[0];
+  let k = 0;
+  while (k < prvy.length - lcp && poleSlov.every(w => w.length - lcp > k && kluc(w[w.length - 1 - k]) === kluc(prvy[prvy.length - 1 - k]))) k++;
+  return k;
+}
+
+// Skontroluje, či sa dá skupina názvov (polia slov) zlúčiť: spoločný začiatok + spoločný koniec,
+// rozdielne je len "stred" (vôňa / odtieň). Vráti { lcp, lcs, stredy } alebo null.
+function rozloz(poleSlov, minZaklad) {
+  const lcp = spolocnyZaciatok(poleSlov);
+  if (lcp < 1) return null;
+  const lcs = spolocnyKoniec(poleSlov, lcp);
+  if (lcp + lcs < minZaklad) return null;
+  const stredy = poleSlov.map(w => w.slice(lcp, w.length - lcs));
+  if (stredy.some(s => s.length > MAX_SLOV_VARIANTU)) return null;
+  if (stredy.filter(s => s.length === 0).length > 1) return null;       // najviac jeden "základný" bez odtieňa
+  if (new Set(stredy.map(s => s.join(' ').toLowerCase())).size !== poleSlov.length) return null;
+  return { lcp, lcs, stredy };
+}
+
+// Zhlukuje položky: začne najpodobnejšími a pridáva ďalšie, kým skupina ostáva platná.
+function najdiSkupiny(polozky, minZaklad) {
+  const volne = new Set(polozky);
+  const skupiny = [];
+  for (const it of polozky) {
+    if (!volne.has(it)) continue;
+    const kandidati = [];
+    for (const j of polozky) {
+      if (j === it || !volne.has(j)) continue;
+      const r = rozloz([it.slova, j.slova], minZaklad);
+      if (r) kandidati.push({ j, zaklad: r.lcp + r.lcs });
+    }
+    if (kandidati.length === 0) continue;
+    kandidati.sort((a, b) => b.zaklad - a.zaklad || a.j.idx - b.j.idx);
+    let cluster = [it];
+    // Spoločný základ sa pridávaním členov nesmie výrazne zmenšiť (jeden názov s preklepom
+    // nerozbije celú skupinu), ale o pár slov (napr. spoločné "Brown" na konci) ustúpiť môže.
+    const dolnaHranica = Math.ceil(kandidati[0].zaklad * 0.85);
+    for (const { j } of kandidati) {
+      const r = rozloz([...cluster, j].map(c => c.slova), minZaklad);
+      if (r && r.lcp + r.lcs >= dolnaHranica) cluster = [...cluster, j];
+    }
+    if (cluster.length < 2) continue;
+    const r = rozloz(cluster.map(c => c.slova), minZaklad);
+    cluster.forEach(c => volne.delete(c));
+    skupiny.push({ lcp: r.lcp, lcs: r.lcs, stredy: r.stredy, polozky: cluster });
   }
-  if (podla.size === 1) return [];
-  return [...podla.values()].flatMap(najdiSkupiny);
+  return skupiny;
 }
 
 // Zlúči členov skupiny do jedného záznamu (alebo null, ak z nich nevzíde aspoň 2 varianty).
@@ -224,21 +257,28 @@ export function zlucPodlaNazvu(produkty) {
     for (const c of clenovia) preskoc.add(c.idx);
   };
 
-  // 1. vône / odtiene — rovnaká veľkosť, rôzny koniec názvu (nie parfumy)
+  // 1. vône / odtiene — rovnaký začiatok aj koniec názvu, rôzny stred (nie parfumy).
+  //    Veľkosť balenia sa berie odkiaľkoľvek z názvu ("Palmolive Men SG 500ml Intense Spice").
+  //    Bez veľkosti sa spája len pri dlhšom spoločnom základe (aby sa nespájali rôzne modely).
   const podlaVelkosti = new Map();
   for (const it of polozky) {
-    if (!it.velkost || it.slova.length < MIN_SPOLOCNYCH_SLOV + 1 || jeParfum(it.p)) continue;
-    const k = it.velkost.toLowerCase().replace(/\s+/g, '');
+    if (jeParfum(it.p)) continue;
+    const { zaklad, velkost } = vytiahniVelkost(it.p.produkt);
+    const slovaBez = slova(zaklad);
+    if (slovaBez.length < MIN_ZAKLAD_S_VELKOSTOU) continue;
+    const k = velkost.toLowerCase().replace(/\s+/g, '');
     if (!podlaVelkosti.has(k)) podlaVelkosti.set(k, []);
-    podlaVelkosti.get(k).push(it);
+    podlaVelkosti.get(k).push({ ...it, velkost, slova: slovaBez });
   }
-  for (const skupinaVelkosti of podlaVelkosti.values()) {
-    for (const s of najdiSkupiny(skupinaVelkosti)) {
+  for (const [kVelkosti, skupinaVelkosti] of podlaVelkosti) {
+    const minZaklad = kVelkosti ? MIN_ZAKLAD_S_VELKOSTOU : MIN_ZAKLAD_BEZ_VELKOSTI;
+    for (const s of najdiSkupiny(skupinaVelkosti, minZaklad)) {
       const clenovia = [...s.polozky].sort((a, b) => a.idx - b.idx);
       const prvy = clenovia[0];
       const m = zlucClenov(clenovia, {
-        produkt: [prvy.slova.slice(0, s.lcp).join(' '), prvy.velkost].filter(Boolean).join(' '),
-        nazvyVariantov: clenovia.map(c => c.slova.slice(s.lcp).join(' ')),
+        produkt: [...prvy.slova.slice(0, s.lcp), ...prvy.slova.slice(prvy.slova.length - s.lcs), prvy.velkost]
+          .filter(Boolean).join(' '),
+        nazvyVariantov: clenovia.map(c => c.slova.slice(s.lcp, c.slova.length - s.lcs).join(' ') || 'Základný'),
       });
       if (m) zaber(m, clenovia);
     }
