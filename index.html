@@ -648,10 +648,11 @@
         .eshop-logo-kocka img { max-width: 90%; max-height: 90%; object-fit: contain; }
         .eshop-logo-fallback { font-size: 0.8em; font-weight: 800; color: var(--farba-akcent-tmavy); }
         .eshop-badge-name {
-            font-size: 0.78em;
-            font-weight: 700;
+            font-family: var(--font-nadpis);
+            font-size: 0.82em;
+            font-weight: 600;
             color: var(--farba-textu-jemny);
-            letter-spacing: var(--tracking-stitok);
+            letter-spacing: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -1081,6 +1082,29 @@
         }
         .modal-prepojena-akcia span { color: var(--farba-akcent-tmavy); font-weight: 800; }
         .modal-prepojena-akcia strong { flex: 1; min-width: 0; }
+        .modal-prepojena-akcia .akcia-kod-chip { margin-top: 0; cursor: default; }
+
+        /* ============ ODTIENE VARIANTOV (krúžky) ============ */
+        .odtiene { margin: 18px 0 0; }
+        .odtiene-hlava { font-size: 0.9em; color: var(--farba-textu-tlmeny); margin-bottom: 10px; }
+        .odtiene-hlava strong { color: var(--farba-textu); font-weight: 700; margin-left: 6px; }
+        .odtiene-kruzky { display: flex; flex-wrap: wrap; gap: 10px; }
+        .odtien {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            background: var(--odtien);
+            box-shadow: inset 0 0 0 3px var(--farba-karty);
+            cursor: pointer;
+            padding: 0;
+            transition: box-shadow 0.15s;
+        }
+        .odtien:hover { box-shadow: inset 0 0 0 3px var(--farba-karty), 0 0 0 1px var(--farba-ramik); }
+        .odtien.aktivny { border-color: var(--farba-textu); box-shadow: inset 0 0 0 3px var(--farba-karty), 0 0 0 1px var(--farba-textu); }
+        .odtien-cena { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+        .odtien-cena strong { font-size: 1.3em; font-weight: var(--hrubka-cena); color: var(--farba-textu); }
+        .odtien-cena s { color: var(--farba-stara-cena); font-size: 0.9em; }
         .mini-badge {
             background: var(--farba-akcent);
             color: var(--farba-akcent-text);
@@ -1132,9 +1156,10 @@
         }
 
         /* drag handle - signalizuje, ze okno je vytahovatelne */
+        /* úchytka okna: len na mobile, kde sa okno vysúva zospodu */
         .modal-okno::before {
             content: '';
-            display: block;
+            display: none;
             width: 40px;
             height: 4px;
             border-radius: 999px;
@@ -1300,6 +1325,7 @@
                 animation: slideUp 0.25s ease-out;
                 overscroll-behavior: contain;
             }
+            .modal-okno::before { display: block; }
             /* minimalna dotykova plocha 44x44px podla WCAG 2.5.5 */
             .modal-zatvorit {
                 width: 44px;
@@ -2089,17 +2115,35 @@
             if (z.eshop_akcia_id) {
                 const akcia = vsetkyAkcie.find(a => a.id == z.eshop_akcia_id);
                 if (akcia) {
+                    /* Kupón len raz ako zelený štítok; názov akcie len keď hovorí niečo iné */
+                    const { badge, kod } = rozdelZlavaPreZobrazenie(akcia.zlava_text);
+                    const stitok = kod ? `Kód: ${kod}` : (badge || akcia.nazov_akcie || '');
+                    const porovnaj = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+                    const nazovInak = akcia.nazov_akcie && !porovnaj(akcia.nazov_akcie).includes(porovnaj(kod || badge)) && porovnaj(akcia.nazov_akcie) !== porovnaj(stitok);
                     naviazanaAkciaHtml = `
                         <div class="modal-prepojena-akcia">
                             <span>🎁 Súvisí s akciou e-shopu:</span>
-                            <strong>${esc(akcia.nazov_akcie)}</strong>${akcia.zlava_text ? `<span class="mini-badge">${esc(akcia.zlava_text)}</span>` : ''}
+                            ${nazovInak ? `<strong>${esc(akcia.nazov_akcie)}</strong>` : ''}
+                            ${stitok ? `<span class="akcia-kod-chip">${esc(stitok)}</span>` : ''}
                         </div>
                     `;
                 }
             }
 
             let variantyHtml = '';
-            if (maVarianty) {
+            const farbyOdtienov = maVarianty ? window.TaliraOdtiene.odtieneVariantov(z.varianty) : null;
+            if (farbyOdtienov) {
+                variantyHtml = `
+                    <div class="odtiene">
+                        <div class="odtiene-hlava">Odtieň:<strong id="odtien-nazov">${esc(z.varianty[0].nazov || '')}</strong></div>
+                        <div class="odtiene-kruzky" role="radiogroup" aria-label="Odtieň">
+                            ${z.varianty.map((v, i) => `<button type="button" class="odtien${i ? '' : ' aktivny'}" role="radio" aria-checked="${i ? 'false' : 'true'}" aria-label="${esc(v.nazov || '')}" title="${esc(v.nazov || '')}" style="--odtien: ${farbyOdtienov[i]}" onclick="vyberOdtien(${esc(JSON.stringify(z.id))}, ${i})"></button>`).join('')}
+                        </div>
+                        <div class="odtien-cena" id="odtien-cena">${cenaOdtienu(z.varianty[0])}</div>
+                        <a id="odtien-kupit" href="${esc(z.varianty[0].url || z.odkaz_url || '#')}" target="_blank" class="btn-modal-akcia ${akt ? '' : 'vypnute'}">${akt ? 'Kúpiť v e-shope' : 'Akcia skončila'}</a>
+                    </div>
+                `;
+            } else if (maVarianty) {
                 variantyHtml = `
                     <div style="margin-top: 15px;">
                         <strong style="font-size: 0.95em; display: block; margin-bottom: 8px;">Dostupné druhy a modely v akcii:</strong>
@@ -2148,6 +2192,23 @@
                 ${!maVarianty ? `<a href="${esc(z.odkaz_url || '#')}" target="_blank" class="btn-modal-akcia ${akt ? '' : 'vypnute'}">${akt ? 'Kúpiť v e-shope' : 'Akcia skončila'}</a>` : ''}
             `;
             zobrazModal(html);
+        }
+
+        function cenaOdtienu(v) {
+            return (v.nova ? `<strong>${esc(v.nova)} €</strong>` : '') + (v.stara ? `<s>${esc(v.stara)} €</s>` : '');
+        }
+
+        function vyberOdtien(id, i) {
+            const z = vsetkyZlavy.find(item => item.id === id);
+            const v = z && z.varianty && z.varianty[i];
+            if (!v) return;
+            document.querySelectorAll('.odtiene .odtien').forEach((b, j) => {
+                b.classList.toggle('aktivny', j === i);
+                b.setAttribute('aria-checked', j === i ? 'true' : 'false');
+            });
+            document.getElementById('odtien-nazov').textContent = v.nazov || '';
+            document.getElementById('odtien-cena').innerHTML = cenaOdtienu(v);
+            document.getElementById('odtien-kupit').href = v.url || z.odkaz_url || '#';
         }
 
         function zobrazModal(html) {

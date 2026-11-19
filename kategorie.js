@@ -292,4 +292,44 @@
     }
 
     window.TaliraKategorie = { HLAVNE, ZNAME_PODKATEGORIE, hlavna, nazov, podkat, skontroluj, pripojPanel };
+
+    /* ---------------------------------------------------------------
+       ODTIENE VARIANTOV – farba krúžku pri variante produktu.
+       Variant môže mať vlastnú farbu (v.farba = '#RRGGBB', nastavuje sa
+       v admine). Inak sa farba odhadne z názvu (Biela, Pink, Čierna…).
+       --------------------------------------------------------------- */
+    /* celé slovo aj s diakritikou (JS \b slovenské písmená nepozná) */
+    const slovo = vzor => new RegExp('(?:^|[^\\p{L}])(?:' + vzor + ')(?=$|[^\\p{L}])', 'u');
+    const FARBY_Z_NAZVU = [
+        [slovo('biel\\p{L}*|white|ivory'), '#FFFFFF'],
+        [slovo('čiern\\p{L}*|black'), '#1A1A1A'],
+        [slovo('ružov\\p{L}*|pink|rose'), '#F4A6C1'],
+        [slovo('červen\\p{L}*|red'), '#C62828'],
+        [slovo('svetlomodr\\p{L}*|light blue|sky'), '#9CC3E6'],
+        [slovo('tmavomodr\\p{L}*|navy'), '#1F3A5F'],
+        [slovo('modr\\p{L}*|blue'), '#3A6EA5'],
+        [slovo('zelen\\p{L}*|green|mint'), '#5E9C6A'],
+        [slovo('žlt\\p{L}*|yellow'), '#F2D45C'],
+        [slovo('oranžov\\p{L}*|orange'), '#F08A24'],
+        [slovo('fialov\\p{L}*|purpur\\p{L}*|purple|violet|lilac|lila'), '#8E6CC4'],
+        [slovo('siv\\p{L}*|šed\\p{L}*|grey|gray|graphite'), '#9E9E9E'],
+        [slovo('béžov\\p{L}*|beige|nude|sand'), '#E3C9A8'],
+        [slovo('hned\\p{L}*|brown|chocolate|mocha'), '#7B4B2A'],
+        [slovo('zlat\\p{L}*|gold'), '#C9A24A'],
+        [slovo('strieborn\\p{L}*|silver'), '#C0C0C0'],
+    ];
+    function farbaVariantu(v) {
+        if (v && /^#[0-9a-f]{6}$/i.test(v.farba || '')) return v.farba;
+        const n = male(v && v.nazov);
+        for (const [re, hex] of FARBY_Z_NAZVU) if (re.test(n)) return hex;
+        return null;
+    }
+    /* Krúžky odtieňov dávajú zmysel len keď má každý variant inú farbu */
+    function odtieneVariantov(varianty) {
+        if (!Array.isArray(varianty) || varianty.length < 2) return null;
+        const farby = varianty.map(farbaVariantu);
+        if (farby.some(f => !f) || new Set(farby.map(f => f.toLowerCase())).size !== farby.length) return null;
+        return farby;
+    }
+    window.TaliraOdtiene = { farbaVariantu, odtieneVariantov };
 })();
