@@ -51,6 +51,20 @@ export function zostavVarianty(odtiene) {
   }
   if (varianty.length < 2) return null;
 
+  // E-shop niekedy dá dvom odtieňom rovnaký obrázok/farbu. Web kreslí krúžky len
+  // keď sú farby rôzne → zhodnú farbu posunieme o neviditeľný kúsok (±1 na kanál).
+  const pouzite = new Set();
+  for (const v of varianty) {
+    if (!v.farba) continue;
+    let hex = v.farba;
+    for (let k = 1; pouzite.has(hex) && k < 40; k++) {
+      const c = [1, 3, 5].map(i => parseInt(v.farba.slice(i, i + 2), 16));
+      hex = '#' + c.map(x => Math.max(0, Math.min(255, x + (x > 127 ? -k : k))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+    v.farba = hex;
+    pouzite.add(hex);
+  }
+
   // Najlacnejší odtieň — prednostne spomedzi zľavnených (odtieň bez pôvodnej ceny
   // nie je akcia); pri rovnakej cene ten s vyššou zľavou.
   const zlavnene = varianty.filter(v => v.stara);

@@ -40,6 +40,15 @@ test('zostavVarianty: najlacnejší sa berie zo zľavnených odtieňov', () => {
   assert.equal(r.najlacnejsi.nazov, 'Zľavnený');
 });
 
+test('zostavVarianty: rovnaká farba dvoch odtieňov sa nepatrne odlíši', () => {
+  const r = zostavVarianty([
+    { nazov: 'A', nova: 5, farba: '#DCB397' },
+    { nazov: 'B', nova: 5, farba: '#DCB397' },
+  ]);
+  assert.equal(r.varianty[0].farba, '#DCB397');
+  assert.equal(r.varianty[1].farba, '#DBB296');
+});
+
 test('zostavVarianty: jeden odtieň → null (nie je čo zlučovať)', () => {
   assert.equal(zostavVarianty([{ nazov: 'A', nova: 5 }]), null);
 });
