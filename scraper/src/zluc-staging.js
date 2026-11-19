@@ -1,8 +1,8 @@
 // Zlúči v čakárni (scraper_produkty, status = 'new') produkty, ktoré sú v podstate ten istý produkt
 // (iná vôňa / odtieň / veľkosť), do JEDNÉHO záznamu s poľom `varianty`.
 //
-// Spúšťa sa automaticky na konci každého scrapera (Alza, Black Friday, Notino, Vivantis, Vivantis BF),
-// alebo ručne:   npm run zluc            (všetky e-shopy)
+// Spúšťa sa AUTOMATICKY po skončení každého scrapera, ktorý ukladá cez createStore() (store.js) —
+// teda aj každého budúceho. Nový scraper nemusí nič robiť. Ručne netreba, ale ide to:   npm run zluc            (všetky e-shopy)
 //                npm run zluc:dry        (len vypíše, čo by zlúčil)
 //                node src/zluc-staging.js --eshop Notino
 //

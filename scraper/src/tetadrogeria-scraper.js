@@ -11,7 +11,6 @@ import {
   extrahujDetail,
 } from './adapters/tetadrogeria.js';
 import { jeVyluceny } from './filters.js';
-import { zlucPodlaNazvu } from './odtiene.js';
 
 // Tetadrogeria.sk — sekcia /zlava/
 // Stránka nepodporuje radenie podľa % zľavy → scrapujeme všetko a radíme sami.
@@ -286,22 +285,18 @@ async function main() {
     const filtrovane = finalneProdukty
       .filter(p => p.zlavnene_percento >= args.minZlava)
       .filter(p => !jeVyluceny({ produkt: p.produkt, kategoria: KATEGORIA }))
-      .filter(p => !jeVylucenaZnacka(p.produkt, vyluceneZnacky));
-
-    // Vône/odtiene toho istého produktu → jeden záznam s poľom `varianty`
-    const zluceneProdukty = zlucPodlaNazvu(filtrovane)
+      .filter(p => !jeVylucenaZnacka(p.produkt, vyluceneZnacky))
       .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento);
-    const pocetZlucenych = zluceneProdukty.filter(p => p.varianty).length;
-    filtrovane.length = 0;
-    filtrovane.push(...zluceneProdukty);
 
-    console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom, ${pocetZlucenych} s variantmi)`);
+    // Vône / odtiene / veľkosti toho istého produktu sa spoja automaticky po skončení
+    // scrapera (store.js → zluc-staging.js), rovnako ako pri všetkých ostatných e-shopoch.
+    console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom)`);
 
     // === FAZA 4: Uloženie do Supabase ===
     console.log(`\nFáza 4 — ukladanie do DB...`);
     for (const p of filtrovane) {
       const prefix = args.dryRun ? '[dry]' : 'ULOZENY';
-      console.log(`  ${prefix} ${p.zlavnene_percento}% | ${p.nova_cena} € → ${p.povodna_cena} € | ${p.produkt}${p.varianty ? ` [${p.varianty.length} variantov]` : ''}`);
+      console.log(`  ${prefix} ${p.zlavnene_percento}% | ${p.nova_cena} € → ${p.povodna_cena} € | ${p.produkt}`);
 
       if (store) {
         try {

@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { generujMatchKey } from './matching.js';
+import { zlucStaging } from './zluc-staging.js';
 
-export function createStore() {
+export function createStore({ zlucitNaKonci = true } = {}) {
   const supabase = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -49,7 +50,7 @@ export function createStore() {
     return hit !== undefined ? hit : val;
   }
 
-  return {
+  const store = {
     async autoRegistrujZnacky(znacky, kategoria) {
       if (!znacky || znacky.length === 0) return [];
       const { data } = await supabase
@@ -346,6 +347,32 @@ export function createStore() {
       return { staging, snapshots, aktivovane, deaktivovane };
     },
   };
+
+  // ── Automatické zlučovanie variantov ─────────────────────────────────────
+  // Každý scraper, ktorý ukladá cez createStore(), dostane zlučovanie zadarmo:
+  // keď skončí, produkty toho istého e-shopu, ktoré sú len iná vôňa / odtieň / veľkosť,
+  // sa v čakárni spoja do jedného s poľom `varianty` (pravidlá v odtiene.js).
+  // Nový scraper nemusí nič robiť — stačí použiť createStore(). Vypnutie: createStore({ zlucitNaKonci: false }).
+  if (zlucitNaKonci) {
+    const dotknute = new Set();
+    for (const metoda of ['upsertProdukty', 'upsertDoKatalogu']) {
+      const povodna = store[metoda];
+      store[metoda] = async (rows, ...ostatne) => {
+        for (const r of rows || []) if (r && r.eshop) dotknute.add(r.eshop);
+        return povodna(rows, ...ostatne);
+      };
+    }
+    let spustene = false;
+    process.on('beforeExit', async () => {
+      if (spustene || dotknute.size === 0) return;
+      spustene = true;
+      for (const eshop of dotknute) {
+        try { await zlucStaging({ supabase, eshop }); }
+        catch (e) { console.warn(`  WARN zlučovanie variantov (${eshop}): ${e.message}`); }
+      }
+    });
+  }
+  return store;
 }
 
 /**
