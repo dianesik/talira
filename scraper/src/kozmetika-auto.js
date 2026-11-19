@@ -122,7 +122,7 @@ function detekujKategoriu(produkt, kategoria) {
 async function krok1Vypis() {
   let q = supabase
     .from('scraper_produkty')
-    .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, odkaz_url, alza_url')
+    .select('*') // vrátane varianty (odtiene), ak stĺpec existuje
     .eq('status', 'new')
     .order('id');
   if (ESHOP_ARG !== 'all') q = q.eq('eshop', ESHOP_ARG);
@@ -157,6 +157,7 @@ async function krok1Vypis() {
       poznamka:          det.kategoria && det.podkategoria ? '' : 'doplň kategoria/podkategoria',
       odkaz_url:         p.odkaz_url || p.alza_url || null,
       obrazok_url:       p.obrazok_url || null,
+      ...(Array.isArray(p.varianty) && p.varianty.length ? { varianty: p.varianty } : {}),
     };
   });
 
@@ -229,6 +230,7 @@ async function krok2Apply() {
       odkaz_url:         url || null,
       platna_do:         null,
       je_aktivna:        true,
+      ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
     };
 
     const { error: errI } = await supabase.from('zlavy').insert(zlavaRow);

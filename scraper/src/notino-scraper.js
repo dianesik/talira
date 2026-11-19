@@ -24,7 +24,9 @@ import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 chromium.use(StealthPlugin());
 import { writeFile } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
-import { createStore } from './store-notino.js';
+// store.js má upsertDoKatalogu (store-notino.js ho nemal → ukladanie do DB padalo).
+import { createStore } from './store.js';
+import { odtieneZNotina, percentoZlavy } from './odtiene.js';
 import {
   extrahujCenyZDetailu,
   extrahujMetaZDetailu,
@@ -315,6 +317,25 @@ async function detailData(page, url) {
     pocetKusov = 0;
   }
 
+  // Kozmetika s odtieňmi: všetky odtiene z Apollo cache → jeden záznam,
+  // hlavná cena = najlacnejší odtieň (s jeho pôvodnou cenou a percentom).
+  const odtiene = odtieneZNotina(html, BASE, url);
+  if (odtiene) {
+    const n = odtiene.najlacnejsi;
+    console.log(`    odtiene: ${odtiene.varianty.length} (s farbou ${odtiene.varianty.filter(v => v.farba).length}), najlacnejší ${n.nazov} ${n.nova} € (bolo ${n.stara ?? '?'} €)`);
+    return {
+      url,
+      price: n.nova,
+      orig: n.stara,
+      pct: percentoZlavy(n.stara, n.nova) || null,
+      brand: meta.brandName || '',
+      name: meta.name || '',
+      img: meta.imageUrl || '',
+      pocetKusov,
+      varianty: odtiene.varianty,
+    };
+  }
+
   return {
     url,
     price: ceny.price,
@@ -416,6 +437,7 @@ async function main() {
         kupon_zlava_perc: null,
         pocet_kusov: d.pocetKusov,
         status: 'new',
+        ...(d.varianty ? { varianty: d.varianty } : {}),
       };
       console.log(`  [${sken}/${urls.length}] ${d.brand} | ${d.name.substring(0, 45)} | -${d.pct}% | ${d.price}€ (bolo ${d.orig}€)`);
       vysledky.push(row);

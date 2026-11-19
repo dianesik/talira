@@ -25,6 +25,7 @@ import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 chromium.use(StealthPlugin());
 import { writeFileSync, readFileSync, existsSync, appendFileSync } from 'node:fs';
 import { createStore } from './store.js';
+import { zostavVarianty, percentoZlavy, priemernaFarbaObrazka } from './odtiene.js';
 
 const BF_BASE_URL = 'https://www.vivantis.sk/black-friday-akcia/';
 
@@ -153,6 +154,7 @@ async function extrahujVariantyZDetailu(page) {
 
     // Hlavný obrázok produktu (nie variantu/odtieňa)
     const produktObrazok = prod.imgList?.[0]?.url?.replace('%SIZE%', 'w400_h400_fN') || null;
+    if (!produktObrazok) console.log(`  [DEBUG img] id=${prod.id} imgList=${JSON.stringify(prod.imgList?.slice(0,2))} images=${JSON.stringify(prod.images?.slice(0,2))}`);
 
     const varianty = [];
 
@@ -200,6 +202,8 @@ async function extrahujVariantyZDetailu(page) {
         kuponPercent: kupPercent,
         totalPerc,
         obrazokUrl: produktObrazok,
+        // malý obrázok „šmuhy" odtieňa — z neho sa počíta farba krúžku
+        swatchUrl: (par.imgList || []).find(i => i.type === 'variant_miniature')?.url || null,
       });
     }
 
@@ -422,8 +426,60 @@ async function main() {
           }
         }
 
+        // Kozmetika s odtieňmi (rúž, make-up, tiene…) → JEDEN záznam s poľom varianty.
+        // Hlavná cena = najlacnejší odtieň. Ostatné produkty (veľkosti parfumov) ako doteraz.
+        const odtienovy = detail.varianty.length >= 2
+          && detail.varianty.some(v => /^odtie[nň]/i.test(v.variantNazov || ''));
+        let ulozeneAkoOdtiene = false;
+        if (odtienovy) {
+          const farby = new Map();
+          for (const v of detail.varianty) {
+            if (!v.swatchUrl) continue;
+            const hex = await priemernaFarbaObrazka(detailPage, v.swatchUrl.replace('%SIZE%', 'w100_h100_fN'));
+            if (hex) farby.set(v.variantKod, hex);
+          }
+          const zostava = zostavVarianty(detail.varianty.map(v => ({
+            nazov: v.variantHodnota,
+            nova:  v.novaCena,
+            stara: v.rrp,
+            url:   `${url.split('?')[0]}?c=${v.variantKod}`,
+            farba: farby.get(v.variantKod) || null,
+          })));
+          if (zostava) {
+            ulozeneAkoOdtiene = true;
+            const najl = zostava.najlacnejsi;
+            const najlPar = detail.varianty.find(v => `${url.split('?')[0]}?c=${v.variantKod}` === najl.url);
+            console.log(`      → 1 záznam s ${zostava.varianty.length} odtieňmi, najlacnejší ${najl.nazov} ${najl.nova} €`);
+            if (store) {
+              const radok = {
+                eshop: 'Vivantis',
+                produkt: produktNazov,
+                alza_url: url,
+                odkaz_url: url,
+                obrazok_url: najlPar?.obrazokUrl || null,
+                alza_kategoria: kat,
+                alza_podkategoria: null,
+                kategoria: kat,
+                podkategoria: null,
+                potrebuje_kategoriu: true,
+                povodna_cena: najl.stara,
+                nova_cena: najlPar?.aktualCena ?? najl.nova,
+                zlavnene_percento: najlPar?.totalPerc ?? percentoZlavy(najl.stara, najl.nova),
+                kupon_kod: najlPar?.kuponKod || null,
+                kupon_zlava_perc: najlPar?.kuponPercent || null,
+                cena_po_kupone: najlPar?.kuponKod ? najl.nova : null,
+                pocet_kusov: null,
+                platna_do: '2026-11-30',
+                status: 'new',
+                varianty: zostava.varianty,
+              };
+              try { await store.upsertDoKatalogu([radok]); } catch (e) { console.warn(`  WARN DB: ${e.message}`); }
+            }
+          }
+        }
+
         // Ulož do DB ak zapnuté — jeden variant naraz (viac variantov naraz spôsobuje ON CONFLICT chybu)
-        if (store) {
+        if (store && !ulozeneAkoOdtiene) {
           for (const v of kvalifikujuce) {
             const radok = {
               eshop: 'Vivantis',

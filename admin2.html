@@ -3279,7 +3279,7 @@
 
     var { data: sp, error: errFetch } = await _supabase
       .from('scraper_produkty')
-      .select('id, produkt, eshop, kategoria, podkategoria, typ_parfumu, nova_cena, povodna_cena, obrazok_url, odkaz_url, zlavnene_percento, platna_do')
+      .select('*')
       .eq('id', id)
       .single();
 
@@ -3303,6 +3303,8 @@
       je_aktivna:        true,
       platna_do:         sp.platna_do      || null,
     };
+    // odtiene kozmetiky zo scrapera (krúžky na webe)
+    if (Array.isArray(sp.varianty) && sp.varianty.length) zlavaRow.varianty = sp.varianty;
 
     // Skontroluj či produkt ešte nie je v zlavy (podľa URL)
     var uzExistuje = false;

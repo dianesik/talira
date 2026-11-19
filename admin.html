@@ -2686,7 +2686,9 @@
             verdikt,
             platna_do,
             eshop_akcia_id,
-            je_aktivna: true
+            je_aktivna: true,
+            // odtiene kozmetiky zo scrapera (krúžky na webe)
+            ...(Array.isArray(p.varianty) && p.varianty.length ? { varianty: p.varianty } : {})
           }]);
           if (zobrazChybuSupabase(eZlavy, 'Publikovanie')) return;
 

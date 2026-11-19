@@ -3,7 +3,10 @@ import { chromium } from 'playwright-extra';
 import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 chromium.use(StealthPlugin());
 import { createStore } from './store.js';
-import { extrahujUrlZListingu, extrahujDetail } from './adapters/vivantis.js';
+import { extrahujUrlZListingu, extrahujDetail, kuponoveCenyZJsonLd } from './adapters/vivantis.js';
+import {
+  nacitajOdtieneVivantis, suOdtieneVivantis, farbyOdtienovVivantis, zostavVariantyVivantis,
+} from './odtiene.js';
 import { jeVyluceny } from './filters.js';
 
 // Zacni s parfumami a licenim, dalsie kategorie mozno pridat sem.
@@ -74,7 +77,9 @@ async function startBrowser() {
 
 // Nacita HTML stranky cez Playwright.
 // Pouziva zdielanu stranku alebo otvori novu (pre paralel).
-async function fetchHtml(urlOrPage, url) {
+// poNacitani(page) — volitelne: spusti sa na nacitanej stranke pred odchodom z nej;
+// vtedy funkcia vrati { html, extra }.
+async function fetchHtml(urlOrPage, url, poNacitani) {
   const page = typeof urlOrPage === 'string' ? null : urlOrPage;
   const targetUrl = page ? url : urlOrPage;
   const pg = page || null;
@@ -89,8 +94,9 @@ async function fetchHtml(urlOrPage, url) {
       if (resp.status() === 403) throw new Error('HTTP 403');
       await pg.waitForTimeout(600);
       const html = await pg.content();
+      const extra = poNacitani ? await poNacitani(pg).catch(() => null) : undefined;
       pg.goto('about:blank', { waitUntil: 'commit' }).catch(() => {});
-      return html;
+      return poNacitani ? { html, extra } : html;
     } catch (e) {
       if (pokus === 2) { console.warn(`  WARN ${targetUrl}: ${e.message}`); return null; }
       await sleep(3000 * (pokus + 1));
@@ -139,6 +145,24 @@ async function zberUrlKategorie(katUrl, page, limit = Infinity) {
   return [...urls];
 }
 
+// Produkt s odtieňmi: hlavná cena = najlacnejší odtieň, všetky odtiene do detail.varianty.
+function pouziOdtiene(detail, html, { stav, farby }) {
+  const kupony = kuponoveCenyZJsonLd(html);
+  const cenaPar = p => kupony.get((p.code || '').toLowerCase()) ?? p.cena;
+  const zostava = zostavVariantyVivantis(stav, { cenaPar, farby });
+  if (!zostava || !zostava.najlacnejsiPar) return;
+  const par = zostava.najlacnejsiPar;
+  const poKupone = kupony.get((par.code || '').toLowerCase()) ?? null;
+  const rrp = par.rrp || detail.povodna_cena;
+  detail.varianty          = zostava.varianty;
+  detail.povodna_cena      = rrp;
+  detail.nova_cena         = par.cena;
+  detail.zlavnene_percento = rrp && par.cena < rrp ? Math.floor(((rrp - par.cena) / rrp) * 100) : 0;
+  detail.cena_po_kupone    = poKupone && poKupone < par.cena ? poKupone : null;
+  detail.kupon_zlava_perc  = detail.cena_po_kupone ? Math.floor(((par.cena - detail.cena_po_kupone) / par.cena) * 100) : null;
+  console.log(`    odtiene: ${zostava.varianty.length} (s farbou ${zostava.varianty.filter(v => v.farba).length}), najlacnejší ${zostava.najlacnejsi.nazov} ${zostava.najlacnejsi.nova} €`);
+}
+
 function toRow(detail, kat) {
   return {
     eshop: 'Vivantis',
@@ -159,6 +183,7 @@ function toRow(detail, kat) {
     cena_po_kupone: detail.cena_po_kupone,
     pocet_kusov: null,
     status: 'new',
+    ...(detail.varianty ? { varianty: detail.varianty } : {}),
   };
 }
 
@@ -189,10 +214,17 @@ async function spracujKategoriu({ kat, args, store, context }) {
   let ulozenych = 0;
 
   for (let i = 0; i < obmedz.length; i++) {
-    const html = await fetchHtml(detailPage, obmedz[i]);
+    // Pri kozmetike s odtieňmi prečítame zo stránky všetky odtiene + farby ich krúžkov.
+    const nacitane = await fetchHtml(detailPage, obmedz[i], async pg => {
+      const stav = await nacitajOdtieneVivantis(pg);
+      if (!suOdtieneVivantis(stav)) return null;
+      return { stav, farby: await farbyOdtienovVivantis(pg, stav) };
+    });
+    const html = nacitane?.html;
     if (!html) { spracovanych++; await sleep(DELAY); continue; }
 
     const detail = extrahujDetail(html, obmedz[i]);
+    if (detail && nacitane.extra) pouziOdtiene(detail, html, nacitane.extra);
     spracovanych++;
     if (detail) sRrp++;
 

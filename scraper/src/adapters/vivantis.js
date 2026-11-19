@@ -157,3 +157,32 @@ export function extrahujDetail(html, url) {
     cena_po_kupone:    bestDeal.cena_po_kupone,
   };
 }
+
+// Kupónové ceny jednotlivých variantov z JSON-LD: offer.url končí "?c=<kód>",
+// SalePrice v priceSpecification = cena po kupóne. Vracia Map(kód lowercase → cena).
+export function kuponoveCenyZJsonLd(html) {
+  const mapa = new Map();
+  let od = 0;
+  for (;;) {
+    const i = html.indexOf('application/ld+json', od);
+    if (i === -1) break;
+    const s = html.indexOf('>', i) + 1;
+    const e = html.indexOf('</script>', s);
+    if (e === -1) break;
+    od = e;
+    try {
+      const parsed = JSON.parse(html.slice(s, e));
+      const ld = Array.isArray(parsed) ? parsed.find(d => d['@type'] === 'Product') : parsed;
+      if (!ld || ld['@type'] !== 'Product' || !ld.offers) continue;
+      for (const o of Array.isArray(ld.offers) ? ld.offers : [ld.offers]) {
+        const kod = (o.url || '').match(/[?&]c=([^&#]+)/)?.[1];
+        if (!kod) continue;
+        const specs = Array.isArray(o.priceSpecification) ? o.priceSpecification : (o.priceSpecification ? [o.priceSpecification] : []);
+        const sale = specs.find(x => x.priceType?.includes('SalePrice') && parseFloat(x.price) < parseFloat(o.price));
+        if (sale) mapa.set(kod.toLowerCase(), Math.round(parseFloat(sale.price) * 100) / 100);
+      }
+      break;
+    } catch { /* ďalší blok */ }
+  }
+  return mapa;
+}

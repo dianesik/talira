@@ -184,8 +184,9 @@ export function createStore() {
       // 2. Neznáme → scraper_produkty (staging na review)
       let staging = 0;
       if (unknown.length > 0) {
+        // Notino staging riadky sú historicky kľúčované cez notino_url (alza_url = NULL).
         const stagingRows = unknown.map(r => ({
-          alza_url:          r.odkaz_url,
+          ...(r.notino_url ? { notino_url: r.notino_url } : { alza_url: r.odkaz_url }),
           odkaz_url:         r.odkaz_url,
           eshop:             r.eshop,
           produkt:           r.produkt,
@@ -200,10 +201,35 @@ export function createStore() {
           kupon_kod:         r.kupon_kod       || null,
           eshop_akcia_id:    r.eshop_akcia_id  || null,
           status:            'new',
+          // odtiene kozmetiky (rúže, make-upy…) — admin ich pri publikovaní prenesie do zlavy
+          ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
         }));
-        const { error: errS } = await supabase
-          .from('scraper_produkty')
-          .upsert(stagingRows, { onConflict: 'alza_url' });
+        const ulozStaging = async rows => {
+          for (const k of ['alza_url', 'notino_url']) {
+            const skupina = rows.filter(r => Object.prototype.hasOwnProperty.call(r, k));
+            if (skupina.length === 0) continue;
+            const { error } = await _upsertPoSkupinach(supabase, 'scraper_produkty', skupina, k);
+            if (error) return { error };
+          }
+          return { error: null };
+        };
+        // Notino: rovnako ako predtým store-notino.js — ručne skontrolované riadky
+        // (status ≠ 'new', napr. zamietnuté) neprepisuj späť na 'new'.
+        const notinoUrls = stagingRows.map(r => r.notino_url).filter(Boolean);
+        if (notinoUrls.length > 0) {
+          const { data: ex } = await supabase
+            .from('scraper_produkty').select('notino_url, status').in('notino_url', notinoUrls);
+          const kontrolovane = new Set((ex || []).filter(e => e.status && e.status !== 'new').map(e => e.notino_url));
+          for (let i = stagingRows.length - 1; i >= 0; i--) {
+            if (kontrolovane.has(stagingRows[i].notino_url)) stagingRows.splice(i, 1);
+          }
+        }
+        let { error: errS } = await ulozStaging(stagingRows);
+        if (errS && /varianty/i.test(errS.message || '')) {
+          // stĺpec scraper_produkty.varianty ešte neexistuje (migrácia 20261119) → ulož bez neho
+          console.warn('  WARN: scraper_produkty nemá stĺpec varianty — spusti migráciu 20261119_scraper_produkty_varianty.sql');
+          ({ error: errS } = await ulozStaging(stagingRows.map(({ varianty, ...rest }) => rest)));
+        }
         if (errS) console.warn(`  WARN staging upsert: ${errS.message}`);
         else staging = stagingRows.length;
       }
@@ -275,6 +301,7 @@ export function createStore() {
             platna_do:         r.platna_do,
             je_aktivna:        true,
             eshop_akcia_id:    r.eshop_akcia_id  || null,
+            ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
           });
         } else if (k.je_aktivny) {
           toDeactivate.push({ url: r.odkaz_url, id: k.id });
@@ -285,9 +312,7 @@ export function createStore() {
       let deaktivovane = 0;
 
       if (toActivate.length > 0) {
-        const { error: errAkt } = await supabase
-          .from('zlavy')
-          .upsert(toActivate, { onConflict: 'odkaz_url' });
+        const { error: errAkt } = await _upsertPoSkupinach(supabase, 'zlavy', toActivate, 'odkaz_url');
         if (errAkt) {
           console.warn(`  WARN aktivovane: ${errAkt.message}`);
         } else {
@@ -321,6 +346,22 @@ export function createStore() {
       return { staging, snapshots, aktivovane, deaktivovane };
     },
   };
+}
+
+/**
+ * Upsert, ktorý riadky s poľom `varianty` a bez neho pošle zvlášť. supabase-js pri
+ * dávke zjednotí stĺpce a chýbajúce hodnoty by prepísal na NULL — takto produkt
+ * bez odtieňov nezmaže varianty, ktoré mu admin zadal ručne.
+ */
+async function _upsertPoSkupinach(supabase, tabulka, rows, onConflict) {
+  const sV   = rows.filter(r =>  Object.prototype.hasOwnProperty.call(r, 'varianty'));
+  const bezV = rows.filter(r => !Object.prototype.hasOwnProperty.call(r, 'varianty'));
+  for (const skupina of [bezV, sV]) {
+    if (skupina.length === 0) continue;
+    const { error } = await supabase.from(tabulka).upsert(skupina, { onConflict });
+    if (error) return { error };
+  }
+  return { error: null };
 }
 
 /**
