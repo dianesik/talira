@@ -332,4 +332,113 @@
         return farby;
     }
     window.TaliraOdtiene = { farbaVariantu, odtieneVariantov };
+
+    /* ---------------------------------------------------------------
+       GRAF VÝVOJA CENY v detaile produktu.
+       Body: tabuľka ceny_snapshots (jedna cena za produkt a deň) +
+       starší stĺpec zlavy.cena_historia.
+       --------------------------------------------------------------- */
+    const eur = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+    const den = d => { const [, m, dd] = d.split('-'); return `${+dd}. ${+m}.`; };
+    const OBDOBIA = [[30, '30 dní'], [90, '90 dní'], [180, '6 mesiacov'], [0, 'Všetko']];
+
+    async function historiaCien(supabase, z) {
+        const body = new Map();
+        (Array.isArray(z.cena_historia) ? z.cena_historia : []).forEach(h => {
+            if (h && h.datum && Number(h.nova_cena)) body.set(String(h.datum).slice(0, 10), { cena: +h.nova_cena, povodna: +h.povodna_cena || null });
+        });
+        if (z.produkt_id) {
+            const { data } = await supabase.from('ceny_snapshots').select('datum, cena, povodna_cena').eq('produkt_id', z.produkt_id).order('datum');
+            (data || []).forEach(r => { if (Number(r.cena)) body.set(String(r.datum).slice(0, 10), { cena: +r.cena, povodna: +r.povodna_cena || null }); });
+        }
+        return [...body].map(([datum, v]) => ({ datum, ...v })).sort((a, b) => a.datum.localeCompare(b.datum));
+    }
+
+    function svgGraf(body) {
+        const W = 520, H = 200, L = 46, R = 14, T = 12, B = 28;
+        const ceny = body.flatMap(b => [b.cena, b.povodna].filter(Boolean));
+        let min = Math.min(...ceny), max = Math.max(...ceny);
+        if (max - min < 1) { min -= 1; max += 1; }
+        const okraj = (max - min) * 0.12; min = Math.max(0, min - okraj); max += okraj;
+        const t0 = Date.parse(body[0].datum), t1 = Date.parse(body[body.length - 1].datum) || t0 + 1;
+        const x = d => L + (W - L - R) * ((Date.parse(d) - t0) / Math.max(1, t1 - t0));
+        const y = c => T + (H - T - B) * (1 - (c - min) / (max - min));
+        const ciara = (k) => body.filter(b => b[k]).map(b => `${x(b.datum).toFixed(1)},${y(b[k]).toFixed(1)}`).join(' ');
+        let s = `<svg class="graf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf vývoja ceny">`;
+        for (let i = 0; i <= 3; i++) {
+            const c = min + (max - min) * i / 3, yy = y(c).toFixed(1);
+            s += `<line class="graf-mriezka" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/><text class="graf-os" x="${L - 6}" y="${yy}" text-anchor="end" dominant-baseline="middle">${Math.round(c)} €</text>`;
+        }
+        const popisy = body.length > 2 ? [body[0], body[Math.floor(body.length / 2)], body[body.length - 1]] : [body[0], body[body.length - 1]];
+        popisy.forEach((b, i) => {
+            const kotva = i === 0 ? 'start' : i === popisy.length - 1 ? 'end' : 'middle';
+            s += `<text class="graf-os" x="${x(b.datum).toFixed(1)}" y="${H - 8}" text-anchor="${kotva}">${den(b.datum)}</text>`;
+        });
+        if (body.some(b => b.povodna)) s += `<polyline class="graf-povodna" points="${ciara('povodna')}"/>`;
+        s += `<polyline class="graf-cena" points="${ciara('cena')}"/>`;
+        body.forEach((b, i) => {
+            const posledny = i === body.length - 1;
+            s += `<circle class="graf-bod${posledny ? ' posledny' : ''}" cx="${x(b.datum).toFixed(1)}" cy="${y(b.cena).toFixed(1)}" r="${posledny ? 5 : 3}"><title>${den(b.datum)} ${b.datum.slice(0, 4)}: ${eur(b.cena)}</title></circle>`;
+        });
+        return s + '</svg>';
+    }
+
+    function vykresliGraf(kontajner, vsetkyBody, dni) {
+        if (vsetkyBody.length < 2) {
+            const od = vsetkyBody[0] ? ` od ${den(vsetkyBody[0].datum)} ${vsetkyBody[0].datum.slice(0, 4)}` : '';
+            kontajner.innerHTML = `<div class="graf"><h3 class="graf-nadpis">Vývoj ceny</h3><p class="graf-poznamka">Cenu tohto produktu sledujeme${od}. Graf sa ukáže, keď budeme mať záznamy aspoň z dvoch dní.</p></div>`;
+            return;
+        }
+        const posledny = Date.parse(vsetkyBody[vsetkyBody.length - 1].datum);
+        let body = dni ? vsetkyBody.filter(b => posledny - Date.parse(b.datum) <= dni * 864e5) : vsetkyBody;
+        if (body.length < 2) body = vsetkyBody.slice(-2);
+        const ceny = body.map(b => b.cena);
+        const najnizsia = Math.min(...ceny), priemer = ceny.reduce((a, c) => a + c, 0) / ceny.length;
+        const zmena = ceny[ceny.length - 1] - ceny[0];
+        const aktualna = ceny[ceny.length - 1];
+        const datumMin = body.find(b => b.cena === najnizsia).datum;
+        const verdikt = aktualna <= najnizsia
+            ? 'Aktuálna cena je najnižšia za zvolené obdobie.'
+            : `Najnižšia cena bola ${eur(najnizsia)} (${den(datumMin)} ${datumMin.slice(0, 4)}), teraz je o ${eur(aktualna - najnizsia)} vyššia.`;
+        kontajner.innerHTML = `<div class="graf">
+            <div class="graf-hlava"><h3 class="graf-nadpis">Vývoj ceny</h3>
+              <div class="graf-obdobia" role="group" aria-label="Obdobie">${OBDOBIA.map(([d, n]) => `<button type="button" data-dni="${d}" aria-pressed="${d === dni}">${n}</button>`).join('')}</div></div>
+            ${svgGraf(body)}
+            <div class="graf-legenda"><span class="graf-legenda-cena">Cena v akcii</span>${body.some(b => b.povodna) ? '<span class="graf-legenda-povodna">Pôvodná cena</span>' : ''}</div>
+            <div class="graf-statistiky">
+              <div><span>Najnižšia cena</span><b>${eur(najnizsia)}</b></div>
+              <div><span>Priemerná cena</span><b>${eur(priemer)}</b></div>
+              <div><span>Zmena za obdobie</span><b>${zmena > 0 ? '+' : zmena < 0 ? '−' : ''}${eur(Math.abs(zmena))}</b></div>
+            </div>
+            <p class="graf-verdikt">${esc(verdikt)}</p>
+          </div>`;
+        kontajner.querySelectorAll('.graf-obdobia button').forEach(b => b.addEventListener('click', () => vykresliGraf(kontajner, vsetkyBody, +b.dataset.dni)));
+    }
+
+    async function zobrazGraf(supabase, z, kontajner) {
+        if (!kontajner) return;
+        kontajner.innerHTML = '<div class="graf"><h3 class="graf-nadpis">Vývoj ceny</h3><p class="graf-poznamka">Načítavam históriu cien…</p></div>';
+        try {
+            const body = await historiaCien(supabase, z);
+            if (kontajner.isConnected) vykresliGraf(kontajner, body, 90);
+        } catch (e) {
+            kontajner.innerHTML = '';
+        }
+    }
+    window.TaliraGraf = { zobrazGraf };
+
+    /* Lišta kategórií sa lepí presne pod banner (jeho výška sa mení podľa textu) */
+    function prilepPodBanner() {
+        const banner = document.querySelector('.top-lista');
+        if (!banner || !window.ResizeObserver) return;
+        /* o 1 px menej: lišta sa zasunie pod banner, aby pri zaokrúhľovaní nevznikla škára */
+        const nastav = () => {
+            const v = banner.getBoundingClientRect().height;
+            document.documentElement.style.setProperty('--vyska-bannera', Math.max(0, v - 1) + 'px');
+        };
+        new ResizeObserver(nastav).observe(banner);
+        nastav();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prilepPodBanner);
+    else prilepPodBanner();
 })();

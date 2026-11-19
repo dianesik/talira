@@ -288,7 +288,7 @@
             justify-content: var(--zarovnanie-kategorii);
             gap: 8px;
             position: sticky;
-            top: 44px;
+            top: var(--vyska-bannera, 44px);
             z-index: 900;
         }
         .kategorie::-webkit-scrollbar { display: none; }
@@ -625,11 +625,11 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: var(--farba-karty);
-            border: 1px solid var(--farba-hairline);
-            padding: 6px 13px;
-            border-radius: var(--radius-stitok);
-            box-shadow: 0 1px 4px rgba(20, 20, 20, 0.04);
+            background: none;
+            border: none;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
             max-width: 100%;
             min-width: 0;
             flex-shrink: 1;
@@ -693,7 +693,6 @@
             line-height: 1.2;
             transition: 0.2s;
         }
-        .akcia-kod-chip:hover { background: color-mix(in srgb, var(--farba-akcent-jemny), var(--farba-akcent) 15%); }
         .zlava-modal-badge {
             max-width: 100%;
             width: fit-content;
@@ -964,7 +963,7 @@
         .modal-zatvorit {
             position: absolute;
             right: 18px; top: 18px;
-            background: var(--farba-plocha);
+            background: var(--farba-karty);
             border: none;
             width: 34px; height: 34px;
             border-radius: 50%;
@@ -976,13 +975,14 @@
             transition: 0.2s;
             z-index: 2;
         }
-        .modal-zatvorit:hover { background: #f0f0f0; color: #000; }
+        .modal-zatvorit:hover { background: var(--farba-plocha); color: #000; }
 
         .karta-eshop-label {
             color: var(--farba-akcent-tmavy);
             font-size: 0.76em;
             text-transform: uppercase;
-            font-weight: 800;
+            font-family: var(--font-nadpis);
+            font-weight: 500;
             letter-spacing: var(--tracking-stitok);
         }
 
@@ -1113,6 +1113,43 @@
             font-size: 0.78rem;
             font-weight: 700;
         }
+
+        /* ============ LOGO E-SHOPU PRI CENE (detail produktu) ============ */
+        .modal-logo-cena { margin-left: auto; align-self: center; display: inline-flex; }
+
+        /* ============ GRAF VÝVOJA CENY (detail produktu) ============ */
+        .graf { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--farba-hairline); }
+        .graf-hlava { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+        .graf-nadpis { margin: 0; font-family: var(--font-nadpis); font-size: 1.05em; font-weight: var(--hrubka-karta-nadpis); color: var(--farba-textu); }
+        .graf-obdobia { display: flex; gap: 4px; flex-wrap: wrap; }
+        .graf-obdobia button {
+            border: var(--ramik-hrubka) solid var(--farba-ramik);
+            background: var(--farba-karty);
+            color: var(--farba-textu);
+            border-radius: var(--radius-tlacidlo);
+            padding: 4px 10px;
+            font-family: var(--font-text);
+            font-size: 0.7em;
+            cursor: pointer;
+        }
+        .graf-obdobia button:hover { border-color: var(--farba-akcent); }
+        .graf-obdobia button[aria-pressed="true"] { background: var(--farba-tmava); border-color: var(--farba-tmava); color: #ffffff; }
+        .graf-svg { width: 100%; height: auto; display: block; overflow: visible; }
+        .graf-mriezka { stroke: var(--farba-hairline); stroke-width: 1; }
+        .graf-os { fill: var(--farba-textu-tlmeny); font-size: 11px; font-family: var(--font-nadpis); }
+        .graf-cena { fill: none; stroke: var(--farba-akcent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+        .graf-povodna { fill: none; stroke: var(--farba-stara-cena); stroke-width: 1.5; stroke-dasharray: 4 4; }
+        .graf-bod { fill: var(--farba-karty); stroke: var(--farba-akcent); stroke-width: 2; }
+        .graf-bod.posledny { fill: var(--farba-akcent); }
+        .graf-legenda { display: flex; gap: 16px; font-size: 0.75em; color: var(--farba-textu-tlmeny); margin: 4px 0 12px; }
+        .graf-legenda span::before { content: ''; display: inline-block; width: 14px; border-top: 2.5px solid var(--farba-akcent); vertical-align: middle; margin-right: 6px; }
+        .graf-legenda .graf-legenda-povodna::before { border-top: 1.5px dashed var(--farba-stara-cena); }
+        .graf-statistiky { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .graf-statistiky div { background: var(--farba-plocha); border-radius: var(--radius-box); padding: 10px 12px; }
+        .graf-statistiky span { display: block; font-size: 0.72em; color: var(--farba-textu-tlmeny); margin-bottom: 2px; }
+        .graf-statistiky b { font-size: 0.95em; font-variant-numeric: tabular-nums; color: var(--farba-textu); }
+        .graf-verdikt, .graf-poznamka { margin: 12px 0 0; font-size: 0.82em; color: var(--farba-textu-jemny); line-height: 1.5; }
+        @media (max-width: 480px) { .graf-statistiky { grid-template-columns: 1fr; } }
 
         /* ============ BACK TO TOP ============ */
         #btn-back-to-top {
@@ -1252,7 +1289,7 @@
             .btn-kategoria { padding: 8px 14px; }
             .btn-subkategoria { padding: 8px 18px; }
 
-            .kategorie { top: 42px; }
+            .kategorie { top: var(--vyska-bannera, 42px); }
             .sub-kategorie { top: calc(42px + var(--vyska-listy-kat)); }
             .obsah { padding: 24px 16px; }
             .karta-obrazok { filter: none; }
@@ -2122,7 +2159,7 @@
                     const nazovInak = akcia.nazov_akcie && !porovnaj(akcia.nazov_akcie).includes(porovnaj(kod || badge)) && porovnaj(akcia.nazov_akcie) !== porovnaj(stitok);
                     naviazanaAkciaHtml = `
                         <div class="modal-prepojena-akcia">
-                            <span>🎁 Súvisí s akciou e-shopu:</span>
+                            <span>Súvisí s akciou e-shopu:</span>
                             ${nazovInak ? `<strong>${esc(akcia.nazov_akcie)}</strong>` : ''}
                             ${stitok ? `<span class="akcia-kod-chip">${esc(stitok)}</span>` : ''}
                         </div>
@@ -2173,13 +2210,13 @@
                         ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" class="modal-obrazok" alt="${esc(z.produkt || '')}" onerror="this.onerror=null;this.src='${OBRAZOK_FALLBACK}'">` : ''}
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
                     <span class="karta-eshop-label">${esc(z.eshop || '')} • ${esc(z.kategoria || '')}${z.podkategoria ? ' • ' + esc(z.podkategoria) : ''}</span>
-                    ${logoHtmlPre(z.eshop, 26)}
                 </div>
                 <h2 style="margin: 8px 0 14px; font-size: 1.3em; font-weight: 800; line-height: 1.35;">${esc(z.produkt || '')}</h2>
                 <div style="display: flex; gap: 14px; align-items: baseline; margin-bottom: 6px; flex-wrap: wrap;">
                     <span style="font-size: 1.7em; font-weight: 800; color: var(--farba-textu); line-height: 1;">${esc(cenaText)}</span>
                     <span style="text-decoration: line-through; color: var(--farba-stara-cena);">${esc(staraText)}</span>
                     <span class="zlava-percento">-${z.zlavnene_percento || 0}%</span>
+                    <span class="modal-logo-cena">${logoHtmlPre(z.eshop, 26)}</span>
                 </div>
                 ${uspora ? `<div style="color: var(--farba-akcent-tmavy); font-weight: 700; margin-bottom: 10px;">Ušetríš: ${esc(uspora)} €</div>` : ''}
 
@@ -2190,8 +2227,11 @@
                 ${variantyHtml}
 
                 ${!maVarianty ? `<a href="${esc(z.odkaz_url || '#')}" target="_blank" class="btn-modal-akcia ${akt ? '' : 'vypnute'}">${akt ? 'Kúpiť v e-shope' : 'Akcia skončila'}</a>` : ''}
+
+                <div id="graf-ceny"></div>
             `;
             zobrazModal(html);
+            TaliraGraf.zobrazGraf(_supabase, z, document.getElementById('graf-ceny'));
         }
 
         function cenaOdtienu(v) {
