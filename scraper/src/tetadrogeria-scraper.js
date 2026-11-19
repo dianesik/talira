@@ -16,8 +16,9 @@ import { jeVyluceny } from './filters.js';
 // SSL certifikát webu je vystavený pre *.r1.websupport.sk (nie pre www.tetadrogeria.sk)
 // → Playwright musí bežať s ignoreHTTPSErrors: true.
 
-const ZAKLAD_URL = 'https://www.tetadrogeria.sk';
-const ZLAVA_URL  = `${ZAKLAD_URL}/zlava/`;
+const ZAKLAD_URL = 'https://www.tetadrogerie.sk';
+// Paginovanie: ?nparams=page;N;zlava;true;active_filter;true (N je 0-indexovany)
+const ZLAVA_URL  = `${ZAKLAD_URL}/produkty/?nparams=page;0;zlava;true;active_filter;true`;
 
 // Kategorie mapovanie pre Supabase
 const KATEGORIA = 'Drogéria';
@@ -84,12 +85,9 @@ async function fetchHtml(page, url) {
   return null;
 }
 
-// Vrati URL listingovej stranky pre dane cislo
+// Vrati URL listingovej stranky pre dane cislo (1-indexovane)
 function listingUrl(pageNum) {
-  if (pageNum === 1) return ZLAVA_URL;
-  // Testujeme oba bezne vzory pre strankovanie
-  // Tetadrogeria pravdepodobne pouziva ?page=N alebo ?stranka=N
-  return `${ZLAVA_URL}?page=${pageNum}`;
+  return `${ZAKLAD_URL}/produkty/?nparams=page;${pageNum - 1};zlava;true;active_filter;true`;
 }
 
 // Kontrola ci je listing prazdny (vsetky URL su duplicaty alebo ziadne URL)
