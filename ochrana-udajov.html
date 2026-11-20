@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ako Talira spracúva a chráni tvoje osobné údaje.">
+    <title>Ochrana osobných údajov | Talira</title>
+    <style>
+        /* ==================== DIZAJN TALIRA – ZAČIATOK ==================== */
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Figtree:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,500;1,400&display=swap');
+        :root {
+            --farba-akcent: #E4016F;
+            --farba-ruzova: #FF80BD;
+            --farba-limetka: #A8FD63;
+            --farba-limetka-jemna: #F1FFE5;
+            --farba-pozadia: #FFFFFF;
+            --farba-plocha: #F4F4F4;
+            --farba-textu: #1E1E1E;
+            --farba-textu-jemny: #5A5A5A;
+            --farba-hairline: rgba(0, 0, 0, 0.12);
+            --font-text: 'Figtree', sans-serif;
+            --font-ui: 'Unbounded', sans-serif;
+            --font-logo: 'Playfair Display', serif;
+            --tracking-logo: 0.115em;
+        }
+        /* ==================== DIZAJN TALIRA – KONIEC ==================== */
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--farba-pozadia); color: var(--farba-textu); font-family: var(--font-text); font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+        .obal { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+        .hlavicka { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--farba-hairline); max-width: 1240px; margin: 0 auto; padding-left: 40px; padding-right: 40px; }
+        .logo { font-family: var(--font-logo); font-weight: 500; font-size: 32px; letter-spacing: var(--tracking-logo); text-decoration: none; color: inherit; line-height: 1; }
+        .spat { font-family: var(--font-ui); font-size: 0.72em; font-weight: 600; color: inherit; text-decoration: none; border-bottom: 1.5px solid transparent; }
+        .spat:hover { border-bottom-color: currentColor; }
+        h1 { font-weight: 300; font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.03em; line-height: 1.05; margin: 64px 0 12px; }
+        h1 em { font-family: var(--font-logo); font-style: italic; font-weight: 400; color: var(--farba-akcent); }
+        .ucinnost { font-family: var(--font-ui); font-size: 0.68em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--farba-textu-jemny); margin-bottom: 40px; }
+        .zhrnutie { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); border-radius: 12px; padding: 22px 26px; margin-bottom: 48px; }
+        .zhrnutie h2 { margin-top: 0; padding-top: 0; border-top: none; font-size: 1.1em; }
+        .zhrnutie ul { margin: 0; padding-left: 20px; }
+        h2 { font-weight: 600; font-size: 1.35em; letter-spacing: -0.01em; margin: 48px 0 12px; padding-top: 24px; border-top: 1px solid var(--farba-hairline); }
+        h3 { font-size: 1.05em; margin: 24px 0 6px; }
+        p, li { color: #2b2b2b; }
+        li { margin-bottom: 6px; }
+        a { color: var(--farba-textu); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9em; margin: 14px 0; }
+        th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--farba-hairline); }
+        th { font-family: var(--font-ui); font-size: 0.72em; letter-spacing: 0.04em; text-transform: uppercase; color: var(--farba-textu-jemny); font-weight: 600; background: var(--farba-plocha); }
+        .tabulka-obal { overflow-x: auto; }
+        /* Miesta, ktoré treba doplniť – pred zverejnením odstrániť */
+        .doplnit { background: #FFE6F2; border: 1px dashed var(--farba-akcent); color: #9b0049; padding: 0 5px; border-radius: 4px; font-weight: 600; }
+        .poznamka-navrh { background: #FFE6F2; border-left: 4px solid var(--farba-akcent); padding: 14px 18px; font-size: 0.9em; margin: 32px 0 0; }
+        .paticka { background: var(--farba-ruzova); border-top: 1px solid #000; margin-top: 96px; padding: 32px 0; font-family: var(--font-ui); font-size: 0.78em; }
+        .paticka .obal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+        .paticka a { text-decoration: none; margin-left: 18px; }
+        @media (max-width: 600px) { .hlavicka { padding-left: 20px; padding-right: 20px; } h1 { margin-top: 40px; } .paticka a { margin: 0 14px 0 0; } }
+    </style>
+</head>
+<body>
+
+<header class="hlavicka">
+    <a class="logo" href="vchod.html">Talira</a>
+    <a class="spat" href="vchod.html">← Späť</a>
+</header>
+
+<main class="obal">
+    <div class="poznamka-navrh">
+        <strong>Návrh na kontrolu.</strong> Ružovo označené miesta treba doplniť a celý text dať pred spustením skontrolovať právnikovi. Po doplnení odstráň tento box aj triedu <code>doplnit</code>.
+    </div>
+
+    <h1>Ochrana <em>osobných údajov</em></h1>
+    <div class="ucinnost">Účinné od <span class="doplnit">[DÁTUM]</span></div>
+
+    <section class="zhrnutie">
+        <h2>Stručne</h2>
+        <ul>
+            <li>Zbierame len to, čo potrebujeme na fungovanie Taliry. Väčšina údajov v profile je dobrovoľná.</li>
+            <li>Tvoje údaje nepredávame a nepoužívame ich na reklamu tretích strán.</li>
+            <li>Nepoužívame analytické ani reklamné cookies.</li>
+            <li>Účet si môžeš kedykoľvek zrušiť a tvoje údaje vymažeme.</li>
+        </ul>
+    </section>
+
+    <h2>1. Kto spracúva tvoje údaje</h2>
+    <p>Prevádzkovateľom webu Talira a správcom tvojich osobných údajov je:</p>
+    <p>
+        <span class="doplnit">[Meno a priezvisko / obchodné meno]</span><br>
+        <span class="doplnit">[Adresa sídla / miesta podnikania]</span><br>
+        IČO: <span class="doplnit">[IČO]</span><br>
+        Zapísaný v: <span class="doplnit">[Živnostenský register OÚ … / Obchodný register OS …, oddiel …, vložka …]</span><br>
+        E-mail: <span class="doplnit">[kontaktný e-mail, napr. sukromie@talira.sk]</span>
+    </p>
+    <p>Zodpovednú osobu (DPO) sme nevymenovali, pretože nám to zákon neukladá. So všetkým, čo sa týka tvojich údajov, sa môžeš obrátiť na vyššie uvedený e-mail.</p>
+
+    <h2>2. Aké údaje spracúvame a prečo</h2>
+    <div class="tabulka-obal">
+        <table>
+            <thead><tr><th>Účel</th><th>Údaje</th><th>Právny základ</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td>Vytvorenie a vedenie účtu, prihlásenie</td>
+                    <td>e-mail, heslo (uložené len v zašifrovanej podobe, nevidíme ho), dátum registrácie, záznam o prijatí podmienok</td>
+                    <td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td>
+                </tr>
+                <tr>
+                    <td>Personalizovaný výber zliav</td>
+                    <td>sledované značky, kategórie a podkategórie, rozpočet</td>
+                    <td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td>
+                </tr>
+                <tr>
+                    <td>Odporúčania podľa veku a pohlavia, oslovenie menom</td>
+                    <td>meno, priezvisko, rok narodenia, pohlavie (všetko dobrovoľné)</td>
+                    <td>súhlas – čl. 6 ods. 1 písm. a) GDPR; vyplnením týchto polí ho dávaš a zmazaním ich kedykoľvek odvoláš</td>
+                </tr>
+                <tr>
+                    <td>Wishlist a nákupný zoznam, upozornenia na zlacnenie</td>
+                    <td>produkty a opisy, ktoré si uložíš, cieľová cena, nastavenia upozornení</td>
+                    <td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td>
+                </tr>
+                <tr>
+                    <td>Upozornenia cez SMS (ak si ich zapneš)</td>
+                    <td>telefónne číslo</td>
+                    <td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td>
+                </tr>
+                <tr>
+                    <td>Odporúčací program</td>
+                    <td>tvoj odporúčací kód a počet jeho použití</td>
+                    <td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td>
+                </tr>
+                <tr>
+                    <td>Predplatné a fakturácia <span class="doplnit">[až po spustení platenej verzie]</span></td>
+                    <td>meno, e-mail, fakturačná adresa, údaje o platbe (údaje o karte spracúva platobná brána, my ich nevidíme)</td>
+                    <td>plnenie zmluvy a zákonná povinnosť (účtovníctvo) – čl. 6 ods. 1 písm. b) a c) GDPR</td>
+                </tr>
+                <tr>
+                    <td>Bezpečnosť a ochrana pred zneužitím</td>
+                    <td>IP adresa, čas prihlásenia, technické záznamy</td>
+                    <td>oprávnený záujem – čl. 6 ods. 1 písm. f) GDPR (ochrana účtov a služby)</td>
+                </tr>
+                <tr>
+                    <td>Odpoveď na tvoju správu</td>
+                    <td>e-mail a obsah správy</td>
+                    <td>oprávnený záujem – čl. 6 ods. 1 písm. f) GDPR</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Upozornenia na zľavy, ktoré si sama nastavíš, sú súčasťou služby. Marketingové e-maily (napr. novinky o Talire) ti budeme posielať iba vtedy, ak nám na to dáš samostatný súhlas. Ten môžeš kedykoľvek odvolať odkazom v každom e-maile.</p>
+
+    <h3>AI asistentka pri nákupnom zozname</h3>
+    <p>Keď do nákupného zoznamu napíšeš, čo hľadáš, text tvojej požiadavky pošleme poskytovateľovi umelej inteligencie, ktorý z neho vytvorí vyhľadávanie (napr. kategóriu, značku, cenu). Posielame len text požiadavky, nie tvoje meno ani e-mail. Do nákupného zoznamu preto nepíš citlivé údaje, napríklad o svojom zdraví. Na základe AI nerobíme žiadne rozhodnutia, ktoré by mali pre teba právne alebo podobne závažné účinky (čl. 22 GDPR).</p>
+
+    <h2>3. Komu údaje poskytujeme</h2>
+    <p>Tvoje údaje nepredávame. Pomáhajú nám s nimi len títo sprostredkovatelia, ktorí ich spracúvajú podľa našich pokynov a na základe zmluvy podľa čl. 28 GDPR:</p>
+    <ul>
+        <li><strong>Supabase Inc.</strong> – databáza, prihlasovanie a odosielanie e-mailov k účtu. Dáta sú uložené v regióne <span class="doplnit">[overiť v Supabase: Project Settings → General, napr. EÚ (Frankfurt)]</span>.</li>
+        <li><strong>Anthropic PBC</strong> (USA) – spracovanie textu požiadaviek v nákupnom zozname.</li>
+        <li><strong><span class="doplnit">[Cloudflare, Inc. – overiť hosting]</span></strong> – hosting webu.</li>
+        <li><span class="doplnit">[Poskytovateľ SMS – doplniť po spustení SMS]</span></li>
+        <li><span class="doplnit">[Platobná brána, napr. Stripe / GoPay – doplniť po spustení predplatného]</span></li>
+        <li><span class="doplnit">[Účtovníčka / účtovná firma – ak bude predplatné]</span></li>
+    </ul>
+    <p>Údaje môžeme poskytnúť aj orgánom verejnej moci, ak nám to ukladá zákon.</p>
+
+    <h3>Prenos mimo EÚ</h3>
+    <p>Niektorí sprostredkovatelia sídlia v USA. Prenos údajov k nim je zabezpečený rozhodnutím Európskej komisie o primeranosti (EU-US Data Privacy Framework), ak je spoločnosť certifikovaná, alebo štandardnými zmluvnými doložkami schválenými Európskou komisiou (čl. 46 GDPR). <span class="doplnit">[Overiť pri každom sprostredkovateľovi, ktorý z týchto mechanizmov používa.]</span></p>
+
+    <h3>Obsah od tretích strán</h3>
+    <p>Na zobrazenie webu načítavame písma zo služby Google Fonts a knižnice zo služby jsDelivr. Obrázky produktov sa načítavajú priamo zo serverov e-shopov. Pri tom sa tvoja IP adresa dostane k týmto poskytovateľom, inak by ti obsah nemohli doručiť. Keď klikneš na ponuku a prejdeš do e-shopu, platia tam už pravidlá ochrany údajov daného e-shopu.</p>
+
+    <h2>4. Ako dlho údaje uchovávame</h2>
+    <ul>
+        <li><strong>Údaje účtu, profilu a zoznamov</strong> – kým máš účet. Po jeho zrušení ich vymažeme do 30 dní. Zo záloh zmiznú najneskôr do <span class="doplnit">[počet dní podľa nastavenia záloh v Supabase]</span> dní.</li>
+        <li><strong>Dobrovoľné údaje profilu</strong> – kým ich nezmažeš alebo neodvoláš súhlas.</li>
+        <li><strong>Záznam o prijatí podmienok</strong> – po dobu trvania účtu a 3 roky po jeho zrušení, aby sme vedeli preukázať, za akých podmienok sme služby poskytovali.</li>
+        <li><strong>Faktúry a účtovné doklady</strong> – 10 rokov, ako to vyžaduje zákon o účtovníctve.</li>
+        <li><strong>Bezpečnostné záznamy</strong> – najviac <span class="doplnit">[napr. 90]</span> dní.</li>
+        <li><strong>Korešpondencia</strong> – kým vybavíme tvoju požiadavku a ešte 1 rok potom.</li>
+    </ul>
+
+    <h2>5. Tvoje práva</h2>
+    <p>Kedykoľvek máš právo:</p>
+    <ul>
+        <li><strong>na prístup</strong> – zistiť, aké údaje o tebe máme, a dostať ich kópiu,</li>
+        <li><strong>na opravu</strong> nesprávnych alebo neúplných údajov,</li>
+        <li><strong>na vymazanie</strong> („byť zabudnutá"), napríklad zrušením účtu,</li>
+        <li><strong>na obmedzenie spracúvania</strong>,</li>
+        <li><strong>na prenosnosť</strong> – dostať údaje v strojovo čitateľnej podobe,</li>
+        <li><strong>namietať</strong> proti spracúvaniu na základe oprávneného záujmu,</li>
+        <li><strong>odvolať súhlas</strong> – odvolanie neovplyvní spracúvanie pred ním.</li>
+    </ul>
+    <p>Väčšinu údajov si môžeš sama upraviť alebo zmazať v nastaveniach účtu. Ostatné žiadosti nám pošli na <span class="doplnit">[kontaktný e-mail]</span>. Odpovieme najneskôr do jedného mesiaca. Ak budeme potrebovať overiť, že žiadosť posielaš ty, môžeme ťa požiadať o potvrdenie z e-mailu, ktorý máš pri účte.</p>
+    <p>Ak si myslíš, že s tvojimi údajmi zaobchádzame nesprávne, môžeš podať návrh na začatie konania na <strong>Úrad na ochranu osobných údajov Slovenskej republiky</strong>, Hraničná 12, 820 07 Bratislava 27, <a href="https://dataprotection.gov.sk" target="_blank" rel="noopener">dataprotection.gov.sk</a>. Budeme však radi, ak sa najprv ozveš nám.</p>
+
+    <h2>6. Cookies a úložisko v prehliadači</h2>
+    <p>Nepoužívame analytické ani reklamné cookies a nesledujeme ťa naprieč webmi. Po prihlásení si prehliadač ukladá prihlasovací token (v lokálnom úložisku prehliadača), aby si sa nemusela prihlasovať pri každej návšteve. Toto uloženie je nevyhnutné na fungovanie účtu, a preto naň nepotrebujeme súhlas. Odhlásením sa token vymaže.</p>
+
+    <h2>7. Vek</h2>
+    <p>Talira je určená osobám od 16 rokov. Ak zistíme, že účet založil niekto mladší, zrušíme ho aj s údajmi.</p>
+
+    <h2>8. Zabezpečenie</h2>
+    <p>Komunikácia s webom je šifrovaná (HTTPS). Heslá ukladáme len v zašifrovanej (hašovanej) podobe. Prístup k databáze je obmedzený tak, že každá používateľka vidí len svoje vlastné údaje a k údajom má prístup len nevyhnutný okruh osôb.</p>
+
+    <h2>9. Zmeny týchto zásad</h2>
+    <p>Ak zásady podstatne zmeníme, dáme ti vedieť e-mailom alebo oznámením na webe ešte predtým, ako zmena nadobudne účinnosť. Aktuálna verzia je vždy na tejto stránke.</p>
+</main>
+
+<footer class="paticka">
+    <div class="obal">
+        <span>Talira</span>
+        <span><a href="podmienky.html">Podmienky používania</a><a href="ochrana-udajov.html">Ochrana osobných údajov</a></span>
+    </div>
+</footer>
+</body>
+</html>

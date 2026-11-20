@@ -1705,19 +1705,20 @@
             </div>
           </div>
 
-          <!-- Tab: Vylúčené značky kozmetika -->
+          <!-- Tab: Vylúčené značky (unified) -->
           <div class="tab-panel" id="nas-tab-vylucene-znacky">
+
+            <!-- Sekcia: Kozmetika / Drogéria -->
+            <h3 style="margin:0 0 8px; font-size:15px; font-weight:600;">Kozmetika / Drogéria</h3>
             <p style="margin:0 0 16px; color:var(--text-2); font-size:14px;">
               Produkty z týchto značiek sa <strong>automaticky vynechajú</strong> pri kozmetickom scrapovaní (Teta Drogéria a pod.).
               Porovnanie prebieha podreťazcom v názve produktu — nerozlišuje veľké a malé písmená.
             </p>
-            <div style="display:flex; gap:24px; align-items:flex-start;">
-              <!-- Zoznam vylúčených značiek -->
+            <div style="display:flex; gap:24px; align-items:flex-start; margin-bottom:40px;">
               <div id="nas-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
                 <div class="skeleton" style="height:44px;border-radius:8px;"></div>
                 <div class="skeleton" style="height:44px;border-radius:8px;"></div>
               </div>
-              <!-- Formulár vpravo -->
               <div style="flex:0 0 260px; position:sticky; top:80px;">
                 <div class="card">
                   <div class="nas-label">Pridať vylúčenú značku</div>
@@ -1729,6 +1730,30 @@
                 </div>
               </div>
             </div>
+
+            <!-- Sekcia: Sport Vision -->
+            <h3 style="margin:0 0 8px; font-size:15px; font-weight:600;">Sport Vision</h3>
+            <p style="margin:0 0 16px; color:var(--text-2); font-size:14px;">
+              Produkty týchto značiek sa <strong>automaticky vynechajú</strong> pri scrapovaní Sport Vision Black Friday.
+              Porovnáva sa podľa poľa <code>data-productbrand</code> (presná zhoda, case-insensitive).
+            </p>
+            <div style="display:flex; gap:24px; align-items:flex-start;">
+              <div id="sv-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
+                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+              </div>
+              <div style="flex:0 0 260px; position:sticky; top:80px;">
+                <div class="card">
+                  <div class="nas-label">Pridať vylúčenú značku</div>
+                  <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                    <input type="text" id="sv-vylucena-novy" placeholder="napr. Jako"
+                      onkeydown="if(event.key==='Enter')pridajSportVylucenuZnacku()">
+                    <button class="btn-primary" onclick="pridajSportVylucenuZnacku()" style="width:100%;">Pridať</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
 
           <!-- Tab: Overené e-shopy -->
@@ -3406,16 +3431,22 @@
       return;
     }
 
+    // Ak má produkt kuponový kód (napr. BF), nova_cena v zlavy = cena_po_kupone
+    var novaCtenaDoZlavy = (sp.kupon_kod && sp.cena_po_kupone != null)
+      ? sp.cena_po_kupone
+      : (sp.nova_cena != null ? sp.nova_cena : null);
+
     var zlavaRow = {
       produkt:           sp.produkt,
       eshop:             sp.eshop,
       kategoria:         sp.kategoria      || null,
       podkategoria:      sp.podkategoria   || null,
-      nova_cena:         sp.nova_cena      != null ? sp.nova_cena      : null,
+      nova_cena:         novaCtenaDoZlavy,
       povodna_cena:      sp.povodna_cena   != null ? sp.povodna_cena   : null,
       obrazok_url:       sp.obrazok_url    || null,
       odkaz_url:         sp.odkaz_url      || null,
       zlavnene_percento: sp.zlavnene_percento || null,
+      kupon_kod:         sp.kupon_kod      || null,
       typ_parfumu:       sp.typ_parfumu     || null,
       je_aktivna:        true,
       platna_do:         sp.platna_do      || null,
@@ -3558,20 +3589,22 @@
     for (var i = 0; i < chunks.length; i++) {
       var { data: produkty, error: fetchErr } = await _supabase
         .from('scraper_produkty')
-        .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, obrazok_url, odkaz_url, zlavnene_percento, platna_do')
+        .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, cena_po_kupone, kupon_kod, kupon_zlava_perc, obrazok_url, odkaz_url, zlavnene_percento, platna_do')
         .in('id', chunks[i]);
       if (fetchErr || !produkty) {
         hadError = true;
         zobrazToast('Chyba načítania (batch ' + (i+1) + '): ' + (fetchErr ? fetchErr.message : ''), 'danger'); break;
       }
       var zlavaRows = produkty.map(function(sp) {
+        var novaCtena = (sp.kupon_kod && sp.cena_po_kupone != null) ? sp.cena_po_kupone : (sp.nova_cena != null ? sp.nova_cena : null);
         return {
           produkt: sp.produkt, eshop: sp.eshop,
           kategoria: sp.kategoria || null, podkategoria: sp.podkategoria || null,
-          nova_cena: sp.nova_cena != null ? sp.nova_cena : null,
+          nova_cena: novaCtena,
           povodna_cena: sp.povodna_cena != null ? sp.povodna_cena : null,
           obrazok_url: sp.obrazok_url || null, odkaz_url: sp.odkaz_url || null,
           zlavnene_percento: sp.zlavnene_percento || null,
+          kupon_kod: sp.kupon_kod || null,
           je_aktivna: true, platna_do: sp.platna_do || null,
         };
       });
@@ -4214,6 +4247,48 @@
     zobrazToast('Značka odstránená z vylúčených', 'success');
   }
 
+  /* ═══ VYLÚČENÉ ZNAČKY SPORT VISION ═══ */
+  async function nacitajSportVyluceneZnacky() {
+    var list = document.getElementById('sv-vylucene-list');
+    if (!list) return;
+    list.innerHTML = '<div class="skeleton" style="height:44px;border-radius:8px;"></div>';
+    var { data, error } = await _supabase.from('sport_vylucene_znacky')
+      .select('id, znacka').order('znacka');
+    if (error) { list.innerHTML = '<div style="color:var(--danger)">Chyba: ' + _escHtml(error.message) + '</div>'; return; }
+    if (!data || data.length === 0) {
+      list.innerHTML = '<div class="empty-state" style="padding:20px 0;"><div class="empty-state-text">Žiadne vylúčené značky.</div></div>';
+      return;
+    }
+    list.innerHTML = data.map(function(z) {
+      return '<div class="overeny-item" data-sv-vylucena-id="' + z.id + '" style="display:flex; align-items:center; gap:10px;">' +
+        '<span style="flex:1; font-weight:600;">' + _escHtml(z.znacka) + '</span>' +
+        '<span style="font-size:12px; color:var(--danger,#ef4444); font-weight:600;">✗ Vylúčená</span>' +
+        '<button class="btn-icon danger" style="padding:4px 8px; font-size:12px;" ' +
+          'title="Zmazať" onclick="vymazSportVylucenuZnacku(\'' + z.id + '\', this.closest(\'[data-sv-vylucena-id]\'))">&#128465;</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  async function pridajSportVylucenuZnacku() {
+    var inp = document.getElementById('sv-vylucena-novy');
+    var nazov = inp ? inp.value.trim() : '';
+    if (!nazov) return;
+    var { error } = await _supabase.from('sport_vylucene_znacky')
+      .insert({ znacka: nazov });
+    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
+    if (inp) inp.value = '';
+    zobrazToast('"' + nazov + '" pridaná do vylúčených (Sport Vision)', 'success');
+    nacitajSportVyluceneZnacky();
+  }
+
+  async function vymazSportVylucenuZnacku(id, row) {
+    if (!id) return;
+    var { error } = await _supabase.from('sport_vylucene_znacky').delete().eq('id', id);
+    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
+    if (row) row.remove();
+    zobrazToast('Značka odstránená z vylúčených (Sport Vision)', 'success');
+  }
+
   async function nacitajKategorie() {
     var list = document.getElementById('nas-kat-list');
     if (!list) return;
@@ -4686,6 +4761,7 @@
     }
     if (tab === 'vylucene-znacky') {
       nacitajVyluceneZnacky();
+      nacitajSportVyluceneZnacky();
     }
   }
 

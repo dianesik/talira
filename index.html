@@ -750,6 +750,21 @@
         .cena-nova { font-size: var(--velkost-cena); font-weight: var(--hrubka-cena); color: var(--farba-textu); line-height: 1; }
         .cena-stara { text-decoration: line-through; color: var(--farba-stara-cena); font-size: 0.86em; }
 
+        /* Kupónový kód produktu (napr. Black Friday) – rovnaký štýl ako kód akcie */
+        .karta-kupon-badge {
+            display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;
+            background: var(--farba-akcent-jemny); border: 1px dashed var(--farba-akcent-okraj);
+            color: var(--farba-akcent-tmavy); font-size: 0.78em; font-weight: 600;
+            border-radius: var(--radius-stitok); padding: 4px 9px;
+        }
+        .modal-kupon-box {
+            display: inline-flex; align-items: center; gap: 10px; margin-bottom: 12px;
+            background: var(--farba-akcent-jemny); border: 1px dashed var(--farba-akcent-okraj);
+            border-radius: var(--radius-stitok); padding: 8px 14px;
+        }
+        .modal-kupon-label { font-size: 0.88em; color: var(--farba-textu-jemny); }
+        .modal-kupon-kod { font-family: var(--font-mono); font-size: 1.05em; font-weight: 800; letter-spacing: 0.08em; color: var(--farba-akcent-tmavy); }
+
         /* Obrázok produktu: FIXNÁ výška pre všetky karty.
            Predtým karta držala aspect-ratio 4/3 a .karta-media ju vypĺňala
            zvyškom priestoru, takže obrázka mali rôznu výšku a niektoré
@@ -1930,6 +1945,7 @@
             let cenaText = z.nova_cena ? (maVarianty ? 'od ' + z.nova_cena + ' €' : z.nova_cena + ' €') : '';
             let staraText = z.povodna_cena ? (maVarianty ? 'od ' + z.povodna_cena + ' €' : z.povodna_cena + ' €') : '';
             let podkatLabel = z.podkategoria ? `<div class="karta-pod">${esc(velkePismeno(z.podkategoria))}</div>` : '';
+            let kuponBadge = z.kupon_kod ? `<div class="karta-kupon-badge">Kód: <strong>${esc(z.kupon_kod)}</strong></div>` : '';
 
             return `
                 <div class="karta karta-produkt ${triedaPastelu(z.kategoria)}" onclick="otvorModalProduktu(${z.id})">
@@ -1945,6 +1961,7 @@
                             <span class="cena-nova">${esc(cenaText)}</span>
                             <span class="cena-stara">${esc(staraText)}</span>
                         </div>
+                        ${kuponBadge}
                     </div>
                     <div class="karta-media">
                         ${htmlObrazkaProduktu(z)}
@@ -2257,6 +2274,7 @@
                     <span class="modal-logo-cena">${logoHtmlPre(z.eshop, 26)}</span>
                 </div>
                 ${uspora ? `<div style="color: var(--farba-akcent-tmavy); font-weight: 700; margin-bottom: 10px;">Ušetríš: ${esc(uspora)} €</div>` : ''}
+                ${z.kupon_kod ? `<div class="modal-kupon-box"><span class="modal-kupon-label">Zadaj kód v košíku:</span><span class="modal-kupon-kod">${esc(z.kupon_kod)}</span></div>` : ''}
 
                 ${naviazanaAkciaHtml}
 
