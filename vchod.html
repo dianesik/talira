@@ -88,6 +88,15 @@
         .pas-polozka::after { content: '✳'; font-weight: 400; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
 
+        .lista-prihlasena {
+            display: flex; justify-content: center; align-items: center; gap: 10px 20px; flex-wrap: wrap;
+            background: #000; color: #fff; font-size: 0.86em; padding: 10px 16px; text-align: center;
+        }
+        .lista-prihlasena b { font-weight: 600; }
+        .lista-akcie { display: inline-flex; gap: 16px; align-items: center; }
+        .lista-prihlasena a { color: var(--farba-limetka); font-weight: 600; text-decoration: none; }
+        .lista-prihlasena button { background: none; border: none; color: #fff; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+
         /* ============ HLAVIČKA ============ */
         .hlavicka {
             display: flex; justify-content: space-between; align-items: center;
@@ -805,8 +814,19 @@ _supabase.auth.onAuthStateChange(udalost => {
 (async () => {
     if (obnovaHesla) return otvorModal('nove-heslo');
     const { data: { session } } = await _supabase.auth.getSession();
-    if (session) window.location.href = 'index.html';
+    if (session) zobrazPrihlasenu(session.user.email);
 })();
+
+// Prihlásenú nepresmerujeme naslepo – vchod sa zobrazí a hore dostane cestu ďalej
+function zobrazPrihlasenu(email) {
+    const lista = document.createElement('div');
+    lista.className = 'lista-prihlasena';
+    lista.innerHTML = `<span>Si prihlásená ako <b></b></span>
+        <span class="lista-akcie"><a href="index.html">Pokračovať na zľavy →</a><button type="button">Odhlásiť sa</button></span>`;
+    lista.querySelector('b').textContent = email;
+    lista.querySelector('button').onclick = async () => { await _supabase.auth.signOut(); lista.remove(); };
+    document.body.prepend(lista);
+}
 
 // ---------------------------------------------------------------
 // DÁTA – aktívne aj skončené zľavy
