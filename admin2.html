@@ -1555,6 +1555,7 @@
 
           <div class="nav-tabs">
             <button class="nav-tab aktivny" data-tab="banner" onclick="prepniNasTab('banner')">Horný banner</button>
+            <button class="nav-tab" data-tab="banner-polozky" onclick="prepniNasTab('banner-polozky')">Položky banneru</button>
             <button class="nav-tab" data-tab="loga" onclick="prepniNasTab('loga')">Logá e-shopov</button>
             <button class="nav-tab" data-tab="overene" onclick="prepniNasTab('overene')">Overené e-shopy</button>
             <button class="nav-tab" data-tab="kategorie" onclick="prepniNasTab('kategorie')">Kategórie</button>
@@ -1578,6 +1579,31 @@
               </div>
               <div>
                 <button class="btn-primary" id="btn-uloz-banner" onclick="ulozBanner(this)">Uložiť banner</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Položky banneru -->
+          <div class="tab-panel" id="nas-tab-banner-polozky">
+            <div style="max-width:640px; display:flex; flex-direction:column; gap:20px;">
+              <div class="nas-hint" style="font-size:13px; color:var(--text-2);">
+                Vlastné položky, ktoré sa zobrazia v bežiacom banneri. Každá položka má text a voliteľný URL odkaz.
+                Automaticky pridané zľavy a kupóny zostávajú – tieto sa zobrazia ako prvé.
+              </div>
+              <div id="bp-zoznam" style="display:flex; flex-direction:column; gap:8px;"></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
+                <div>
+                  <label for="bp-novy-text" style="font-size:12px;">Text</label>
+                  <input type="text" id="bp-novy-text" placeholder="Napr. Jar je tu! Zľavy až −60 %">
+                </div>
+                <div>
+                  <label for="bp-novy-url" style="font-size:12px;">URL (voliteľné)</label>
+                  <input type="url" id="bp-novy-url" placeholder="https://...">
+                </div>
+                <button class="btn-secondary" onclick="pridajBpPolozku()" style="white-space:nowrap;">+ Pridať</button>
+              </div>
+              <div>
+                <button class="btn-primary" id="btn-uloz-bp" onclick="ulozBannerPolozky(this)">Uložiť položky</button>
               </div>
             </div>
           </div>
@@ -4736,7 +4762,7 @@
     document.querySelectorAll('#sekcia-nastavenia .nav-tab').forEach(function(b) {
       b.classList.toggle('aktivny', b.dataset.tab === tab);
     });
-    ['banner','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky'].forEach(function(t) {
+    ['banner','banner-polozky','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky'].forEach(function(t) {
       var el = document.getElementById('nas-tab-' + t);
       if (el) el.classList.toggle('aktivny', t === tab);
     });
@@ -4774,6 +4800,55 @@
     var bu = document.getElementById('nas-banner-url');
     if (bt && m.banner_text !== undefined) bt.value = m.banner_text;
     if (bu && m.banner_url  !== undefined) bu.value = m.banner_url;
+    var bp = [];
+    try { bp = JSON.parse(m.banner_polozky || '[]'); } catch (e) {}
+    nacitajBpZoznam(bp);
+  }
+
+  var _bpPolozky = [];
+  function nacitajBpZoznam(polozky) {
+    _bpPolozky = polozky.slice();
+    vykresliBpZoznam();
+  }
+  function vykresliBpZoznam() {
+    var el = document.getElementById('bp-zoznam');
+    if (!el) return;
+    if (!_bpPolozky.length) {
+      el.innerHTML = '<div style="color:var(--text-3);font-size:13px;">Žiadne vlastné položky.</div>';
+      return;
+    }
+    el.innerHTML = _bpPolozky.map(function(p, i) {
+      return '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;padding:8px;background:var(--surface-2);border-radius:var(--radius);">' +
+        '<input type="text" value="' + escAttr(p.text) + '" oninput="_bpPolozky[' + i + '].text=this.value" style="font-size:13px;">' +
+        '<input type="url" value="' + escAttr(p.url||'') + '" oninput="_bpPolozky[' + i + '].url=this.value" placeholder="https://..." style="font-size:13px;">' +
+        '<button class="btn-icon" title="Odstrániť" onclick="zmazBpPolozku(' + i + ')">✕</button></div>';
+    }).join('');
+  }
+  function escAttr(s) { return String(s||'').replace(/"/g,'&quot;'); }
+  function pridajBpPolozku() {
+    var t = document.getElementById('bp-novy-text').value.trim();
+    if (!t) return;
+    var u = document.getElementById('bp-novy-url').value.trim();
+    _bpPolozky.push({ text: t, url: u });
+    document.getElementById('bp-novy-text').value = '';
+    document.getElementById('bp-novy-url').value = '';
+    vykresliBpZoznam();
+  }
+  function zmazBpPolozku(i) {
+    _bpPolozky.splice(i, 1);
+    vykresliBpZoznam();
+  }
+  async function ulozBannerPolozky(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Ukladám…'; }
+    const { error } = await _supabase.from('nastavenia').upsert([
+      { kluc: 'banner_polozky', hodnota: JSON.stringify(_bpPolozky) }
+    ], { onConflict: 'kluc' });
+    if (btn) { btn.disabled = false; btn.textContent = 'Uložiť položky'; }
+    if (error) {
+      zobrazToast('Chyba ukladania: ' + error.message, 'danger');
+    } else {
+      zobrazToast('Položky banneru uložené', 'success');
+    }
   }
 
   async function ulozBanner(btn) {
