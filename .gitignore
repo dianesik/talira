@@ -1,6 +1,9 @@
 # Lokalna zaloha pred migraciou (nie je sucast projektu)
 .backup-*/
 
+# Serena MCP - lokalna konfig (nezdielat)
+.serena/project.local.yml
+
 # OS / editor
 Thumbs.db
 Desktop.ini
