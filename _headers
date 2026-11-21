@@ -11,8 +11,5 @@
 /admin.html
   Cache-Control: no-cache, no-store, must-revalidate
 
-/admin2.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
 /overene-eshopy.html
   Cache-Control: no-cache, no-store, must-revalidate
