@@ -2,8 +2,10 @@ import { createClient } from '@supabase/supabase-js';
 import { generujMatchKey } from './matching.js';
 import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
+import { reviewAuto } from './review-auto.js';
+import { aiReview } from './ai-review.js';
 
-export function createStore({ zlucitNaKonci = true } = {}) {
+export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } = {}) {
   const supabase = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -349,12 +351,15 @@ export function createStore({ zlucitNaKonci = true } = {}) {
     },
   };
 
-  // ── Automatické zlučovanie variantov ─────────────────────────────────────
-  // Každý scraper, ktorý ukladá cez createStore(), dostane zlučovanie zadarmo:
-  // keď skončí, produkty toho istého e-shopu, ktoré sú len iná vôňa / odtieň / veľkosť,
-  // sa v čakárni spoja do jedného s poľom `varianty` (pravidlá v odtiene.js).
-  // Nový scraper nemusí nič robiť — stačí použiť createStore(). Vypnutie: createStore({ zlucitNaKonci: false }).
-  if (zlucitNaKonci) {
+  // ── Automatické post-processing po skončení scrapera ────────────────────
+  // Každý scraper, ktorý ukladá cez createStore(), dostane celý pipeline zadarmo:
+  //   1. zlucStaging      — zlúči varianty (rôzne vône / odtiene / veľkosti)
+  //   2. kategorizujStaging — AI návrh kategórie a podkategórie
+  //   3. reviewAuto       — schváli/zamietne podľa pravidiel; doplní typ + pohlavie
+  //   4. aiReview         — Gemini doplní pohlavie pre zvyšné parfémy, potom reviewAuto znovu
+  // Nový scraper nemusí nič robiť — stačí použiť createStore().
+  // Vypnutie jednotlivých krokov: createStore({ zlucitNaKonci: false, kontrolovatNaKonci: false }).
+  if (zlucitNaKonci || kontrolovatNaKonci) {
     const dotknute = new Set();
     for (const metoda of ['upsertProdukty', 'upsertDoKatalogu']) {
       const povodna = store[metoda];
@@ -367,12 +372,25 @@ export function createStore({ zlucitNaKonci = true } = {}) {
     process.on('beforeExit', async () => {
       if (spustene || dotknute.size === 0) return;
       spustene = true;
-      for (const eshop of dotknute) {
-        try { await zlucStaging({ supabase, eshop }); }
-        catch (e) { console.warn(`  WARN zlučovanie variantov (${eshop}): ${e.message}`); }
-        // potom zaradenie do kategórií a podkategórií (pravidlá + AI návrh na potvrdenie)
-        try { await kategorizujStaging({ supabase, eshop }); }
-        catch (e) { console.warn(`  WARN zaraďovanie do kategórií (${eshop}): ${e.message}`); }
+      if (zlucitNaKonci) {
+        for (const eshop of dotknute) {
+          try { await zlucStaging({ supabase, eshop }); }
+          catch (e) { console.warn(`  WARN zlučovanie variantov (${eshop}): ${e.message}`); }
+          try { await kategorizujStaging({ supabase, eshop }); }
+          catch (e) { console.warn(`  WARN zaraďovanie do kategórií (${eshop}): ${e.message}`); }
+        }
+      }
+      if (kontrolovatNaKonci) {
+        // review-auto: schváli/zamietne podľa pravidiel (všetky dotknuté e-shopy naraz)
+        for (const eshop of dotknute) {
+          try { await reviewAuto({ supabase, eshop }); }
+          catch (e) { console.warn(`  WARN review-auto (${eshop}): ${e.message}`); }
+        }
+        // ai-review: Gemini doplní pohlavie pre parfémy, potom reviewAuto znovu
+        for (const eshop of dotknute) {
+          try { await aiReview({ supabase, eshop }); }
+          catch (e) { console.warn(`  WARN ai-review (${eshop}): ${e.message}`); }
+        }
       }
     });
   }
