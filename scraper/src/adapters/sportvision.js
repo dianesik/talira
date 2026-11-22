@@ -75,7 +75,7 @@ export function extrahujProduktyZListingu(html) {
       url,
       obrazok_url,
       kategoria_sv,
-      povodna_cena: efektivna_povodna,
+      povodna_cena,
       nova_cena,
       kupon_zlava_perc,
       cena_po_kupone,

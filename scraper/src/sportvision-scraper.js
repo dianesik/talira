@@ -1,8 +1,7 @@
 import 'dotenv/config';
-import { chromium } from 'playwright-extra';
-import StealthPlugin from 'puppeteer-extra-plugin-stealth';
+import https from 'https';
+import http from 'http';
 import { createClient } from '@supabase/supabase-js';
-chromium.use(StealthPlugin());
 import { createStore } from './store.js';
 import {
   extrahujProduktyZListingu,
@@ -19,8 +18,6 @@ const BF_URL     = `${ZAKLAD_URL}/produkty/black-friday`;
 const KATEGORIA  = 'Šport';
 const KUPON_KOD  = 'BF';
 
-// Typy zdrojov ktoré blokujeme — potrebujeme len HTML dokument
-const BLOKOVAT = new Set(['script', 'stylesheet', 'image', 'media', 'font', 'other']);
 
 function parseArgs(argv) {
   const a = {
@@ -48,35 +45,47 @@ function normKey(znacka, produkt) {
   return `${znacka.toLowerCase()}|||${produkt.toLowerCase().replace(/\s+/g, ' ').trim()}`;
 }
 
-async function startBrowser() {
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-    viewport:  { width: 1440, height: 900 },
-    locale:    'sk-SK',
+// Plain HTTPS fetch — nahrada za Playwright.
+// Sport Vision je SSR — adapter to potvrdil komentárom "žiadny JS nie je potrebný".
+// Stránky sa načítajú bez session cookies aj bez browser warmup.
+function _fetchRaw(url) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const mod = parsed.protocol === 'https:' ? https : http;
+    const req = mod.request({
+      hostname: parsed.hostname,
+      path: parsed.pathname + parsed.search,
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,*/*',
+        'Accept-Language': 'sk-SK,sk;q=0.9',
+      },
+    }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        const loc = res.headers.location.startsWith('http')
+          ? res.headers.location
+          : `${parsed.origin}${res.headers.location}`;
+        resolve(_fetchRaw(loc));
+        return;
+      }
+      if (res.statusCode === 404) { resolve(null); return; }
+      if (res.statusCode >= 400) { reject(new Error(`HTTP ${res.statusCode}`)); return; }
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', c => data += c);
+      res.on('end', () => resolve(data));
+    });
+    req.on('error', reject);
+    req.setTimeout(20000, () => { req.destroy(); reject(new Error('timeout')); });
+    req.end();
   });
-
-  // Blokuj všetko okrem HTML dokumentu — stránky sa načítajú len ako HTML
-  await context.route('**/*', route => {
-    if (BLOKOVAT.has(route.request().resourceType())) route.abort();
-    else route.continue();
-  });
-
-  // Warmup — získa session cookies
-  const warmup = await context.newPage();
-  await warmup.goto(ZAKLAD_URL, { waitUntil: 'commit', timeout: 30000 }).catch(() => {});
-  await warmup.close();
-
-  return { browser, context };
 }
 
-async function fetchHtml(page, url) {
+async function fetchHtml(url) {
   for (let i = 0; i < 3; i++) {
     try {
-      const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      if (!resp || resp.status() === 404) return null;
-      if (resp.status() >= 400) throw new Error(`HTTP ${resp.status()}`);
-      return await page.content();
+      return await _fetchRaw(url);
     } catch (e) {
       if (i === 2) { console.warn(`  WARN ${url}: ${e.message}`); return null; }
       await sleep(2000 * (i + 1));
@@ -159,14 +168,11 @@ async function main() {
   if (vyluceneZnacky.length) console.log(`Vylúčené značky: ${vyluceneZnacky.join(', ')}`);
 
   const skupiny = new Map();
-  const { browser, context } = await startBrowser();
 
-  try {
-    const page = await context.newPage();
-
+  {
     // ── Fáza 1: Strana 1 ───────────────────────────────────────────────────
     console.log('\nFáza 1 — počet stránok...');
-    const html1 = await fetchHtml(page, listingUrl(1));
+    const html1 = await fetchHtml(listingUrl(1));
     if (!html1) { console.error('Nepodarilo sa načítať stránku 1!'); process.exit(1); }
 
     const celkomStran = extrahujPocetStran(html1);
@@ -180,7 +186,7 @@ async function main() {
     if (maxStran > 1) {
       console.log('\nFáza 2 — stránkovanie...');
       for (let i = 2; i <= maxStran; i++) {
-        const html = await fetchHtml(page, listingUrl(i));
+        const html = await fetchHtml(listingUrl(i));
         if (!html) { await sleep(1500); continue; }
 
         const pred = skupiny.size;
@@ -192,8 +198,6 @@ async function main() {
         await sleep(400 + Math.random() * 400);
       }
     }
-
-    await page.close().catch(() => {});
 
     // ── Fáza 3: Filter ─────────────────────────────────────────────────────
     console.log('\nFáza 3 — filtrovanie...');
@@ -209,16 +213,14 @@ async function main() {
     // ── Fáza 4: Voliteľné — veľkosti ──────────────────────────────────────
     if (!args.skipDetail && filtrovane.length > 0) {
       console.log(`\nFáza 4 — veľkosti (${filtrovane.length})...`);
-      const dp = await context.newPage();
       let n = 0;
       for (const p of filtrovane) {
-        const html = await fetchHtml(dp, p.url);
+        const html = await fetchHtml(p.url);
         p._velkosti = html ? extrahujVelkostiZDetailu(html) : [];
         n++;
         if (n % 10 === 0 || n === filtrovane.length) console.log(`  ${n}/${filtrovane.length}`);
         await sleep(400 + Math.random() * 400);
       }
-      await dp.close().catch(() => {});
 
       // Filter podľa veľkostí — obuv: aspoň jedna EU 36-46; oblečenie: aspoň jedna dospelá
       const predFilter = filtrovane.length;
@@ -260,8 +262,6 @@ async function main() {
     console.log(`CELKOVO: ${ulozenych}`);
     console.log('='.repeat(60));
 
-  } finally {
-    await browser.close();
   }
 }
 

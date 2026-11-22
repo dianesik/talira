@@ -1,9 +1,8 @@
 import 'dotenv/config';
-import { chromium } from 'playwright-extra';
-import StealthPlugin from 'puppeteer-extra-plugin-stealth';
+import https from 'https';
+import http from 'http';
 import { writeFileSync } from 'fs';
 import { createClient } from '@supabase/supabase-js';
-chromium.use(StealthPlugin());
 import { createStore } from './store.js';
 import {
   extrahujUrlZListingu,
@@ -64,37 +63,48 @@ function jeVylucenaZnacka(nazov, vyluceneZnacky) {
   return vyluceneZnacky.some(z => n.includes(z));
 }
 
-async function startBrowser() {
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    ignoreHTTPSErrors: true,  // tetadrogeria.sk ma SSL cert pre *.r1.websupport.sk
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-    viewport: { width: 1440, height: 900 },
-    locale: 'sk-SK',
+// Plain HTTPS fetch — nahrada za Playwright.
+// Tetadrogerie.sk je SSR (PHP/WebSupport), nevyzaduje JS ani session cookies.
+// SSL cert webu je pre *.r1.websupport.sk -> rejectUnauthorized: false.
+function _fetchRaw(url) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const mod = parsed.protocol === 'https:' ? https : http;
+    const req = mod.request({
+      hostname: parsed.hostname,
+      path: parsed.pathname + parsed.search,
+      method: 'GET',
+      rejectUnauthorized: false,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,*/*',
+        'Accept-Language': 'sk-SK,sk;q=0.9',
+      },
+    }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        const loc = res.headers.location.startsWith('http')
+          ? res.headers.location
+          : `${parsed.origin}${res.headers.location}`;
+        resolve(_fetchRaw(loc));
+        return;
+      }
+      if (res.statusCode === 404) { resolve(null); return; }
+      if (res.statusCode >= 400) { reject(new Error(`HTTP ${res.statusCode}`)); return; }
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', c => data += c);
+      res.on('end', () => resolve(data));
+    });
+    req.on('error', reject);
+    req.setTimeout(20000, () => { req.destroy(); reject(new Error('timeout')); });
+    req.end();
   });
-  // Blokuj iba media/fonty — CSS a skripty nechaj pre session validaciu
-  await context.route('**/*', route => {
-    const typ = route.request().resourceType();
-    if (['image', 'media', 'font'].includes(typ)) route.abort();
-    else route.continue();
-  });
-  // Uvod: navstiv domovsku stranku pre session cookies
-  const page = await context.newPage();
-  await page.goto(ZAKLAD_URL, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
-  await page.waitForTimeout(2000);
-  await page.close().catch(() => {});
-  return { browser, context };
 }
 
-async function fetchHtml(page, url) {
+async function fetchHtml(url) {
   for (let pokus = 0; pokus < 3; pokus++) {
     try {
-      const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-      if (!resp || resp.status() === 404) return null;
-      if (resp.status() === 403) throw new Error('HTTP 403');
-      await page.waitForTimeout(800);
-      const html = await page.content();
-      page.goto('about:blank', { waitUntil: 'commit' }).catch(() => {});
+      const html = await _fetchRaw(url);
       return html;
     } catch (e) {
       if (pokus === 2) { console.warn(`  WARN ${url}: ${e.message}`); return null; }
@@ -117,7 +127,7 @@ function jeNovychUrl(novaSet, existujuce) {
   return false;
 }
 
-async function zberProduktovZListingov(page, args) {
+async function zberProduktovZListingov(args) {
   const produkty = new Map(); // url → produkt data
   const urlSet   = new Set();
   let prazdnychPoSebe = 0;
@@ -125,7 +135,7 @@ async function zberProduktovZListingov(page, args) {
   for (let pageNum = 1; pageNum <= args.maxStran; pageNum++) {
     const url = listingUrl(pageNum);
     console.log(`  listing strana ${pageNum}: ${url}`);
-    const html = await fetchHtml(page, url);
+    const html = await fetchHtml(url);
 
     if (!html) {
       console.log(`    chyba, zastavujem`);
@@ -226,16 +236,13 @@ async function main() {
   console.log(`Upozornenie: SSL cert webu je pre *.r1.websupport.sk → používame ignoreHTTPSErrors`);
 
   const store = args.dryRun ? null : createStore();
-  const { browser, context } = await startBrowser();
 
   let ulozenych = 0;
 
-  try {
+  {
     // === FAZA 1: Zber zo stránok listingu ===
     console.log('\nFáza 1 — zbieranie produktov z /zlava/ listingov...');
-    const listPage = await context.newPage();
-    const produktyMap = await zberProduktovZListingov(listPage, args);
-    await listPage.close().catch(() => {});
+    const produktyMap = await zberProduktovZListingov(args);
 
     const vsetkyUrl   = [...produktyMap.keys()];
     const sListingInfo = [...produktyMap.values()].filter(Boolean).length;
@@ -246,11 +253,10 @@ async function main() {
 
     if (args.detailMode) {
       console.log(`\nFáza 2 — detail stránky (${vsetkyUrl.length} produktov)...`);
-      const detailPage = await context.newPage();
       let sprac = 0;
 
       for (const url of vsetkyUrl) {
-        const html = await fetchHtml(detailPage, url);
+        const html = await fetchHtml(url);
         sprac++;
 
         if (!html) { await sleep(1000); continue; }
@@ -269,7 +275,6 @@ async function main() {
         await sleep(1000);
       }
 
-      await detailPage.close().catch(() => {});
     } else {
       // Bez detail mode: použi len listing info
       finalneProdukty = [...produktyMap.values()].filter(Boolean);
@@ -297,14 +302,12 @@ async function main() {
     const bezFotky = filtrovane.filter(p => !p.obrazok_url && p.url);
     if (bezFotky.length > 0) {
       console.log(`  ${bezFotky.length} produktov bez fotky v zozname — hľadám fotku v detaile...`);
-      const fotoPage = await context.newPage();
       for (const p of bezFotky) {
-        const html = await fetchHtml(fotoPage, p.url);
+        const html = await fetchHtml(p.url);
         p.obrazok_url = html ? extrahujObrazokZDetailu(html) : null;
         console.log(`    ${p.obrazok_url ? 'fotka nájdená' : 'FOTKA CHÝBA'}: ${p.produkt}`);
         await sleep(800);
       }
-      await fotoPage.close().catch(() => {});
     }
 
     // === FAZA 4: Uloženie do Supabase ===
@@ -323,8 +326,6 @@ async function main() {
       }
     }
 
-  } finally {
-    await browser.close();
   }
 
   console.log(`\n${'='.repeat(50)}`);
