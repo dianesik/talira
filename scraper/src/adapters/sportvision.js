@@ -127,7 +127,7 @@ export function extrahujPocetStran(html) {
 
 function _attr(html, name) {
   // Vráti hodnotu data atribútu (bez entít)
-  const pattern = new RegExp(`${name}="([^"]*)"`);
+  const pattern = new RegExp(`${name}="([^"]*)"`, 'i');
   const m = html.match(pattern);
   if (!m) return null;
   return m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
