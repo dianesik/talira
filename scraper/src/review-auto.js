@@ -20,6 +20,10 @@ import {
   jeVyluceny,
   POVOLENE_ZNACKY_PARFUMY,
 } from './filters.js';
+import { HLAVNE } from './taxonomia.js';
+
+// Platné Talirové kategórie (lowercase kľúče z HLAVNE)
+const PLATNE_KATEGORIE = new Set(HLAVNE.map(([kluc, nazov]) => [kluc, nazov.toLowerCase()]). flatMap(([k, n]) => [k, n]));
 
 // ── Pomocné funkcie ──────────────────────────────────────────────────────────
 
@@ -150,9 +154,12 @@ function skontrolujProdukt(r) {
     }
   }
 
-  // 3. Musí mať kategóriu
+  // 3. Musí mať kategóriu a musí byť z Talirovej taxonomie
   if (!r.kategoria) {
     return { akcia: 'skip', patch: {}, dovod: 'chyba_kategoria' };
+  }
+  if (!PLATNE_KATEGORIE.has(r.kategoria.toLowerCase())) {
+    return { akcia: 'skip', patch: {}, dovod: 'neplatna_kategoria' };
   }
 
   // 4. Pre parfémy doplníme typ_parfumu (ak chýba)
