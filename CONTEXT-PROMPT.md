@@ -64,7 +64,26 @@ Produkty zo scraperových behov, čakajú na review.
 
 ---
 
-## Čo bolo spravené v poslednej session (2026-11-18)
+## Čo bolo spravené v session 2026-11-22 (nástroje + frontend)
+
+1. **Serena MCP nainštalovaná** (`uv` v0.13.9 + `serena-agent` v2.1.0), zaregistrovaná globálne v Claude Code
+   - `.serena/project.yml` commitnutý: projekt „Talira", LSP: `typescript` / `html` / `json`, `initial_prompt` s opisom stacku a súborov
+   - `.serena/.gitignore` pridaný (ignoruje `/cache`, `project.local.yml`)
+   - Serena sa automaticky aktivuje pri každej session z adresára Taliry
+2. **Frontend cleanup** — PR #2 (Serena) a PR #3 (cleanup) mergnuté do `master`:
+   - `index-novy.html` → `index.html` (nový dizajn hlavnej stránky: „Ahoj. Pozrime sa, čo zlacnelo.")
+   - `admin2.html` → `admin.html` (admin panel premenovaný, `admin.html` je teraz hlavný admin)
+   - Starý `admin.html` (148 KB) a starý `index.html` **vymazané** z gitu
+   - Debug „Prototyp" link z nového indexu **odstránený**
+3. **`vchod.html`**: drobná zmena textu (`40 %+` → `- 40%`)
+4. **UTF-8 incident**: PowerShell `Get-Content` bez `-Encoding utf8` zkazil diakritiku v `index.html`
+   - Obnovené z git blob `ba7eb52a` (pôvodný obsah `index-novy.html`, 70 384 B)
+   - **Ponaučenie**: vždy `Get-Content -Encoding utf8`, alebo radšej Python na prácu s UTF-8 súbormi
+5. **Master HEAD po mergi**: `98a9496`
+
+---
+
+## Čo bolo spravené v session 2026-11-18 (scrapers + DB)
 
 1. **Zmazané** 257 Vivantis BLACKFRIDAY produktov so zlými obrázkami zo `scraper_produkty`
 2. **Vytvorená** `eshop_akcie` id=12 pre Vivantis BLACKFRIDAY (kupón, platná do 2026-11-30)
