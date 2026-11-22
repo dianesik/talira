@@ -58,7 +58,9 @@
     "fix-approved": "node src/fix-approved.js",
     "fix-approved:dry": "node src/fix-approved.js --dry-run",
     "fix-kategoria": "node src/fix-kategoria.js",
-    "fix-kategoria:dry": "node src/fix-kategoria.js --dry-run"
+    "fix-kategoria:dry": "node src/fix-kategoria.js --dry-run",
+    "ai-oprav": "node src/ai-oprav.js",
+    "ai-oprav:dry": "node src/ai-oprav.js --dry-run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.7.0",
