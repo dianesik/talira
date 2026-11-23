@@ -1415,6 +1415,20 @@
             <select id="prd-filter-eshop" onchange="filtrovatProdukty()">
               <option value="">Všetky e-shopy</option>
             </select>
+            <select id="prd-filter-zorad" onchange="filtrovatProdukty()">
+              <option value="datum">Dátum ↓</option>
+              <option value="zlava">Zľava ↓</option>
+              <option value="lacne">Cena ↑</option>
+              <option value="drahe">Cena ↓</option>
+              <option value="nazov">Názov ↑</option>
+            </select>
+            <select id="prd-filter-minzlava" onchange="filtrovatProdukty()">
+              <option value="0">Všetky zľavy</option>
+              <option value="40">40 %+</option>
+              <option value="50">50 %+</option>
+              <option value="60">60 %+</option>
+              <option value="70">70 %+</option>
+            </select>
             <div class="view-toggle">
               <button class="view-btn aktivny" id="view-btn-grid" onclick="prepniViewProdukty('grid')" title="Grid">⊞</button>
               <button class="view-btn" id="view-btn-list" onclick="prepniViewProdukty('list')" title="Zoznam">≡</button>
@@ -1524,6 +1538,19 @@
             </select>
             <select id="sk-filter-kat" onchange="filtrovatSkener()">
               <option value="">Všetky kategórie</option>
+            </select>
+            <select id="sk-filter-zorad" onchange="filtrovatSkener()">
+              <option value="datum">Dátum ↓</option>
+              <option value="zlava">Zľava ↓</option>
+              <option value="lacne">Cena ↑</option>
+              <option value="drahe">Cena ↓</option>
+            </select>
+            <select id="sk-filter-minzlava" onchange="filtrovatSkener()">
+              <option value="0">Všetky zľavy</option>
+              <option value="40">40 %+</option>
+              <option value="50">50 %+</option>
+              <option value="60">60 %+</option>
+              <option value="70">70 %+</option>
             </select>
             <span class="pocet-zaznamov" id="sk-pocet"></span>
             <button class="btn-secondary btn-sm" id="btn-vybrat-vsetky-sk" onclick="vybratVsetkySkener()" title="Označiť všetky zodpovedajúce filtru">Označiť všetky</button>
@@ -2855,10 +2882,12 @@
   }
 
   function filtrovatProdukty() {
-    const q    = (document.getElementById('prd-hladaj')?.value || '').toLowerCase().trim();
-    const stav = document.getElementById('prd-filter-stav')?.value || '';
-    const kat  = document.getElementById('prd-filter-kat')?.value || '';
-    const eshop = document.getElementById('prd-filter-eshop')?.value || '';
+    const q        = (document.getElementById('prd-hladaj')?.value || '').toLowerCase().trim();
+    const stav     = document.getElementById('prd-filter-stav')?.value || '';
+    const kat      = document.getElementById('prd-filter-kat')?.value || '';
+    const eshop    = document.getElementById('prd-filter-eshop')?.value || '';
+    const zorad    = document.getElementById('prd-filter-zorad')?.value || 'datum';
+    const minZlava = Number(document.getElementById('prd-filter-minzlava')?.value || '0');
 
     let vysl = _vsetkyProdukty.filter(function(z) {
       if (q && !(z.produkt||'').toLowerCase().includes(q) && !(z.eshop||'').toLowerCase().includes(q)) return false;
@@ -2866,8 +2895,14 @@
       if (stav === 'neaktivne' && z.je_aktivna) return false;
       if (kat && (z.kategoria||'') !== kat) return false;
       if (eshop && (z.eshop||'') !== eshop) return false;
+      if (minZlava > 0 && Number(z.zlavnene_percento || 0) < minZlava) return false;
       return true;
     });
+
+    if (zorad === 'zlava') vysl.sort(function(a, b) { return Number(b.zlavnene_percento || 0) - Number(a.zlavnene_percento || 0); });
+    else if (zorad === 'lacne') vysl.sort(function(a, b) { return Number(a.nova_cena || 0) - Number(b.nova_cena || 0); });
+    else if (zorad === 'drahe') vysl.sort(function(a, b) { return Number(b.nova_cena || 0) - Number(a.nova_cena || 0); });
+    else if (zorad === 'nazov') vysl.sort(function(a, b) { return (a.produkt||'').localeCompare(b.produkt||'', 'sk'); });
 
     _filtrovane = vysl;
     document.getElementById('prd-pocet').textContent = vysl.length + ' produktov';
@@ -3183,19 +3218,25 @@
 
   async function _nacitajSkenerPage() {
     _skenerLoading();
-    var q     = (document.getElementById('sk-hladaj')?.value || '').trim();
-    var eshop = document.getElementById('sk-filter-eshop')?.value  || '';
-    var stat  = document.getElementById('sk-filter-status')?.value || _skenerChipFilter;
-    var datum = document.getElementById('sk-filter-datum')?.value  || '';
-    var kat   = document.getElementById('sk-filter-kat')?.value    || '';
+    var q        = (document.getElementById('sk-hladaj')?.value || '').trim();
+    var eshop    = document.getElementById('sk-filter-eshop')?.value    || '';
+    var stat     = document.getElementById('sk-filter-status')?.value   || _skenerChipFilter;
+    var datum    = document.getElementById('sk-filter-datum')?.value    || '';
+    var kat      = document.getElementById('sk-filter-kat')?.value      || '';
+    var zorad    = document.getElementById('sk-filter-zorad')?.value    || 'datum';
+    var minZlava = Number(document.getElementById('sk-filter-minzlava')?.value || '0');
+
+    var orderCol = zorad === 'zlava' ? 'zlavnene_percento' : zorad === 'lacne' || zorad === 'drahe' ? 'nova_cena' : 'created_at';
+    var orderAsc = zorad === 'lacne';
 
     var query = _supabase.from('scraper_produkty')
       .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, potrebuje_kategoriu, created_at', { count: 'exact' })
-      .order('created_at', { ascending: false });
+      .order(orderCol, { ascending: orderAsc });
 
-    if (q)     query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
-    if (eshop) query = query.eq('eshop', eshop);
-    if (kat)   query = query.eq('kategoria', kat);
+    if (q)         query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
+    if (eshop)     query = query.eq('eshop', eshop);
+    if (kat)       query = query.eq('kategoria', kat);
+    if (minZlava > 0) query = query.gte('zlavnene_percento', minZlava);
     if (stat) {
       if (stat === 'approved') query = query.in('status', ['approved', 'published']);
       else                     query = query.eq('status', stat);
