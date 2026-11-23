@@ -63,9 +63,12 @@ export function extrahujProduktyZListingu(html) {
     const produktLower = produkt.toLowerCase();
     if (/ jr[\. ]| jr$| junior[\. ]| junior$| gs | kids | kids$/.test(produktLower)) continue;
 
-    // Výpočet ceny po kupóne — zlavnene_percento = len kupón (nie MSRP vs finálna)
+    // Kupón sa aplikuje na už zľavnenú cenu na stránke (nova_cena)
     const cena_po_kupone    = Math.round(nova_cena * (1 - kupon_zlava_perc / 100) * 100) / 100;
-    const zlavnene_percento = kupon_zlava_perc;
+    // Celková zľava od pôvodnej ceny po aplikovaní kupóna
+    const zlavnene_percento = povodna_cena > 0
+      ? Math.round((1 - cena_po_kupone / povodna_cena) * 100)
+      : kupon_zlava_perc;
 
     if (zlavnene_percento <= 0) continue;
 
