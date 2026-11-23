@@ -49,7 +49,7 @@ describe('review-auto', () => {
     assert.equal(stats.skipped, 0);
   });
 
-  it('zamietne parfum s nepovolenou značkou', async () => {
+  it('zamietne parfum s vylúčenou značkou (blocklist e-shopu)', async () => {
     const riadky = [{
       id: 2, eshop: 'Notino',
       produkt: 'Lattafa - Eclaire Eau de Parfum pour femme',
@@ -57,9 +57,24 @@ describe('review-auto', () => {
       odkaz_url: 'https://notino.sk/lattafa/eclaire/', status: 'new', zlavnene_percento: 60,
     }];
     const sb = supabaseMock(riadky);
-    const stats = await reviewAuto({ supabase: sb, dryRun: true, log: () => {} });
+    const vyluceneZnacky = new Map([['Notino', ['lattafa']]]);
+    const stats = await reviewAuto({ supabase: sb, dryRun: true, log: () => {}, vyluceneZnacky });
     assert.equal(stats.rejected, 1);
     assert.equal(stats.approved, 0);
+  });
+
+  it('blocklist platí len pre svoj e-shop', async () => {
+    const riadky = [{
+      id: 21, eshop: 'Vivantis',
+      produkt: 'Lattafa - Eclaire Eau de Parfum pour femme',
+      kategoria: 'Parfémy', podkategoria: null, typ_parfumu: null,
+      odkaz_url: 'https://vivantis.sk/lattafa/eclaire/', status: 'new', zlavnene_percento: 60,
+    }];
+    const sb = supabaseMock(riadky);
+    const vyluceneZnacky = new Map([['Notino', ['lattafa']]]);
+    const stats = await reviewAuto({ supabase: sb, dryRun: true, log: () => {}, vyluceneZnacky });
+    assert.equal(stats.rejected, 0);
+    assert.equal(stats.approved, 1);
   });
 
   it('preskočí parfum bez pohlavie (neznámy produkt)', async () => {

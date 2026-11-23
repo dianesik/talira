@@ -34,11 +34,10 @@ export const VYLUCENE_KATEGORIE_ALZA = [
 // Príklad: ['Farmasi', 'Avon']
 export const VYLUCENE_ZNACKY_NOTINO = [];
 
-// ─── Povolené značky pre kategóriu Parfémy ───────────────────────────────────
-// Ak je zoznam neprázdny, produkty z tejto kategórie sa uložia LEN ak ich názov
-// obsahuje aspoň jednu z týchto značiek (case-insensitive).
-// Arabské a neznáme značky (Lattafa, Al Haramain, Rasasi…) sa tým automaticky vynechajú.
-// Nechaj prázdne [] ak chceš povoliť všetky značky.
+// ─── Známe parfumové značky ──────────────────────────────────────────────────
+// Slúži LEN na rozpoznanie značky v názve produktu (adapters/alza.js, fix-brand.js).
+// Už to NIE JE allowlist — scrapery berú všetky značky okrem vylúčených
+// v admin paneli (tabuľka eshop_vylucene_znacky, modul znacky-blocklist.js).
 export const POVOLENE_ZNACKY_PARFUMY = [
   // ─── Luxusné ─────────────────────────────────────────────────────────────
   'Chanel', 'Dior', 'Christian Dior', 'Hermès', 'Guerlain', 'Tom Ford',
@@ -151,20 +150,7 @@ export function jeVyluceny({ produkt = '', kategoria = '', znacka = '' } = {}) {
   if (znacka && VYLUCENE_ZNACKY_NOTINO.some(z => z.toLowerCase() === znacka.toLowerCase())) {
     return true;
   }
-  // Ak je kategória Parfémy (alebo produkt znie ako parfum) a máme allowlist,
-  // skontroluj či je značka v zozname povolených
-  if (POVOLENE_ZNACKY_PARFUMY.length > 0) {
-    const nazovKat = kategoria.toLowerCase();
-    const jeParfum = nazovKat.includes('parfum') || nazovKat.includes('parfém') || nazovKat === 'parfémy' ||
-      n.includes('eau de toilette') || n.includes('eau de parfum') || n.includes('eau de cologne');
-    if (jeParfum) {
-      const zahrnuty = POVOLENE_ZNACKY_PARFUMY.some(z => {
-        const zl = z.toLowerCase();
-        return n.includes(zl) || (znacka && znacka.toLowerCase().includes(zl));
-      });
-      if (!zahrnuty) return true;
-    }
-  }
+  // Brand filter značiek je blocklist per e-shop → znacky-blocklist.js (nie tu).
   return false;
 }
 

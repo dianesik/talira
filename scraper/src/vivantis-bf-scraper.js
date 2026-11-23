@@ -25,6 +25,7 @@ import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 chromium.use(StealthPlugin());
 import { writeFileSync, readFileSync, existsSync, appendFileSync } from 'node:fs';
 import { createStore } from './store.js';
+import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { zostavVarianty, percentoZlavy, priemernaFarbaObrazka } from './odtiene.js';
 
 const BF_BASE_URL = 'https://www.vivantis.sk/black-friday-akcia/';
@@ -249,17 +250,9 @@ async function main() {
 
   const store = (args.db && !args.dryRun) ? createStore() : null;
 
-  // Kozmetika brand filter — ak sú nejaké povolené, sprístupni len tie; inak všetky
-  let kozmetikaBrandFilter = null; // null = všetky; Set = len povolené
-  if (store) {
-    const povolene = await store.nacitajBrandFilterPre('kozmetika');
-    if (povolene.length > 0) {
-      kozmetikaBrandFilter = new Set(povolene.map(z => z.toLowerCase()));
-      console.log(`Kozmetika brand filter: ${povolene.length} povolených značiek`);
-    } else {
-      console.log('Kozmetika brand filter: žiadne schválené značky → spracúvam všetky kozmetické produkty');
-    }
-  }
+  // Brand blocklist (eshop_vylucene_znacky, eshop = 'Vivantis') — načíta sa aj pri dry-run
+  const vyluceneZnacky = await nacitajVyluceneZnacky('Vivantis');
+  if (vyluceneZnacky.length) console.log(`Vylúčené značky (${vyluceneZnacky.length}): ${vyluceneZnacky.join(', ')}`);
 
   const outputFile = args.output || `output/vivantis-bf-${new Date().toISOString().slice(0, 10)}.json`;
   const cpFile = checkpointSubor(outputFile);
@@ -361,15 +354,11 @@ async function main() {
       pocetProduktov++;
       const kat = kategoriazUrl(url);
 
-      // Kozmetika brand filter: preskočí kozmetické produkty, ktorých značka nie je povolená
-      const jeKozmetika = kat.toLowerCase().includes('kozmetika');
-      if (jeKozmetika && kozmetikaBrandFilter !== null) {
-        const brandLow = (detail.brand || '').toLowerCase();
-        if (!kozmetikaBrandFilter.has(brandLow)) {
-          spracovaneUrls.add(url);
-          await sleep(850);
-          continue;
-        }
+      // Brand blocklist: preskočí produkty s vylúčenou značkou
+      if (jeVylucenaZnacka({ znacka: detail.brand, produkt: detail.nazov }, vyluceneZnacky)) {
+        spracovaneUrls.add(url);
+        await sleep(850);
+        continue;
       }
 
       pocetVariantov += detail.varianty.length;
