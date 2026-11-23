@@ -27,6 +27,7 @@ function parseArgs(argv) {
     limit:      Infinity,
     maxStran:   Infinity,
     skipDetail: false,
+    lenDospeli: false,
   };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--min-zlava'   && argv[i+1]) a.minZlava   = parseInt(argv[++i], 10);
@@ -35,6 +36,7 @@ function parseArgs(argv) {
     if (argv[i] === '--limit'       && argv[i+1]) a.limit      = parseInt(argv[++i], 10);
     if (argv[i] === '--max-strani'  && argv[i+1]) a.maxStran   = parseInt(argv[++i], 10);
     if (argv[i] === '--skip-detail')              a.skipDetail = true;
+    if (argv[i] === '--len-dospeli')              a.lenDospeli = true;
   }
   return a;
 }
@@ -179,7 +181,7 @@ async function main() {
     const maxStran = Math.min(celkomStran, args.maxStran);
     console.log(`Stránok: ${celkomStran} | scrapujeme: ${maxStran}`);
 
-    pridajDoSkupin(skupiny, extrahujProduktyZListingu(html1));
+    pridajDoSkupin(skupiny, extrahujProduktyZListingu(html1, { lenDospeli: args.lenDospeli }));
     console.log(`  strana 1: ${skupiny.size} unikátnych`);
 
     // ── Fáza 2: Stránkovanie ───────────────────────────────────────────────
@@ -190,7 +192,7 @@ async function main() {
         if (!html) { await sleep(1500); continue; }
 
         const pred = skupiny.size;
-        pridajDoSkupin(skupiny, extrahujProduktyZListingu(html));
+        pridajDoSkupin(skupiny, extrahujProduktyZListingu(html, { lenDospeli: args.lenDospeli }));
 
         if (i % 50 === 0 || i === maxStran) {
           console.log(`  strana ${i}/${maxStran}: +${skupiny.size - pred} → spolu ${skupiny.size}`);
