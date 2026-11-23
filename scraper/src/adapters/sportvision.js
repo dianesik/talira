@@ -8,8 +8,10 @@ const ZAKLAD_URL = 'https://www.sportvision.sk';
  * Extrahuje produkty z HTML listingovej stránky Sport Vision BF.
  * Vracia pole { produkt, znacka, url, obrazok_url, povodna_cena, nova_cena,
  *               kupon_zlava_perc, cena_po_kupone, zlavnene_percento }
+ * @param {string} html
+ * @param {{ lenDospeli?: boolean }} opts  lenDospeli=true → iba pánske/dámske/unisex
  */
-export function extrahujProduktyZListingu(html) {
+export function extrahujProduktyZListingu(html, { lenDospeli = false } = {}) {
   const produkty = [];
 
   // Každá produktová karta začína: <div class="wrapper-gridthree-view item product-item ...">
@@ -63,9 +65,24 @@ export function extrahujProduktyZListingu(html) {
     const produktLower = produkt.toLowerCase();
     if (/ jr[\. ]| jr$| junior[\. ]| junior$| gs | kids | kids$/.test(produktLower)) continue;
 
-    // Výpočet ceny po kupóne — zlavnene_percento = len kupón (nie MSRP vs finálna)
+    // Voliteľný filter: len pánske / dámske / unisex
+    if (lenDospeli) {
+      const DOSPELI = ['páns', 'dáms', 'unisex', 'pánsk', 'dámsk'];
+      const nazovGender = /\bpán|\bdám|\bunisex|\bwomen|\bmen\b|\bwoman\b|\bman\b/i.test(produktLower);
+      const katGender   = DOSPELI.some(w => catBread.includes(w));
+      // Ak catBread nemá žiadny pohlavný marker → ponechaj (neutrálne/unisex kategórie)
+      const katMaDetske  = DETSKE_SLOVA.some(w => catBread.includes(w)); // už odfiltrované vyššie
+      const katMaDospeli = DOSPELI.some(w => catBread.includes(w));
+      const katMaGender  = katMaDospeli || catBread === '';
+      if (!katMaGender && !nazovGender) continue;
+    }
+
+    // Kupón sa aplikuje na už zľavnenú cenu na stránke (nova_cena)
     const cena_po_kupone    = Math.round(nova_cena * (1 - kupon_zlava_perc / 100) * 100) / 100;
-    const zlavnene_percento = kupon_zlava_perc;
+    // Celková zľava od pôvodnej ceny po aplikovaní kupóna
+    const zlavnene_percento = povodna_cena > 0
+      ? Math.round((1 - cena_po_kupone / povodna_cena) * 100)
+      : kupon_zlava_perc;
 
     if (zlavnene_percento <= 0) continue;
 
