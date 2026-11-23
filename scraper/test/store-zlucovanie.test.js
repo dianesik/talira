@@ -8,7 +8,11 @@ test('createStore: zlučovanie variantov sa zapne automaticky (a dá sa vypnúť
   const pred = process.listenerCount('beforeExit');
   createStore();
   assert.equal(process.listenerCount('beforeExit'), pred + 1);
+  // zlucitNaKonci=false ale kontrolovatNaKonci=true (default) → listener stále pribudne
   createStore({ zlucitNaKonci: false });
-  assert.equal(process.listenerCount('beforeExit'), pred + 1);
+  assert.equal(process.listenerCount('beforeExit'), pred + 2);
+  // oba vypnuté → žiadny nový listener
+  createStore({ zlucitNaKonci: false, kontrolovatNaKonci: false });
+  assert.equal(process.listenerCount('beforeExit'), pred + 2);
   process.removeAllListeners('beforeExit');
 });

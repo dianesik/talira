@@ -1485,7 +1485,7 @@
               <div class="sekcia-nazov">Skener produktov</div>
             </div>
             <div class="sekcia-akcie">
-              <button class="btn-secondary btn-sm" onclick="exportCSVSkener()">&#11015; CSV</button>
+              <button class="btn-secondary btn-sm" id="btn-csv-sk" onclick="exportCSVSkener()">&#11015; CSV</button>
               <button class="btn-secondary btn-sm" onclick="nacitajSkener()">&#8635; Obnoviť</button>
             </div>
           </div>
@@ -3253,6 +3253,7 @@
     if (bar) bar.style.display = 'flex';
     if (pocetEl) pocetEl.textContent = _vybrateSkener.size + (_vybrateSkener.size < 5 ? ' vybrané' : ' vybraných');
     _aktualizujBulkBtny();
+    _aktualizujCSVBtn();
     zobrazToast('Označených ' + _vybrateSkener.size + ' produktov', 'success');
   }
 
@@ -3261,32 +3262,61 @@
     _nacitajSkenerPage();
   }
 
+  function _aktualizujCSVBtn() {
+    var btn = document.getElementById('btn-csv-sk');
+    if (!btn) return;
+    btn.textContent = _vybrateSkener.size > 0
+      ? '⬇ CSV (' + _vybrateSkener.size + ' vybraných)'
+      : '⬇ CSV';
+  }
+
   async function exportCSVSkener() {
-    var q     = (document.getElementById('sk-hladaj')?.value || '').trim();
-    var eshop = document.getElementById('sk-filter-eshop')?.value  || '';
-    var stat  = document.getElementById('sk-filter-status')?.value || _skenerChipFilter || '';
-    var datum = document.getElementById('sk-filter-datum')?.value  || '';
-    var kat   = document.getElementById('sk-filter-kat')?.value    || '';
+    var cols    = ['id', 'produkt', 'eshop', 'kategoria', 'podkategoria', 'status', 'nova_cena', 'povodna_cena', 'zlavnene_percento', 'odkaz_url'];
+    var selStr  = cols.join(', ');
+    var data    = [];
 
-    var query = _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, kategoria, podkategoria, status, nova_cena, povodna_cena, zlavnene_percento, odkaz_url, created_at')
-      .order('created_at', { ascending: false })
-      .limit(2000);
-
-    if (q)     query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
-    if (eshop) query = query.eq('eshop', eshop);
-    if (kat)   query = query.eq('kategoria', kat);
-    if (stat) {
-      if (stat === 'approved') query = query.in('status', ['approved', 'published']);
-      else                     query = query.eq('status', stat);
+    if (_vybrateSkener.size > 0) {
+      /* Export len označených — fetch by IDs v dávkach 500 */
+      var ids = Array.from(_vybrateSkener);
+      var CHUNK = 500;
+      for (var ci = 0; ci < ids.length; ci += CHUNK) {
+        var slice = ids.slice(ci, ci + CHUNK);
+        var { data: ch, error: chErr } = await _supabase.from('scraper_produkty')
+          .select(selStr).in('id', slice).order('created_at', { ascending: false });
+        if (chErr) { zobrazToast('Chyba exportu: ' + chErr.message, 'danger'); return; }
+        data = data.concat(ch || []);
+      }
+    } else {
+      /* Export VŠETKÝCH zodpovedajúcich filtrom — stránkujeme, bez limitu */
+      var q     = (document.getElementById('sk-hladaj')?.value || '').trim();
+      var eshop = document.getElementById('sk-filter-eshop')?.value  || '';
+      var stat  = document.getElementById('sk-filter-status')?.value || _skenerChipFilter || '';
+      var datum = document.getElementById('sk-filter-datum')?.value  || '';
+      var kat   = document.getElementById('sk-filter-kat')?.value    || '';
+      var PAGE  = 1000, from = 0;
+      while (true) {
+        var query = _supabase.from('scraper_produkty')
+          .select(selStr)
+          .order('created_at', { ascending: false })
+          .range(from, from + PAGE - 1);
+        if (q)     query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
+        if (eshop) query = query.eq('eshop', eshop);
+        if (kat)   query = query.eq('kategoria', kat);
+        if (stat) {
+          if (stat === 'approved') query = query.in('status', ['approved', 'published']);
+          else                     query = query.eq('status', stat);
+        }
+        query = _skenerDatumFilter(query, datum);
+        var { data: pg, error: pgErr } = await query;
+        if (pgErr) { zobrazToast('Chyba exportu: ' + pgErr.message, 'danger'); return; }
+        data = data.concat(pg || []);
+        if (!pg || pg.length < PAGE) break;
+        from += PAGE;
+      }
     }
-    query = _skenerDatumFilter(query, datum);
 
-    var { data, error } = await query;
-    if (error) { zobrazToast('Chyba exportu: ' + error.message, 'danger'); return; }
     if (!data || data.length === 0) { zobrazToast('Žiadne produkty na export', 'info'); return; }
 
-    var cols = ['id', 'produkt', 'eshop', 'kategoria', 'podkategoria', 'status', 'nova_cena', 'povodna_cena', 'zlavnene_percento', 'odkaz_url'];
     var csv = cols.join(',') + '\n';
     csv += data.map(function(r) {
       return cols.map(function(c) {
@@ -3296,8 +3326,8 @@
     }).join('\n');
 
     var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
     a.href = url;
     a.download = 'skener-' + new Date().toISOString().slice(0, 10) + '.csv';
     document.body.appendChild(a);
@@ -3536,6 +3566,7 @@
     }
     var karta = document.querySelector('#sk-kontajner .sk-karta[data-id="' + id.replace(/"/g, '') + '"]');
     if (karta) karta.classList.toggle('vybrata', _vybrateSkener.has(id));
+    _aktualizujCSVBtn();
   }
 
   function zrusitVyberSkener() {
@@ -3543,12 +3574,14 @@
     var bar = document.getElementById('sk-bulk-bar');
     if (bar) bar.style.display = 'none';
     document.querySelectorAll('#sk-kontajner .sk-karta.vybrata').forEach(function(el) { el.classList.remove('vybrata'); });
+    _aktualizujCSVBtn();
   }
 
   function _skenerBulkKoniec(bar, pocetEl) {
     _vybrateSkener.clear();
     if (bar) { bar.style.opacity = '1'; bar.style.display = 'none'; }
     if (pocetEl) pocetEl.textContent = '';
+    _aktualizujCSVBtn();
     filtrovatSkener();
     _refreshSkenerStats();
   }
