@@ -1559,8 +1559,7 @@
             <button class="nav-tab" data-tab="overene" onclick="prepniNasTab('overene')">Overené e-shopy</button>
             <button class="nav-tab" data-tab="kategorie" onclick="prepniNasTab('kategorie')">Kategórie</button>
             <button class="nav-tab" data-tab="podkategorie" onclick="prepniNasTab('podkategorie')">Podkategórie</button>
-            <button class="nav-tab" data-tab="znacky" onclick="prepniNasTab('znacky')">Značky<span id="znacky-nova-badge" style="display:none; margin-left:6px; background:var(--danger,#ef4444); color:#fff; font-size:11px; font-weight:700; padding:1px 6px; border-radius:10px; vertical-align:middle;"></span></button>
-            <button class="nav-tab" data-tab="vylucene-znacky" onclick="prepniNasTab('vylucene-znacky')">Vylúčené značky</button>
+            <button class="nav-tab" data-tab="znacky" onclick="prepniNasTab('znacky')">Filtre značiek<span id="znacky-nova-badge" style="display:none; margin-left:6px; background:var(--danger,#ef4444); color:#fff; font-size:11px; font-weight:700; padding:1px 6px; border-radius:10px; vertical-align:middle;"></span></button>
           </div>
 
           <!-- Tab: Banner -->
@@ -1660,10 +1659,10 @@
             </div>
           </div>
 
-          <!-- Tab: Značky parfémy -->
+          <!-- Tab: Filtre značiek -->
           <div class="tab-panel" id="nas-tab-znacky">
             <!-- Nové značky čakajúce na schválenie -->
-            <div id="nas-znacky-nove-sekcia" style="display:none; margin-bottom:20px; padding:14px 16px; border-radius:10px; background:var(--warning-bg,#fffbeb); border:1px solid var(--warning-border,#fcd34d);">
+            <div id="nas-znacky-nove-sekcia" style="display:none; margin-bottom:28px; padding:14px 16px; border-radius:10px; background:var(--warning-bg,#fffbeb); border:1px solid var(--warning-border,#fcd34d);">
               <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
                 <span style="font-size:16px;">🆕</span>
                 <strong style="font-size:14px; color:var(--text-1);">Nové značky čakajúce na schválenie</strong>
@@ -1671,84 +1670,88 @@
               </div>
               <div id="nas-znacky-nove-list" style="display:flex; flex-direction:column; gap:6px;"></div>
             </div>
-            <!-- Prepínač kategórie -->
-            <div style="display:flex; gap:8px; margin-bottom:16px; align-items:center;">
-              <button id="znacky-btn-parfum" class="btn-primary" style="padding:6px 18px; font-size:13px;"
-                onclick="prepniZnackyKat('parfum')">Parfémy</button>
-              <button id="znacky-btn-kozmetika" class="btn-secondary" style="padding:6px 18px; font-size:13px;"
-                onclick="prepniZnackyKat('kozmetika')">Kozmetika</button>
-            </div>
-            <p id="nas-znacky-popis" style="margin:0 0 16px; color:var(--text-2); font-size:14px;">
-              Scraper uloží parfum len ak jeho názov obsahuje niektorú zo <strong>Povolených</strong> značiek.
-              Značky, ktoré nie sú v zozname, sa automaticky vynechajú.
-            </p>
-            <!-- Abecedná lišta -->
-            <div id="nas-znacky-abeceda" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:16px; padding:8px 10px; background:var(--surface-2,#f5f5f5); border-radius:8px; min-height:40px;"></div>
-            <div style="display:flex; gap:24px; align-items:flex-start;">
-              <!-- Zoznam značiek -->
-              <div id="nas-znacky-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
-                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+
+            <!-- Sekcia: Notino & Vivantis — povolené značky -->
+            <div style="margin-bottom:40px;">
+              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">✅ Notino &amp; Vivantis — Povolené značky</h3>
+              <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">Scraper uloží produkt len ak jeho značka je v tomto zozname. Produkty neznámych značiek sa automaticky vynechajú.</p>
+              <!-- Prepínač kategórie -->
+              <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center;">
+                <button id="znacky-btn-parfum" class="btn-primary" style="padding:6px 18px; font-size:13px;"
+                  onclick="prepniZnackyKat('parfum')">Parfémy</button>
+                <button id="znacky-btn-kozmetika" class="btn-secondary" style="padding:6px 18px; font-size:13px;"
+                  onclick="prepniZnackyKat('kozmetika')">Kozmetika</button>
               </div>
-              <!-- Formulár vpravo — sticky -->
-              <div style="flex:0 0 260px; position:sticky; top:80px;">
-                <div class="card">
-                  <div class="nas-label">Pridať značku</div>
-                  <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-                    <input type="text" id="nas-znacka-novy" placeholder="napr. Prada"
-                      onkeydown="if(event.key==='Enter')pridajZnacku()">
-                    <button class="btn-primary" onclick="pridajZnacku()" style="width:100%;">Pridať</button>
-                  </div>
+              <p id="nas-znacky-popis" style="margin:0 0 14px; color:var(--text-2); font-size:14px;">
+                Scraper uloží parfum len ak jeho názov obsahuje niektorú zo <strong>Povolených</strong> značiek.
+                Značky, ktoré nie sú v zozname, sa automaticky vynechajú.
+              </p>
+              <!-- Abecedná lišta -->
+              <div id="nas-znacky-abeceda" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:16px; padding:8px 10px; background:var(--surface-2,#f5f5f5); border-radius:8px; min-height:40px;"></div>
+              <div style="display:flex; gap:24px; align-items:flex-start;">
+                <div id="nas-znacky-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
+                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab: Vylúčené značky (unified) -->
-          <div class="tab-panel" id="nas-tab-vylucene-znacky">
-
-            <!-- Sekcia: Kozmetika / Drogéria -->
-            <h3 style="margin:0 0 8px; font-size:15px; font-weight:600;">Kozmetika / Drogéria</h3>
-            <p style="margin:0 0 16px; color:var(--text-2); font-size:14px;">
-              Produkty z týchto značiek sa <strong>automaticky vynechajú</strong> pri kozmetickom scrapovaní (Teta Drogéria a pod.).
-              Porovnanie prebieha podreťazcom v názve produktu — nerozlišuje veľké a malé písmená.
-            </p>
-            <div style="display:flex; gap:24px; align-items:flex-start; margin-bottom:40px;">
-              <div id="nas-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
-                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-              </div>
-              <div style="flex:0 0 260px; position:sticky; top:80px;">
-                <div class="card">
-                  <div class="nas-label">Pridať vylúčenú značku</div>
-                  <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-                    <input type="text" id="nas-vylucena-novy" placeholder="napr. Miss Sporty"
-                      onkeydown="if(event.key==='Enter')pridajVylucenuZnacku()">
-                    <button class="btn-primary" onclick="pridajVylucenuZnacku()" style="width:100%;">Pridať</button>
+                <div style="flex:0 0 260px; position:sticky; top:80px;">
+                  <div class="card">
+                    <div class="nas-label">Pridať značku</div>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                      <input type="text" id="nas-znacka-novy" placeholder="napr. Prada"
+                        onkeydown="if(event.key==='Enter')pridajZnacku()">
+                      <button class="btn-primary" onclick="pridajZnacku()" style="width:100%;">Pridať</button>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Sekcia: Sport Vision -->
-            <h3 style="margin:0 0 8px; font-size:15px; font-weight:600;">Sport Vision</h3>
-            <p style="margin:0 0 16px; color:var(--text-2); font-size:14px;">
-              Produkty týchto značiek sa <strong>automaticky vynechajú</strong> pri scrapovaní Sport Vision Black Friday.
-              Porovnáva sa podľa poľa <code>data-productbrand</code> (presná zhoda, case-insensitive).
-            </p>
-            <div style="display:flex; gap:24px; align-items:flex-start;">
-              <div id="sv-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
-                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+            <!-- Sekcia: Teta Drogéria — vylúčené značky -->
+            <div style="margin-bottom:40px;">
+              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">🚫 Teta Drogéria — Vylúčené značky</h3>
+              <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">
+                Produkty z týchto značiek sa automaticky vynechajú pri scrapovaní Teta Drogéria.
+                Porovnanie prebieha podreťazcom v názve produktu (nerozlišuje veľké/malé písmená).
+              </p>
+              <div style="display:flex; gap:24px; align-items:flex-start;">
+                <div id="nas-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
+                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+                </div>
+                <div style="flex:0 0 260px; position:sticky; top:80px;">
+                  <div class="card">
+                    <div class="nas-label">Pridať vylúčenú značku</div>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                      <input type="text" id="nas-vylucena-novy" placeholder="napr. Miss Sporty"
+                        onkeydown="if(event.key==='Enter')pridajVylucenuZnacku()">
+                      <button class="btn-primary" onclick="pridajVylucenuZnacku()" style="width:100%;">Pridať</button>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div style="flex:0 0 260px; position:sticky; top:80px;">
-                <div class="card">
-                  <div class="nas-label">Pridať vylúčenú značku</div>
-                  <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-                    <input type="text" id="sv-vylucena-novy" placeholder="napr. Jako"
-                      onkeydown="if(event.key==='Enter')pridajSportVylucenuZnacku()">
-                    <button class="btn-primary" onclick="pridajSportVylucenuZnacku()" style="width:100%;">Pridať</button>
+            </div>
+
+            <!-- Sekcia: Sport Vision — vylúčené značky -->
+            <div>
+              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">🚫 Sport Vision — Vylúčené značky</h3>
+              <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">
+                Produkty týchto značiek sa automaticky vynechajú pri scrapovaní Sport Vision.
+                Porovnáva sa podľa poľa <code>data-productbrand</code> (presná zhoda, case-insensitive).
+              </p>
+              <div style="display:flex; gap:24px; align-items:flex-start;">
+                <div id="sv-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
+                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
+                </div>
+                <div style="flex:0 0 260px; position:sticky; top:80px;">
+                  <div class="card">
+                    <div class="nas-label">Pridať vylúčenú značku</div>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                      <input type="text" id="sv-vylucena-novy" placeholder="napr. Jako"
+                        onkeydown="if(event.key==='Enter')pridajSportVylucenuZnacku()">
+                      <button class="btn-primary" onclick="pridajSportVylucenuZnacku()" style="width:100%;">Pridať</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -4791,8 +4794,6 @@
     if (tab === 'znacky') {
       nacitajNoveZnacky();
       nacitajZnackyFilter();
-    }
-    if (tab === 'vylucene-znacky') {
       nacitajVyluceneZnacky();
       nacitajSportVyluceneZnacky();
     }
