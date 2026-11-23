@@ -227,7 +227,7 @@ async function main() {
       // Filter podľa veľkostí — obuv: aspoň jedna EU 36-46; oblečenie: aspoň jedna dospelá
       const predFilter = filtrovane.length;
       const isObuv = p => (p.kategoria_sv || '').toLowerCase().includes('obuv');
-      const isAdultShoeSize = s => { const n = parseFloat(s); return n >= 36 && n <= 46; };
+      const isAdultShoeSize = s => { const n = parseFloat(s); return n >= 36; };
       // Detské veľkosti: "18-24m.", "2-3r.", "3-4r." — mesačné/ročné vekové označenia
       const DETSKA_VELKOST = /^\d+(-\d+)?(m|r)\.?$/i;
       const isAdultClothSize = s => !DETSKA_VELKOST.test(s) && (!/^\d+$/.test(s) || parseInt(s, 10) > 176);
