@@ -213,10 +213,15 @@
         .akcie-viac { margin-top: 16px; display: flex; justify-content: center; }
         .akcie-prazdne { grid-column: 1 / -1; color: var(--farba-textu-jemny); padding: 24px; text-align: center; background: var(--farba-plocha); border-radius: var(--radius-karta); }
 
-        /* ============ ZORADENIE ============ */
-        .zoradenie { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-        .zoradenie .chip { padding: 7px 13px; font-size: 0.68em; }
-        .zoradenie .chip.aktivny { background: var(--farba-limetka); color: #000; border-color: var(--farba-limetka); }
+        /* ============ FILTER PANEL ============ */
+        .filter-riadky { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; margin-bottom: 18px; }
+        .filter-riadok { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+        .filter-riadok::-webkit-scrollbar { display: none; }
+        .filter-riadok .chip { flex-shrink: 0; padding: 7px 13px; font-size: 0.68em; }
+        .filter-riadok .chip.aktivny { background: var(--farba-limetka); color: #000; border-color: var(--farba-limetka); }
+        .filter-stitok { font-family: var(--font-ui); font-size: 0.63em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); white-space: nowrap; flex-shrink: 0; min-width: 52px; }
+        /* compat — starý .zoradenie sa nepoužíva, zachovaj pre prípad odkazu z JS */
+        .zoradenie { display: none; }
 
         /* ============ VÝBER DŇA – 4 veľké okná ============ */
         .vyber { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 56px; }
@@ -444,13 +449,35 @@
 
         <div class="sekcia-hlava"><h2 id="nadpis-produkty">Všetky zľavy</h2></div>
         <div class="vybrane" id="vybrane"></div>
-        <div class="zoradenie" id="zoradenie" style="margin-top:14px">
-            <button class="chip aktivny" data-zorad="dna">Výber dňa</button>
-            <button class="chip" data-zorad="zlava">Najväčšia zľava</button>
-            <button class="chip" data-zorad="nove">Najnovšie</button>
-            <button class="chip" data-zorad="lacne">Najlacnejšie</button>
-            <button class="chip" data-filter="do20">Do 20 €</button>
-            <button class="chip" data-filter="kupon">S kupónom</button>
+        <div class="filter-riadky" id="filter-riadky">
+            <div class="filter-riadok" id="zoradenie">
+                <span class="filter-stitok">Zoradiť</span>
+                <button class="chip aktivny" data-zorad="dna">Odporúčané</button>
+                <button class="chip" data-zorad="zlava">Najväčšia zľava</button>
+                <button class="chip" data-zorad="nove">Najnovšie</button>
+                <button class="chip" data-zorad="lacne">Najlacnejšie</button>
+                <button class="chip" data-zorad="drahe">Najdrahšie</button>
+            </div>
+            <div class="filter-riadok" id="filter-eshopy">
+                <span class="filter-stitok">E-shop</span>
+                <button class="chip aktivny" data-eshop="">Všetky</button>
+            </div>
+            <div class="filter-riadok" id="filter-ceny">
+                <span class="filter-stitok">Cena</span>
+                <button class="chip aktivny" data-ceny="">Všetky</button>
+                <button class="chip" data-ceny="0-20">Do 20 €</button>
+                <button class="chip" data-ceny="20-50">20–50 €</button>
+                <button class="chip" data-ceny="50-100">50–100 €</button>
+                <button class="chip" data-ceny="100+">100 € +</button>
+            </div>
+            <div class="filter-riadok" id="filter-zlava">
+                <span class="filter-stitok">Zľava</span>
+                <button class="chip aktivny" data-minzlava="0">Všetky</button>
+                <button class="chip" data-minzlava="50">50 %+</button>
+                <button class="chip" data-minzlava="60">60 %+</button>
+                <button class="chip" data-minzlava="70">70 %+</button>
+                <button class="chip" data-filter="kupon">S kupónom</button>
+            </div>
         </div>
         <div class="mriezka" id="mriezka">
             <div class="skeleton" style="aspect-ratio:.72"></div><div class="skeleton" style="aspect-ratio:.72"></div><div class="skeleton" style="aspect-ratio:.72"></div><div class="skeleton" style="aspect-ratio:.72"></div>
@@ -494,7 +521,7 @@ const tichyPohyb = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const maHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 let zlavy = [], akcie = [], loga = {};
-let stav = { kat: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', do20: false, kupon: false, hladat: '', zobrazene: NA_STRANU };
+let stav = { kat: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, ceny: '', minZlava: 0, eshopFilter: '' };
 let akcieStav = { eshop: 'všetky', hladat: '', vsetky: false };
 let wishlist = new Set();
 try { wishlist = new Set(JSON.parse(localStorage.getItem('talira-wishlist-prototyp') || '[]')); } catch (e) {}
@@ -598,6 +625,7 @@ async function nacitaj() {
     vyplnPozdrav();
     vyplnAkcie();
     vyplnKategorie();
+    vykresliEshopChipy();
     vykresli();
     if (arch.count) document.getElementById('archiv-pocet').textContent = `(${arch.count})`;
     nastavMeno();
@@ -735,6 +763,24 @@ function otvorAkciu(id) {
 }
 
 // ---------------------------------------------------------------
+// E-SHOP CHIPY – dynamicky po načítaní dát
+// ---------------------------------------------------------------
+function vykresliEshopChipy() {
+    const pocty = {};
+    zlavy.forEach(z => { if (z.eshop) pocty[z.eshop] = (pocty[z.eshop] || 0) + 1; });
+    const eshopy = Object.keys(pocty).sort();
+    if (eshopy.length <= 1) {
+        document.getElementById('filter-eshopy').style.display = 'none';
+        return;
+    }
+    const el = document.getElementById('filter-eshopy');
+    el.style.display = '';
+    el.innerHTML = '<span class="filter-stitok">E-shop</span>' +
+        `<button class="chip ${!stav.eshopFilter ? 'aktivny' : ''}" data-eshop="">Všetky <span class="pocet">${zlavy.length}</span></button>` +
+        eshopy.map(e => `<button class="chip ${stav.eshopFilter === e ? 'aktivny' : ''}" data-eshop="${esc(e)}">${logo(e)}${esc(e)} <span class="pocet">${pocty[e]}</span></button>`).join('');
+}
+
+// ---------------------------------------------------------------
 // KATEGÓRIE – lišta so všetkými hlavnými a panel s podkategóriami
 // ---------------------------------------------------------------
 function vyplnKategorie() {
@@ -855,6 +901,9 @@ function vyplnVybrane() {
     if (stav.pod !== 'všetky') stitky.push(['pod', `${KAT.nazov(stav.kat)} › ${velke(stav.pod)}`]);
     if (stav.typ !== 'všetky') stitky.push(['typ', `Typ: ${stav.typ}`]);
     if (stav.znacka) stitky.push(['znacka', `Značka: ${stav.znacka}`]);
+    if (stav.eshopFilter) stitky.push(['eshopFilter', `E-shop: ${stav.eshopFilter}`]);
+    if (stav.ceny) stitky.push(['ceny', stav.ceny === '0-20' ? 'Do 20 €' : stav.ceny === '20-50' ? '20–50 €' : stav.ceny === '50-100' ? '50–100 €' : '100 € +']);
+    if (stav.minZlava > 0) stitky.push(['minZlava', `Zľava ${stav.minZlava} %+`]);
     document.getElementById('vybrane').innerHTML = stitky.map(([k, t]) =>
         `<span class="vybrany-stitok">${esc(t)}<button data-zrus="${k}" aria-label="Zrušiť ${esc(t)}">✕</button></span>`).join('');
 }
@@ -864,6 +913,18 @@ document.getElementById('vybrane').addEventListener('click', e => {
     if (b.dataset.zrus === 'pod') stav.pod = 'všetky';
     if (b.dataset.zrus === 'typ') stav.typ = 'všetky';
     if (b.dataset.zrus === 'znacka') stav.znacka = '';
+    if (b.dataset.zrus === 'eshopFilter') {
+        stav.eshopFilter = '';
+        document.querySelectorAll('[data-eshop]').forEach(b => b.classList.toggle('aktivny', b.dataset.eshop === ''));
+    }
+    if (b.dataset.zrus === 'ceny') {
+        stav.ceny = '';
+        document.querySelectorAll('[data-ceny]').forEach(b => b.classList.toggle('aktivny', b.dataset.ceny === ''));
+    }
+    if (b.dataset.zrus === 'minZlava') {
+        stav.minZlava = 0;
+        document.querySelectorAll('[data-minzlava]').forEach(b => b.classList.toggle('aktivny', Number(b.dataset.minzlava) === 0));
+    }
     stav.zobrazene = NA_STRANU;
     vykresli();
 });
@@ -871,11 +932,29 @@ document.getElementById('vybrane').addEventListener('click', e => {
 // ---------------------------------------------------------------
 // ZORADENIE, FILTRE, HĽADANIE
 // ---------------------------------------------------------------
-document.getElementById('zoradenie').addEventListener('click', e => {
+document.getElementById('filter-riadky').addEventListener('click', e => {
     const z = e.target.closest('.chip');
     if (!z) return;
-    if (z.dataset.zorad) { stav.zorad = z.dataset.zorad; nastavZoradenieChip(stav.zorad); }
-    if (z.dataset.filter) { stav[z.dataset.filter] = !stav[z.dataset.filter]; z.classList.toggle('aktivny', stav[z.dataset.filter]); }
+    if (z.dataset.zorad !== undefined) {
+        stav.zorad = z.dataset.zorad;
+        document.querySelectorAll('[data-zorad]').forEach(b => b.classList.toggle('aktivny', b.dataset.zorad === stav.zorad));
+    }
+    if (z.dataset.eshop !== undefined) {
+        stav.eshopFilter = z.dataset.eshop;
+        document.querySelectorAll('[data-eshop]').forEach(b => b.classList.toggle('aktivny', b.dataset.eshop === stav.eshopFilter));
+    }
+    if (z.dataset.ceny !== undefined) {
+        stav.ceny = z.dataset.ceny;
+        document.querySelectorAll('[data-ceny]').forEach(b => b.classList.toggle('aktivny', b.dataset.ceny === stav.ceny));
+    }
+    if (z.dataset.minzlava !== undefined) {
+        stav.minZlava = Number(z.dataset.minzlava);
+        document.querySelectorAll('[data-minzlava]').forEach(b => b.classList.toggle('aktivny', Number(b.dataset.minzlava) === stav.minZlava));
+    }
+    if (z.dataset.filter) {
+        stav[z.dataset.filter] = !stav[z.dataset.filter];
+        z.classList.toggle('aktivny', stav[z.dataset.filter]);
+    }
     stav.zobrazene = NA_STRANU;
     vykresli();
 });
@@ -904,14 +983,25 @@ function filtrovane() {
         (stav.pod === 'všetky' || z._pod === stav.pod) &&
         (stav.typ === 'všetky' || z.typ_parfumu === stav.typ) &&
         (!stav.znacka || z.znacka === stav.znacka) &&
-        (!stav.do20 || Number(z.nova_cena) <= 20) &&
         (!stav.kupon || z.kupon_kod) &&
-        (!stav.hladat || `${z.produkt} ${z.eshop} ${z.podkategoria || ''}`.toLowerCase().includes(stav.hladat)));
+        (!stav.hladat || `${z.produkt} ${z.eshop} ${z.podkategoria || ''}`.toLowerCase().includes(stav.hladat)) &&
+        (!stav.eshopFilter || z.eshop === stav.eshopFilter) &&
+        (stav.minZlava <= 0 || Number(z.zlavnene_percento) >= stav.minZlava) &&
+        (!stav.ceny || _cenyFilter(Number(z.nova_cena), stav.ceny)));
     if (stav.zorad === 'dna') v = premiesajDna(v);
     if (stav.zorad === 'zlava') v.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
     if (stav.zorad === 'nove') v.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     if (stav.zorad === 'lacne') v.sort((a, b) => (a.nova_cena || 0) - (b.nova_cena || 0));
+    if (stav.zorad === 'drahe') v.sort((a, b) => (b.nova_cena || 0) - (a.nova_cena || 0));
     return v;
+}
+
+function _cenyFilter(c, rozsah) {
+    if (rozsah === '0-20')   return c <= 20;
+    if (rozsah === '20-50')  return c > 20 && c <= 50;
+    if (rozsah === '50-100') return c > 50 && c <= 100;
+    if (rozsah === '100+')   return c > 100;
+    return true;
 }
 
 function karta(z, i = 0) {
@@ -946,7 +1036,7 @@ function karta(z, i = 0) {
 
 function vykresli(posunNaVrch) {
     const vsetky = filtrovane();
-    const bezFiltra = stav.kat === 'všetky' && !stav.hladat && !stav.do20 && !stav.kupon && !stav.znacka;
+    const bezFiltra = stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.ceny && stav.minZlava <= 0 && !stav.eshopFilter;
 
     // Výber dňa: 4 dámske beauty produkty s veľkou zľavou z rôznych e-shopov
     let vyber = [];
