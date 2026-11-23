@@ -115,7 +115,7 @@ function toRow(p, varianty) {
     podkategoria:       p.kategoria_sv || null,
     potrebuje_kategoriu: false,
     povodna_cena:       p.povodna_cena,
-    nova_cena:          p.nova_cena,
+    nova_cena:          p.cena_po_kupone,
     zlavnene_percento:  p.zlavnene_percento,
     kupon_kod:          KUPON_KOD,
     kupon_zlava_perc:   p.kupon_zlava_perc,
@@ -208,8 +208,10 @@ async function main() {
       // Filter podľa veľkostí — obuv: aspoň jedna EU 36-46; oblečenie: aspoň jedna dospelá
       const predFilter = filtrovane.length;
       const isObuv = p => (p.kategoria_sv || '').toLowerCase().includes('obuv');
-      const isAdultShoeSize = s => { const n = parseFloat(s); return n >= 36 && n <= 46; };
-      const isAdultClothSize = s => !/^\d+$/.test(s) || parseInt(s, 10) > 176;
+      const isAdultShoeSize = s => { const n = parseFloat(s); return n >= 36; };
+      // Detské veľkosti: "18-24m.", "2-3r.", "3-4r." — mesačné/ročné vekové označenia
+      const DETSKA_VELKOST = /^\d+(-\d+)?(m|r)\.?$/i;
+      const isAdultClothSize = s => !DETSKA_VELKOST.test(s) && (!/^\d+$/.test(s) || parseInt(s, 10) > 176);
       filtrovane.splice(0, filtrovane.length, ...filtrovane.filter(p => {
         if (!p._velkosti || !p._velkosti.length) return true;
         if (isObuv(p)) return p._velkosti.some(isAdultShoeSize);
