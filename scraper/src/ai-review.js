@@ -17,7 +17,6 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
-import { POVOLENE_ZNACKY_PARFUMY } from './filters.js';
 import { reviewAuto } from './review-auto.js';
 
 const DAVKA = 30;
@@ -31,12 +30,6 @@ function jeParfum(r) {
   const n   = (r.produkt   || '').toLowerCase();
   return kat === 'parfémy' || kat.includes('parfum') || kat.includes('parfém') ||
     n.includes('eau de toilette') || n.includes('eau de parfum') || n.includes('eau de cologne');
-}
-
-function jeParfumPovolenyBrand(nazov) {
-  if (POVOLENE_ZNACKY_PARFUMY.length === 0) return true;
-  const n = norm(nazov);
-  return POVOLENE_ZNACKY_PARFUMY.some(z => n.includes(norm(z)));
 }
 
 const KOZMETIKA_KW = ['sérum', 'serum', 'krém', 'krem', 'pleťov', 'toner', 'micelár',
@@ -63,12 +56,12 @@ async function nacitajNaCekanie(supabase, eshop) {
     if (!data || data.length < DAVKA_DB) break;
   }
 
-  // Zaujímajú nás len parfémy bez pohlavie, ktoré majú povolený brand
+  // Zaujímajú nás len parfémy bez pohlavia. Vylúčené značky už zamietol review-auto
+  // (beží pred ai-review), takže v čakárni ostali len povolené.
   return vsetky.filter(r =>
     jeParfum(r) &&
     !jeKozmetika(r.produkt) &&
-    !r.podkategoria &&
-    jeParfumPovolenyBrand(r.produkt)
+    !r.podkategoria
   );
 }
 
