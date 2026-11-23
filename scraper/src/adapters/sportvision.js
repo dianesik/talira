@@ -65,23 +65,20 @@ export function extrahujProduktyZListingu(html, { lenDospeli = false } = {}) {
     const produktLower = produkt.toLowerCase();
     if (/ jr[\. ]| jr$| junior[\. ]| junior$| gs | kids | kids$/.test(produktLower)) continue;
 
-    // Voliteľný filter: len pánske / dámske / unisex
+    // Voliteľný filter: vylúč produkty explicitne označené ako detské v názve
+    // (catBread na hlavnej BF stránke neobsahuje gender → nespolieháme sa naň)
     if (lenDospeli) {
-      const DOSPELI = ['páns', 'dáms', 'unisex', 'pánsk', 'dámsk'];
-      const nazovGender = /\bpán|\bdám|\bunisex|\bwomen|\bmen\b|\bwoman\b|\bman\b/i.test(produktLower);
-      const katGender   = DOSPELI.some(w => catBread.includes(w));
-      // Ak catBread nemá žiadny pohlavný marker → ponechaj (neutrálne/unisex kategórie)
-      const katMaDetske  = DETSKE_SLOVA.some(w => catBread.includes(w)); // už odfiltrované vyššie
-      const katMaDospeli = DOSPELI.some(w => catBread.includes(w));
-      const katMaGender  = katMaDospeli || catBread === '';
-      if (!katMaGender && !nazovGender) continue;
+      // Vylúč len ak názov produktu explicitne signalizuje deti/junior
+      const DETSKE_NAZOV = /\bjr[\. ]|\bjr$|\bjunior[\. ]|\bjunior$|\bkids\b|\bchild|\bkinder|\bdino\b|\bbaby\b/i;
+      if (DETSKE_NAZOV.test(produktLower)) continue;
     }
 
-    // Kupón sa aplikuje na už zľavnenú cenu na stránke (nova_cena)
+    // Kupón sa aplikuje na cenu na stránke (nova_cena); niektoré produkty
+    // nemajú site-zľavu (povodna_cena === nova_cena) — kupón je celá zľava
     const cena_po_kupone    = Math.round(nova_cena * (1 - kupon_zlava_perc / 100) * 100) / 100;
-    // Celková zľava od pôvodnej ceny po aplikovaní kupóna
-    const zlavnene_percento = povodna_cena > 0
-      ? Math.round((1 - cena_po_kupone / povodna_cena) * 100)
+    const refCena           = povodna_cena > nova_cena ? povodna_cena : nova_cena;
+    const zlavnene_percento = refCena > 0
+      ? Math.round((1 - cena_po_kupone / refCena) * 100)
       : kupon_zlava_perc;
 
     if (zlavnene_percento <= 0) continue;
