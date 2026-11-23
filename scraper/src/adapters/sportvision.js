@@ -51,8 +51,8 @@ export function extrahujProduktyZListingu(html, { lenDospeli = false } = {}) {
     if (!urlM) continue;
     const url = urlM[1].startsWith('http') ? urlM[1] : ZAKLAD_URL + urlM[1];
 
-    // Obrázok: data-original-img="/files/thumbs/..."
-    const imgM = blok.match(/data-original-img="(\/files\/thumbs\/[^"]+)"/);
+    // Obrázok: data-original-img má jednoduché úvodzovky na stránke
+    const imgM = blok.match(/data-original-img=['"]([^'"]+)['"]/);
     const obrazok_url = imgM ? ZAKLAD_URL + imgM[1] : null;
 
     // Kategória produktu z data-productcat a breadcrumb
