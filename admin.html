@@ -2860,15 +2860,19 @@
         '<div class="pk-body"><div class="skeleton" style="margin-bottom:6px;width:40%"></div><div class="skeleton" style="margin-bottom:4px"></div><div class="skeleton" style="width:60%;height:10px"></div></div></div>'
       ).join('') + '</div>';
 
-    const { data, error } = await _supabase.from('zlavy')
-      .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, obrazok_url, je_aktivna, skupina_id, created_at')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      zobrazToast('Chyba načítania produktov: ' + error.message, 'danger');
-      return;
+    const _zlavyData = [];
+    let _zp = 0;
+    while (true) {
+      const { data, error } = await _supabase.from('zlavy')
+        .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, obrazok_url, je_aktivna, skupina_id, created_at')
+        .order('created_at', { ascending: false })
+        .range(_zp * 1000, (_zp + 1) * 1000 - 1);
+      if (error) { zobrazToast('Chyba načítania produktov: ' + error.message, 'danger'); return; }
+      _zlavyData.push(...(data || []));
+      if ((data || []).length < 1000) break;
+      _zp++;
     }
-    _vsetkyProdukty = data || [];
+    _vsetkyProdukty = _zlavyData;
     _naplnFilteryProdukty();
     filtrovatProdukty();
   }
