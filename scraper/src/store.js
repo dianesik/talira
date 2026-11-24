@@ -4,6 +4,7 @@ import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
 import { reviewAuto } from './review-auto.js';
 import { aiReview } from './ai-review.js';
+import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } = {}) {
   const supabase = createClient(
@@ -13,22 +14,24 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
 
   // Lazy-loaded canonical category names
   let _kanonKategorie = null;
-  // Lazy-loaded brand allowlist from parfum_znacky_filter
-  let _brandFilter = null;
+  // Lazy-loaded brand blocklist (eshop_vylucene_znacky): eshop → normalizované značky.
+  // Načíta sa raz za beh scrapera (Promise sa zdieľa, aj pri paralelných volaniach).
+  let _blocklistPromise = null;
 
-  async function _nacitajBrandFilter() {
-    if (_brandFilter !== null) return _brandFilter;
-    const { data } = await supabase
-      .from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).eq('kategoria', 'parfum');
-    _brandFilter = data ? data.map(r => r.znacka) : [];
-    return _brandFilter;
+  function _nacitajBlocklist() {
+    if (!_blocklistPromise) _blocklistPromise = nacitajVsetkyVyluceneZnacky({ supabase });
+    return _blocklistPromise;
   }
 
-  function _jeParfumProdukt(r) {
-    const kat = (r.kategoria || '').toLowerCase();
-    const n   = (r.produkt   || '').toLowerCase();
-    return kat === 'parfémy' || kat.includes('parfum') || kat.includes('parfém') ||
-      n.includes('eau de toilette') || n.includes('eau de parfum') || n.includes('eau de cologne');
+  // Vyhodí riadky, ktorých značka je vylúčená pre ich e-shop.
+  async function _filtrujBlocklist(rows) {
+    const blocklist = await _nacitajBlocklist();
+    if (blocklist.size === 0) return rows;
+    const ponechane = rows.filter(r =>
+      !jeVylucenaZnacka({ znacka: r.znacka, produkt: r.produkt }, blocklist.get(r.eshop) || []));
+    const vyhodene = rows.length - ponechane.length;
+    if (vyhodene > 0) console.log(`  Brand blocklist: vynechaných ${vyhodene} produktov`);
+    return ponechane;
   }
 
   async function _nacitajKanonicke() {
@@ -69,19 +72,10 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
       return nove;
     },
 
-    async nacitajBrandFilterPre(kategoria) {
-      const { data } = await supabase
-        .from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).eq('kategoria', kategoria);
-      return data ? data.map(r => r.znacka) : [];
-    },
-
     async upsertProdukty(rows) {
       if (!rows || rows.length === 0) return [];
 
-      const [kanonKategorie, brandFilter] = await Promise.all([
-        _nacitajKanonicke(),
-        _nacitajBrandFilter(),
-      ]);
+      const kanonKategorie = await _nacitajKanonicke();
 
       // Ak caller poskytne platna_do v riadkoch, použi ho; inak +30 dní ako default
       const defaultPlatna = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
@@ -93,12 +87,8 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
         kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),
       }));
 
-      // Apply brand filter: skip perfume products whose brand is not in the allowlist
-      const rowsSDatumom = brandFilter.length === 0 ? rowsPreFilter : rowsPreFilter.filter(r => {
-        if (!_jeParfumProdukt(r)) return true;
-        const n = (r.produkt || '').toLowerCase();
-        return brandFilter.some(z => n.includes(z.toLowerCase()));
-      });
+      // Brand blocklist: vynechaj produkty s vylúčenou značkou pre daný e-shop
+      const rowsSDatumom = await _filtrujBlocklist(rowsPreFilter);
 
       // Schválené/publikované: len obnov dátum + ceny
       let naUpsert   = rowsSDatumom;
@@ -164,7 +154,7 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
       const defaultPlatna = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
         .toISOString().split('T')[0];
 
-      const normalized = rows.map(r => ({
+      const normalized = (await _filtrujBlocklist(rows)).map(r => ({
         ...r,
         odkaz_url: r.odkaz_url || r.alza_url,
         kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),

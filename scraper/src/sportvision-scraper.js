@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import https from 'https';
 import http from 'http';
-import { createClient } from '@supabase/supabase-js';
 import { createStore } from './store.js';
+import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import {
   extrahujProduktyZListingu,
   extrahujPocetStran,
@@ -100,26 +100,7 @@ function listingUrl(pageNum) {
   return pageNum === 1 ? BF_URL : `${BF_URL}/page-${pageNum}`;
 }
 
-async function nacitajVyluceneZnacky() {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    console.warn('  WARN: chýbajú SUPABASE env premenné — vylúčené značky sa nenačítajú');
-    return [];
-  }
-  try {
-    const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-    const { data, error } = await sb.from('sport_vylucene_znacky').select('znacka');
-    if (error) { console.warn(`  WARN: sport_vylucene_znacky: ${error.message}`); return []; }
-    const znacky = data ? data.map(r => r.znacka.toLowerCase()) : [];
-    if (znacky.length === 0) console.log('  (sport_vylucene_znacky je prázdna)');
-    return znacky;
-  } catch (e) { console.warn(`  WARN: ${e.message}`); return []; }
-}
-
-function jeVylucenaZnacka(znacka, vyluceneZnacky) {
-  if (!vyluceneZnacky.length) return false;
-  const z = znacka.toLowerCase();
-  return vyluceneZnacky.some(vz => z === vz || z.includes(vz));
-}
+// Brand blocklist: znacky-blocklist.js (tabuľka eshop_vylucene_znacky, eshop = 'Sport Vision').
 
 function toRow(p, varianty) {
   return {
@@ -166,7 +147,7 @@ async function main() {
   if (args.dryRun) console.log('(DRY-RUN)');
 
   const store = args.dryRun ? null : createStore();
-  const vyluceneZnacky = await nacitajVyluceneZnacky();
+  const vyluceneZnacky = await nacitajVyluceneZnacky('Sport Vision');
   if (vyluceneZnacky.length) console.log(`Vylúčené značky: ${vyluceneZnacky.join(', ')}`);
 
   const skupiny = new Map();
@@ -206,7 +187,7 @@ async function main() {
     const filtrovane = [...skupiny.values()]
       .filter(p => p.zlavnene_percento >= args.minZlava)
       .filter(p => args.minBfPerc <= 0 || p.kupon_zlava_perc >= args.minBfPerc)
-      .filter(p => !jeVylucenaZnacka(p.znacka, vyluceneZnacky))
+      .filter(p => !jeVylucenaZnacka({ znacka: p.znacka, produkt: p.produkt }, vyluceneZnacky))
       .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento)
       .slice(0, args.limit === Infinity ? undefined : args.limit);
 

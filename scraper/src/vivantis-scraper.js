@@ -8,6 +8,7 @@ import {
   nacitajOdtieneVivantis, suOdtieneVivantis, farbyOdtienovVivantis, zostavVariantyVivantis,
 } from './odtiene.js';
 import { jeVyluceny } from './filters.js';
+import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 // Zacni s parfumami a licenim, dalsie kategorie mozno pridat sem.
 const KATEGORIE_DEFAULT = [
@@ -187,7 +188,7 @@ function toRow(detail, kat) {
   };
 }
 
-async function spracujKategoriu({ kat, args, store, context }) {
+async function spracujKategoriu({ kat, args, store, context, vyluceneZnacky = [] }) {
   console.log(`\n${'='.repeat(50)}`);
   console.log(`KATEGÓRIA: ${kat.nazov}`);
   console.log(`${'='.repeat(50)}`);
@@ -233,6 +234,12 @@ async function spracujKategoriu({ kat, args, store, context }) {
       await sleep(DELAY); continue;
     }
 
+    if (detail && jeVylucenaZnacka({ znacka: detail.brand, produkt: detail.produkt }, vyluceneZnacky)) {
+      if (spracovanych % 50 === 0) console.log(`  (vylúčená značka: ${detail.produkt})`);
+      await sleep(DELAY); continue;
+    }
+
+    // --znacky je jednorazový CLI výber (napr. npm run vivantis:luxus), nie trvalý filter
     if (args.znacky && detail) {
       const brand = (detail.brand || detail.produkt || '').toLowerCase();
       const povolena = args.znacky.some(z => brand.includes(z) || detail.produkt.toLowerCase().includes(z));
@@ -283,6 +290,9 @@ async function main() {
   }
 
   const store = args.dryRun ? null : createStore();
+  // Brand blocklist (eshop_vylucene_znacky, eshop = 'Vivantis') — načíta sa aj pri --dry-run
+  const vyluceneZnacky = await nacitajVyluceneZnacky('Vivantis');
+  if (vyluceneZnacky.length) console.log(`Vylúčené značky (${vyluceneZnacky.length}): ${vyluceneZnacky.join(', ')}`);
 
   console.log(`Vivantis scraper | filter: ≥${args.minRrpZlava}% od RRP | kategórie: ${kategorie.map(k => k.nazov).join(', ')}`);
   if (args.dryRun) console.log('(DRY-RUN: žiadne ukladanie do DB)');
@@ -292,7 +302,7 @@ async function main() {
   let celkoveUlozene = 0;
   try {
     for (const kat of kategorie) {
-      const ulozene = await spracujKategoriu({ kat, args, store, context });
+      const ulozene = await spracujKategoriu({ kat, args, store, context, vyluceneZnacky });
       celkoveUlozene += ulozene;
     }
   } finally {

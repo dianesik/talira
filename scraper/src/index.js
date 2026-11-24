@@ -9,6 +9,7 @@ import { mapKategorie, zlavnenePercento } from './normalize.js';
 import { createStore } from './store.js';
 import { odkryAlzaDniKategorie } from './discover.js';
 import { jeVyluceny, jeVylucenaKategoriaAlza } from './filters.js';
+import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -39,7 +40,7 @@ function splnaKriterium(p, args) {
 }
 
 // Scrapuje jednu kategoriu (moze bezat paralelne na vlastnej stranke fetchera).
-async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, videno, store, stats }) {
+async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, videno, store, stats, vyluceneZnacky = [] }) {
   const pocetStran = kategoria.strany ?? CONFIG.maxPages;
   let lokalneUlozene = 0;
   const najdeneKupony = new Map(); // kupon_kod -> pocet
@@ -94,7 +95,12 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
     if (dostupne.length < noveFiltered.length) {
       console.log(`  (preskocene: ${noveFiltered.length - dostupne.length} vypredanych/nedostupnych)`);
     }
-    const zhoda = dostupne.filter(p => splnaKriterium(p, args));
+    const zhodaKupon = dostupne.filter(p => splnaKriterium(p, args));
+    // Brand blocklist (eshop_vylucene_znacky, eshop = 'Alza')
+    const zhoda = zhodaKupon.filter(p => !jeVylucenaZnacka({ znacka: p.znacka, produkt: p.produkt }, vyluceneZnacky));
+    if (zhoda.length < zhodaKupon.length) {
+      console.log(`  (vylúčené značky: ${zhodaKupon.length - zhoda.length})`);
+    }
 
     stats.skenovanych += produkty.length;
     stats.celkovo += nove.length;
@@ -154,6 +160,9 @@ async function main() {
 
   const mapping = JSON.parse(readFileSync(join(__dirname, 'mapping.json'), 'utf8'));
   const store = args.dryRun ? null : createStore();
+  // Brand blocklist (eshop_vylucene_znacky, eshop = 'Alza') — načíta sa aj pri --dry-run
+  const vyluceneZnacky = await nacitajVyluceneZnacky('Alza');
+  if (vyluceneZnacky.length) console.log(`Vylúčené značky (${vyluceneZnacky.length}): ${vyluceneZnacky.join(', ')}`);
   const fetcher = new Fetcher({
     baseUrl: CONFIG.baseUrl,
     delayMinMs: CONFIG.delayMinMs,
@@ -211,7 +220,8 @@ async function main() {
             args,
             videno,
             store,
-            stats
+            stats,
+            vyluceneZnacky
           })
         )
       );

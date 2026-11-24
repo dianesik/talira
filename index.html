@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Talira – overené beauty zľavy od 40 % vyššie.">
     <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
+    <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="kategorie.js"></script>
+    <script src="ucet.js" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
-      const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+      const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
     <style>
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
@@ -252,6 +254,7 @@
             background: rgba(255,255,255,.92); cursor: pointer; display: grid; place-items: center; transition: transform .15s;
         }
         .srdce:hover { transform: scale(1.08); }
+        body:not(.prihlasena) .srdce { display: none; }
         .srdce svg { width: 18px; height: 18px; fill: none; stroke: #000; stroke-width: 1.8; transition: fill .2s, stroke .2s; }
         .srdce.aktivne svg { fill: var(--farba-akcent); stroke: var(--farba-akcent); animation: buch .35s; }
         @keyframes buch { 50% { transform: scale(1.3); } }
@@ -407,7 +410,7 @@
         </label>
         <div class="hlavicka-akcie">
             <a class="odkaz-ui skryt-mobil" href="overene-eshopy.html">Overené e-shopy</a>
-            <a class="avatar" href="#" id="avatar" title="Môj účet" aria-label="Môj účet">T</a>
+            <div id="ucet-nav"></div>
         </div>
     </div>
     <nav class="kat-nav" id="kat-nav" aria-label="Kategórie">
@@ -523,8 +526,8 @@ const maHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 let zlavy = [], akcie = [], loga = {};
 let stav = { kat: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, ceny: '', minZlava: 0, eshopFilter: '' };
 let akcieStav = { eshop: 'všetky', hladat: '', vsetky: false };
-let wishlist = new Set();
-try { wishlist = new Set(JSON.parse(localStorage.getItem('talira-wishlist-prototyp') || '[]')); } catch (e) {}
+let wishlist = new Set();   // id zliav (zlavy.id, BIGINT) uložených v tabuľke wishlist
+let prihlasena = false;
 
 // ---------------------------------------------------------------
 // POMOCNÉ
@@ -539,12 +542,28 @@ const maVarianty = z => Array.isArray(z.varianty) && z.varianty.length > 0;
 const jePanske = z => /^pánsk/i.test(String(z.podkategoria || '').trim()) ||
     /\b(homme|uomo|for men|pour lui|pánsk\w*|men)\b/i.test(z.produkt || '');
 
+// Značka = krátky text pred " - ". Ak je tam dlhší text (napr. celý názov produktu),
+// zoberie sa najdlhšia známa značka na jeho začiatku, inak prvé slovo (príp. "The X").
+const PEVNE_ZNACKY = ['The North Face', 'New Balance', 'Under Armour', 'Calvin Klein', 'Tommy Hilfiger', 'Tommy Jeans', 'Ralph Lauren', 'Hugo Boss', 'Jack & Jones', 'Jack Wolfskin', 'Helly Hansen', 'Fred Perry', 'Lacoste Sport', 'Champion Authentic', 'Lee Cooper', 'Dr. Martens', 'Marc Jacobs', 'Michael Kors', 'Armani Exchange', 'Emporio Armani', 'Dolce & Gabbana', 'Yves Saint Laurent', 'Jean Paul Gaultier', 'Paco Rabanne', 'Carolina Herrera', 'Giorgio Armani', 'Elizabeth Arden', 'Estée Lauder', 'La Roche-Posay', 'Rituals', 'Aston Martin'];
+let znameZnacky = PEVNE_ZNACKY.slice();
+const jeKratkaZnacka = s => s.length <= 24 && s.split(/\s+/).length <= 3 && !/\d/.test(s);
+
+function urciZnacku(lava) {
+    if (jeKratkaZnacka(lava)) return lava;
+    const nizsie = lava.toLowerCase() + ' ';
+    const znama = znameZnacky.find(z => nizsie.startsWith(z.toLowerCase() + ' '));
+    if (znama) return lava.slice(0, znama.length);
+    const slova = lava.split(/\s+/);
+    return /^(the|le|la|les|el)$/i.test(slova[0]) && slova.length > 1 ? slova.slice(0, 2).join(' ') : slova[0];
+}
+
 function rozdelNazov(produkt) {
     const t = String(produkt || '').trim();
     const i = t.indexOf(' - ');
-    if (i > 0 && i < 40) {
-        const znacka = t.slice(0, i).trim();
-        let nazov = t.slice(i + 3).trim();
+    if (i > 0) {
+        const lava = t.slice(0, i).trim();
+        const znacka = urciZnacku(lava);
+        let nazov = (znacka === lava ? t.slice(i + 3) : t).trim();
         if (nazov.toLowerCase().startsWith(znacka.toLowerCase() + ' ')) nazov = nazov.slice(znacka.length + 1);
         return { znacka, nazov };
     }
@@ -625,6 +644,8 @@ async function nacitaj() {
         _supabase.rpc('get_public_settings')
     ]);
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
+    znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
+        .sort((a, b) => b.length - a.length);
     zlavy = zl.map(z => ({ ...z, _kat: KAT.hlavna(z.kategoria) || 'ostatné', _pod: KAT.podkat(z.podkategoria), ...rozdelNazov(z.produkt) }));
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
 
@@ -676,10 +697,7 @@ async function nastavMeno() {
     const { data: { session } } = await _supabase.auth.getSession();
     if (!session) return;
     const { data } = await _supabase.from('profiles').select('meno').eq('id', session.user.id).maybeSingle();
-    if (data?.meno) {
-        document.getElementById('pozdrav-oslovenie').textContent = `Ahoj, ${data.meno}.`;
-        document.getElementById('avatar').textContent = data.meno.charAt(0).toUpperCase();
-    }
+    if (data?.meno) document.getElementById('pozdrav-oslovenie').textContent = `Ahoj, ${data.meno}.`;
 }
 
 function pocitadlo(id, cielove, format = n => String(n)) {
@@ -1088,14 +1106,61 @@ function vykresli(posunNaVrch) {
 
 function ukazViac() { stav.zobrazene += NA_STRANU; vykresli(); }
 
-// Wishlist – v prototype len v prehliadači; po zavedení účtov pôjde do tabuľky wishlist
-function prepniSrdce(e, id) {
+// ---------------------------------------------------------------
+// WISHLIST – tabuľka wishlist v Supabase (RLS: každá vidí len svoje)
+// ---------------------------------------------------------------
+function oznacSrdcia(id, aktivne) {
+    document.querySelectorAll(`[data-srdce="${id}"]`).forEach(b => { b.classList.toggle('aktivne', aktivne); b.setAttribute('aria-pressed', aktivne); });
+}
+
+async function nacitajWishlist() {
+    const { data, error } = await _supabase.from('wishlist').select('zlava_id').not('zlava_id', 'is', null);
+    if (error) { console.error('wishlist', error.message); return; }
+    wishlist = new Set((data || []).map(r => Number(r.zlava_id)));
+    wishlist.forEach(id => oznacSrdcia(id, true));
+    prenesStaryWishlist();
+}
+
+// Srdiečka z prototypu (localStorage) presunieme raz do účtu a lokálnu kópiu zmažeme
+async function prenesStaryWishlist() {
+    let stare = [];
+    try { stare = JSON.parse(localStorage.getItem('talira-wishlist-prototyp') || '[]'); } catch (e) {}
+    const nove = stare.map(Number).filter(id => !wishlist.has(id) && zlavy.some(z => z.id === id));
+    if (nove.length) {
+        const riadky = nove.map(id => { const z = zlavy.find(x => x.id === id); return { zlava_id: id, nazov: z.produkt, url: z.odkaz_url, cena_pri_pridani: z.nova_cena }; });
+        const { error } = await _supabase.from('wishlist').upsert(riadky, { onConflict: 'user_id,zlava_id', ignoreDuplicates: true });
+        if (error) { console.error('prenos wishlistu', error.message); return; }
+        nove.forEach(id => { wishlist.add(id); oznacSrdcia(id, true); });
+    }
+    try { localStorage.removeItem('talira-wishlist-prototyp'); } catch (e) {}
+}
+
+async function prepniSrdce(e, id) {
     e.stopPropagation();
+    if (!prihlasena) { window.location.href = 'vchod.html'; return; }
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
     const ma = wishlist.has(id);
+    // Optimisticky prepni hneď, pri chybe vráť späť
     ma ? wishlist.delete(id) : wishlist.add(id);
-    try { localStorage.setItem('talira-wishlist-prototyp', JSON.stringify([...wishlist])); } catch (err) {}
-    document.querySelectorAll(`[data-srdce="${id}"]`).forEach(b => { b.classList.toggle('aktivne', !ma); b.setAttribute('aria-pressed', !ma); });
-    toast(ma ? 'Odstránené z wishlistu' : 'Uložené do wishlistu – dáme vedieť, keď zlacnie viac');
+    oznacSrdcia(id, !ma);
+    document.querySelectorAll(`[data-srdce="${id}"]`).forEach(b => b.disabled = true);
+    let error;
+    if (ma) {
+        ({ error } = await _supabase.from('wishlist').delete().eq('zlava_id', id));
+    } else {
+        const z = zlavy.find(x => x.id === id) || {};
+        ({ error } = await _supabase.from('wishlist').insert({ zlava_id: id, nazov: z.produkt || null, url: z.odkaz_url || null, cena_pri_pridani: z.nova_cena ?? null }));
+        if (error && error.code === '23505') error = null;   // už tam je – v poriadku
+    }
+    document.querySelectorAll(`[data-srdce="${id}"]`).forEach(b => b.disabled = false);
+    if (error) {
+        console.error('wishlist', error.message);
+        ma ? wishlist.add(id) : wishlist.delete(id);
+        oznacSrdcia(id, ma);
+        return toast('Nepodarilo sa uložiť. Skús to znova.');
+    }
+    toast(ma ? 'Odstránené z wishlistu' : 'Uložené do wishlistu');
 }
 
 // ---------------------------------------------------------------
@@ -1157,7 +1222,9 @@ document.addEventListener('keydown', e => {
 const hornyRiadok = document.querySelector('.hlavicka-riadok');
 new ResizeObserver(() => document.documentElement.style.setProperty('--vyska-riadku', hornyRiadok.offsetHeight + 'px')).observe(hornyRiadok);
 
-nacitaj();
+// Srdiečka ukážeme len prihlásenej (body.prihlasena), wishlist načítame až keď sú zľavy aj session
+TaliraUcet.relacia.then(s => { prihlasena = !!s; document.body.classList.toggle('prihlasena', prihlasena); });
+Promise.all([nacitaj(), TaliraUcet.relacia]).then(([, s]) => { if (s) nacitajWishlist(); });
 </script>
 </body>
 </html>

@@ -16,10 +16,8 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
-import {
-  jeVyluceny,
-  POVOLENE_ZNACKY_PARFUMY,
-} from './filters.js';
+import { jeVyluceny } from './filters.js';
+import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { HLAVNE } from './taxonomia.js';
 
 // Platné Talirové kategórie (lowercase kľúče z HLAVNE)
@@ -89,12 +87,6 @@ function jeParfum(r) {
     n.includes('eau de toilette') || n.includes('eau de parfum') || n.includes('eau de cologne');
 }
 
-function jeParfumPovolenyBrand(nazov) {
-  if (POVOLENE_ZNACKY_PARFUMY.length === 0) return true;
-  const n = norm(nazov);
-  return POVOLENE_ZNACKY_PARFUMY.some(z => n.includes(norm(z)));
-}
-
 // Slug → Brand pre Notino/Vivantis URL
 const SLUG_OVERRIDES = { 'opi': 'OPI', 'rms-beauty': 'RMS Beauty', 'nyx': 'NYX', 'ysl': 'YSL', 'dkny': 'DKNY', 'elf': 'e.l.f.', 'mac': 'MAC', 'spf': null };
 function slugNaBrand(slug) {
@@ -139,7 +131,7 @@ async function nacitajNove(supabase, eshop) {
  *
  * @returns {{ akcia: 'approve'|'reject'|'skip', patch: object, dovod: string }}
  */
-function skontrolujProdukt(r) {
+function skontrolujProdukt(r, blocklist = new Map()) {
   const patch = {};
 
   // 1. Základné vylúčenia (zvieratá, audioknihy, predpony…)
@@ -147,11 +139,10 @@ function skontrolujProdukt(r) {
     return { akcia: 'reject', patch: {}, dovod: 'vyluceny_filter' };
   }
 
-  // 2. Kontrola značky pre parfémy
-  if (jeParfum(r) && !jeKozmetika(r.produkt)) {
-    if (!jeParfumPovolenyBrand(r.produkt)) {
-      return { akcia: 'reject', patch: {}, dovod: 'nepovolena_znacka' };
-    }
+  // 2. Brand blocklist pre e-shop (admin → Filtre značiek). Zachytí aj produkty,
+  //    ktoré prišli do čakárne skôr, než bola značka vylúčená.
+  if (jeVylucenaZnacka({ produkt: r.produkt }, blocklist.get(r.eshop) || [])) {
+    return { akcia: 'reject', patch: {}, dovod: 'vylucena_znacka' };
   }
 
   // 3. Musí mať kategóriu a musí byť z Talirovej taxonomie
@@ -190,6 +181,7 @@ export async function reviewAuto({
   eshop = null,
   dryRun = false,
   log = console.log,
+  vyluceneZnacky = null, // Map eshop → značky; null = načítaj z DB
 } = {}) {
   if (!supabase) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -210,11 +202,13 @@ export async function reviewAuto({
   log(`Produktov na kontrolu: ${riadky.length}`);
   log('='.repeat(60));
 
+  const blocklist = vyluceneZnacky || await nacitajVsetkyVyluceneZnacky({ supabase, log });
+
   const stats = { approved: 0, rejected: 0, skipped: 0 };
   const skippedDovody = {};
 
   for (const r of riadky) {
-    const { akcia, patch, dovod } = skontrolujProdukt(r);
+    const { akcia, patch, dovod } = skontrolujProdukt(r, blocklist);
 
     if (akcia === 'approve') {
       log(`  ✓ APPROVE  [${(r.eshop || '').padEnd(12)}] ${r.produkt.substring(0, 55)}${Object.keys(patch).length ? ' +' + Object.keys(patch).join(',') : ''}`);

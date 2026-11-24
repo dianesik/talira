@@ -32,6 +32,7 @@ import {
   extrahujMetaZDetailu,
 } from './adapters/notino.js';
 import { jeVyluceny, priradPodkategoriu, priradZPravidiel } from './filters.js';
+import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 async function nacitajPodkatPravidlaZDB() {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
@@ -358,6 +359,9 @@ async function main() {
   console.log(`Notino | ${args.listingUrl} | min ${args.minZlava}% | dry-run: ${args.dryRun} | headed: ANO`);
   const podkatPravidla = args.dryRun ? null : await nacitajPodkatPravidlaZDB();
   const store = args.dryRun ? null : createStore();
+  // Brand blocklist (eshop_vylucene_znacky, eshop = 'Notino') — načíta sa aj pri --dry-run
+  const vyluceneZnacky = await nacitajVyluceneZnacky('Notino');
+  if (vyluceneZnacky.length) console.log(`Vylúčené značky (${vyluceneZnacky.length}): ${vyluceneZnacky.join(', ')}`);
 
   const browser = await chromium.launch({
     headless: false, // Cloudflare blokuje headless (TLS/JA3 otlak); headed prechadza bez challenge.
@@ -416,6 +420,10 @@ async function main() {
       }
       if (jeVyluceny({ produkt: d.name, znacka: d.brand })) {
         console.log(`  Preskočený (filter): ${d.brand} | ${d.name}`);
+        continue;
+      }
+      if (jeVylucenaZnacka({ znacka: d.brand, produkt: d.name }, vyluceneZnacky)) {
+        console.log(`  Preskočený (vylúčená značka): ${d.brand} | ${d.name}`);
         continue;
       }
 
