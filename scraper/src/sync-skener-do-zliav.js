@@ -10,8 +10,13 @@
  *   node src/sync-skener-do-zliav.js --eshop "Sport Vision"
  */
 
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
 import { createClient } from '@supabase/supabase-js';
+
+// .env je v scraper/ — načítaj relatívne od tohto súboru, nie od cwd
+config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../.env') });
 
 const DRY = process.argv.includes('--dry-run');
 const ESHOP_FILTER = (() => {
