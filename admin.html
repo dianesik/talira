@@ -501,6 +501,15 @@
     .dva-stlpce { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .tri-stlpce { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
 
+    /* ─── ÚČTY ─── */
+    .ucty-rozlozenie { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+    .ucty-top-riadok { display: flex; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .ucty-top-riadok:last-child { border-bottom: none; }
+    .ucty-top-pocet { font-weight: 700; min-width: 26px; text-align: right; color: var(--accent); }
+    .ucty-top-nazov { flex: 1; min-width: 0; }
+    .ucty-top-meta { font-size: 11px; color: var(--text-3); }
+    @media (max-width: 1100px) { .ucty-rozlozenie { grid-template-columns: 1fr; } }
+
     /* ─── FEED / TIMELINE ─── */
     .feed-item {
       display: flex; align-items: flex-start; gap: 10px;
@@ -1217,6 +1226,9 @@
         <button class="sb-tab" data-sekcia="sekcia-akcie" onclick="prepniSekciu('sekcia-akcie')">
           Akcie e-shopov
         </button>
+        <button class="sb-tab" data-sekcia="sekcia-ucty" onclick="prepniSekciu('sekcia-ucty')">
+          Účty
+        </button>
 
         <div class="sb-section-label" style="margin-top:4px;">Nástroje</div>
         <button class="sb-tab" data-sekcia="sekcia-skener" onclick="prepniSekciu('sekcia-skener')">
@@ -1488,6 +1500,80 @@
               <div class="akcia-karta"><div class="skeleton" style="height:14px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:12px;width:80%"></div><div class="skeleton" style="height:30px;margin-top:8px"></div></div>
               <div class="akcia-karta"><div class="skeleton" style="height:14px;width:50%;margin-bottom:8px"></div><div class="skeleton" style="height:12px;width:70%"></div><div class="skeleton" style="height:30px;margin-top:8px"></div></div>
               <div class="akcia-karta"><div class="skeleton" style="height:14px;width:65%;margin-bottom:8px"></div><div class="skeleton" style="height:12px;width:75%"></div><div class="skeleton" style="height:30px;margin-top:8px"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ÚČTY – registrované zákazníčky (čítané cez admin_prehlad_uctov / admin_top_wishlist) -->
+        <section class="sekcia" id="sekcia-ucty">
+          <div class="sekcia-hlavicka">
+            <div>
+              <div class="sekcia-titul">Zákazníčky</div>
+              <div class="sekcia-nazov">Registrované účty</div>
+            </div>
+            <div class="sekcia-akcie">
+              <button class="btn-secondary btn-sm" onclick="nacitajUcty()">&#8635; Obnoviť</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-karta">
+              <div class="kpi-label">Registrácie celkom</div>
+              <div class="kpi-hodnota" id="ucty-kpi-celkom">—</div>
+              <div class="kpi-trend" id="ucty-kpi-celkom-pod"></div>
+            </div>
+            <div class="kpi-karta">
+              <div class="kpi-label">Posledných 7 dní</div>
+              <div class="kpi-hodnota" id="ucty-kpi-7">—</div>
+              <div class="kpi-trend" id="ucty-kpi-7-pod"></div>
+            </div>
+            <div class="kpi-karta">
+              <div class="kpi-label">Posledných 30 dní</div>
+              <div class="kpi-hodnota" id="ucty-kpi-30">—</div>
+              <div class="kpi-trend" id="ucty-kpi-30-pod"></div>
+            </div>
+            <div class="kpi-karta">
+              <div class="kpi-label">Aktívne (prihlásené za 30 dní)</div>
+              <div class="kpi-hodnota" id="ucty-kpi-aktivne">—</div>
+              <div class="kpi-trend" id="ucty-kpi-aktivne-pod"></div>
+            </div>
+          </div>
+
+          <div class="ucty-rozlozenie">
+            <div>
+              <div class="filtre-bar">
+                <input type="text" class="filter-search" id="ucty-hladaj" placeholder="Hľadaj e-mail alebo meno..." oninput="vykresliUcty()">
+                <select id="ucty-filter" onchange="vykresliUcty()">
+                  <option value="">Všetky účty</option>
+                  <option value="potvrdene">Potvrdený e-mail</option>
+                  <option value="nepotvrdene">Nepotvrdený e-mail</option>
+                  <option value="wishlist">S wishlistom</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>E-mail</th>
+                      <th>Meno</th>
+                      <th>Registrácia</th>
+                      <th>Posledné prihlásenie</th>
+                      <th>Stav</th>
+                      <th>Podmienky</th>
+                      <th style="text-align:right">Wishlist</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ucty-tabulka">
+                    <tr><td colspan="7" class="td-muted">Načítavam…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="td-muted" id="ucty-pocet" style="font-size:12px;margin-top:8px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Najčastejšie vo wishlistoch</div>
+              <div id="ucty-top-wishlist"><div class="td-muted" style="font-size:13px">Načítavam…</div></div>
             </div>
           </div>
         </section>
@@ -2108,6 +2194,7 @@
     'sekcia-prehlad':    'Prehľad',
     'sekcia-produkty':   'Produkty',
     'sekcia-akcie':      'Akcie e-shopov',
+    'sekcia-ucty':       'Účty',
     'sekcia-skener':     'Skener',
     'sekcia-nastavenia': 'Nastavenia',
   };
@@ -2154,6 +2241,101 @@
       _nacitane.add('nastavenia');
       nacitajNastavenia();
     }
+    if (sekc === 'sekcia-ucty' && !_nacitane.has('ucty')) {
+      _nacitane.add('ucty');
+      nacitajUcty();
+    }
+  }
+
+  /* ═══════════ ÚČTY – registrované zákazníčky ═══════════ */
+  let _ucty = [];
+  const escU = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const datumU = d => d ? new Date(d).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '—';
+  const casU = d => d ? new Date(d).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const percU = (a, b) => b ? Math.round(a / b * 100) + ' %' : '';
+
+  async function nacitajUcty() {
+    const [u, t] = await Promise.all([
+      _supabase.rpc('admin_prehlad_uctov'),
+      _supabase.rpc('admin_top_wishlist', { limit_pocet: 10 })
+    ]);
+    if (u.error) {
+      console.error('admin_prehlad_uctov', u.error);
+      const msg = u.error.message || '';
+      const chyba = (u.error.code === 'PGRST202' || /could not find|does not exist/i.test(msg))
+        ? 'Chýba funkcia v databáze – spusti migráciu 20261125_admin_prehlad_uctov.sql.'
+        : 'Účty sa nepodarilo načítať: ' + (msg || 'neznáma chyba');
+      document.getElementById('ucty-tabulka').innerHTML = `<tr><td colspan="7" class="td-muted">${escU(chyba)}</td></tr>`;
+    } else {
+      _ucty = u.data || [];
+      vyplnUctyKpi();
+      vykresliUcty();
+    }
+    vykresliTopWishlist(t.error ? null : (t.data || []));
+  }
+
+  function vyplnUctyKpi() {
+    const teraz = Date.now(), den = 864e5;
+    const za = dni => _ucty.filter(x => teraz - new Date(x.registrovana).getTime() <= dni * den).length;
+    const celkom = _ucty.length;
+    const potvrdene = _ucty.filter(x => x.potvrdena).length;
+    const aktivne = _ucty.filter(x => x.posledne_prihlasenie && teraz - new Date(x.posledne_prihlasenie).getTime() <= 30 * den).length;
+    const sWishlistom = _ucty.filter(x => Number(x.wishlist_pocet) > 0).length;
+    document.getElementById('ucty-kpi-celkom').textContent = celkom;
+    document.getElementById('ucty-kpi-celkom-pod').textContent = `${potvrdene} potvrdených${celkom ? ' · ' + percU(potvrdene, celkom) : ''}`;
+    document.getElementById('ucty-kpi-7').textContent = za(7);
+    document.getElementById('ucty-kpi-7-pod').textContent = `za 24 h: ${za(1)}`;
+    document.getElementById('ucty-kpi-30').textContent = za(30);
+    document.getElementById('ucty-kpi-aktivne').textContent = aktivne;
+    document.getElementById('ucty-kpi-aktivne-pod').textContent = `${sWishlistom} má niečo vo wishliste`;
+  }
+
+  function vykresliUcty() {
+    const q = (document.getElementById('ucty-hladaj').value || '').trim().toLowerCase();
+    const f = document.getElementById('ucty-filter').value;
+    const zoznam = _ucty.filter(x => {
+      if (q && ![x.email, x.meno, x.priezvisko].some(v => String(v || '').toLowerCase().includes(q))) return false;
+      if (f === 'potvrdene' && !x.potvrdena) return false;
+      if (f === 'nepotvrdene' && x.potvrdena) return false;
+      if (f === 'wishlist' && !(Number(x.wishlist_pocet) > 0)) return false;
+      return true;
+    });
+    document.getElementById('ucty-tabulka').innerHTML = zoznam.length ? zoznam.map(x => {
+      const meno = [x.meno, x.priezvisko].filter(Boolean).join(' ');
+      const stav = x.potvrdena ? '<span class="badge badge-green">Potvrdený</span>' : '<span class="badge badge-amber">Nepotvrdený</span>';
+      const predpl = x.subscription && x.subscription !== 'free' ? ` <span class="badge badge-pink">${escU(x.subscription)}</span>` : '';
+      const podm = x.podmienky_verzia
+        ? `<span title="Prijaté ${escU(casU(x.podmienky_prijate_at))}">v${escU(x.podmienky_verzia)} · ${escU(datumU(x.podmienky_prijate_at))}</span>`
+        : (x.podmienky_prijate_at ? `<span title="Verzia neznáma (starší účet)">${escU(datumU(x.podmienky_prijate_at))}</span>` : '—');
+      return `<tr>
+        <td>${escU(x.email)}</td>
+        <td class="td-muted">${escU(meno) || '—'}</td>
+        <td class="td-muted" title="${escU(casU(x.registrovana))}">${escU(datumU(x.registrovana))}</td>
+        <td class="td-muted">${escU(casU(x.posledne_prihlasenie))}</td>
+        <td>${stav}${predpl}</td>
+        <td class="td-muted">${podm}</td>
+        <td style="text-align:right">${Number(x.wishlist_pocet) || 0}</td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="7" class="td-muted">${_ucty.length ? 'Nič nezodpovedá filtru.' : 'Zatiaľ žiadna registrácia.'}</td></tr>`;
+    document.getElementById('ucty-pocet').textContent = _ucty.length ? `Zobrazené ${zoznam.length} z ${_ucty.length}` : '';
+  }
+
+  function vykresliTopWishlist(data) {
+    const el = document.getElementById('ucty-top-wishlist');
+    if (!data) { el.innerHTML = '<div class="td-muted" style="font-size:13px">Nepodarilo sa načítať.</div>'; return; }
+    if (!data.length) { el.innerHTML = '<div class="td-muted" style="font-size:13px">Zatiaľ si nikto nič neuložil.</div>'; return; }
+    el.innerHTML = data.map(r => {
+      const c = Number(String(r.nova_cena || '').replace(',', '.'));
+      const cenaTxt = r.nova_cena && !isNaN(c) ? ' · ' + c.toLocaleString('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '';
+      return `
+      <div class="ucty-top-riadok">
+        <span class="ucty-top-pocet">${Number(r.pocet)}×</span>
+        <div class="ucty-top-nazov">
+          <div>${escU(r.produkt || 'Produkt #' + r.zlava_id)}</div>
+          <div class="ucty-top-meta">${escU(r.eshop || '')}${escU(cenaTxt)}${r.aktivna ? '' : ' · <b>zľava skončila</b>'}</div>
+        </div>
+      </div>`;
+    }).join('');
   }
 
   /* ═══════════ SIDEBAR TOGGLE ═══════════ */
