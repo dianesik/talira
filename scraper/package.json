@@ -61,7 +61,11 @@
     "fix-kategoria": "node src/fix-kategoria.js",
     "fix-kategoria:dry": "node src/fix-kategoria.js --dry-run",
     "ai-oprav": "node src/ai-oprav.js",
-    "ai-oprav:dry": "node src/ai-oprav.js --dry-run"
+    "ai-oprav:dry": "node src/ai-oprav.js --dry-run",
+    "sync": "node src/sync-skener-do-zliav.js",
+    "sync:dry": "node src/sync-skener-do-zliav.js --dry-run",
+    "sync:sportvision": "node src/sync-skener-do-zliav.js --eshop \"Sport Vision\"",
+    "sync:sportvision-dry": "node src/sync-skener-do-zliav.js --eshop \"Sport Vision\" --dry-run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.7.0",
