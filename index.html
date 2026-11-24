@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Talira – overené beauty zľavy od 40 % vyššie.">
     <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
+    <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="kategorie.js"></script>
     <script src="ucet.js" data-chranena></script>
@@ -541,12 +542,28 @@ const maVarianty = z => Array.isArray(z.varianty) && z.varianty.length > 0;
 const jePanske = z => /^pánsk/i.test(String(z.podkategoria || '').trim()) ||
     /\b(homme|uomo|for men|pour lui|pánsk\w*|men)\b/i.test(z.produkt || '');
 
+// Značka = krátky text pred " - ". Ak je tam dlhší text (napr. celý názov produktu),
+// zoberie sa najdlhšia známa značka na jeho začiatku, inak prvé slovo (príp. "The X").
+const PEVNE_ZNACKY = ['The North Face', 'New Balance', 'Under Armour', 'Calvin Klein', 'Tommy Hilfiger', 'Tommy Jeans', 'Ralph Lauren', 'Hugo Boss', 'Jack & Jones', 'Jack Wolfskin', 'Helly Hansen', 'Fred Perry', 'Lacoste Sport', 'Champion Authentic', 'Lee Cooper', 'Dr. Martens', 'Marc Jacobs', 'Michael Kors', 'Armani Exchange', 'Emporio Armani', 'Dolce & Gabbana', 'Yves Saint Laurent', 'Jean Paul Gaultier', 'Paco Rabanne', 'Carolina Herrera', 'Giorgio Armani', 'Elizabeth Arden', 'Estée Lauder', 'La Roche-Posay', 'Rituals', 'Aston Martin'];
+let znameZnacky = PEVNE_ZNACKY.slice();
+const jeKratkaZnacka = s => s.length <= 24 && s.split(/\s+/).length <= 3 && !/\d/.test(s);
+
+function urciZnacku(lava) {
+    if (jeKratkaZnacka(lava)) return lava;
+    const nizsie = lava.toLowerCase() + ' ';
+    const znama = znameZnacky.find(z => nizsie.startsWith(z.toLowerCase() + ' '));
+    if (znama) return lava.slice(0, znama.length);
+    const slova = lava.split(/\s+/);
+    return /^(the|le|la|les|el)$/i.test(slova[0]) && slova.length > 1 ? slova.slice(0, 2).join(' ') : slova[0];
+}
+
 function rozdelNazov(produkt) {
     const t = String(produkt || '').trim();
     const i = t.indexOf(' - ');
-    if (i > 0 && i < 40) {
-        const znacka = t.slice(0, i).trim();
-        let nazov = t.slice(i + 3).trim();
+    if (i > 0) {
+        const lava = t.slice(0, i).trim();
+        const znacka = urciZnacku(lava);
+        let nazov = (znacka === lava ? t.slice(i + 3) : t).trim();
         if (nazov.toLowerCase().startsWith(znacka.toLowerCase() + ' ')) nazov = nazov.slice(znacka.length + 1);
         return { znacka, nazov };
     }
@@ -627,6 +644,8 @@ async function nacitaj() {
         _supabase.rpc('get_public_settings')
     ]);
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
+    znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
+        .sort((a, b) => b.length - a.length);
     zlavy = zl.map(z => ({ ...z, _kat: KAT.hlavna(z.kategoria) || 'ostatné', _pod: KAT.podkat(z.podkategoria), ...rozdelNazov(z.produkt) }));
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
 
