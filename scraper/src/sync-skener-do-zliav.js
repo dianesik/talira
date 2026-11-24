@@ -15,8 +15,9 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { createClient } from '@supabase/supabase-js';
 
-// .env je v scraper/ — načítaj relatívne od tohto súboru, nie od cwd
-config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../.env') });
+// Načítaj .env: najprv z cwd (npm run sync), potom relatívne od súboru (priame spustenie)
+const __dir = dirname(fileURLToPath(import.meta.url));
+if (!config().parsed) config({ path: resolve(__dir, '../.env') });
 
 const DRY = process.argv.includes('--dry-run');
 const ESHOP_FILTER = (() => {
