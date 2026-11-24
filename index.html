@@ -600,11 +600,19 @@ function premiesajDna(pole) {
 // ---------------------------------------------------------------
 async function aktivne(tabulka) {
     const d = dnes();
-    const res = await _supabase.from(tabulka).select('*')
-        .or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true')
-        .order('created_at', { ascending: false });
-    if (res.error) console.error(tabulka, res.error.message);
-    return res.data || [];
+    const vysledky = [];
+    let p = 0;
+    while (true) {
+        const res = await _supabase.from(tabulka).select('*')
+            .or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true')
+            .order('created_at', { ascending: false })
+            .range(p * 1000, (p + 1) * 1000 - 1);
+        if (res.error) { console.error(tabulka, res.error.message); break; }
+        vysledky.push(...(res.data || []));
+        if ((res.data || []).length < 1000) break;
+        p++;
+    }
+    return vysledky;
 }
 
 async function nacitaj() {
