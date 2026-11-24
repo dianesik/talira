@@ -16,7 +16,7 @@
     </script>
     <style>
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
-           Hlavná stránka (index.html). Rovnaké názvy tokenov ako vchod.html.
+           Hlavná stránka (index.html). Rovnaké názvy tokenov ako prihlasenie.html.
            =================================================================== */
         @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap');
 
@@ -74,7 +74,7 @@
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
         .pas:hover .pas-stopa, .pas:focus-within .pas-stopa { animation-play-state: paused; }
         .pas-polozka { display: inline-flex; align-items: center; gap: 22px; padding: 10px 0 10px 22px; }
-        .pas-polozka::after { content: '✳'; font-weight: 400; }
+        .pas-polozka::after { content: '·'; font-weight: 400; }
         .pas-polozka a, .pas-polozka button { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-decoration: none; border-bottom: 1.5px solid transparent; }
         .pas-polozka a:hover, .pas-polozka button:hover { border-bottom-color: #000; }
         .pas-polozka .sipka-pas { margin-left: 6px; }
@@ -146,6 +146,8 @@
         .pozdrav { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; padding-top: 40px; padding-bottom: 34px; flex-wrap: wrap; }
         .pozdrav h1 { font-weight: var(--hrubka-nadpis); font-size: clamp(2rem, 4.2vw, 3.4rem); line-height: 1.05; letter-spacing: -0.03em; margin: 0; }
         .pozdrav h1 .kurziva { color: var(--farba-akcent); }
+        #pozdrav-oslovenie { display: none; }
+        #pozdrav-oslovenie.viditelny { display: block; }
         .pozdrav-cisla { display: flex; gap: 28px; }
         .mini-cislo { font-family: var(--font-ui); font-weight: 300; font-size: 1.7em; letter-spacing: -0.03em; line-height: 1; }
         .mini-cislo.limetka { background: var(--farba-limetka); padding: 2px 6px; border-radius: 6px; }
@@ -421,7 +423,7 @@
 
 <main>
     <section class="obal pozdrav">
-        <h1><span id="pozdrav-oslovenie">Ahoj.</span><br><span class="kurziva">Pozrime sa, čo zlacnelo.</span></h1>
+        <h1><span id="pozdrav-oslovenie"></span><span class="kurziva">Pozrime sa, čo zlacnelo.</span></h1>
         <div class="pozdrav-cisla">
             <div><div class="mini-cislo" id="c-zlavy">—</div><div class="mini-popis">zliav v ponuke</div></div>
             <div><div class="mini-cislo" id="c-eshopy">—</div><div class="mini-popis">e-shopov</div></div>
@@ -697,7 +699,7 @@ async function nastavMeno() {
     const { data: { session } } = await _supabase.auth.getSession();
     if (!session) return;
     const { data } = await _supabase.from('profiles').select('meno').eq('id', session.user.id).maybeSingle();
-    if (data?.meno) document.getElementById('pozdrav-oslovenie').textContent = `Ahoj, ${data.meno}.`;
+    if (data?.meno) { const _el = document.getElementById('pozdrav-oslovenie'); _el.textContent = `Ahoj, ${data.meno}.`; _el.classList.add('viditelny'); }
 }
 
 function pocitadlo(id, cielove, format = n => String(n)) {
@@ -1137,7 +1139,7 @@ async function prenesStaryWishlist() {
 
 async function prepniSrdce(e, id) {
     e.stopPropagation();
-    if (!prihlasena) { window.location.href = 'vchod.html'; return; }
+    if (!prihlasena) { window.location.href = 'prihlasenie.html'; return; }
     const btn = e.currentTarget;
     if (btn.disabled) return;
     const ma = wishlist.has(id);
