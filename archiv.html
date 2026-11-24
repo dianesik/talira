@@ -7,10 +7,11 @@
     <title>Archív | Talira</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="kategorie.js"></script>
+    <script src="ucet.js" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
-      const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+      const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
     <style>
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
@@ -1126,6 +1127,7 @@
         .archiv-logo { order: 2; display: inline-flex; }
         .archiv-logo { text-decoration: none; }
         .archiv-search { order: 3; margin: 0 0 0 auto; flex: 1 1 250px; max-width: 400px; }
+        #ucet-nav { order: 4; flex-shrink: 0; }
 
         .archiv-uvod { text-align: var(--zarovnanie-uvodu); max-width: 720px; margin: 0 auto 46px; }
         .archiv-uvod h1 {
@@ -1231,6 +1233,7 @@
             <a href="index.html" class="archiv-logo">
                 <span class="talira-logo">Talira</span>
             </a>
+            <div id="ucet-nav"></div>
             <div class="hero-search archiv-search">
                 <input type="text" id="verejne-vyhladavanie" placeholder="Hľadaj v archíve produkt, značku..." onkeyup="debounceFiltre()" aria-label="Vyhľadávanie v archíve">
                 <button type="button" class="search-btn" onclick="aplikujFiltre()" aria-label="Vyhľadať">

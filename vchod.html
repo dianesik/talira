@@ -6,10 +6,11 @@
     <meta name="description" content="Talira – overené beauty zľavy každé ráno. Len to, čo ťa naozaj zaujíma.">
     <title>Talira | Zľavy, ktoré by si inak prehliadla</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="ucet.js"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
-      const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+      const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
     <style>
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
@@ -395,6 +396,8 @@
             border: 1.5px solid var(--farba-ramik); border-radius: var(--radius-tlacidlo); outline: none; background: #fff;
         }
         .pole input:focus { border-color: var(--farba-tmava); }
+        .zapamataj { display: flex; align-items: center; gap: 10px; font-size: 0.88em; color: var(--farba-textu); margin: 2px 0 14px; cursor: pointer; user-select: none; }
+        .zapamataj input { width: 18px; height: 18px; margin: 0; accent-color: var(--farba-tmava); cursor: pointer; }
         .pravne { font-size: 0.78em; line-height: 1.5; color: var(--farba-textu-jemny); text-align: center; margin: 14px 0 0; }
         .pravne a { color: var(--farba-textu); }
         .modal .btn { width: 100%; justify-content: center; padding: 15px; }
@@ -638,6 +641,7 @@
         <form onsubmit="prihlasit(event)">
             <div class="pole"><label for="prih-email">E-mail</label><input type="email" id="prih-email" autocomplete="email" required></div>
             <div class="pole"><label for="prih-heslo">Heslo</label><input type="password" id="prih-heslo" autocomplete="current-password" required></div>
+            <label class="zapamataj"><input type="checkbox" id="prih-zapamataj" checked> Zapamätaj si ma</label>
             <button class="btn btn-tmave" type="submit" id="prih-btn" style="margin-top:6px">Prihlásiť sa</button>
         </form>
         <p class="prepinac"><button onclick="otvorModal('reset')">Zabudla som heslo</button></p>
@@ -742,9 +746,15 @@ function prekladChyby(msg) {
     if (msg.includes('Password should be')) return 'Heslo musí mať aspoň 8 znakov.';
     if (msg.toLowerCase().includes('rate limit')) return 'Príliš veľa pokusov. Skús to o chvíľu.';
     if (msg.includes('same as the old')) return 'Nové heslo musí byť iné ako staré.';
+    if (msg.toLowerCase().includes('invalid') && msg.toLowerCase().includes('email')) return 'Tento e-mail nevyzerá správne.';
+    if (msg.includes('weak') || msg.includes('pwned')) return 'Toto heslo je príliš slabé alebo uniknuté. Zvoľ iné.';
+    if (msg.includes('Signups not allowed')) return 'Registrácia je momentálne vypnutá.';
+    if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return 'Nepodarilo sa spojiť so serverom. Skontroluj internet.';
     return 'Niečo sa pokazilo. Skús to prosím znova.';
 }
 const adresa = subor => new URL(subor, window.location.href).href;
+// Verzia podmienok používania – pri zmene podmienky.html zvýš (napr. '1.1')
+const PODMIENKY_VERZIA = '1.0';
 
 async function registrovat(e) {
     e.preventDefault();
@@ -753,15 +763,22 @@ async function registrovat(e) {
     const heslo = document.getElementById('reg-heslo').value;
     const btn = document.getElementById('reg-btn');
     btn.disabled = true; btn.textContent = 'Zakladám účet…';
-    const { error } = await _supabase.auth.signUp({
+    TaliraUcet.nastavZapamataj(true);
+    const { data, error } = await _supabase.auth.signUp({
         email, password: heslo,
         options: {
             emailRedirectTo: adresa('index.html'),
-            data: { gdpr_suhlas: true, gdpr_datum: new Date().toISOString() }
+            // Dôkaz súhlasu: kedy a s ktorou verziou podmienok (trigger to prepíše do profiles)
+            data: { podmienky_prijate_at: new Date().toISOString(), podmienky_verzia: PODMIENKY_VERZIA }
         }
     });
     btn.disabled = false; btn.textContent = 'Vytvoriť účet';
     if (error) return hlaska('reg-hlaska', prekladChyby(error.message));
+    // Supabase pri už existujúcom e-maile (s potvrdením) vráti používateľa bez identít
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+        return hlaska('reg-hlaska', 'Tento e-mail už má účet. Skús sa prihlásiť.');
+    // Ak je potvrdzovanie e-mailu vypnuté, prichádza rovno session → dnu
+    if (data?.session) { window.location.href = 'index.html'; return; }
 
     document.getElementById('reg-forma').style.display = 'none';
     hlaska('reg-hlaska', `Hotovo! Poslali sme ti e-mail na ${email}. Klikni na odkaz v ňom a si dnu.`, 'uspech');
@@ -772,6 +789,7 @@ async function prihlasit(e) {
     skryHlasku('prih-hlaska');
     const btn = document.getElementById('prih-btn');
     btn.disabled = true; btn.textContent = 'Prihlasujem…';
+    TaliraUcet.nastavZapamataj(document.getElementById('prih-zapamataj').checked);
     const { error } = await _supabase.auth.signInWithPassword({
         email: document.getElementById('prih-email').value.trim(),
         password: document.getElementById('prih-heslo').value

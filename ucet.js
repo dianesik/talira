@@ -1,0 +1,157 @@
+/* =====================================================================
+   ÚČET TALIRA – zdieľaný skript pre stránky so zákazníckym účtom
+   ---------------------------------------------------------------------
+   Použitie (v <head>, PO supabase-js):
+       <script src="ucet.js" data-chranena></script>
+       const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
+
+   - data-chranena  → bez prihlásenia presmeruje na vchod.html
+   - element #ucet-nav v hlavičke → avatar s menu / tlačidlo „Prihlásiť sa"
+   - „Zapamätaj si ma": session v localStorage (prežije zatvorenie
+     prehliadača) alebo v sessionStorage (len do zatvorenia okna)
+   - admin.html tento skript NEPOUŽÍVA (má vlastnú autentifikáciu)
+   ===================================================================== */
+(function () {
+    const skript = document.currentScript;
+    const CHRANENA = !!(skript && skript.hasAttribute('data-chranena'));
+    const KLUC_ZAPAMATAJ = 'talira-zapamataj';
+
+    // Kým nevieme, či je prihlásená, chránenú stránku neukazujeme (žiadne bliknutie obsahu)
+    if (CHRANENA) document.documentElement.style.visibility = 'hidden';
+
+    // ---------------- Úložisko session podľa „Zapamätaj si ma" ----------------
+    const bezpecne = fn => { try { return fn(); } catch (e) { return null; } };
+    const zapamataj = () => bezpecne(() => localStorage.getItem(KLUC_ZAPAMATAJ)) !== '0';
+    const uloziste = {
+        getItem: k => bezpecne(() => sessionStorage.getItem(k)) ?? bezpecne(() => localStorage.getItem(k)),
+        setItem: (k, v) => {
+            if (zapamataj()) { bezpecne(() => localStorage.setItem(k, v)); bezpecne(() => sessionStorage.removeItem(k)); }
+            else { bezpecne(() => sessionStorage.setItem(k, v)); bezpecne(() => localStorage.removeItem(k)); }
+        },
+        removeItem: k => { bezpecne(() => localStorage.removeItem(k)); bezpecne(() => sessionStorage.removeItem(k)); }
+    };
+
+    let klient = null;
+    let vyriesRelaciu;
+    const relacia = new Promise(r => { vyriesRelaciu = r; });
+
+    function vytvorKlienta(url, kluc) {
+        klient = supabase.createClient(url, kluc, {
+            auth: { storage: uloziste, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        klient.auth.getSession().then(({ data }) => {
+            const s = data && data.session;
+            if (CHRANENA && !s) { window.location.replace('vchod.html'); return; }
+            document.documentElement.style.visibility = '';
+            vyriesRelaciu(s || null);
+        }).catch(() => {
+            if (CHRANENA) window.location.replace('vchod.html');
+            else { document.documentElement.style.visibility = ''; vyriesRelaciu(null); }
+        });
+        // Odhlásenie v inej karte → preč z chránenej stránky
+        klient.auth.onAuthStateChange((udalost, s) => {
+            if (udalost === 'SIGNED_OUT' && CHRANENA) window.location.replace('vchod.html');
+            if (udalost === 'SIGNED_IN' || udalost === 'SIGNED_OUT' || udalost === 'USER_UPDATED') vykresliNav(s);
+        });
+        return klient;
+    }
+
+    async function odhlasit() {
+        if (klient) await klient.auth.signOut();
+        window.location.href = 'vchod.html';
+    }
+
+    // ---------------- Navigácia: avatar + menu ----------------
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function inicialy(s, meno) {
+        if (meno) return meno.trim().charAt(0).toUpperCase();
+        const email = (s && s.user && s.user.email) || '';
+        return (email.charAt(0) || 'T').toUpperCase();
+    }
+
+    function vlozStyl() {
+        if (document.getElementById('ucet-styl')) return;
+        const st = document.createElement('style');
+        st.id = 'ucet-styl';
+        st.textContent = `
+        .ucet { position: relative; flex-shrink: 0; }
+        .ucet-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--farba-limetka, #A8FD63); color: #000; border: none; cursor: pointer;
+            display: grid; place-items: center; font-family: var(--font-logo, 'Playfair Display', serif); font-style: italic; font-size: 1.15em; padding: 0; }
+        .ucet-avatar:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+        .ucet-menu { position: absolute; right: 0; top: calc(100% + 10px); min-width: 220px; background: #fff; border: 1px solid rgba(0,0,0,.11);
+            border-radius: 14px; box-shadow: 0 14px 30px rgba(0,0,0,.08); padding: 6px; z-index: 200; display: none; text-align: left; }
+        .ucet.otvoreny .ucet-menu { display: block; }
+        .ucet-email { font-size: 0.78em; color: #5A5A5A; padding: 10px 12px 8px; border-bottom: 1px solid rgba(0,0,0,.08); margin-bottom: 4px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ucet-polozka { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px;
+            background: none; border: none; cursor: pointer; text-decoration: none; color: #000; font-family: var(--font-ui, 'Unbounded', sans-serif);
+            font-size: 0.7em; font-weight: 600; text-align: left; }
+        .ucet-polozka:hover { background: var(--farba-ruzova-jemna, #FFE6F2); }
+        .ucet-polozka[aria-disabled="true"] { color: #9a9a9a; cursor: default; }
+        .ucet-polozka[aria-disabled="true"]:hover { background: none; }
+        .ucet-stitok { font-size: 0.85em; font-weight: 500; color: #9a9a9a; }
+        .ucet-prihlasit { font-family: var(--font-ui, 'Unbounded', sans-serif); font-size: 0.72em; font-weight: 600; text-decoration: none; color: #000;
+            padding: 10px 16px; border-radius: var(--radius-tlacidlo, 40px); border: 1.5px solid #000; background: #fff; white-space: nowrap; }
+        .ucet-prihlasit:hover { background: var(--farba-ruzova, #FF80BD); }`;
+        document.head.appendChild(st);
+    }
+
+    let posledneMeno = null;
+    function vykresliNav(s) {
+        const miesto = document.getElementById('ucet-nav');
+        if (!miesto) return;
+        vlozStyl();
+        if (!s) {
+            miesto.innerHTML = `<a class="ucet-prihlasit" href="vchod.html">Prihlásiť sa</a>`;
+            return;
+        }
+        miesto.innerHTML = `
+        <div class="ucet">
+            <button type="button" class="ucet-avatar" aria-haspopup="menu" aria-expanded="false" title="Môj účet" aria-label="Môj účet">${esc(inicialy(s, posledneMeno))}</button>
+            <div class="ucet-menu" role="menu">
+                <div class="ucet-email">${esc(s.user.email)}</div>
+                <span class="ucet-polozka" role="menuitem" aria-disabled="true">Môj účet <span class="ucet-stitok">čoskoro</span></span>
+                <a class="ucet-polozka" role="menuitem" href="wishlist.html">Môj wishlist</a>
+                <button type="button" class="ucet-polozka" role="menuitem" data-odhlasit>Odhlásiť sa</button>
+            </div>
+        </div>`;
+        const obal = miesto.querySelector('.ucet');
+        const btn = obal.querySelector('.ucet-avatar');
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const otv = obal.classList.toggle('otvoreny');
+            btn.setAttribute('aria-expanded', otv);
+        });
+        obal.querySelector('[data-odhlasit]').addEventListener('click', odhlasit);
+    }
+    document.addEventListener('click', e => {
+        document.querySelectorAll('.ucet.otvoreny').forEach(u => {
+            if (!u.contains(e.target)) { u.classList.remove('otvoreny'); u.querySelector('.ucet-avatar').setAttribute('aria-expanded', 'false'); }
+        });
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') document.querySelectorAll('.ucet.otvoreny').forEach(u => u.classList.remove('otvoreny'));
+    });
+
+    // Po načítaní DOM vykresli navigáciu a doplň meno z profilu (ak ho má)
+    function poDome(fn) { document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn(); }
+    relacia.then(s => poDome(async () => {
+        vykresliNav(s);
+        if (!s || !klient) return;
+        const { data } = await klient.from('profiles').select('meno').eq('id', s.user.id).maybeSingle();
+        if (data && data.meno) {
+            posledneMeno = data.meno;
+            const a = document.querySelector('#ucet-nav .ucet-avatar');
+            if (a) a.textContent = inicialy(s, posledneMeno);
+        }
+    }));
+
+    window.TaliraUcet = {
+        klient: vytvorKlienta,
+        relacia,                                   // Promise<session | null>
+        odhlasit,
+        nastavZapamataj: ano => bezpecne(() => localStorage.setItem(KLUC_ZAPAMATAJ, ano ? '1' : '0')),
+        zapamataj
+    };
+})();
