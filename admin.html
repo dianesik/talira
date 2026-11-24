@@ -1022,6 +1022,7 @@
     .sk-var-cena b { color: var(--accent); font-weight: 700; }
     .sk-var-cena s { display: block; color: var(--text-3); font-size: 11px; }
     a.sk-var-link { color: inherit; text-decoration: none; }
+    .sk-var-chip { display: inline-block; background: var(--border); border-radius: 4px; padding: 2px 7px; font-size: 12px; color: var(--text); margin: 2px 2px 0; }
 
     /* úprava variantov v drawer-i */
     .sk-var-sekcia { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
@@ -3595,9 +3596,13 @@
     var v = Array.isArray(x.varianty) ? x.varianty : [];
     if (!v.length) return '';
     var cena = function(n) { return n != null && n !== '' ? Number(n).toFixed(2) + ' €' : ''; };
+    var typLabel = v.some(function(r) { return r.velikost; }) ? 'veļkosti' : 'vône, odtiene';
     return '<button type="button" class="sk-var-prepinac" aria-expanded="false">' +
-        '<span>' + v.length + ' variantov (veľkosti, vône, odtiene)</span><span class="sk-var-sipka">&#9662;</span></button>' +
+        '<span>' + v.length + ' ' + typLabel + '</span><span class="sk-var-sipka">&#9662;</span></button>' +
       '<div class="sk-var-zoznam">' + v.map(function(r) {
+        if (r.velikost && !r.nazov) {
+          return '<div class="sk-var-chip">' + _escHtml(r.velikost) + '</div>';
+        }
         var foto = r.obrazok
           ? '<img src="' + _escHtml(r.obrazok) + '" loading="lazy" alt="" onerror="this.style.display=\'none\'">' : '';
         var nazov = _escHtml(r.nazov || '');
@@ -3676,17 +3681,18 @@
     var zlavaRow = {
       produkt:           sp.produkt,
       eshop:             sp.eshop,
-      kategoria:         sp.kategoria      || null,
-      podkategoria:      sp.podkategoria   || null,
+      znacka:            sp.znacka            || null,
+      kategoria:         sp.kategoria         || null,
+      podkategoria:      sp.podkategoria      || null,
       nova_cena:         novaCtenaDoZlavy,
-      povodna_cena:      sp.povodna_cena   != null ? sp.povodna_cena   : null,
-      obrazok_url:       sp.obrazok_url    || null,
-      odkaz_url:         sp.odkaz_url      || null,
+      povodna_cena:      sp.povodna_cena      != null ? sp.povodna_cena : null,
+      obrazok_url:       sp.obrazok_url       || null,
+      odkaz_url:         sp.odkaz_url         || null,
       zlavnene_percento: sp.zlavnene_percento || null,
-      kupon_kod:         sp.kupon_kod      || null,
-      typ_parfumu:       sp.typ_parfumu     || null,
+      kupon_kod:         sp.kupon_kod         || null,
+      typ_parfumu:       sp.typ_parfumu        || null,
       je_aktivna:        true,
-      platna_do:         sp.platna_do      || null,
+      platna_do:         sp.platna_do || sp.platne_do || null,
     };
     // odtiene kozmetiky zo scrapera (krúžky na webe)
     if (Array.isArray(sp.varianty) && sp.varianty.length) zlavaRow.varianty = sp.varianty;
@@ -3705,6 +3711,12 @@
         if (btn) { btn.disabled = false; btn.textContent = '✓ Pub.'; }
         return;
       }
+    } else {
+      await _supabase.from('zlavy')
+        .update({ je_aktivna: true, platna_do: zlavaRow.platna_do,
+                  nova_cena: zlavaRow.nova_cena, povodna_cena: zlavaRow.povodna_cena,
+                  zlavnene_percento: zlavaRow.zlavnene_percento })
+        .eq('odkaz_url', sp.odkaz_url);
     }
 
     var { error: errStatus } = await _supabase
@@ -3845,7 +3857,8 @@
           obrazok_url: sp.obrazok_url || null, odkaz_url: sp.odkaz_url || null,
           zlavnene_percento: sp.zlavnene_percento || null,
           kupon_kod: sp.kupon_kod || null,
-          je_aktivna: true, platna_do: sp.platna_do || null,
+          znacka: sp.znacka || null,
+          je_aktivna: true, platna_do: sp.platna_do || sp.platne_do || null,
         };
       });
       var { error: insertErr } = await _supabase.from('zlavy').insert(zlavaRows);
