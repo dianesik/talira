@@ -15,9 +15,13 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { createClient } from '@supabase/supabase-js';
 
-// Načítaj .env: najprv z cwd (npm run sync), potom relatívne od súboru (priame spustenie)
+// Načítaj .env: cwd → vedľa súboru → base repo (pri spustení z worktree)
 const __dir = dirname(fileURLToPath(import.meta.url));
-if (!config().parsed) config({ path: resolve(__dir, '../.env') });
+[
+  resolve(process.cwd(), '.env'),
+  resolve(__dir, '../.env'),
+  resolve(__dir, '../../../../../scraper/.env'),
+].find(p => { try { return config({ path: p }).parsed; } catch { return false; } });
 
 const DRY = process.argv.includes('--dry-run');
 const ESHOP_FILTER = (() => {
