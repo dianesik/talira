@@ -11,7 +11,7 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.zlavy_historia (
   id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-  zlavy_id        UUID        NOT NULL REFERENCES public.zlavy(id) ON DELETE CASCADE,
+  zlavy_id        BIGINT      NOT NULL REFERENCES public.zlavy(id) ON DELETE CASCADE,
   nova_cena       NUMERIC,
   povodna_cena    NUMERIC,
   zlavnene_percento NUMERIC,
