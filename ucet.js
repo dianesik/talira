@@ -5,7 +5,7 @@
        <script src="ucet.js" data-chranena></script>
        const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
 
-   - data-chranena  → bez prihlásenia presmeruje na vchod.html
+   - data-chranena  → bez prihlásenia presmeruje na prihlasenie.html
    - element #ucet-nav v hlavičke → avatar s menu / tlačidlo „Prihlásiť sa"
    - „Zapamätaj si ma": session v localStorage (prežije zatvorenie
      prehliadača) alebo v sessionStorage (len do zatvorenia okna)
@@ -41,16 +41,16 @@
         });
         klient.auth.getSession().then(({ data }) => {
             const s = data && data.session;
-            if (CHRANENA && !s) { window.location.replace('vchod.html'); return; }
+            if (CHRANENA && !s) { window.location.replace('prihlasenie.html'); return; }
             document.documentElement.style.visibility = '';
             vyriesRelaciu(s || null);
         }).catch(() => {
-            if (CHRANENA) window.location.replace('vchod.html');
+            if (CHRANENA) window.location.replace('prihlasenie.html');
             else { document.documentElement.style.visibility = ''; vyriesRelaciu(null); }
         });
         // Odhlásenie v inej karte → preč z chránenej stránky
         klient.auth.onAuthStateChange((udalost, s) => {
-            if (udalost === 'SIGNED_OUT' && CHRANENA) window.location.replace('vchod.html');
+            if (udalost === 'SIGNED_OUT' && CHRANENA) window.location.replace('prihlasenie.html');
             if (udalost === 'SIGNED_IN' || udalost === 'SIGNED_OUT' || udalost === 'USER_UPDATED') vykresliNav(s);
         });
         return klient;
@@ -58,7 +58,7 @@
 
     async function odhlasit() {
         if (klient) await klient.auth.signOut();
-        window.location.href = 'vchod.html';
+        window.location.href = 'prihlasenie.html';
     }
 
     // ---------------- Navigácia: avatar + menu ----------------
@@ -103,7 +103,7 @@
         if (!miesto) return;
         vlozStyl();
         if (!s) {
-            miesto.innerHTML = `<a class="ucet-prihlasit" href="vchod.html">Prihlásiť sa</a>`;
+            miesto.innerHTML = `<a class="ucet-prihlasit" href="prihlasenie.html">Prihlásiť sa</a>`;
             return;
         }
         miesto.innerHTML = `

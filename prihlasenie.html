@@ -14,7 +14,7 @@
     </script>
     <style>
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
-           Vstupná stránka (vchod.html). Rovnaké názvy tokenov ako v index.html.
+           Vstupná stránka (prihlasenie.html). Rovnaké názvy tokenov ako v index.html.
            =================================================================== */
         @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap');
 
@@ -86,7 +86,7 @@
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
         .pas:hover .pas-stopa { animation-play-state: paused; }
         .pas-polozka { padding: 0 22px; display: inline-flex; align-items: center; gap: 22px; }
-        .pas-polozka::after { content: '✳'; font-weight: 400; }
+        .pas-polozka::after { content: '·'; font-weight: 400; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
 
         .lista-prihlasena {
@@ -464,7 +464,7 @@
 
 <!-- ===== HLAVIČKA ===== -->
 <header class="obal hlavicka">
-    <a class="logo-blok" href="vchod.html">
+    <a class="logo-blok" href="prihlasenie.html">
         <div class="logo">Talira</div>
         <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
     </a>
@@ -479,10 +479,10 @@
     <section class="obal hero">
         <div>
             <div class="nadstitok"><span class="bodka"></span><span id="nadstitok-text">Dnešné zľavy sú pripravené</span></div>
-            <h1>Zľavy, ktoré by si inak <span class="kurziva">prehliadla.</span></h1>
+            <h1>Zľavy, ktoré by ste inak <span class="kurziva">prehliadli.</span></h1>
             <p class="hero-popis sledovat">
                 Kozmetika, parfémy a starostlivosť so zľavou <strong class="zvyraznit">od 40&nbsp;% vyššie</strong>
-                zo slovenských e-shopov. Každý deň nové, vždy overené a vybrané podľa toho, čo máš rada.
+                zo slovenských e-shopov. Každý deň nové, vždy overené a vybrané podľa toho, čo máte radi.
             </p>
             <form class="email-pole" onsubmit="zacniRegistraciu(event, 'hero-email')">
                 <input type="email" id="hero-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">
@@ -497,7 +497,7 @@
             <div class="nalepka" aria-hidden="true">
                 <svg viewBox="0 0 128 128">
                     <defs><path id="kruh" d="M64,64 m-48,0 a48,48 0 1,1 96,0 a48,48 0 1,1 -96,0"/></defs>
-                    <text id="nalepka-text"><textPath href="#kruh">len pre členky ✳ len pre členky ✳</textPath></text>
+                    <text id="nalepka-text"><textPath href="#kruh">len pre členov · len pre členov ·</textPath></text>
                 </svg>
                 <span class="nalepka-cislo" id="nalepka-cislo">−%</span>
             </div>
@@ -534,8 +534,8 @@
 
         <div class="krok sledovat">
             <div class="krok-cislo">01</div>
-            <h3>Povieš nám, čo máš <span class="zvyraznit">rada</span></h3>
-            <p>Vyberieš si značky, kategórie a rozpočet. Nechceš filtrovať? Nechaj si všetko – je to len na tebe.</p>
+            <h3>Poviete nám, čo máte <span class="zvyraznit">radi</span></h3>
+            <p>Vyberiete si značky, kategórie a rozpočet. Nechcete filtrovať? Nechajte si všetko – je to len na vás.</p>
         </div>
         <div class="krok sledovat">
             <div class="krok-cislo">02</div>
@@ -555,7 +555,7 @@
             <div>
                 <div class="nadstitok">Nákupný zoznam s AI</div>
                 <h2>Napíš to vlastnými slovami. <span class="kurziva">My to postrážime.</span></h2>
-                <p class="sekcia-uvod">Nevieš presný názov? Nevadí. Opíš, čo hľadáš, a asistentka z toho spraví hľadanie. Keď sa to objaví vo výhodnej cene, ozveme sa ti e-mailom.</p>
+                <p class="sekcia-uvod">Neviete presný názov? Nevadí. Opíšte, čo hľadáte, a Talira z toho spraví hľadanie. Keď sa to objaví vo výhodnej cene, ozveme sa e-mailom.</p>
             </div>
             <div class="demo" id="demo" aria-label="Ukážka AI nákupného zoznamu">
                 <div class="demo-label">Môj nákupný zoznam</div>
@@ -572,8 +572,8 @@
     <!-- ===== ARCHÍV ===== -->
     <section class="obal sekcia" id="archiv-sekcia">
         <div class="sekcia-hlava">
-            <h2>Toto si už <span class="kurziva">prepásla.</span></h2>
-            <p class="sekcia-uvod">Tieto zľavy už skončili. Členky Taliry ich mali na stole v deň, keď začali.</p>
+            <h2>Toto ste už <span class="kurziva">prepásli.</span></h2>
+            <p class="sekcia-uvod">Tieto zľavy už skončili. Predplatitelia Taliry ich mali na stole v deň, keď začali.</p>
         </div>
         <div class="mriezka" id="archiv-mriezka">
             <div class="karta"><div class="skeleton" style="aspect-ratio:1"></div></div>
@@ -582,7 +582,7 @@
             <div class="karta"><div class="skeleton" style="aspect-ratio:1"></div></div>
         </div>
         <div class="archiv-pata">
-            <p>Nabudúce to chceš vedieť <span class="kurziva">ako prvá?</span></p>
+            <p>Nabudúce to chcete vedieť <span class="kurziva">ako prví?</span></p>
             <button class="btn btn-tmave" onclick="otvorModal('registracia')">Chcem prístup</button>
         </div>
     </section>
@@ -806,7 +806,7 @@ async function resetHesla(e) {
     btn.disabled = true; btn.textContent = 'Posielam…';
     const { error } = await _supabase.auth.resetPasswordForEmail(
         document.getElementById('reset-email').value.trim(),
-        { redirectTo: adresa('vchod.html') }
+        { redirectTo: adresa('prihlasenie.html') }
     );
     btn.disabled = false; btn.textContent = 'Poslať odkaz';
     if (error) return hlaska('reset-hlaska', prekladChyby(error.message));
