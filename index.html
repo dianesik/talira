@@ -671,7 +671,6 @@ async function nacitaj() {
     vykresliEshopChipy();
     vykresli();
     if (arch.count) document.getElementById('archiv-pocet').textContent = `(${arch.count})`;
-    nastavMeno();
 }
 
 // ---------------------------------------------------------------
@@ -719,13 +718,6 @@ function vyplnPozdrav() {
     pocitadlo('c-zlavy', zlavy.length);
     pocitadlo('c-eshopy', new Set([...zlavy, ...akcie].map(x => String(x.eshop || '').toLowerCase()).filter(Boolean)).size);
     pocitadlo('c-max', Math.max(0, ...zlavy.map(z => Number(z.zlavnene_percento) || 0)), n => `−${n} %`);
-}
-
-async function nastavMeno() {
-    const { data: { session } } = await _supabase.auth.getSession();
-    if (!session) return;
-    const { data } = await _supabase.from('profiles').select('meno').eq('id', session.user.id).maybeSingle();
-    if (data?.meno) { const _el = document.getElementById('pozdrav-oslovenie'); _el.textContent = `Ahoj, ${data.meno}.`; _el.classList.add('viditelny'); }
 }
 
 function pocitadlo(id, cielove, format = n => String(n)) {
