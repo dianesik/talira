@@ -18,17 +18,17 @@
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
            Hlavná stránka (index.html). Rovnaké názvy tokenov ako prihlasenie.html.
            =================================================================== */
-        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Dancing+Script:wght@500;600;700&display=swap');
 
         :root {
             /* ---------- Farby ---------- */
-            --farba-akcent: #E4016F;                 /* Magenta – nálepky so zľavou, akcenty */
+            --farba-akcent: #8C1D3B;                 /* Magenta – nálepky so zľavou, akcenty */
             --farba-akcent-text: #FFFFFF;
-            --farba-ruzova: #FF80BD;                 /* Banner, pätička */
-            --farba-ruzova-jemna: #FFE6F2;
-            --farba-limetka: #A8FD63;                /* Kupóny, úspora, zvýraznenie */
-            --farba-limetka-jemna: #F1FFE5;
-            --farba-limetka-tmava: #2d5a0b;          /* Text na limetkovej */
+            --farba-ruzova: #4A1A24;                 /* Banner, pätička */
+            --farba-ruzova-jemna: #F6E7E8;
+            --farba-limetka: #EBCDB2;                /* Kupóny, úspora, zvýraznenie */
+            --farba-limetka-jemna: #FAF0E8;
+            --farba-limetka-tmava: #5A3322;          /* Text na limetkovej */
             --farba-pozadia: #FFFFFF;
             --farba-plocha: #F4F4F4;                 /* Pozadie obrázkov a polí */
             --farba-textu: #1E1E1E;
@@ -40,9 +40,10 @@
             /* ---------- Písmo ---------- */
             --font-text: 'Figtree', sans-serif;
             --font-ui: 'Unbounded', sans-serif;
-            --font-logo: 'Playfair Display', serif;
+            --font-kurziva: 'Playfair Display', serif;
+            --font-logo: 'Dancing Script', cursive;
             --hrubka-nadpis: 300;
-            --tracking-logo: 0.115em;
+            --tracking-logo: 0.01em;
             --tracking-stitok: 0.06em;
 
             /* ---------- Tvary ---------- */
@@ -67,16 +68,16 @@
         a { color: inherit; }
         .obal { max-width: var(--max-sirka); margin: 0 auto; padding: 0 var(--odsadenie); }
         .ui { font-family: var(--font-ui); }
-        .kurziva { font-family: var(--font-logo); font-style: italic; font-weight: 400; }
+        .kurziva { font-family: var(--font-kurziva); font-style: italic; font-weight: 400; }
 
         /* ============ BANNER – bežiaci pás s odkazmi ============ */
-        .pas { background: var(--farba-ruzova); color: #000; font-family: var(--font-ui); font-weight: 700; font-size: 0.74em; letter-spacing: var(--tracking-stitok); text-transform: uppercase; overflow: hidden; white-space: nowrap; }
+        .pas { background: var(--farba-ruzova); color: #fff; font-family: var(--font-ui); font-weight: 700; font-size: 0.74em; letter-spacing: var(--tracking-stitok); text-transform: uppercase; overflow: hidden; white-space: nowrap; }
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
         .pas:hover .pas-stopa, .pas:focus-within .pas-stopa { animation-play-state: paused; }
         .pas-polozka { display: inline-flex; align-items: center; gap: 22px; padding: 10px 0 10px 22px; }
         .pas-polozka::after { content: '·'; font-weight: 400; }
         .pas-polozka a, .pas-polozka button { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-decoration: none; border-bottom: 1.5px solid transparent; }
-        .pas-polozka a:hover, .pas-polozka button:hover { border-bottom-color: #000; }
+        .pas-polozka a:hover, .pas-polozka button:hover { border-bottom-color: #fff; }
         .pas-polozka .sipka-pas { margin-left: 6px; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
 
@@ -84,7 +85,7 @@
         .hlavicka { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--farba-hairline); }
         .hlavicka-riadok { display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
         .logo-blok { text-decoration: none; }
-        .logo { font-family: var(--font-logo); font-weight: 500; font-size: 32px; letter-spacing: var(--tracking-logo); line-height: 1; }
+        .logo { font-family: var(--font-logo); font-weight: 700; font-size: 40px; color: var(--farba-akcent); letter-spacing: var(--tracking-logo); line-height: 1; }
         .tagline { font-size: 0.74em; color: var(--farba-textu-jemny); margin-top: 3px; }
         .hladanie { justify-self: center; width: 100%; max-width: 520px; display: flex; align-items: center; gap: 10px; background: var(--farba-plocha); border-radius: var(--radius-tlacidlo); padding: 5px 5px 5px 20px; border: 1.5px solid transparent; transition: border-color .2s, background .2s; }
         .hladanie:focus-within { border-color: #000; background: #fff; }
@@ -94,7 +95,7 @@
         .hlavicka-akcie { display: flex; align-items: center; gap: 12px; }
         .odkaz-ui { font-family: var(--font-ui); font-size: 0.72em; font-weight: 600; text-decoration: none; padding: 10px 16px; border-radius: var(--radius-tlacidlo); border: 1.5px solid var(--farba-hairline); white-space: nowrap; background: #fff; cursor: pointer; }
         .odkaz-ui:hover { border-color: #000; }
-        .avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--farba-limetka); display: grid; place-items: center; font-family: var(--font-logo); font-style: italic; font-size: 1.15em; text-decoration: none; flex-shrink: 0; }
+        .avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--farba-limetka); display: grid; place-items: center; font-family: var(--font-kurziva); font-style: italic; font-size: 1.15em; text-decoration: none; flex-shrink: 0; }
 
         /* ============ KATEGÓRIE – lišta + panel ako Notino/Vivantis ============ */
         .kat-nav { position: relative; border-top: 1px solid var(--farba-hairline); }
@@ -135,11 +136,13 @@
         .kat-stlpec.neprehliadni .kat-odkaz { flex-direction: column; gap: 1px; }
         .kat-stlpec.neprehliadni small { color: var(--farba-textu-jemny); font-size: 0.82em; }
         .kat-zavriet { display: none; }
+        /* Zadná clona: ťuknutie mimo panela ho zavrie a neprejde na produkt pod ním */
+        .kat-clona { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(30, 10, 15, .45); touch-action: none; }
 
         /* Vybrané filtre pod lištou */
         .vybrane { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 12px; }
         .vybrane:empty { display: none; }
-        .vybrany-stitok { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86em; background: var(--farba-ruzova-jemna); color: #9b0049; border-radius: var(--radius-tlacidlo); padding: 6px 8px 6px 14px; }
+        .vybrany-stitok { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86em; background: var(--farba-ruzova-jemna); color: #7A1F35; border-radius: var(--radius-tlacidlo); padding: 6px 8px 6px 14px; }
         .vybrany-stitok button { width: 22px; height: 22px; border-radius: 50%; border: none; background: #fff; cursor: pointer; font-size: 0.8em; line-height: 1; }
 
         /* ============ POZDRAV ============ */
@@ -208,7 +211,7 @@
         .listok-zlava.dlhe { font-size: 0.8em; }
         .kod {
             font-family: var(--font-ui); font-weight: 700; font-size: 0.66em; letter-spacing: 0.04em; white-space: nowrap;
-            background: var(--farba-limetka-jemna); border: 1px dashed #6fc22b; border-radius: 6px; padding: 6px 8px;
+            background: var(--farba-limetka-jemna); border: 1px dashed #C9976F; border-radius: 6px; padding: 6px 8px;
             cursor: pointer; transition: background .2s;
         }
         .kod:hover, .kod.skopirovany { background: var(--farba-limetka); }
@@ -284,14 +287,14 @@
         .btn-tmave { font-family: var(--font-ui); font-weight: 700; font-size: 0.76em; background: #000; color: #fff; border: none; border-radius: var(--radius-tlacidlo); padding: 14px 26px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: background .2s; }
         .btn-tmave:hover { background: var(--farba-akcent); }
         .prazdne { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--farba-textu-jemny); }
-        .prazdne strong { display: block; font-family: var(--font-logo); font-style: italic; font-weight: 400; font-size: 1.8em; color: var(--farba-textu); margin-bottom: 6px; }
+        .prazdne strong { display: block; font-family: var(--font-kurziva); font-style: italic; font-weight: 400; font-size: 1.8em; color: var(--farba-textu); margin-bottom: 6px; }
 
         .archiv-pas { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin: 60px 0 0; padding: 20px 24px; border-radius: var(--radius-karta); background: var(--farba-plocha); text-decoration: none; }
         .archiv-pas p { margin: 0; }
         .archiv-pas .ui { font-size: 0.72em; font-weight: 600; }
 
         /* ============ PÄTIČKA ============ */
-        .paticka { background: var(--farba-ruzova); color: #000; border-top: 1px solid #000; margin-top: 90px; }
+        .paticka { background: var(--farba-ruzova); color: #fff; border-top: 1px solid var(--farba-akcent); margin-top: 90px; }
         .paticka-vnutro { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 40px; font-family: var(--font-ui); font-size: 0.8em; }
         .paticka h4 { font-size: 1.15em; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 10px; }
         .paticka p { margin: 0; max-width: 320px; line-height: 1.6; }
@@ -310,7 +313,10 @@
         .detail-foto img { width: 100%; max-height: 420px; object-fit: contain; mix-blend-mode: multiply; }
         .detail-foto .nalepka { font-size: 1em; left: 20px; top: 20px; padding: 8px 12px; }
         .detail-telo { padding: 40px 36px 32px; display: flex; flex-direction: column; gap: 14px; }
-        .detail-zavri { position: absolute; top: 14px; right: 14px; z-index: 3; width: 38px; height: 38px; border-radius: 50%; border: none; background: #fff; cursor: pointer; font-size: 1.2em; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+        .detail-zavri { position: absolute; top: 14px; right: 14px; z-index: 5; width: 42px; height: 42px; border-radius: 50%; border: none; background: #fff; color: #000; cursor: pointer; font-size: 1.4em; line-height: 1; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
+        .detail-rama { position: relative; width: 100%; max-width: 900px; display: flex; }
+        .detail-rama.uzky { max-width: 620px; }
+        .detail-rama .detail { max-width: none; }
         .detail-cesta { font-family: var(--font-ui); font-size: 0.62em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .detail h2 { font-weight: 400; font-size: 1.55em; line-height: 1.2; letter-spacing: -0.015em; margin: 0; }
         .detail h2 .znacka { display: block; font-family: var(--font-ui); font-size: 0.48em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; margin-bottom: 8px; }
@@ -319,7 +325,7 @@
         .detail-info { background: var(--farba-plocha); border-radius: 12px; padding: 14px 16px; font-size: 0.9em; color: var(--farba-textu-jemny); display: flex; flex-direction: column; gap: 6px; }
         .detail-info b { color: var(--farba-textu); font-weight: 600; }
         .detail-info p { margin: 0; white-space: pre-line; color: var(--farba-textu); line-height: 1.6; }
-        .detail-kupon { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--farba-limetka-jemna); border: 1px dashed #6fc22b; border-radius: 12px; padding: 12px 14px; font-size: 0.9em; }
+        .detail-kupon { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--farba-limetka-jemna); border: 1px dashed #C9976F; border-radius: 12px; padding: 12px 14px; font-size: 0.9em; }
         .detail-kupon .kod { font-size: 0.82em; }
         .detail .btn-tmave { width: 100%; padding: 16px; margin-top: auto; }
         .detail-akcie { display: flex; gap: 10px; }
@@ -366,7 +372,12 @@
             .kat-stlpec.neprehliadni { grid-column: 1 / -1; margin-right: calc(-1 * var(--odsadenie)); padding-right: var(--odsadenie); border-right: none; border-bottom: 1px solid var(--farba-limetka); padding-bottom: 12px; }
             .kat-stlpec.rychly { display: block; }
             .kat-zavriet { display: block; grid-column: 1 / -1; margin: 6px 0 16px; }
+            body.panel-otvoreny .kat-clona { display: block; }
+            .kat-panel { max-height: calc(100vh - var(--vyska-lista, 120px) - 56px); overscroll-behavior: contain; padding-bottom: 8px; }
+            .kat-odkaz { padding: 11px 0; }
+            .kat-zavriet { position: sticky; bottom: 0; background: #fff; padding: 14px; text-align: center; border-top: 1px solid var(--farba-hairline); margin: 0; }
             .detail-obal { align-items: flex-end; padding: 0; }
+            .detail-rama, .detail-rama.uzky { max-width: none; }
             .detail, .detail.uzky { grid-template-columns: 1fr; max-height: 92vh; border-radius: 22px 22px 0 0; animation: zospodu .35s cubic-bezier(.2,.8,.2,1); }
             @keyframes zospodu { from { transform: translateY(100%); } }
             .detail-foto { min-height: 0; padding: 30px; }
@@ -400,6 +411,7 @@
 
 <div class="pas"><div class="pas-stopa" id="pas-stopa"></div></div>
 
+<div class="kat-clona" id="kat-clona"></div>
 <header class="hlavicka">
     <div class="obal hlavicka-riadok">
         <a class="logo-blok" href="index.html">
@@ -512,7 +524,7 @@
 </footer>
 
 <div class="detail-obal" id="detail-obal" role="dialog" aria-modal="true">
-    <div class="detail" id="detail"></div>
+    <div class="detail-rama" id="detail-rama"><button class="detail-zavri" onclick="zavriDetail()" aria-label="Zavrieť">×</button><div class="detail" id="detail"></div></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -652,7 +664,7 @@ async function nacitaj() {
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
 
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
-    vyplnPas(nastavenia.banner_text, nastavenia.banner_url);
+    vyplnPas(nastavenia.banner_text, nastavenia.banner_url, nastavenia.banner_polozky);
     vyplnPozdrav();
     vyplnAkcie();
     vyplnKategorie();
@@ -665,8 +677,22 @@ async function nacitaj() {
 // ---------------------------------------------------------------
 // BANNER – každá položka niekam vedie
 // ---------------------------------------------------------------
-function vyplnPas(bannerText, bannerUrl) {
+function bezpecnaUrl(u) {
+    u = String(u || '').trim();
+    if (!u) return '';
+    try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
+}
+function vyplnPas(bannerText, bannerUrl, bannerPolozky) {
     const polozky = [];
+    let vlastne = [];
+    try { vlastne = JSON.parse(bannerPolozky || '[]'); } catch (e) {}
+    if (!Array.isArray(vlastne)) vlastne = [];
+    vlastne.filter(v => v && String(v.text || '').trim()).forEach(v => {
+        const u = bezpecnaUrl(v.url);
+        polozky.push(u
+            ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(v.text)}<span class="sipka-pas">↗</span></a>`
+            : `<span>${esc(v.text)}</span>`);
+    });
     if (bannerText) {
         polozky.push(bannerUrl
             ? `<a href="${esc(bannerUrl)}" target="_blank" rel="noopener">${esc(bannerText)}<span class="sipka-pas">↗</span></a>`
@@ -774,7 +800,6 @@ function otvorAkciu(id) {
            'Pred zaplatením si skontroluj cenu v košíku.'];
     const kategorie = (a.kategorie || []).map(k => KAT.nazov(k)).filter(Boolean).join(', ');
     otvorOkno(`
-        <button class="detail-zavri" onclick="zavriDetail()" aria-label="Zavrieť">×</button>
         <div class="detail-telo">
             <div class="detail-cesta">${logo(a.eshop)}${esc(a.eshop)}${kategorie ? ' · ' + esc(kategorie) : ''}</div>
             <h2>${esc(a.nazov_akcie)}</h2>
@@ -865,11 +890,13 @@ function otvorPanel(kat) {
     panelKat = kat;
     document.getElementById('kat-panel-vnutro').innerHTML = obsahPanela(kat);
     document.getElementById('kat-panel').classList.add('otvoreny');
+    document.body.classList.add('panel-otvoreny');
     document.querySelectorAll('.kat-polozka').forEach(b => b.classList.toggle('otvorena', b.dataset.kat === kat));
 }
 function zavriPanel() {
     panelKat = null;
     document.getElementById('kat-panel').classList.remove('otvoreny');
+    document.body.classList.remove('panel-otvoreny');
     document.querySelectorAll('.kat-polozka.otvorena').forEach(b => b.classList.remove('otvorena'));
 }
 
@@ -917,7 +944,13 @@ katNav.addEventListener('click', e => {
     vyberKategoriu(kat, doplnok);
 });
 // composedPath – cieľ kliknutia môže byť medzitým prekreslený (odpojený z DOM)
-document.addEventListener('click', e => { if (panelKat && !e.composedPath().includes(katNav)) zavriPanel(); });
+// Ťuknutie mimo panela ho zavrie a udalosť sa pohltí – neotvorí sa produkt pod ním
+document.addEventListener('click', e => {
+    if (panelKat && !e.composedPath().includes(katNav)) {
+        zavriPanel();
+        if (maHover.matches === false || e.target.id === 'kat-clona') { e.preventDefault(); e.stopPropagation(); }
+    }
+}, true);
 
 function nastavZoradenieChip(zorad) {
     document.querySelectorAll('[data-zorad]').forEach(b => b.classList.toggle('aktivny', b.dataset.zorad === zorad));
@@ -1171,6 +1204,7 @@ async function prepniSrdce(e, id) {
 function otvorOkno(html, uzke) {
     const d = document.getElementById('detail');
     d.className = 'detail' + (uzke ? ' uzky' : '');
+    document.getElementById('detail-rama').className = 'detail-rama' + (uzke ? ' uzky' : '');
     d.innerHTML = html;
     d.scrollTop = 0;
     document.getElementById('detail-obal').classList.add('otvorene');
@@ -1184,7 +1218,6 @@ function otvorDetail(id) {
     const usetris = (!maVarianty(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
     const srdceAkt = wishlist.has(z.id);
     otvorOkno(`
-        <button class="detail-zavri" onclick="zavriDetail()" aria-label="Zavrieť">×</button>
         <div class="detail-foto">
             ${z.zlavnene_percento ? `<span class="nalepka">−${esc(z.zlavnene_percento)} %</span>` : ''}
             ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" alt="${esc(z.produkt)}" onerror="this.remove()">` : ''}
