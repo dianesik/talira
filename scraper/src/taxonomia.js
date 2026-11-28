@@ -20,7 +20,7 @@ export const HLAVNE = [
 
 export const ZNAME_PODKATEGORIE = {
   'pleť': ['čistenie a odlíčenie', 'opaľovanie', 'pleťové krémy', 'pleťové masky', 'séra a oleje'],
-  'líčenie': ['make-up a púdre', 'nechty', 'očné tiene', 'riasenky', 'rúže a lesky', 'tvárenky a bronzery'],
+  'líčenie': ['make-up a púdre', 'nechty', 'obočie', 'očné tiene', 'riasenky', 'rúže a lesky', 'tvárenky a bronzery'],
   'vlasy': ['kondicionéry', 'masky a kúry', 'séra a oleje', 'styling', 'šampóny'],
   'parfémy': ['dámske', 'pánske', 'unisex'],
   'telo': ['peelingy', 'telové mlieka a krémy'],

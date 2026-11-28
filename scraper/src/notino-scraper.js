@@ -23,6 +23,7 @@ import { chromium } from 'playwright-extra';
 import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 chromium.use(StealthPlugin());
 import { writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 // store.js má upsertDoKatalogu (store-notino.js ho nemal → ukladanie do DB padalo).
 import { createStore } from './store.js';
@@ -51,10 +52,10 @@ async function nacitajPodkatPravidlaZDB() {
   }
 }
 
-const BASE = 'https://www.notino.sk';
+export const BASE = 'https://www.notino.sk';
 
 // Realny profil uzivatela (Sk/CZ lokalita, Windows, Chrome 131).
-const UA =
+export const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 // Odvod kategorie z prveho segmentu listing URL (napr. /kozmetika/ -> Kozmetika).
@@ -89,7 +90,7 @@ function nahodneZdrzanie(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function nahodnyViewport() {
+export function nahodnyViewport() {
   return {
     width: 1280 + Math.floor(Math.random() * 400),
     height: 720 + Math.floor(Math.random() * 400),
@@ -102,7 +103,7 @@ async function zpomal(minMs = 800, maxMs = 1800) {
 
 // Odklikne suhlas s cookies / odstrani CMP overlay (Usercentrics atď.), ktory
 // by mohol blokovat kliknutia na tlacidla na liste.
-async function odklikniSuhlas(page) {
+export async function odklikniSuhlas(page) {
   const selectors = [
     'button:has-text("Súhlasím")',
     'button:has-text("Suhlasím")',
@@ -154,7 +155,7 @@ async function pockejNaObsah(page) {
 }
 
 // Nacita HTML s exponenciálnym backoffom a opakovanymi pokusmi.
-async function fetchHtml(page, url, { maxRetries = 2, dumpTo, nazev } = {}) {
+export async function fetchHtml(page, url, { maxRetries = 2, dumpTo, nazev } = {}) {
   let lastErr;
   for (let pokus = 0; pokus <= maxRetries; pokus++) {
     try {
@@ -472,4 +473,7 @@ async function main() {
   }
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+// main() sa spustí len pri priamom spustení (recheck.js odtiaľto importuje pomocné funkcie)
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch(e => { console.error(e); process.exit(1); });
+}
