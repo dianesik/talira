@@ -4,6 +4,7 @@ import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
 import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
+import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 // Efektívna zľava (%) = väčšia z priamej zľavy a zľavy po kupóne (cena_po_kupone vs povodna_cena).
@@ -393,6 +394,14 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     process.on('beforeExit', async () => {
       if (spustene || dotknute.size === 0) return;
       spustene = true;
+      // Snímka už schválených záznamov PRED review — auto-publikujú sa len tie, čo schváli tento beh.
+      const zakladApproved = new Map();
+      if (kontrolovatNaKonci) {
+        for (const eshop of dotknute) {
+          try { zakladApproved.set(eshop, await nacitajApprovedIds(supabase, eshop)); }
+          catch (e) { console.warn(`  WARN snímka approved (${eshop}): ${e.message} — auto-publikovanie pre tento e-shop sa preskočí`); }
+        }
+      }
       if (zlucitNaKonci) {
         for (const eshop of dotknute) {
           try { await zlucStaging({ supabase, eshop }); }
@@ -411,6 +420,13 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         for (const eshop of dotknute) {
           try { await aiReview({ supabase, eshop }); }
           catch (e) { console.warn(`  WARN ai-review (${eshop}): ${e.message}`); }
+        }
+        // publikuj-auto: AI kontrola kategórií a publikovanie na web (predvolene vypnuté, zapnutie: AUTO_PUBLISH=1)
+        for (const eshop of dotknute) {
+          const zaklad = zakladApproved.get(eshop);
+          if (!zaklad) continue;
+          try { await publikujAuto({ supabase, eshop, vynechajIds: zaklad }); }
+          catch (e) { console.warn(`  WARN publikuj-auto (${eshop}): ${e.message}`); }
         }
       }
     });
