@@ -392,11 +392,15 @@
         .modal-podnadpis { color: var(--farba-textu-jemny); margin: 0 0 26px; font-size: 0.95em; }
         .pole { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
         .pole label { font-family: var(--font-ui); font-size: 0.66em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); }
-        .pole input {
+        .pole input, .pole select {
             font-family: var(--font-text); font-size: 1em; padding: 13px 18px;
             border: 1.5px solid var(--farba-ramik); border-radius: var(--radius-tlacidlo); outline: none; background: #fff;
+            width: 100%; box-sizing: border-box; color: inherit;
         }
-        .pole input:focus { border-color: var(--farba-tmava); }
+        .pole input:focus, .pole select:focus { border-color: var(--farba-tmava); }
+        .pole .volitelne { text-transform: none; letter-spacing: 0; font-weight: 400; }
+        .pole-dva { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .modal-siroky { max-width: 520px; }
         .zapamataj { display: flex; align-items: center; gap: 10px; font-size: 0.88em; color: var(--farba-textu); margin: 2px 0 14px; cursor: pointer; user-select: none; }
         .zapamataj input { width: 18px; height: 18px; margin: 0; accent-color: var(--farba-tmava); cursor: pointer; }
         .pravne { font-size: 0.78em; line-height: 1.5; color: var(--farba-textu-jemny); text-align: center; margin: 14px 0 0; }
@@ -617,13 +621,36 @@
 
 <!-- ===== MODAL: REGISTRÁCIA ===== -->
 <div class="modal-obal" id="modal-registracia" role="dialog" aria-modal="true" aria-labelledby="reg-nadpis">
-    <div class="modal">
+    <div class="modal modal-siroky">
         <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
         <h2 id="reg-nadpis">Vitaj v <span class="kurziva">Talire</span></h2>
         <p class="modal-podnadpis">Vytvor si účet a už nezmeškáš žiadnu veľkú zľavu.</p>
         <div class="hlaska" id="reg-hlaska"></div>
         <form id="reg-forma" onsubmit="registrovat(event)">
+            <div class="pole-dva">
+                <div class="pole"><label for="reg-meno">Meno</label><input type="text" id="reg-meno" autocomplete="given-name" maxlength="80" required></div>
+                <div class="pole"><label for="reg-priezvisko">Priezvisko</label><input type="text" id="reg-priezvisko" autocomplete="family-name" maxlength="80" required></div>
+            </div>
             <div class="pole"><label for="reg-email">E-mail</label><input type="email" id="reg-email" autocomplete="email" required></div>
+            <div class="pole"><label for="reg-telefon">Telefón <span class="volitelne">(nepovinné)</span></label><input type="tel" id="reg-telefon" autocomplete="tel" inputmode="tel" placeholder="+421 900 000 000" pattern="[+]?[0-9 ]{9,16}" title="Telefónne číslo, napr. +421 900 000 000"></div>
+            <div class="pole-dva">
+                <div class="pole"><label for="reg-pohlavie">Pohlavie</label>
+                    <select id="reg-pohlavie" required>
+                        <option value="" disabled selected>Vyber</option>
+                        <option value="zena">Žena</option>
+                        <option value="muz">Muž</option>
+                        <option value="ine">Iné</option>
+                    </select></div>
+                <div class="pole"><label for="reg-rok">Rok narodenia</label><input type="number" id="reg-rok" inputmode="numeric" min="1920" max="2010" placeholder="napr. 1995" autocomplete="bday-year" required></div>
+            </div>
+            <div class="pole"><label for="reg-budget">Budget na nákup <span class="volitelne">(nepovinné)</span></label>
+                <select id="reg-budget">
+                    <option value="">Radšej nepoviem</option>
+                    <option value="do20">do 20 €</option>
+                    <option value="20_50">20 – 50 €</option>
+                    <option value="50_100">50 – 100 €</option>
+                    <option value="100plus">100 € a viac</option>
+                </select></div>
             <div class="pole"><label for="reg-heslo">Heslo</label><input type="password" id="reg-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
             <button class="btn btn-tmave" type="submit" id="reg-btn" style="margin-top:6px">Vytvoriť účet</button>
             <p class="pravne">Vytvorením účtu súhlasíš s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime tvoje údaje, nájdeš v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
@@ -770,7 +797,16 @@ async function registrovat(e) {
         options: {
             emailRedirectTo: adresa('index.html'),
             // Dôkaz súhlasu: kedy a s ktorou verziou podmienok (trigger to prepíše do profiles)
-            data: { podmienky_prijate_at: new Date().toISOString(), podmienky_verzia: PODMIENKY_VERZIA }
+            data: {
+                podmienky_prijate_at: new Date().toISOString(), podmienky_verzia: PODMIENKY_VERZIA,
+                // Údaje do profilu (trigger on_auth_user_created ich prepíše do profiles)
+                meno: document.getElementById('reg-meno').value.trim(),
+                priezvisko: document.getElementById('reg-priezvisko').value.trim(),
+                telefon: document.getElementById('reg-telefon').value.trim(),
+                pohlavie: document.getElementById('reg-pohlavie').value,
+                rok_narodenia: document.getElementById('reg-rok').value,
+                budget: document.getElementById('reg-budget').value || null
+            }
         }
     });
     btn.disabled = false; btn.textContent = 'Vytvoriť účet';
