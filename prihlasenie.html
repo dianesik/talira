@@ -20,12 +20,12 @@
 
         :root {
             /* ---------- Farby ---------- */
-            --farba-akcent: #8C1D3B;                 /* Magenta – tlačidlá, zvýraznené slová */
+            --farba-akcent: #E4016F;                 /* Magenta – tlačidlá, zvýraznené slová */
             --farba-akcent-text: #FFFFFF;            /* Text na magente */
-            --farba-ruzova: #4A1A24;                 /* Banner, pätička, ružový blok */
-            --farba-ruzova-jemna: #F6E7E8;           /* Jemné ružové plochy */
-            --farba-limetka: #EBCDB2;                /* Nálepky, zvýrazňovač */
-            --farba-limetka-jemna: #FAF0E8;          /* Jemné limetkové plochy */
+            --farba-ruzova: #FF80BD;                 /* Banner, pätička, ružový blok */
+            --farba-ruzova-jemna: #FFE6F2;           /* Jemné ružové plochy */
+            --farba-limetka: #A8FD63;                /* Nálepky, zvýrazňovač */
+            --farba-limetka-jemna: #F1FFE5;          /* Jemné limetkové plochy */
             --farba-pozadia: #FFFFFF;                /* Pozadie stránky */
             --farba-plocha: #F4F4F4;                 /* Sivá plocha (pole e-mailu) */
             --farba-textu: #1E1E1E;                  /* Hlavný text */
@@ -271,11 +271,11 @@
         .viditelne .zvyraznit, .zvyraznit.viditelne { background-size: 100% 38%; }
 
         /* ============ RUŽOVÝ BLOK – AI ASISTENTKA ============ */
-        .ruzovy { background: var(--farba-ruzova); color: #fff; }
+        .ruzovy { background: var(--farba-ruzova); color: #000; }
         .ruzovy .sekcia { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
-        .ruzovy h2 .kurziva { color: var(--farba-limetka); }
-        .ruzovy .sekcia-uvod { color: #f1e4e0; margin-top: 22px; }
-        .ruzovy .nadstitok { color: var(--farba-limetka); }
+        .ruzovy h2 .kurziva { color: #000; }
+        .ruzovy .sekcia-uvod { color: #1b1b1b; margin-top: 22px; }
+        .ruzovy .nadstitok { color: #000; }
 
         .demo {
             background: #fff; border-radius: var(--radius-karta); padding: 26px;
@@ -363,13 +363,13 @@
         .zaver .email-pole { margin: 0 auto; }
 
         /* ============ PÄTIČKA (ako na indexe) ============ */
-        .paticka { background: var(--farba-ruzova); color: #fff; border-top: 1px solid var(--farba-akcent); }
+        .paticka { background: var(--farba-ruzova); color: #000; border-top: 1px solid #000; }
         .paticka-vnutro { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 40px; }
         .paticka h4 { font-family: var(--font-ui); font-weight: 700; font-size: 0.95em; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 10px; }
         .paticka p { margin: 0; max-width: 340px; font-family: var(--font-ui); font-size: 0.82em; line-height: 1.6; }
         .paticka nav { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-ui); font-size: 0.78em; }
         .paticka nav a { text-decoration: none; border-bottom: 1px solid transparent; align-self: flex-start; }
-        .paticka nav a:hover { border-bottom-color: #fff; }
+        .paticka nav a:hover { border-bottom-color: #000; }
 
         /* ============ MODÁLNE OKNÁ ============ */
         .modal-obal {
@@ -411,8 +411,8 @@
         .prepinac { text-align: center; font-size: 0.88em; color: var(--farba-textu-jemny); margin: 18px 0 0; }
         .prepinac button { background: none; border: none; padding: 0; font: inherit; color: var(--farba-textu); font-weight: 600; text-decoration: underline; cursor: pointer; }
         .hlaska { display: none; font-size: 0.88em; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
-        .hlaska.chyba { background: var(--farba-ruzova-jemna); color: #7A1F35; }
-        .hlaska.uspech { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); color: #5A3322; }
+        .hlaska.chyba { background: var(--farba-ruzova-jemna); color: #9b0049; }
+        .hlaska.uspech { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); color: #1e3d05; }
         .hlaska.viditelna { display: block; }
 
         /* ============ RESPONZIVITA ============ */
