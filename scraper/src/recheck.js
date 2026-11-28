@@ -58,9 +58,11 @@ export function parseAlzaDetail(html) {
 export function parseNotinoDetail(html, cesta) {
   const ceny = extrahujCenyZDetailu(html, cesta);
   const cena = ceny && ceny.price > 0 ? ceny.price : null;
-  const koniec = /"state"\s*:\s*"(?:CannotBeBought|Discontinued|SaleEnded)"/.test(html)
-    || /predaj bol ukon[cč]en[ýy]|predaj ukon[cč]en[ýy]/i.test(html);
-  return { dostupne: koniec ? false : (cena ? true : null), cena };
+  const mState = String(html).match(/"state"\s*:\s*"(CannotBeBought|Discontinued|SaleEnded)"/);
+  const mText = String(html).match(/predaj bol ukon[cč]en[ýy]|predaj ukon[cč]en[ýy]/i);
+  const okolie = mText ? String(html).slice(Math.max(0, mText.index - 90), mText.index + 90).replace(/\s+/g, ' ') : '';
+  const signal = mState ? `state:${mState[1]}` : (mText ? `text:predaj ukončený …${okolie}…` : null);
+  return { dostupne: signal ? false : (cena ? true : null), cena, signal };
 }
 
 /**
@@ -89,11 +91,12 @@ export function vyhodnotZmenu(z, aktualne, minZlava = MIN_ZLAVA_PERC) {
 }
 
 /** Poistka: vráti dôvod zastavenia alebo null. */
-export function poistka(pocty) {
+export function poistka(pocty, { povolHromadne = false } = {}) {
   const { spolu, neznamy, stiahnute } = pocty;
   if (spolu < MIN_PRE_POISTKU) return null;
   if (neznamy / spolu * 100 > MAX_CHYB_PCT) return `veľa nečitateľných stránok (${neznamy}/${spolu})`;
-  if (stiahnute / spolu * 100 > MAX_STIAHNUTYCH_PCT) return `podozrivo veľa na stiahnutie (${stiahnute}/${spolu})`;
+  // povolHromadne (--povol-hromadne): vedomé jednorazové upratovanie (napr. po skončení akcie)
+  if (!povolHromadne && stiahnute / spolu * 100 > MAX_STIAHNUTYCH_PCT) return `podozrivo veľa na stiahnutie (${stiahnute}/${spolu}) — ak je to správne, spusti s --povol-hromadne`;
   return null;
 }
 
@@ -162,7 +165,7 @@ async function nacitajAktivne(supabase, eshop, limit) {
   return limit ? vsetky.slice(0, limit) : vsetky;
 }
 
-export async function recheck({ supabase, eshop, dryRun = false, limit = null, log = console.log, kontrolor = null } = {}) {
+export async function recheck({ supabase, eshop, dryRun = false, limit = null, povolHromadne = false, log = console.log, kontrolor = null } = {}) {
   const vysl = { eshop, spolu: 0, stiahnute: 0, aktualizovane: 0, bezZmeny: 0, neznamy: 0, zastavene: null };
   if (!supabase) {
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -180,13 +183,14 @@ export async function recheck({ supabase, eshop, dryRun = false, limit = null, l
   const rozhodnutia = zlavy.map(z => ({ z, v: vyhodnotZmenu(z, aktualne.get(z.id) || { dostupne: null, cena: null }) }));
   for (const { z, v } of rozhodnutia) {
     const meno = String(z.produkt).slice(0, 55);
-    if (v.akcia === 'stiahni') { vysl.stiahnute++; log(`  ✗ STIAHNUTÉ   ${meno} (${v.dovod}${v.patch ? `, cena ${v.patch.nova_cena} €, zľava ${v.patch.zlavnene_percento} %` : ''})`); }
+    const sig = aktualne.get(z.id)?.signal;
+    if (v.akcia === 'stiahni') { vysl.stiahnute++; log(`  ✗ STIAHNUTÉ   ${meno} (${v.dovod}${sig ? ', signál ' + sig : ''}${v.patch ? `, cena ${v.patch.nova_cena} €, zľava ${v.patch.zlavnene_percento} %` : ''})`); }
     else if (v.akcia === 'aktualizuj') { vysl.aktualizovane++; log(`  ~ CENA        ${meno}: ${z.nova_cena} € → ${v.patch.nova_cena} € (${v.patch.zlavnene_percento} %)`); }
     else if (v.akcia === 'neznamy') { vysl.neznamy++; log(`  ? NEZNÁME     ${meno} (${v.dovod})`); }
     else vysl.bezZmeny++;
   }
 
-  const dovodStopu = poistka(vysl);
+  const dovodStopu = poistka(vysl, { povolHromadne });
   if (dovodStopu) {
     vysl.zastavene = dovodStopu;
     log(`\n  STOP: ${dovodStopu} — nemení sa nič, skontroluj ručne.`);
@@ -226,7 +230,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let kod = 0;
   for (const e of eshopy) {
     try {
-      const v = await recheck({ eshop: e, dryRun: a.includes('--dry-run'), limit: l >= 0 ? Number(a[l + 1]) : null });
+      const v = await recheck({ eshop: e, dryRun: a.includes('--dry-run'), povolHromadne: a.includes('--povol-hromadne'), limit: l >= 0 ? Number(a[l + 1]) : null });
       if (v.zastavene) kod = 2;
     } catch (err) {
       console.error(`recheck ${e} zlyhal:`, err);

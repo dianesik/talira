@@ -39,4 +39,7 @@ test('poistka proti hromadným chybám', () => {
   assert.ok(poistka({ spolu: 20, neznamy: 10, stiahnute: 0 }));
   assert.ok(poistka({ spolu: 20, neznamy: 0, stiahnute: 18 }));
   assert.equal(poistka({ spolu: 20, neznamy: 2, stiahnute: 3 }), null);
+  // vedomé hromadné upratovanie: povolené stiahnutie, ale chybová poistka platí stále
+  assert.equal(poistka({ spolu: 20, neznamy: 0, stiahnute: 18 }, { povolHromadne: true }), null);
+  assert.ok(poistka({ spolu: 20, neznamy: 10, stiahnute: 0 }, { povolHromadne: true }));
 });
