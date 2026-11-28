@@ -679,6 +679,7 @@ async function nacitaj() {
     vyplnPas(nastavenia.banner_text, nastavenia.banner_url, nastavenia.banner_polozky);
     vyplnPozdrav();
     vyplnAkcie();
+    urlDoStav();              // obnova filtrov zo zdieľaného odkazu pred vykreslením
     vyplnKategorie();
     vykresliEshopChipy();
     vykresli();
@@ -988,6 +989,43 @@ function nastavZoradenieChip(zorad) {
     document.querySelectorAll('[data-zorad]').forEach(b => b.classList.toggle('aktivny', b.dataset.zorad === zorad));
 }
 
+// Zdieľateľný URL stav filtrov (bod 4) – pri každom vykreslení uložíme filtre do adresy
+function stavDoURL() {
+    const p = new URLSearchParams();
+    if (stav.kat !== 'všetky') p.set('kat', stav.kat);
+    if (stav.pod !== 'všetky') p.set('pod', stav.pod);
+    if (stav.typ !== 'všetky') p.set('typ', stav.typ);
+    if (stav.znacka) p.set('znacka', stav.znacka);
+    if (stav.eshopFilter) p.set('eshop', stav.eshopFilter);
+    if (stav.ceny) p.set('ceny', stav.ceny);
+    if (stav.minZlava > 0) p.set('zlava', stav.minZlava);
+    if (stav.kupon) p.set('kupon', '1');
+    if (stav.zorad && stav.zorad !== 'dna') p.set('zorad', stav.zorad);
+    if (stav.hladat) p.set('q', stav.hladat);
+    const qs = p.toString();
+    history.replaceState(null, '', qs ? location.pathname + '?' + qs : location.pathname);
+}
+// Obnova filtrov z adresy pri načítaní (zdieľaný odkaz)
+function urlDoStav() {
+    const p = new URLSearchParams(location.search);
+    if (!p.toString()) return;
+    if (p.get('kat')) stav.kat = p.get('kat');
+    if (p.get('pod')) stav.pod = p.get('pod');
+    if (p.get('typ')) stav.typ = p.get('typ');
+    if (p.get('znacka')) stav.znacka = p.get('znacka');
+    if (p.get('eshop')) stav.eshopFilter = p.get('eshop');
+    if (p.get('ceny')) stav.ceny = p.get('ceny');
+    if (p.get('zlava')) stav.minZlava = Number(p.get('zlava')) || 0;
+    if (p.get('kupon')) stav.kupon = true;
+    if (p.get('zorad')) stav.zorad = p.get('zorad');
+    if (p.get('q')) { stav.hladat = p.get('q'); const h = document.getElementById('hladat'); if (h) h.value = stav.hladat; }
+    // zladíme statické chipy s obnoveným stavom
+    document.querySelectorAll('[data-ceny]').forEach(b => b.classList.toggle('aktivny', b.dataset.ceny === stav.ceny));
+    document.querySelectorAll('[data-minzlava]').forEach(b => b.classList.toggle('aktivny', Number(b.dataset.minzlava) === stav.minZlava));
+    document.querySelectorAll('[data-zorad]').forEach(b => b.classList.toggle('aktivny', b.dataset.zorad === stav.zorad));
+    const kup = document.querySelector('[data-filter="kupon"]'); if (kup) kup.classList.toggle('aktivny', stav.kupon);
+}
+
 // Vybrané filtre ako štítky so zrušením
 function vyplnVybrane() {
     const stitky = [];
@@ -1180,6 +1218,7 @@ function vykresli(posunNaVrch) {
     document.getElementById('postup').style.width = (zoznam.length ? ukazane / zoznam.length * 100 : 0) + '%';
     document.getElementById('viac-text').textContent = `Vidíte ${ukazane} z ${zoznam.length}`;
     document.getElementById('viac-btn').style.display = ukazane < zoznam.length ? '' : 'none';
+    stavDoURL();
 
     if (posunNaVrch) {
         const ciel = document.getElementById(maVyber ? 'produkty-sekcia' : 'nadpis-produkty');
