@@ -20,6 +20,9 @@ import { jeVyluceny } from './filters.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { HLAVNE } from './taxonomia.js';
 
+// Minimálna zľava (%) pre schválenie — univerzálne pre všetky e-shopy.
+export const MIN_ZLAVA_PERC = 40;
+
 // Platné Talirové kategórie (lowercase kľúče z HLAVNE)
 const PLATNE_KATEGORIE = new Set(HLAVNE.map(([kluc, nazov]) => [kluc, nazov.toLowerCase()]). flatMap(([k, n]) => [k, n]));
 
@@ -143,6 +146,12 @@ function skontrolujProdukt(r, blocklist = new Map()) {
   //    ktoré prišli do čakárne skôr, než bola značka vylúčená.
   if (jeVylucenaZnacka({ produkt: r.produkt }, blocklist.get(r.eshop) || [])) {
     return { akcia: 'reject', patch: {}, dovod: 'vylucena_znacka' };
+  }
+
+  // 2b. Poistka: nič pod MIN_ZLAVA_PERC % sa neschváli (ani keď scraper bežal s nižším prahom).
+  //     Chýbajúce % = nedá sa overiť → ostane 'new' na ručnú kontrolu.
+  if (r.zlavnene_percento == null || Number(r.zlavnene_percento) < MIN_ZLAVA_PERC) {
+    return { akcia: 'skip', patch: {}, dovod: 'zlava_pod_minimum' };
   }
 
   // 3. Musí mať kategóriu a musí byť z Talirovej taxonomie

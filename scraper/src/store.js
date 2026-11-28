@@ -6,7 +6,12 @@ import { reviewAuto } from './review-auto.js';
 import { aiReview } from './ai-review.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
-export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } = {}) {
+// --bez-review: scraper po sebe nespustí zlučovanie, kategorizáciu, review-auto ani ai-review
+// (na testovanie; záznamy ostanú v čakárni so status = 'new').
+import { MIN_ZLAVA_PERC } from './review-auto.js';
+const BEZ_REVIEW =process.argv.includes('--bez-review');
+
+export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = !BEZ_REVIEW } = {}) {
   const supabase = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -72,8 +77,14 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
       return nove;
     },
 
-    async upsertProdukty(rows) {
-      if (!rows || rows.length === 0) return [];
+    async upsertProdukty(vstupneRows) {
+      // Zľavy pod MIN_ZLAVA_PERC sa do databázy vôbec neukladajú (chýbajúce % sa ukladá,
+      // review-auto ho nechá na ručnú kontrolu).
+      const rows = (vstupneRows || []).filter(r => r.zlavnene_percento == null || Number(r.zlavnene_percento) >= MIN_ZLAVA_PERC);
+      if (vstupneRows && rows.length < vstupneRows.length) {
+        console.log(`  (neuložené: ${vstupneRows.length - rows.length} produktov so zľavou pod ${MIN_ZLAVA_PERC} %)`);
+      }
+      if (rows.length === 0) return [];
 
       const kanonKategorie = await _nacitajKanonicke();
 

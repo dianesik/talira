@@ -277,7 +277,9 @@ async function main() {
       .filter(p => p.zlavnene_percento >= args.minZlava)
       .filter(p => !jeVyluceny({ produkt: p.produkt, kategoria: KATEGORIA }))
       .filter(p => !jeVylucenaZnacka({ produkt: p.produkt }, vyluceneZnacky))
-      .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento);
+      .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento)
+      // --limit platí na počet produktov po filtrácii (nie len na zber URL)
+      .slice(0, args.limit === Infinity ? undefined : args.limit);
 
     // Vône / odtiene / veľkosti toho istého produktu sa spoja automaticky po skončení
     // scrapera (store.js → zluc-staging.js), rovnako ako pri všetkých ostatných e-shopoch.
