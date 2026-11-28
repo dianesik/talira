@@ -2,14 +2,26 @@ import { createClient } from '@supabase/supabase-js';
 import { generujMatchKey } from './matching.js';
 import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
-import { reviewAuto } from './review-auto.js';
+import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
+// Efektívna zľava (%) = väčšia z priamej zľavy a zľavy po kupóne (cena_po_kupone vs povodna_cena).
+export function efektivnaZlava(r) {
+  const priama = Number(r.zlavnene_percento) || 0;
+  const poKupone = r.cena_po_kupone && r.povodna_cena
+    ? Math.round((1 - r.cena_po_kupone / r.povodna_cena) * 100) : 0;
+  return Math.max(priama, poKupone);
+}
+// true = ulož; chýbajúce % bez kupónu sa ukladá (review-auto ho nechá na ručnú kontrolu).
+function splnaMinimumZlavy(r) {
+  if (r.zlavnene_percento == null && !r.cena_po_kupone) return true;
+  return efektivnaZlava(r) >= MIN_ZLAVA_PERC;
+}
+
 // --bez-review: scraper po sebe nespustí zlučovanie, kategorizáciu, review-auto ani ai-review
 // (na testovanie; záznamy ostanú v čakárni so status = 'new').
-import { MIN_ZLAVA_PERC } from './review-auto.js';
-const BEZ_REVIEW =process.argv.includes('--bez-review');
+const BEZ_REVIEW = process.argv.includes('--bez-review');
 
 export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = !BEZ_REVIEW } = {}) {
   const supabase = createClient(
@@ -80,7 +92,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     async upsertProdukty(vstupneRows) {
       // Zľavy pod MIN_ZLAVA_PERC sa do databázy vôbec neukladajú (chýbajúce % sa ukladá,
       // review-auto ho nechá na ručnú kontrolu).
-      const rows = (vstupneRows || []).filter(r => r.zlavnene_percento == null || Number(r.zlavnene_percento) >= MIN_ZLAVA_PERC);
+      const rows = (vstupneRows || []).filter(splnaMinimumZlavy);
       if (vstupneRows && rows.length < vstupneRows.length) {
         console.log(`  (neuložené: ${vstupneRows.length - rows.length} produktov so zľavou pod ${MIN_ZLAVA_PERC} %)`);
       }
@@ -184,7 +196,13 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
 
       const katalogMap = new Map((existingKatalog || []).map(k => [k.odkaz_url, k]));
       const known    = normalized.filter(r =>  katalogMap.has(r.odkaz_url));
-      const unknown  = normalized.filter(r => !katalogMap.has(r.odkaz_url));
+      // Nové produkty so zľavou pod minimum (po zohľadnení kupónu) sa neukladajú.
+      // Známe produkty ostávajú (snapshot ceny + prípadná deaktivácia v zlavy).
+      const unknownVsetky = normalized.filter(r => !katalogMap.has(r.odkaz_url));
+      const unknown  = unknownVsetky.filter(splnaMinimumZlavy);
+      if (unknown.length < unknownVsetky.length) {
+        console.log(`  (neuložené: ${unknownVsetky.length - unknown.length} nových produktov so zľavou pod ${MIN_ZLAVA_PERC} %)`);
+      }
 
       // 2. Neznáme → scraper_produkty (staging na review)
       let staging = 0;
@@ -197,13 +215,15 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           produkt:           r.produkt,
           nova_cena:         r.nova_cena,
           povodna_cena:      r.povodna_cena,
-          zlavnene_percento: r.zlavnene_percento,
+          zlavnene_percento: efektivnaZlava(r),
           kategoria:         r.kategoria,
           podkategoria:      r.podkategoria    || null,
           typ_parfumu:       r.typ_parfumu     || null,
           obrazok_url:       r.obrazok_url,
           platna_do:         r.platna_do,
           kupon_kod:         r.kupon_kod       || null,
+          kupon_zlava_perc:  r.kupon_zlava_perc ?? null,
+          cena_po_kupone:    r.cena_po_kupone  || null,
           eshop_akcia_id:    r.eshop_akcia_id  || null,
           status:            'new',
           // odtiene kozmetiky (rúže, make-upy…) — admin ich pri publikovaní prenesie do zlavy
