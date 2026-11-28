@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Talira – overené beauty zľavy od 40 % vyššie.">
-    <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
+    <title>Talira | Nájdite zľavu, ktorú si zaslúžite</title>
     <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="kategorie.js"></script>
@@ -416,7 +416,7 @@
     <div class="obal hlavicka-riadok">
         <a class="logo-blok" href="index.html">
             <div class="logo">Talira</div>
-            <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
+            <div class="tagline">Nájdite zľavu, ktorú si zaslúžite.</div>
         </a>
         <label class="hladanie">
             <input type="search" id="hladat" placeholder="Hľadaj produkt, značku alebo e-shop" aria-label="Hľadať">
@@ -502,11 +502,11 @@
         <div class="viac" id="viac" hidden>
             <div class="postup"><span id="postup"></span></div>
             <div class="viac-text" id="viac-text"></div>
-            <button class="btn-tmave" id="viac-btn" onclick="ukazViac()">Ukáž ďalšie</button>
+            <button class="btn-tmave" id="viac-btn" onclick="ukazViac()">Zobraziť ďalšie</button>
         </div>
 
         <a class="archiv-pas" href="archiv.html">
-            <p>Zľavy, ktoré si <span class="kurziva">už prepásla</span> <span id="archiv-pocet"></span></p>
+            <p>Zľavy, ktoré ste <span class="kurziva">už prepásli</span> <span id="archiv-pocet"></span></p>
             <span class="ui">Pozrieť archív →</span>
         </a>
     </section>
@@ -754,7 +754,7 @@ function vykresliAkcie() {
     const zobraz = akcieStav.vsetky || h || akcieStav.eshop !== 'všetky' ? vyber : vyber.slice(0, AKCIE_NAJPRV);
     document.getElementById('akcie-pocet').textContent = `${akcie.length} aktívnych`;
     document.getElementById('listky').innerHTML = zobraz.length ? zobraz.map(listok).join('')
-        : `<div class="akcie-prazdne">Takú akciu teraz nemáme. Skús iný e-shop alebo slovo.</div>`;
+        : `<div class="akcie-prazdne">Takú akciu teraz nemáme. Skúste iný e-shop alebo slovo.</div>`;
     const viac = document.getElementById('akcie-viac');
     const skryte = vyber.length - zobraz.length;
     viac.hidden = !(skryte > 0 || (akcieStav.vsetky && vyber.length > AKCIE_NAJPRV && !h && akcieStav.eshop === 'všetky'));
@@ -787,7 +787,7 @@ function otvorAkciu(id) {
         ? [`Skopíruj kód <span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(a.kod)}</span>`,
            `Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož produkty do košíka.`,
            'V košíku vlož kód do poľa pre zľavový kód alebo kupón. Zľava sa odpočíta pred zaplatením.']
-        : [`Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie – dostaneš sa rovno na stránku s akciou.`,
+        : [`Otvorte e-shop ${esc(a.eshop)} cez tlačidlo nižšie – dostanete sa rovno na stránku s akciou.`,
            'Zľava je už v cenách, žiadny kód nepotrebuješ.',
            'Pred zaplatením si skontroluj cenu v košíku.'];
     const kategorie = (a.kategorie || []).map(k => KAT.nazov(k)).filter(Boolean).join(', ');
@@ -854,7 +854,7 @@ function obsahPanela(kat) {
     ].join('');
 
     if (!vKat.length) {
-        return `<div class="kat-stlpec" style="grid-column:1/-1"><h4>${esc(KAT.nazov(kat))}</h4><p style="margin:0;color:var(--farba-textu-jemny)">V tejto kategórii práve nemáme žiadnu zľavu od 40 %. Keď sa objaví, nájdeš ju tu.</p></div>`;
+        return `<div class="kat-stlpec" style="grid-column:1/-1"><h4>${esc(KAT.nazov(kat))}</h4><p style="margin:0;color:var(--farba-textu-jemny)">V tejto kategórii práve nemáme žiadnu zľavu od 40 %. Keď sa objaví, nájdete ju tu.</p></div>`;
     }
     return `
         <div class="kat-stlpec neprehliadni"><h4>Neprehliadni</h4><ul>${neprehliadni || '<li><small>Dnes nič navyše.</small></li>'}</ul></div>
@@ -1116,7 +1116,7 @@ function vykresli(posunNaVrch) {
     const mriezka = document.getElementById('mriezka');
     mriezka.innerHTML = zoznam.length
         ? zoznam.slice(0, stav.zobrazene).map((z, i) => karta(z, i)).join('')
-        : `<div class="prazdne"><strong>Nič sme nenašli.</strong>Skús iné slovo alebo zruš niektorý filter.</div>`;
+        : `<div class="prazdne"><strong>Nič sme nenašli.</strong>Skúste iné slovo alebo zrušte niektorý filter.</div>`;
 
     const ukazane = Math.min(stav.zobrazene, zoznam.length);
     document.getElementById('viac').hidden = zoznam.length <= NA_STRANU;
@@ -1185,7 +1185,7 @@ async function prepniSrdce(e, id) {
         console.error('wishlist', error.message);
         ma ? wishlist.add(id) : wishlist.delete(id);
         oznacSrdcia(id, ma);
-        return toast('Nepodarilo sa uložiť. Skús to znova.');
+        return toast('Nepodarilo sa uložiť. Skúste to znova.');
     }
     toast(ma ? 'Odstránené z wishlistu' : 'Uložené do wishlistu');
 }
@@ -1222,7 +1222,7 @@ function otvorDetail(id) {
                 ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
                 ${usetris >= 1 ? `<span class="usetris">Ušetríš ${cena(usetris)}</span>` : ''}
             </div>
-            ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
+            ${z.kupon_kod ? `<div class="detail-kupon">Zadajte kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             <div class="detail-info">
                 ${z.created_at ? `<span>Zľavu sme overili <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
                 ${maVarianty(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}

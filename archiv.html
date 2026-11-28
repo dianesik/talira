@@ -1949,7 +1949,7 @@
             const { data, error } = await _supabase.rpc('get_public_settings');
             if (error || !Array.isArray(data)) {
                 console.error('Nepodarilo sa načítať banner:', error ? error.message : 'žiadne dáta');
-                document.getElementById('public-banner').innerText = 'Prehľad výsledných zľav nájdeš nižšie';
+                document.getElementById('public-banner').innerText = 'Prehľad výsledných zľav nájdete nižšie';
                 return;
             }
             const bText = data.find(r => r.kluc === 'banner_text');
