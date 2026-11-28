@@ -157,7 +157,7 @@
     <div class="obal hlavicka-riadok">
         <a class="logo-blok" href="index.html">
             <div class="logo">Talira</div>
-            <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
+            <div class="tagline">Nájdite zľavu, ktorú si zaslúžite.</div>
         </a>
         <div class="hlavicka-akcie">
             <a class="odkaz-ui skryt-mobil" href="index.html">← Späť na zľavy</a>
@@ -257,7 +257,7 @@ function vykresli() {
     m.innerHTML = n ? polozky.map(karta).join('') : `
         <div class="prazdne">
             <strong>Zatiaľ tu nič nie je.</strong>
-            Ťukni na srdiečko pri zľave, ktorá sa ti páči, a nájdeš ju tu.<br>
+            Ťuknite na srdiečko pri zľave, ktorá sa vám páči, a nájdete ju tu.<br>
             <a class="btn-tmave" href="index.html">Pozrieť zľavy →</a>
         </div>`;
 }
@@ -272,7 +272,7 @@ async function nacitaj() {
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     if (wl.error) {
         console.error('wishlist', wl.error.message);
-        document.getElementById('mriezka').innerHTML = `<div class="prazdne"><strong>Wishlist sa nepodarilo načítať.</strong>Skús obnoviť stránku.</div>`;
+        document.getElementById('mriezka').innerHTML = `<div class="prazdne"><strong>Wishlist sa nepodarilo načítať.</strong>Skúste obnoviť stránku.</div>`;
         return;
     }
     polozky = wl.data || [];
@@ -285,7 +285,7 @@ async function odstranit(id, btn) {
     if (error) {
         btn.disabled = false;
         console.error('wishlist', error.message);
-        return toast('Nepodarilo sa odstrániť. Skús to znova.');
+        return toast('Nepodarilo sa odstrániť. Skúste to znova.');
     }
     const el = btn.closest('.karta');
     el.classList.add('odchadza');

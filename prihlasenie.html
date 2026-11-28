@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Talira – overené beauty zľavy každé ráno. Len to, čo ťa naozaj zaujíma.">
-    <title>Talira | Zľavy, ktoré by si inak prehliadla</title>
+    <meta name="description" content="Talira – overené beauty zľavy každé ráno. Len to, čo vás naozaj zaujíma.">
+    <title>Talira | Zľavy, ktoré by ste inak prehliadli</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="ucet.js"></script>
     <script>
@@ -313,7 +313,7 @@
         .notif-text b { font-weight: 600; }
         .notif-cas { font-size: 0.75em; color: #aaa; display: block; margin-top: 2px; }
 
-        /* ============ ARCHÍV – PREPÁSLA SI ============ */
+        /* ============ ARCHÍV – UŽ SKONČILO ============ */
         .mriezka { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
         .karta {
             position: relative; border: 1px solid var(--farba-hairline); border-radius: var(--radius-karta);
@@ -471,7 +471,7 @@
 <header class="obal hlavicka">
     <a class="logo-blok" href="prihlasenie.html">
         <div class="logo">Talira</div>
-        <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
+        <div class="tagline">Nájdite zľavu, ktorú si zaslúžite.</div>
     </a>
     <div class="hlavicka-akcie">
         <button class="odkaz-prihlasit" onclick="otvorModal('prihlasenie')">Prihlásiť sa</button>
@@ -490,7 +490,7 @@
                 zo slovenských e-shopov. Každý deň nové, vždy overené a vybrané podľa toho, čo máte radi.
             </p>
             <form class="email-pole" onsubmit="zacniRegistraciu(event, 'hero-email')">
-                <input type="email" id="hero-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">
+                <input type="email" id="hero-email" placeholder="vas@email.sk" autocomplete="email" aria-label="E-mail">
                 <button class="sipka" type="submit" aria-label="Pokračovať">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </button>
@@ -521,11 +521,11 @@
             </div>
             <div class="cislo-blok">
                 <div class="cislo" data-pocitadlo id="cislo-eshopy">—</div>
-                <div class="cislo-popis">e-shopov, ktoré sledujeme za teba</div>
+                <div class="cislo-popis">e-shopov, ktoré sledujeme za vás</div>
             </div>
             <div class="cislo-blok">
                 <div class="cislo"><span class="cislo-limetka">- 40% </span></div>
-                <div class="cislo-popis">najmenšia zľava, ktorú u nás nájdeš</div>
+                <div class="cislo-popis">najmenšia zľava, ktorú u nás nájdete</div>
             </div>
         </div>
     </section>
@@ -534,7 +534,7 @@
     <section class="obal sekcia">
         <div class="sekcia-hlava">
             <h2>Menej scrollovania.<br><span class="kurziva">Viac výhodných nákupov.</span></h2>
-            <p class="sekcia-uvod">Talira je tvoj osobný výber zliav. Prispôsobí sa tomu, čo naozaj používaš, a zvyšok ťa nebude zdržiavať.</p>
+            <p class="sekcia-uvod">Talira je váš osobný výber zliav. Prispôsobí sa tomu, čo naozaj používate, a zvyšok vás nebude zdržiavať.</p>
         </div>
 
         <div class="krok sledovat">
@@ -549,8 +549,8 @@
         </div>
         <div class="krok sledovat">
             <div class="krok-cislo">03</div>
-            <h3>Ty dostaneš len to, <span class="zvyraznit">čo ťa zaujíma</span></h3>
-            <p>Plus správu, keď niečo z tvojho wishlistu zlacnie ešte viac. Nie newsletter plný vecí, ktoré nechceš.</p>
+            <h3>Dostanete len to, <span class="zvyraznit">čo vás zaujíma</span></h3>
+            <p>Plus správu, keď niečo z vášho wishlistu zlacnie ešte viac. Nie newsletter plný vecí, ktoré nechcete.</p>
         </div>
     </section>
 
@@ -559,7 +559,7 @@
         <div class="obal sekcia">
             <div>
                 <div class="nadstitok">Nákupný zoznam s AI</div>
-                <h2>Napíš to vlastnými slovami. <span class="kurziva">My to postrážime.</span></h2>
+                <h2>Napíšte to vlastnými slovami. <span class="kurziva">My to postrážime.</span></h2>
                 <p class="sekcia-uvod">Neviete presný názov? Nevadí. Opíšte, čo hľadáte, a Talira z toho spraví hľadanie. Keď sa to objaví vo výhodnej cene, ozveme sa e-mailom.</p>
             </div>
             <div class="demo" id="demo" aria-label="Ukážka AI nákupného zoznamu">
@@ -595,9 +595,9 @@
     <!-- ===== ZÁVER ===== -->
     <section class="obal zaver">
         <div class="zaver-logo">Talira</div>
-        <p>Jeden e-mail a zajtra ráno máš svoje zľavy pripravené.</p>
+        <p>Jeden e-mail a zajtra ráno máte svoje zľavy pripravené.</p>
         <form class="email-pole" onsubmit="zacniRegistraciu(event, 'zaver-email')">
-            <input type="email" id="zaver-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">
+            <input type="email" id="zaver-email" placeholder="vas@email.sk" autocomplete="email" aria-label="E-mail">
             <button class="sipka" type="submit" aria-label="Pokračovať">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
@@ -624,7 +624,7 @@
     <div class="modal modal-siroky">
         <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
         <h2 id="reg-nadpis">Vitaj v <span class="kurziva">Talire</span></h2>
-        <p class="modal-podnadpis">Vytvor si účet a už nezmeškáš žiadnu veľkú zľavu.</p>
+        <p class="modal-podnadpis">Vytvorte si účet a už nezmeškáte žiadnu veľkú zľavu.</p>
         <div class="hlaska" id="reg-hlaska"></div>
         <form id="reg-forma" onsubmit="registrovat(event)">
             <div class="pole-dva">
@@ -653,9 +653,9 @@
                 </select></div>
             <div class="pole"><label for="reg-heslo">Heslo</label><input type="password" id="reg-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
             <button class="btn btn-tmave" type="submit" id="reg-btn" style="margin-top:6px">Vytvoriť účet</button>
-            <p class="pravne">Vytvorením účtu súhlasíš s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime tvoje údaje, nájdeš v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
+            <p class="pravne">Vytvorením účtu súhlasíte s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime vaše údaje, nájdete v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
         </form>
-        <p class="prepinac">Už máš účet? <button onclick="otvorModal('prihlasenie')">Prihlás sa</button></p>
+        <p class="prepinac">Už máte účet? <button onclick="otvorModal('prihlasenie')">Prihláste sa</button></p>
     </div>
 </div>
 
@@ -664,16 +664,16 @@
     <div class="modal">
         <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
         <h2 id="prih-nadpis">Vitaj <span class="kurziva">späť</span></h2>
-        <p class="modal-podnadpis">Tvoje zľavy na teba čakajú.</p>
+        <p class="modal-podnadpis">Vaše zľavy na vás čakajú.</p>
         <div class="hlaska" id="prih-hlaska"></div>
         <form onsubmit="prihlasit(event)">
             <div class="pole"><label for="prih-email">E-mail</label><input type="email" id="prih-email" autocomplete="email" required></div>
             <div class="pole"><label for="prih-heslo">Heslo</label><input type="password" id="prih-heslo" autocomplete="current-password" required></div>
-            <label class="zapamataj"><input type="checkbox" id="prih-zapamataj" checked> Zapamätaj si ma</label>
+            <label class="zapamataj"><input type="checkbox" id="prih-zapamataj" checked> Zapamätať si ma</label>
             <button class="btn btn-tmave" type="submit" id="prih-btn" style="margin-top:6px">Prihlásiť sa</button>
         </form>
         <p class="prepinac"><button onclick="otvorModal('reset')">Zabudla som heslo</button></p>
-        <p class="prepinac" style="margin-top:8px">Ešte nemáš účet? <button onclick="otvorModal('registracia')">Pridaj sa</button></p>
+        <p class="prepinac" style="margin-top:8px">Ešte nemáte účet? <button onclick="otvorModal('registracia')">Pridajte sa</button></p>
     </div>
 </div>
 
@@ -682,7 +682,7 @@
     <div class="modal">
         <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
         <h2 id="reset-nadpis">Nové <span class="kurziva">heslo</span></h2>
-        <p class="modal-podnadpis">Pošleme ti odkaz, cez ktorý si nastavíš nové heslo.</p>
+        <p class="modal-podnadpis">Pošleme vám odkaz, cez ktorý si nastavíte nové heslo.</p>
         <div class="hlaska" id="reset-hlaska"></div>
         <form onsubmit="resetHesla(event)">
             <div class="pole"><label for="reset-email">E-mail</label><input type="email" id="reset-email" autocomplete="email" required></div>
@@ -695,8 +695,8 @@
 <!-- ===== MODAL: NASTAVENIE NOVÉHO HESLA (po kliknutí na odkaz z e-mailu) ===== -->
 <div class="modal-obal" id="modal-nove-heslo" role="dialog" aria-modal="true" aria-labelledby="nove-nadpis">
     <div class="modal">
-        <h2 id="nove-nadpis">Nastav si <span class="kurziva">nové heslo</span></h2>
-        <p class="modal-podnadpis">Potom ťa pustíme rovno k zľavám.</p>
+        <h2 id="nove-nadpis">Nastavte si <span class="kurziva">nové heslo</span></h2>
+        <p class="modal-podnadpis">Potom vás pustíme rovno k zľavám.</p>
         <div class="hlaska" id="nove-hlaska"></div>
         <form onsubmit="ulozNoveHeslo(event)">
             <div class="pole"><label for="nove-heslo">Nové heslo</label><input type="password" id="nove-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
@@ -769,16 +769,16 @@ function zacniRegistraciu(e, poleId) {
 function prekladChyby(msg) {
     msg = String(msg || '');
     if (msg.includes('Invalid login credentials')) return 'Nesprávny e-mail alebo heslo.';
-    if (msg.includes('Email not confirmed')) return 'E-mail ešte nie je potvrdený. Pozri sa do schránky (aj do spamu).';
-    if (msg.includes('already registered')) return 'Tento e-mail už má účet. Skús sa prihlásiť.';
+    if (msg.includes('Email not confirmed')) return 'E-mail ešte nie je potvrdený. Pozrite sa do schránky (aj do spamu).';
+    if (msg.includes('already registered')) return 'Tento e-mail už má účet. Skúste sa prihlásiť.';
     if (msg.includes('Password should be')) return 'Heslo musí mať aspoň 8 znakov.';
-    if (msg.toLowerCase().includes('rate limit')) return 'Príliš veľa pokusov. Skús to o chvíľu.';
+    if (msg.toLowerCase().includes('rate limit')) return 'Príliš veľa pokusov. Skúste to o chvíľu.';
     if (msg.includes('same as the old')) return 'Nové heslo musí byť iné ako staré.';
     if (msg.toLowerCase().includes('invalid') && msg.toLowerCase().includes('email')) return 'Tento e-mail nevyzerá správne.';
     if (msg.includes('weak') || msg.includes('pwned')) return 'Toto heslo je príliš slabé alebo uniknuté. Zvoľ iné.';
     if (msg.includes('Signups not allowed')) return 'Registrácia je momentálne vypnutá.';
     if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return 'Nepodarilo sa spojiť so serverom. Skontroluj internet.';
-    return 'Niečo sa pokazilo. Skús to prosím znova.';
+    return 'Niečo sa pokazilo. Skúste to prosím znova.';
 }
 const adresa = subor => new URL(subor, window.location.href).href;
 // Verzia podmienok používania – pri zmene podmienky.html zvýš (napr. '1.1')
@@ -813,12 +813,12 @@ async function registrovat(e) {
     if (error) return hlaska('reg-hlaska', prekladChyby(error.message));
     // Supabase pri už existujúcom e-maile (s potvrdením) vráti používateľa bez identít
     if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
-        return hlaska('reg-hlaska', 'Tento e-mail už má účet. Skús sa prihlásiť.');
+        return hlaska('reg-hlaska', 'Tento e-mail už má účet. Skúste sa prihlásiť.');
     // Ak je potvrdzovanie e-mailu vypnuté, prichádza rovno session → dnu
     if (data?.session) { window.location.href = 'index.html'; return; }
 
     document.getElementById('reg-forma').style.display = 'none';
-    hlaska('reg-hlaska', `Hotovo! Poslali sme ti e-mail na ${email}. Klikni na odkaz v ňom a si dnu.`, 'uspech');
+    hlaska('reg-hlaska', `Hotovo! Poslali sme vám e-mail na ${email}. Kliknite na odkaz v ňom a ste dnu.`, 'uspech');
 }
 
 async function prihlasit(e) {
@@ -861,7 +861,7 @@ async function ulozNoveHeslo(e) {
     window.location.href = 'index.html';
 }
 
-// Odkaz na obnovu hesla prihlási používateľku – vtedy ju nepresmerujeme, ale necháme nastaviť heslo.
+// Odkaz na obnovu hesla prihlási používateľa – vtedy ho nepresmerujeme, ale necháme nastaviť heslo.
 const obnovaHesla = /type=recovery/.test(window.location.hash);
 _supabase.auth.onAuthStateChange(udalost => {
     if (udalost === 'PASSWORD_RECOVERY') otvorModal('nove-heslo');
@@ -872,11 +872,11 @@ _supabase.auth.onAuthStateChange(udalost => {
     if (session) zobrazPrihlasenu(session.user.email);
 })();
 
-// Prihlásenú nepresmerujeme naslepo – vchod sa zobrazí a hore dostane cestu ďalej
+// Prihláseného nepresmerujeme naslepo – vchod sa zobrazí a hore dostane cestu ďalej
 function zobrazPrihlasenu(email) {
     const lista = document.createElement('div');
     lista.className = 'lista-prihlasena';
-    lista.innerHTML = `<span>Si prihlásená ako <b></b></span>
+    lista.innerHTML = `<span>Ste prihlásení ako <b></b></span>
         <span class="lista-akcie"><a href="index.html">Pokračovať na zľavy →</a><button type="button">Odhlásiť sa</button></span>`;
     lista.querySelector('b').textContent = email;
     lista.querySelector('button').onclick = async () => { await _supabase.auth.signOut(); lista.remove(); };
@@ -1026,7 +1026,7 @@ document.querySelectorAll('.sledovat').forEach(el => pozorovatel.observe(el));
 // ---------------------------------------------------------------
 const scenare = [
     { text: 'ľahký krém s SPF na každý deň, nie mastný, do 25 €', stitky: ['Pleť', 'Denný krém', 'SPF', 'Do 25 €'], notif: '<b>La Roche-Posay Anthelios</b> je teraz o 34 % lacnejší. 18,90 € namiesto 28,70 €.' },
-    { text: 'nejaký sladký parfém na jeseň, niečo ako vanilka', stitky: ['Parfémy', 'Dámske', 'Vanilka', 'Sladké'], notif: '<b>Prada Paradoxe</b> zlacnel o 29 %. Je v tvojom rozpočte.' },
+    { text: 'nejaký sladký parfém na jeseň, niečo ako vanilka', stitky: ['Parfémy', 'Dámske', 'Vanilka', 'Sladké'], notif: '<b>Prada Paradoxe</b> zlacnel o 29 %. Je vo vašom rozpočte.' },
     { text: 'šampón na suché vlasy, ideálne bez sulfátov', stitky: ['Vlasy', 'Šampón', 'Suché vlasy', 'Bez sulfátov'], notif: '<b>Olaplex No.4</b> je o 31 % lacnejší na Notino.' }
 ];
 const caka = ms => new Promise(r => setTimeout(r, ms));
