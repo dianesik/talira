@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAlzaDetail, vyhodnotZmenu, poistka } from '../src/recheck.js';
+import { parseAlzaDetail, parseNotinoDetail, vyhodnotZmenu, poistka } from '../src/recheck.js';
+
+test('Notino: signál ukončeného predaja len z viditeľného elementu', () => {
+  // text v prekladovom slovníku stránky nie je signál
+  const slovnik = '<script>{"pd.availability.disabled":"Predaj bol ukončený"}</script>';
+  assert.notEqual(parseNotinoDetail(slovnik, '/x/y/').dostupne, false);
+  // viditeľný štítok je signál
+  const stitok = '<div><span class="a">Predaj bol ukončený</span></div>';
+  assert.equal(parseNotinoDetail(stitok, '/x/y/').dostupne, false);
+});
 
 const ld = o => `<html><script type="application/ld+json">${JSON.stringify(o)}</script></html>`;
 const zlava = { nova_cena: 10, povodna_cena: 20, zlavnene_percento: 50 };

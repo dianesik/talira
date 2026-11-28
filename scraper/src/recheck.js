@@ -59,7 +59,9 @@ export function parseNotinoDetail(html, cesta) {
   const ceny = extrahujCenyZDetailu(html, cesta);
   const cena = ceny && ceny.price > 0 ? ceny.price : null;
   const mState = String(html).match(/"state"\s*:\s*"(CannotBeBought|Discontinued|SaleEnded)"/);
-  const mText = String(html).match(/predaj bol ukon[cč]en[ýy]|predaj ukon[cč]en[ýy]/i);
+  // len VIDITEĽNÝ element (">Predaj bol ukončený<"); rovnaký text je v prekladovom slovníku
+  // každej stránky ("pd.availability.disabled":"Predaj bol ukončený") a nič neznamená.
+  const mText = String(html).match(/>\s*predaj (?:bol )?ukon[cč]en[ýy]\s*</i);
   const okolie = mText ? String(html).slice(Math.max(0, mText.index - 90), mText.index + 90).replace(/\s+/g, ' ') : '';
   const signal = mState ? `state:${mState[1]}` : (mText ? `text:predaj ukončený …${okolie}…` : null);
   return { dostupne: signal ? false : (cena ? true : null), cena, signal };
@@ -153,7 +155,23 @@ const KONTROLORI = { Notino: kontrolujNotino, Alza: kontrolujAlza };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
-async function nacitajAktivne(supabase, eshop, limit) {
+async function nacitajAktivne(supabase, eshop, limit, znovuOverit = false) {
+  if (znovuOverit) {
+    // zľavy, ktoré recheck stiahol za posledných 24 h (na opätovné overenie a prípadné obnovenie)
+    const od24 = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { data: h, error: errH } = await supabase.from('zlavy_historia').select('zlavy_id')
+      .eq('je_aktivna', false).gte('zaznamene_at', od24);
+    if (errH) throw errH;
+    const ids = [...new Set((h || []).map(x => x.zlavy_id))];
+    let nacitane = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await supabase.from('zlavy').select('*').in('id', ids.slice(i, i + 100))
+        .eq('eshop', eshop).eq('je_aktivna', false).not('odkaz_url', 'is', null);
+      if (error) throw error;
+      nacitane = nacitane.concat(data || []);
+    }
+    return limit ? nacitane.slice(0, limit) : nacitane;
+  }
   let vsetky = [];
   for (let od = 0; ; od += 1000) {
     const { data, error } = await supabase.from('zlavy').select('*').eq('eshop', eshop).eq('je_aktivna', true)
@@ -165,57 +183,64 @@ async function nacitajAktivne(supabase, eshop, limit) {
   return limit ? vsetky.slice(0, limit) : vsetky;
 }
 
-export async function recheck({ supabase, eshop, dryRun = false, limit = null, povolHromadne = false, log = console.log, kontrolor = null } = {}) {
-  const vysl = { eshop, spolu: 0, stiahnute: 0, aktualizovane: 0, bezZmeny: 0, neznamy: 0, zastavene: null };
+export async function recheck({ supabase, eshop, dryRun = false, limit = null, povolHromadne = false, znovuOverit = false, log = console.log, kontrolor = null } = {}) {
+  const vysl = { eshop, spolu: 0, stiahnute: 0, aktualizovane: 0, obnovene: 0, bezZmeny: 0, neznamy: 0, zastavene: null };
   if (!supabase) {
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
   const kontroluj = kontrolor || KONTROLORI[eshop];
   if (!kontroluj) throw new Error(`recheck: nepodporovaný e-shop "${eshop}" (podporované: ${Object.keys(KONTROLORI).join(', ')})`);
 
-  const zlavy = await nacitajAktivne(supabase, eshop, limit);
+  // znovuOverit: skontroluje zľavy stiahnuté za posledných 24 h; ak sú podľa stránky v poriadku → obnoví ich
+  const zlavy = await nacitajAktivne(supabase, eshop, limit, znovuOverit);
   vysl.spolu = zlavy.length;
   if (zlavy.length === 0) { log(`recheck ${eshop}: žiadne aktívne zľavy.`); return vysl; }
 
   log(`\n${'='.repeat(60)}\nRECHECK${dryRun ? ' [DRY-RUN]' : ''} — ${eshop}: ${zlavy.length} aktívnych zliav\n${'='.repeat(60)}`);
   const aktualne = await kontroluj(zlavy, log);
 
-  const rozhodnutia = zlavy.map(z => ({ z, v: vyhodnotZmenu(z, aktualne.get(z.id) || { dostupne: null, cena: null }) }));
+  const rozhodnutia = zlavy.map(z => {
+    const v = vyhodnotZmenu(z, aktualne.get(z.id) || { dostupne: null, cena: null });
+    // v režime znovuOverit je „v poriadku" = obnoviť; stiahnuté a neznáme zostávajú nedotknuté
+    if (znovuOverit && (v.akcia === 'bez_zmeny' || v.akcia === 'aktualizuj')) return { z, v: { ...v, akcia: 'obnov' } };
+    return { z, v };
+  });
   for (const { z, v } of rozhodnutia) {
     const meno = String(z.produkt).slice(0, 55);
     const sig = aktualne.get(z.id)?.signal;
-    if (v.akcia === 'stiahni') { vysl.stiahnute++; log(`  ✗ STIAHNUTÉ   ${meno} (${v.dovod}${sig ? ', signál ' + sig : ''}${v.patch ? `, cena ${v.patch.nova_cena} €, zľava ${v.patch.zlavnene_percento} %` : ''})`); }
+    if (v.akcia === 'obnov') { vysl.obnovene++; log(`  ↺ OBNOVIŤ     ${meno} (podľa stránky v poriadku${v.patch ? `, cena ${v.patch.nova_cena} €, zľava ${v.patch.zlavnene_percento} %` : ''})`); }
+    else if (v.akcia === 'stiahni') { vysl.stiahnute++; log(`  ✗ STIAHNUTÉ   ${meno} (${v.dovod}${sig ? ', signál ' + sig : ''}${v.patch ? `, cena ${v.patch.nova_cena} €, zľava ${v.patch.zlavnene_percento} %` : ''})`); }
     else if (v.akcia === 'aktualizuj') { vysl.aktualizovane++; log(`  ~ CENA        ${meno}: ${z.nova_cena} € → ${v.patch.nova_cena} € (${v.patch.zlavnene_percento} %)`); }
     else if (v.akcia === 'neznamy') { vysl.neznamy++; log(`  ? NEZNÁME     ${meno} (${v.dovod})`); }
     else vysl.bezZmeny++;
   }
 
-  const dovodStopu = poistka(vysl, { povolHromadne });
+  const dovodStopu = poistka(vysl, { povolHromadne: povolHromadne || znovuOverit });
   if (dovodStopu) {
     vysl.zastavene = dovodStopu;
     log(`\n  STOP: ${dovodStopu} — nemení sa nič, skontroluj ručne.`);
   } else if (!dryRun) {
     const teraz = new Date().toISOString();
     for (const { z, v } of rozhodnutia) {
-      if (v.akcia !== 'stiahni' && v.akcia !== 'aktualizuj') continue;
-      const patch = { ...(v.patch || {}), ...(v.akcia === 'stiahni' ? { je_aktivna: false } : {}) };
+      if (v.akcia !== 'stiahni' && v.akcia !== 'aktualizuj' && v.akcia !== 'obnov') continue;
+      const patch = { ...(v.patch || {}), ...(v.akcia === 'stiahni' ? { je_aktivna: false } : {}), ...(v.akcia === 'obnov' ? { je_aktivna: true } : {}) };
       const { error } = await supabase.from('zlavy').update(patch).eq('id', z.id);
       if (error) { log(`    WARN zlavy ${z.id}: ${error.message}`); continue; }
-      if (v.akcia === 'stiahni' && z.produkt_id) {
-        await supabase.from('produkty_katalog').update({ je_aktivny: false }).eq('id', z.produkt_id);
+      if ((v.akcia === 'stiahni' || v.akcia === 'obnov') && z.produkt_id) {
+        await supabase.from('produkty_katalog').update({ je_aktivny: v.akcia === 'obnov' }).eq('id', z.produkt_id);
       }
       await supabase.from('zlavy_historia').insert({
         zlavy_id: z.id,
         nova_cena: patch.nova_cena ?? z.nova_cena,
         povodna_cena: z.povodna_cena,
         zlavnene_percento: patch.zlavnene_percento ?? z.zlavnene_percento,
-        je_aktivna: v.akcia !== 'stiahni',
+        je_aktivna: v.akcia !== 'stiahni', // aktualizuj aj obnov = aktívna
         zaznamene_at: teraz,
       });
     }
   }
 
-  log(`\nRECHECK SÚHRN (${eshop}): skontrolovaných ${vysl.spolu}, stiahnutých ${vysl.stiahnute}, aktualizovaných ${vysl.aktualizovane}, bez zmeny ${vysl.bezZmeny}, neznámych ${vysl.neznamy}${dryRun ? ' [DRY-RUN]' : ''}${vysl.zastavene ? ' [ZASTAVENÉ]' : ''}`);
+  log(`\nRECHECK SÚHRN (${eshop}): skontrolovaných ${vysl.spolu}, stiahnutých ${vysl.stiahnute}, aktualizovaných ${vysl.aktualizovane}, obnovených ${vysl.obnovene}, bez zmeny ${vysl.bezZmeny}, neznámych ${vysl.neznamy}${dryRun ? ' [DRY-RUN]' : ''}${vysl.zastavene ? ' [ZASTAVENÉ]' : ''}`);
   return vysl;
 }
 
@@ -230,7 +255,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let kod = 0;
   for (const e of eshopy) {
     try {
-      const v = await recheck({ eshop: e, dryRun: a.includes('--dry-run'), povolHromadne: a.includes('--povol-hromadne'), limit: l >= 0 ? Number(a[l + 1]) : null });
+      const v = await recheck({ eshop: e, dryRun: a.includes('--dry-run'), povolHromadne: a.includes('--povol-hromadne'), znovuOverit: a.includes('--znovu-overit'), limit: l >= 0 ? Number(a[l + 1]) : null });
       if (v.zastavene) kod = 2;
     } catch (err) {
       console.error(`recheck ${e} zlyhal:`, err);
