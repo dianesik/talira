@@ -1130,18 +1130,26 @@ function vykresli(posunNaVrch) {
     const vsetky = filtrovane();
     const bezFiltra = stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.ceny && stav.minZlava <= 0 && !stav.eshopFilter;
 
-    // Výber dňa: 4 dámske beauty produkty s veľkou zľavou z rôznych e-shopov
-    let vyber = [];
+    // Výber dňa: ak admin niektoré zľavy označil (hero_vyber), ukážeme tie v jeho poradí;
+    // inak automaticky 4 dámske beauty produkty s veľkou zľavou z rôznych e-shopov.
+    let vyber = [], heroPouzite = false;
     if (bezFiltra) {
-        const pocty = {};
-        for (const z of premiesajDna(zlavy.filter(z => BEAUTY.includes(z._kat) && !jePanske(z) && z.obrazok_url && (z.zlavnene_percento || 0) >= 45))) {
-            if ((pocty[z.eshop] || 0) >= 2) continue;
-            pocty[z.eshop] = (pocty[z.eshop] || 0) + 1;
-            vyber.push(z);
-            if (vyber.length === 4) break;
+        const hero = zlavy.filter(z => z.hero_vyber && z.obrazok_url)
+            .sort((a, b) => (a.hero_poradie || 0) - (b.hero_poradie || 0)).slice(0, 4);
+        if (hero.length) {
+            vyber = hero;
+            heroPouzite = true;
+        } else {
+            const pocty = {};
+            for (const z of premiesajDna(zlavy.filter(z => BEAUTY.includes(z._kat) && !jePanske(z) && z.obrazok_url && (z.zlavnene_percento || 0) >= 45))) {
+                if ((pocty[z.eshop] || 0) >= 2) continue;
+                pocty[z.eshop] = (pocty[z.eshop] || 0) + 1;
+                vyber.push(z);
+                if (vyber.length === 4) break;
+            }
         }
     }
-    const maVyber = vyber.length === 4;
+    const maVyber = heroPouzite ? vyber.length >= 1 : vyber.length === 4;
     document.getElementById('vyber-obal').style.display = maVyber ? '' : 'none';
     if (maVyber) document.getElementById('vyber').innerHTML = vyber.map((z, i) => karta(z, i)).join('');
 
@@ -1160,7 +1168,7 @@ function vykresli(posunNaVrch) {
     const ukazane = Math.min(stav.zobrazene, zoznam.length);
     document.getElementById('viac').hidden = zoznam.length <= NA_STRANU;
     document.getElementById('postup').style.width = (zoznam.length ? ukazane / zoznam.length * 100 : 0) + '%';
-    document.getElementById('viac-text').textContent = `Vidíš ${ukazane} z ${zoznam.length}`;
+    document.getElementById('viac-text').textContent = `Vidíte ${ukazane} z ${zoznam.length}`;
     document.getElementById('viac-btn').style.display = ukazane < zoznam.length ? '' : 'none';
 
     if (posunNaVrch) {
