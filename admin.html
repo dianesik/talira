@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin | Bohatí bez peňazí</title>
+  <title>Admin | Talira</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
   <script>
     const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
     const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -18,20 +18,20 @@
        DIZAJN SYSTÉM — TOKENY
     ═══════════════════════════════════════════ */
     :root {
-      --bg:          #faeef6;
+      --bg:          #F8F1EE;
       --surface:     #FFFFFF;
-      --surface-2:   #fdf6fb;
-      --border:      #eacfdf;
-      --border-strong: #d8afc8;
+      --surface-2:   #FBF7F5;
+      --border:      #E6D5D0;
+      --border-strong: #CDB1AA;
 
-      --text:        #111827;
-      --text-2:      #374151;
-      --text-3:      #6B7280;
+      --text:        #2B1714;
+      --text-2:      #4A312C;
+      --text-3:      #7A6560;
 
-      --accent:      #d90065;
-      --accent-hover:#b80057;
-      --accent-bg:   #fce8f2;
-      --accent-text: #9b0047;
+      --accent:      #8C1D3B;
+      --accent-hover:#6E1530;
+      --accent-bg:   #F5E6E8;
+      --accent-text: #6A1A2D;
 
       --success:     #3CCBDA;
       --success-bg:  #E5F9FB;
@@ -52,20 +52,20 @@
     }
 
     [data-theme="dark"] {
-      --bg:          #1c0d17;
-      --surface:     #2a1120;
-      --surface-2:   #3a1a2e;
-      --border:      #4a2038;
-      --border-strong: #5e2d49;
+      --bg:          #1E1112;
+      --surface:     #2A1819;
+      --surface-2:   #3A2325;
+      --border:      #4B2F30;
+      --border-strong: #614041;
 
       --text:        #F9FAFB;
       --text-2:      #9CA3AF;
       --text-3:      #6B7280;
 
-      --accent:      #f472b6;
-      --accent-hover:#ec4899;
-      --accent-bg:   #1f1118;
-      --accent-text: #fbcfe8;
+      --accent:      #E37C8B;
+      --accent-hover:#D45A6D;
+      --accent-bg:   #3A1A20;
+      --accent-text: #F4C7CD;
 
       --success-bg:  #082a2e;
       --success-text:#5de0ea;
@@ -114,7 +114,7 @@
     }
     .badge-green  { background: var(--success-bg); color: var(--success-text); }
     .badge-red    { background: var(--danger-bg);  color: var(--danger-text);  }
-    .badge-amber  { background: #f2f9c8;            color: #6b7a00;             } /* lime – Pantone 6424 C */
+    .badge-amber  { background: #F6E9DC;            color: #7A4A2A;             } /* karamel */
     .badge-navrh  { background: #fff; color: var(--accent); border: 1px dashed var(--accent); } /* navrhnutá kategória na potvrdenie */
     .badge-pink   { background: var(--accent-bg);  color: var(--accent-text);  }
     .badge-gray   { background: var(--surface-2);  color: var(--text-2);       }
@@ -166,7 +166,7 @@
       background: var(--accent); color: #fff; border: none;
       font-size: 22px; font-weight: 300; padding: 0;
       justify-content: center;
-      box-shadow: 0 4px 12px rgba(217,0,101,.35);
+      box-shadow: 0 4px 12px rgba(140,29,59,.35);
       transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
     }
     .fab:hover { background: var(--accent-hover); transform: scale(1.07); }
@@ -325,6 +325,8 @@
       flex-shrink: 0;
     }
     .sb-logo img { height: 36px; object-fit: contain; display: block; }
+    .logo-talira { font-family: 'Dancing Script', cursive; font-weight: 700; font-size: 38px; line-height: 1.1; color: var(--accent); display: block; }
+    .login-box .logo-talira { font-size: 52px; text-align: center; margin-bottom: 8px; }
 
     .sb-nav {
       flex: 1; display: flex; flex-direction: column;
@@ -664,13 +666,13 @@
     .ak-nazov { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.3; margin-top: 2px; }
     .ak-zlava {
       display: inline-flex; align-items: center; gap: 6px;
-      background: #f2f9c8; border: 1px solid #C0DA00;
+      background: #F6E9DC; border: 1px solid #D2A27C;
       border-radius: 6px; padding: 6px 10px;
     }
-    .ak-zlava-text { font-size: 13px; font-weight: 500; color: #6b7a00; }
+    .ak-zlava-text { font-size: 13px; font-weight: 500; color: #7A4A2A; }
     .ak-kod {
       font-family: var(--mono); font-size: 12px; font-weight: 700;
-      background: #fff; border: 1px solid #a8c000;
+      background: #fff; border: 1px solid #C9976F;
       padding: 3px 8px; border-radius: 4px; color: #4a5500; letter-spacing: 0.1em;
     }
     .ak-datumu { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
@@ -769,7 +771,7 @@
     .bulk-bar-btn.zrusit { background: rgba(255,255,255,0.2); color: #fff; }
     .bulk-bar-btn.zrusit:hover { background: rgba(255,255,255,0.35); }
     .bulk-bar-btn.vymazat { background: #fff; color: var(--danger); }
-    .bulk-bar-btn.vymazat:hover { background: #ffe4e4; }
+    .bulk-bar-btn.vymazat:hover { background: #F9E3E3; }
     .bulk-bar-btn.vybrat-vsetky { background: rgba(255,255,255,0.15); color: #fff; }
     .bulk-bar-btn.vybrat-vsetky:hover { background: rgba(255,255,255,0.3); }
     .bulk-bar-btn.publikovat { background: #fff; color: var(--success-text,#1a8a96); }
@@ -778,7 +780,7 @@
     .bulk-bar-btn.zamietnut:hover { background: rgba(255,255,255,0.25); }
     .drag-sel-rect {
       position: fixed; border: 2px dashed var(--accent);
-      background: rgba(217,0,101,0.08); pointer-events: none;
+      background: rgba(140,29,59,0.08); pointer-events: none;
       z-index: 9999; border-radius: 4px;
     }
     .produkt-karta.drag-hover,
@@ -896,8 +898,8 @@
     }
     .sk-stat-chip:hover { border-color: var(--border-strong); color: var(--text); }
     .sk-stat-chip .sk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
-    .sk-stat-chip.chip-new .sk-dot  { background: #C0DA00; }
-    .sk-stat-chip.chip-new.aktivny  { background: #f2f9c8; border-color: #C0DA00; color: #6b7a00; }
+    .sk-stat-chip.chip-new .sk-dot  { background: #D2A27C; }
+    .sk-stat-chip.chip-new.aktivny  { background: #F6E9DC; border-color: #D2A27C; color: #7A4A2A; }
     .sk-stat-chip.chip-ok .sk-dot   { background: var(--success); }
     .sk-stat-chip.chip-ok.aktivny   { background: var(--success-bg); border-color: var(--success); color: var(--success-text); }
     .sk-stat-chip.chip-rej .sk-dot  { background: var(--danger); }
@@ -915,7 +917,7 @@
       position: relative; cursor: pointer;
       transition: border-color 0.1s;
     }
-    .sk-karta.new-stav    { border-left-color: #C0DA00; }
+    .sk-karta.new-stav    { border-left-color: #D2A27C; }
     .sk-karta.ok-stav     { border-left-color: var(--success); opacity: 0.75; }
     .sk-karta.rej-stav    { border-left-color: var(--danger);  opacity: 0.5;  }
     .sk-karta.vybrata     { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -1185,7 +1187,7 @@
 <!-- ═══════════ PRIHLASENIE ═══════════ -->
 <div class="login-wrap" id="login-wrap">
   <div class="login-box" id="login-box" style="display:none;">
-    <img src="logo.png" alt="Bohatí bez peňazí">
+    <span class="logo-talira">Talira</span>
     <h1>Prihlásenie administrátora</h1>
     <p class="login-sub">Zadaj prihlasovacie údaje pre správu obsahu.</p>
     <div class="form-row">
@@ -1212,7 +1214,7 @@
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="sb-logo">
-        <img src="logo.png" alt="Bohatí bez peňazí">
+        <span class="logo-talira">Talira</span>
       </div>
 
       <nav class="sb-nav" aria-label="Hlavná navigácia">
@@ -3043,10 +3045,10 @@
   /* Maketa produktu, keď e-shop fotku nemá (rovnaká ako na webe) */
   var FOTO_MAKETA = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">' +
-    '<rect x="50" y="34" width="60" height="48" rx="5" fill="#faf2f6" stroke="#e2d1d9" stroke-width="2"/>' +
-    '<path d="M50 50h60" stroke="#e2d1d9" stroke-width="2"/>' +
-    '<path d="M80 34v48" stroke="#e2d1d9" stroke-width="2"/>' +
-    '<text x="80" y="102" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#b9aab1">Bez fotky</text>' +
+    '<rect x="50" y="34" width="60" height="48" rx="5" fill="#FBF7F5" stroke="#E6D5D0" stroke-width="2"/>' +
+    '<path d="M50 50h60" stroke="#E6D5D0" stroke-width="2"/>' +
+    '<path d="M80 34v48" stroke="#E6D5D0" stroke-width="2"/>' +
+    '<text x="80" y="102" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#B3A09A">Bez fotky</text>' +
     '</svg>');
   var FOTO_MAKETA_HTML = '<img class="foto-maketa" src="' + FOTO_MAKETA + '" alt="Bez fotky">';
 

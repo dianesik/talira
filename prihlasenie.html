@@ -16,16 +16,16 @@
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
            Vstupná stránka (prihlasenie.html). Rovnaké názvy tokenov ako v index.html.
            =================================================================== */
-        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Dancing+Script:wght@500;600;700&display=swap');
 
         :root {
             /* ---------- Farby ---------- */
-            --farba-akcent: #E4016F;                 /* Magenta – tlačidlá, zvýraznené slová */
+            --farba-akcent: #8C1D3B;                 /* Magenta – tlačidlá, zvýraznené slová */
             --farba-akcent-text: #FFFFFF;            /* Text na magente */
-            --farba-ruzova: #FF80BD;                 /* Banner, pätička, ružový blok */
-            --farba-ruzova-jemna: #FFE6F2;           /* Jemné ružové plochy */
-            --farba-limetka: #A8FD63;                /* Nálepky, zvýrazňovač */
-            --farba-limetka-jemna: #F1FFE5;          /* Jemné limetkové plochy */
+            --farba-ruzova: #4A1A24;                 /* Banner, pätička, ružový blok */
+            --farba-ruzova-jemna: #F6E7E8;           /* Jemné ružové plochy */
+            --farba-limetka: #EBCDB2;                /* Nálepky, zvýrazňovač */
+            --farba-limetka-jemna: #FAF0E8;          /* Jemné limetkové plochy */
             --farba-pozadia: #FFFFFF;                /* Pozadie stránky */
             --farba-plocha: #F4F4F4;                 /* Sivá plocha (pole e-mailu) */
             --farba-textu: #1E1E1E;                  /* Hlavný text */
@@ -39,9 +39,10 @@
             --font-text: 'Figtree', sans-serif;              /* Bežný text */
             --font-ui: 'Unbounded', sans-serif;              /* Tlačidlá, štítky, banner */
             --font-nadpis: 'Figtree', sans-serif;            /* Nadpisy */
-            --font-logo: 'Playfair Display', serif;          /* Logo a kurzíva v nadpisoch */
+            --font-kurziva: 'Playfair Display', serif;
+            --font-logo: 'Dancing Script', cursive;          /* Logo a kurzíva v nadpisoch */
             --hrubka-nadpis: 300;
-            --tracking-logo: 0.115em;
+            --tracking-logo: 0.01em;
             --tracking-stitok: 0.06em;
 
             /* ---------- Tvary ---------- */
@@ -73,7 +74,7 @@
         /* ============ BEŽIACI PÁS ZLIAV ============ */
         .pas {
             background: var(--farba-ruzova);
-            color: #000;
+            color: #fff;
             font-family: var(--font-ui);
             font-weight: 700;
             font-size: 0.78em;
@@ -105,8 +106,8 @@
         }
         .logo-blok { text-decoration: none; display: block; }
         .logo {
-            font-family: var(--font-logo); font-weight: 500;
-            font-size: 38px; letter-spacing: var(--tracking-logo); line-height: 1;
+            font-family: var(--font-logo); font-weight: 700; color: var(--farba-akcent);
+            font-size: 48px; letter-spacing: var(--tracking-logo); line-height: 1;
         }
         .tagline { font-size: 0.82em; color: var(--farba-textu-jemny); margin-top: 4px; }
         .hlavicka-akcie { display: flex; align-items: center; gap: 22px; }
@@ -150,7 +151,7 @@
             margin: 0 0 26px;
         }
         .hero h1 .kurziva {
-            font-family: var(--font-logo); font-style: italic; font-weight: 400;
+            font-family: var(--font-kurziva); font-style: italic; font-weight: 400;
             color: var(--farba-akcent); letter-spacing: -0.02em;
         }
         .hero-popis {
@@ -247,7 +248,7 @@
             font-family: var(--font-nadpis); font-weight: var(--hrubka-nadpis);
             font-size: clamp(2rem, 4vw, 3.3rem); line-height: 1.05; letter-spacing: -0.03em; margin: 0;
         }
-        .sekcia h2 .kurziva { font-family: var(--font-logo); font-style: italic; font-weight: 400; color: var(--farba-akcent); }
+        .sekcia h2 .kurziva { font-family: var(--font-kurziva); font-style: italic; font-weight: 400; color: var(--farba-akcent); }
         .sekcia-uvod { color: var(--farba-textu-jemny); font-size: 1.05em; margin: 0; max-width: 440px; }
 
         .krok {
@@ -256,7 +257,7 @@
         }
         .krok:last-child { border-bottom: 1px solid var(--farba-hairline); }
         .krok-cislo {
-            font-family: var(--font-logo); font-style: italic; font-size: 3.4em; line-height: .9; color: var(--farba-akcent);
+            font-family: var(--font-kurziva); font-style: italic; font-size: 3.4em; line-height: .9; color: var(--farba-akcent);
         }
         .krok h3 { font-family: var(--font-nadpis); font-weight: 400; font-size: 1.6em; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
         .krok p { margin: 0; color: var(--farba-textu-jemny); }
@@ -270,11 +271,11 @@
         .viditelne .zvyraznit, .zvyraznit.viditelne { background-size: 100% 38%; }
 
         /* ============ RUŽOVÝ BLOK – AI ASISTENTKA ============ */
-        .ruzovy { background: var(--farba-ruzova); color: #000; }
+        .ruzovy { background: var(--farba-ruzova); color: #fff; }
         .ruzovy .sekcia { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
-        .ruzovy h2 .kurziva { color: #000; }
-        .ruzovy .sekcia-uvod { color: #1b1b1b; margin-top: 22px; }
-        .ruzovy .nadstitok { color: #000; }
+        .ruzovy h2 .kurziva { color: var(--farba-limetka); }
+        .ruzovy .sekcia-uvod { color: #f1e4e0; margin-top: 22px; }
+        .ruzovy .nadstitok { color: var(--farba-limetka); }
 
         .demo {
             background: #fff; border-radius: var(--radius-karta); padding: 26px;
@@ -306,7 +307,7 @@
         .notifikacia.zobrazena { opacity: 1; transform: none; }
         .notif-ikona {
             width: 36px; height: 36px; border-radius: 10px; background: var(--farba-akcent); flex-shrink: 0;
-            display: grid; place-items: center; font-family: var(--font-logo); font-style: italic; font-size: 1.2em;
+            display: grid; place-items: center; font-family: var(--font-kurziva); font-style: italic; font-size: 1.2em;
         }
         .notif-text { font-size: 0.88em; line-height: 1.35; }
         .notif-text b { font-weight: 600; }
@@ -345,7 +346,7 @@
             padding: 26px 30px; background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); border-radius: var(--radius-karta);
         }
         .archiv-pata p { margin: 0; font-size: 1.15em; }
-        .archiv-pata p .kurziva { font-family: var(--font-logo); font-style: italic; }
+        .archiv-pata p .kurziva { font-family: var(--font-kurziva); font-style: italic; }
 
         /* Skeleton */
         .skeleton { background: linear-gradient(90deg, #f1f1f1 25%, #fafafa 50%, #f1f1f1 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: 8px; }
@@ -354,20 +355,20 @@
         /* ============ ZÁVER ============ */
         .zaver { text-align: center; padding-top: 120px; padding-bottom: 120px; }
         .zaver-logo {
-            font-family: var(--font-logo); font-weight: 500; letter-spacing: var(--tracking-logo);
+            font-family: var(--font-logo); font-weight: 700; letter-spacing: var(--tracking-logo); color: var(--farba-akcent);
             font-size: clamp(4rem, 14vw, 11rem); line-height: .9; margin: 0 0 18px;
         }
         .zaver p { color: var(--farba-textu-jemny); font-size: 1.1em; margin: 0 auto 32px; max-width: 460px; }
         .zaver .email-pole { margin: 0 auto; }
 
         /* ============ PÄTIČKA (ako na indexe) ============ */
-        .paticka { background: var(--farba-ruzova); color: #000; border-top: 1px solid #000; }
+        .paticka { background: var(--farba-ruzova); color: #fff; border-top: 1px solid var(--farba-akcent); }
         .paticka-vnutro { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 40px; }
         .paticka h4 { font-family: var(--font-ui); font-weight: 700; font-size: 0.95em; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 10px; }
         .paticka p { margin: 0; max-width: 340px; font-family: var(--font-ui); font-size: 0.82em; line-height: 1.6; }
         .paticka nav { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-ui); font-size: 0.78em; }
         .paticka nav a { text-decoration: none; border-bottom: 1px solid transparent; align-self: flex-start; }
-        .paticka nav a:hover { border-bottom-color: #000; }
+        .paticka nav a:hover { border-bottom-color: #fff; }
 
         /* ============ MODÁLNE OKNÁ ============ */
         .modal-obal {
@@ -387,7 +388,7 @@
         }
         .modal-zavri:hover { background: #e6e6e6; }
         .modal h2 { font-family: var(--font-nadpis); font-weight: var(--hrubka-nadpis); font-size: 2em; letter-spacing: -0.02em; margin: 0 0 6px; line-height: 1.1; }
-        .modal h2 .kurziva { font-family: var(--font-logo); font-style: italic; color: var(--farba-akcent); }
+        .modal h2 .kurziva { font-family: var(--font-kurziva); font-style: italic; color: var(--farba-akcent); }
         .modal-podnadpis { color: var(--farba-textu-jemny); margin: 0 0 26px; font-size: 0.95em; }
         .pole { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
         .pole label { font-family: var(--font-ui); font-size: 0.66em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); }
@@ -405,8 +406,8 @@
         .prepinac { text-align: center; font-size: 0.88em; color: var(--farba-textu-jemny); margin: 18px 0 0; }
         .prepinac button { background: none; border: none; padding: 0; font: inherit; color: var(--farba-textu); font-weight: 600; text-decoration: underline; cursor: pointer; }
         .hlaska { display: none; font-size: 0.88em; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
-        .hlaska.chyba { background: var(--farba-ruzova-jemna); color: #9b0049; }
-        .hlaska.uspech { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); color: #1e3d05; }
+        .hlaska.chyba { background: var(--farba-ruzova-jemna); color: #7A1F35; }
+        .hlaska.uspech { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); color: #5A3322; }
         .hlaska.viditelna { display: block; }
 
         /* ============ RESPONZIVITA ============ */
