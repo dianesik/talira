@@ -154,6 +154,7 @@
         .vybrane:empty { display: none; }
         .vybrany-stitok { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86em; background: var(--farba-ruzova-jemna); color: #9b0049; border-radius: var(--radius-tlacidlo); padding: 6px 8px 6px 14px; }
         .vybrany-stitok button { width: 22px; height: 22px; border-radius: 50%; border: none; background: #fff; cursor: pointer; font-size: 0.8em; line-height: 1; }
+        .zrus-vsetky { background: none; border: none; cursor: pointer; font-family: var(--font-ui); font-size: 0.78em; font-weight: 600; color: var(--farba-akcent); text-decoration: underline; padding: 6px 4px; }
 
         /* ============ POZDRAV ============ */
         .pozdrav { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; padding-top: 40px; padding-bottom: 34px; flex-wrap: wrap; }
@@ -997,9 +998,18 @@ function vyplnVybrane() {
     if (stav.ceny) stitky.push(['ceny', stav.ceny === '0-20' ? 'Do 20 €' : stav.ceny === '20-50' ? '20–50 €' : stav.ceny === '50-100' ? '50–100 €' : '100 € +']);
     if (stav.minZlava > 0) stitky.push(['minZlava', `Zľava ${stav.minZlava} %+`]);
     document.getElementById('vybrane').innerHTML = stitky.map(([k, t]) =>
-        `<span class="vybrany-stitok">${esc(t)}<button data-zrus="${k}" aria-label="Zrušiť ${esc(t)}">✕</button></span>`).join('');
+        `<span class="vybrany-stitok">${esc(t)}<button data-zrus="${k}" aria-label="Zrušiť ${esc(t)}">✕</button></span>`).join('')
+        + (stitky.length > 1 ? `<button class="zrus-vsetky" data-zrus-vsetky>Zrušiť všetky</button>` : '');
 }
 document.getElementById('vybrane').addEventListener('click', e => {
+    if (e.target.closest('[data-zrus-vsetky]')) {
+        Object.assign(stav, { pod: 'všetky', typ: 'všetky', znacka: '', eshopFilter: '', ceny: '', minZlava: 0, zobrazene: NA_STRANU });
+        document.querySelectorAll('[data-eshop]').forEach(x => x.classList.toggle('aktivny', x.dataset.eshop === ''));
+        document.querySelectorAll('[data-ceny]').forEach(x => x.classList.toggle('aktivny', x.dataset.ceny === ''));
+        document.querySelectorAll('[data-minzlava]').forEach(x => x.classList.toggle('aktivny', Number(x.dataset.minzlava) === 0));
+        vykresli();
+        return;
+    }
     const b = e.target.closest('[data-zrus]');
     if (!b) return;
     if (b.dataset.zrus === 'pod') stav.pod = 'všetky';
