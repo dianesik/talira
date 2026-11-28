@@ -232,6 +232,7 @@
         .akcie-prazdne { grid-column: 1 / -1; color: var(--farba-textu-jemny); padding: 24px; text-align: center; background: var(--farba-plocha); border-radius: var(--radius-karta); }
 
         /* ============ FILTER PANEL ============ */
+        .filtre-tlacidlo, .filtre-sheet-hlava, .filtre-clona, .filtre-zavri { display: none; }
         .filter-riadky { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; margin-bottom: 18px; }
         .filter-riadok { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
         .filter-riadok::-webkit-scrollbar { display: none; }
@@ -379,6 +380,16 @@
             .akcie-filtre { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--odsadenie)); padding: 0 var(--odsadenie) 2px; }
             .akcie-filtre::-webkit-scrollbar { display: none; }
             .akcie-filtre .chip { flex-shrink: 0; }
+            /* Filtre ako spodný bottom-sheet na mobile */
+            .filtre-tlacidlo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-ui); font-weight: 600; font-size: 0.78em; padding: 11px 18px; border-radius: var(--radius-tlacidlo); border: 1.5px solid var(--farba-hairline); background: #fff; cursor: pointer; margin: 6px 0 16px; }
+            .filtre-clona { position: fixed; inset: 0; z-index: 105; background: rgba(0,0,0,.4); }
+            .filtre-clona.otvorene { display: block; }
+            .filter-riadky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 110; background: #fff; border-radius: 18px 18px 0 0; max-height: 82vh; overflow-y: auto; transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); padding: 0 18px 24px; gap: 16px; box-shadow: 0 -10px 40px rgba(0,0,0,.2); margin: 0; }
+            .filter-riadky.otvorene { transform: none; }
+            .filtre-sheet-hlava { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #fff; padding: 16px 0 12px; border-bottom: 1px solid var(--farba-hairline); font-family: var(--font-ui); font-size: 1.05em; z-index: 1; }
+            .filtre-zavri { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--farba-plocha); cursor: pointer; font-size: 0.9em; }
+            .filter-riadky .filter-riadok { flex-wrap: wrap; overflow: visible; }
+            .filter-riadky .slider { max-width: none; flex: 1; }
             .listky { grid-template-columns: 1fr; }
             /* Panel kategórií na mobile: rozbalí sa pod lištou, stĺpce pod sebou */
             .kat-panel { max-height: 70vh; overflow-y: auto; }
@@ -482,7 +493,10 @@
 
         <div class="sekcia-hlava"><h2 id="nadpis-produkty">Všetky zľavy</h2></div>
         <div class="vybrane" id="vybrane"></div>
+        <button class="filtre-tlacidlo" id="filtre-tlacidlo" onclick="prepniFiltre(true)">Filtre a zoradenie</button>
+        <div class="filtre-clona" id="filtre-clona" onclick="prepniFiltre(false)"></div>
         <div class="filter-riadky" id="filter-riadky">
+            <div class="filtre-sheet-hlava"><strong>Filtre a zoradenie</strong><button class="filtre-zavri" onclick="prepniFiltre(false)" aria-label="Zavrieť">✕</button></div>
             <div class="filter-riadok" id="zoradenie">
                 <span class="filter-stitok">Zoradiť</span>
                 <button class="chip aktivny" data-zorad="dna">Odporúčané</button>
@@ -1101,6 +1115,12 @@ document.getElementById('slider-zlava').addEventListener('input', e => {
     stav.zobrazene = NA_STRANU;
     vykresli();
 });
+// Mobilný bottom-sheet filtrov
+function prepniFiltre(otvor) {
+    document.getElementById('filter-riadky').classList.toggle('otvorene', otvor);
+    document.getElementById('filtre-clona').classList.toggle('otvorene', otvor);
+    document.body.classList.toggle('zamknute', otvor);
+}
 document.getElementById('akcie-filtre').addEventListener('click', e => {
     const b = e.target.closest('[data-akcie-eshop]');
     if (!b) return;
