@@ -22,13 +22,13 @@
 
         :root {
             /* ---------- Farby ---------- */
-            --farba-akcent: #8C1D3B;                 /* Magenta – nálepky so zľavou, akcenty */
+            --farba-akcent: #E4016F;                 /* Magenta – nálepky so zľavou, akcenty */
             --farba-akcent-text: #FFFFFF;
-            --farba-ruzova: #4A1A24;                 /* Banner, pätička */
-            --farba-ruzova-jemna: #F6E7E8;
-            --farba-limetka: #EBCDB2;                /* Kupóny, úspora, zvýraznenie */
-            --farba-limetka-jemna: #FAF0E8;
-            --farba-limetka-tmava: #5A3322;          /* Text na limetkovej */
+            --farba-ruzova: #FF80BD;                 /* Banner, pätička */
+            --farba-ruzova-jemna: #FFE6F2;
+            --farba-limetka: #A8FD63;                /* Kupóny, úspora, zvýraznenie */
+            --farba-limetka-jemna: #F1FFE5;
+            --farba-limetka-tmava: #2d5a0b;          /* Text na limetkovej */
             --farba-pozadia: #FFFFFF;
             --farba-plocha: #F4F4F4;                 /* Pozadie obrázkov a polí */
             --farba-textu: #1E1E1E;
@@ -71,7 +71,7 @@
         .kurziva { font-family: var(--font-kurziva); font-style: italic; font-weight: 400; }
 
         /* ============ BANNER – bežiaci pás s odkazmi ============ */
-        .pas { background: var(--farba-ruzova); color: #fff; font-family: var(--font-ui); font-weight: 700; font-size: 0.74em; letter-spacing: var(--tracking-stitok); text-transform: uppercase; overflow: hidden; white-space: nowrap; }
+        .pas { background: var(--farba-ruzova); color: #000; font-family: var(--font-ui); font-weight: 700; font-size: 0.74em; letter-spacing: var(--tracking-stitok); text-transform: uppercase; overflow: hidden; white-space: nowrap; }
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
         .pas:hover .pas-stopa, .pas:focus-within .pas-stopa { animation-play-state: paused; }
         .pas-polozka { display: inline-flex; align-items: center; gap: 22px; padding: 10px 0 10px 22px; }
@@ -152,7 +152,7 @@
         /* Vybrané filtre pod lištou */
         .vybrane { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 12px; }
         .vybrane:empty { display: none; }
-        .vybrany-stitok { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86em; background: var(--farba-ruzova-jemna); color: #7A1F35; border-radius: var(--radius-tlacidlo); padding: 6px 8px 6px 14px; }
+        .vybrany-stitok { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86em; background: var(--farba-ruzova-jemna); color: #9b0049; border-radius: var(--radius-tlacidlo); padding: 6px 8px 6px 14px; }
         .vybrany-stitok button { width: 22px; height: 22px; border-radius: 50%; border: none; background: #fff; cursor: pointer; font-size: 0.8em; line-height: 1; }
 
         /* ============ POZDRAV ============ */
@@ -221,7 +221,7 @@
         .listok-zlava.dlhe { font-size: 0.8em; }
         .kod {
             font-family: var(--font-ui); font-weight: 700; font-size: 0.66em; letter-spacing: 0.04em; white-space: nowrap;
-            background: var(--farba-limetka-jemna); border: 1px dashed #C9976F; border-radius: 6px; padding: 6px 8px;
+            background: var(--farba-limetka-jemna); border: 1px dashed #6fc22b; border-radius: 6px; padding: 6px 8px;
             cursor: pointer; transition: background .2s;
         }
         .kod:hover, .kod.skopirovany { background: var(--farba-limetka); }
@@ -304,7 +304,7 @@
         .archiv-pas .ui { font-size: 0.72em; font-weight: 600; }
 
         /* ============ PÄTIČKA ============ */
-        .paticka { background: var(--farba-ruzova); color: #fff; border-top: 1px solid var(--farba-akcent); margin-top: 90px; }
+        .paticka { background: var(--farba-ruzova); color: #000; border-top: 1px solid #000; margin-top: 90px; }
         .paticka-vnutro { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 40px; font-family: var(--font-ui); font-size: 0.8em; }
         .paticka h4 { font-size: 1.15em; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 10px; }
         .paticka p { margin: 0; max-width: 320px; line-height: 1.6; }
@@ -335,7 +335,7 @@
         .detail-info { background: var(--farba-plocha); border-radius: 12px; padding: 14px 16px; font-size: 0.9em; color: var(--farba-textu-jemny); display: flex; flex-direction: column; gap: 6px; }
         .detail-info b { color: var(--farba-textu); font-weight: 600; }
         .detail-info p { margin: 0; white-space: pre-line; color: var(--farba-textu); line-height: 1.6; }
-        .detail-kupon { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--farba-limetka-jemna); border: 1px dashed #C9976F; border-radius: 12px; padding: 12px 14px; font-size: 0.9em; }
+        .detail-kupon { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--farba-limetka-jemna); border: 1px dashed #6fc22b; border-radius: 12px; padding: 12px 14px; font-size: 0.9em; }
         .detail-kupon .kod { font-size: 0.82em; }
         .detail .btn-tmave { width: 100%; padding: 16px; margin-top: auto; }
         .detail-akcie { display: flex; gap: 10px; }
