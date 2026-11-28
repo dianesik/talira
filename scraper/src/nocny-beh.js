@@ -1,0 +1,204 @@
+// Spúšťač nočných úloh (volá ho Plánovač úloh Windows).
+//
+//   node src/nocny-beh.js teta|notino|recheck        ostrý beh
+//   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
+//
+// Čo robí:
+//   1. počká na zámok (v jednom okamihu beží len jedna úloha → Notino scraper a recheck sa nebijú)
+//   2. git pull --ff-only (len na vetve master; pri chybe pokračuje so starým kódom a upozorní)
+//   3. spustí scraper/recheck, výstup ukladá do logs/RRRR-MM-DD_HHMM_<úloha>.log
+//   4. vyhodnotí beh: pád (kód ≠ 0), "0 produktov", zastavenie poistkou (STOP:)
+//   5. pri probléme pošle e-mail (notify.js); bez nastaveného SMTP zapíše logs/ALERT_*.txt
+// Kód skončenia: 0 = v poriadku, 1 = problém.
+
+import 'dotenv/config';
+import { spawn, execFile } from 'node:child_process';
+import { createWriteStream, mkdirSync, writeFileSync, readFileSync, unlinkSync, statSync, existsSync } from 'node:fs';
+import { dirname, resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { posliEmail } from './notify.js';
+
+const KOREN = resolve(dirname(fileURLToPath(import.meta.url)), '..');   // scraper/
+const REPO = resolve(KOREN, '..');
+const LOGY = join(KOREN, 'logs');
+const ZAMOK = join(LOGY, '.zamok.json');
+const MAX_CAKANIE_MS = 4 * 3600 * 1000;       // ako dlho čaká na zámok
+const STARY_ZAMOK_MS = 5 * 3600 * 1000;       // zámok starší ako toto sa ignoruje
+const LIMIT_BEHU_MS = Number(process.env.NOC_LIMIT_HODIN || 4) * 3600 * 1000;
+
+// Každý krok = jeden príkaz; `nula` = regex, ktorý v logu znamená "scraper nenašiel nič".
+export const JOBY = {
+  teta: {
+    nazov: 'Teta Drogéria',
+    kroky: [{ args: ['src/tetadrogeria-scraper.js', '--min-zlava', '40'], nula: /Po filtrácii: \d+ produktov \(z 0 celkom\)/, testArgs: ['--limit', '20'] }],
+  },
+  notino: {
+    nazov: 'Notino',
+    kroky: [
+      { args: ['src/notino-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
+      { args: ['src/notino-scraper.js', '--url', '/parfemy/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
+    ],
+  },
+  recheck: {
+    nazov: 'Recheck zliav',
+    kroky: [{ args: ['src/recheck.js', '--eshop', 'vsetky'], nula: null, testArgs: ['--limit', '3'] }],
+  },
+};
+
+// ── Čisté funkcie (testované) ────────────────────────────────────────────────
+
+/** Vyhodnotí jeden krok. Vráti zoznam problémov (prázdny = v poriadku). */
+export function vyhodnotKrok({ kod, riadky, nula }) {
+  const problemy = [];
+  if (kod !== 0) problemy.push(`proces skončil s chybou (kód ${kod})`);
+  if (nula && riadky.some(r => nula.test(r))) problemy.push('scraper nenašiel žiadne produkty (0) — možná zmena webu alebo blokovanie');
+  for (const r of riadky) {
+    if (/\bSTOP:/.test(r)) problemy.push(`poistka zastavila beh: ${r.replace(/^\s+/, '')}`);
+  }
+  return problemy;
+}
+
+/** Riadky, ktoré stoja za zmienku v upozornení (súhrny). */
+export function kluceRiadky(riadky) {
+  return riadky.filter(r => /(CELKOVO ULOŽENÝCH|SÚHRN|SÚHRN:|Schválené:|Zamietnuté:)/.test(r)).map(r => r.trim());
+}
+
+const dvaCisla = n => String(n).padStart(2, '0');
+function casovaZnacka(d = new Date()) {
+  return `${d.getFullYear()}-${dvaCisla(d.getMonth() + 1)}-${dvaCisla(d.getDate())}_${dvaCisla(d.getHours())}${dvaCisla(d.getMinutes())}`;
+}
+
+// ── Zámok ────────────────────────────────────────────────────────────────────
+
+function procesZije(pid) {
+  try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
+async function ziskajZamok(job, log) {
+  const start = Date.now();
+  for (;;) {
+    try {
+      writeFileSync(ZAMOK, JSON.stringify({ pid: process.pid, job, od: new Date().toISOString() }), { flag: 'wx' });
+      return;
+    } catch {
+      let stary = false;
+      try {
+        const z = JSON.parse(readFileSync(ZAMOK, 'utf8'));
+        stary = !procesZije(z.pid) || Date.now() - statSync(ZAMOK).mtimeMs > STARY_ZAMOK_MS;
+      } catch { stary = true; }
+      if (stary) { try { unlinkSync(ZAMOK); } catch {} continue; }
+      if (Date.now() - start > MAX_CAKANIE_MS) throw new Error('zámok sa neuvoľnil do 4 hodín (beží iná úloha)');
+      log('Beží iná úloha, čakám na zámok…');
+      await new Promise(r => setTimeout(r, 60000));
+    }
+  }
+}
+
+function uvolniZamok() {
+  try {
+    const z = JSON.parse(readFileSync(ZAMOK, 'utf8'));
+    if (z.pid === process.pid) unlinkSync(ZAMOK);
+  } catch {}
+}
+
+// ── Spustenie ────────────────────────────────────────────────────────────────
+
+function spustiProces(args, logStream) {
+  return new Promise(resolvePromise => {
+    const riadky = [];
+    const dieta = spawn(process.execPath, args, { cwd: KOREN, env: process.env, windowsHide: false });
+    const zachyt = d => {
+      logStream.write(d);
+      for (const r of String(d).split(/\r?\n/)) if (r) { riadky.push(r); if (riadky.length > 20000) riadky.shift(); }
+    };
+    dieta.stdout.on('data', zachyt);
+    dieta.stderr.on('data', zachyt);
+    const casovac = setTimeout(() => { riadky.push('STOP: prekročený časový limit behu, proces ukončený'); dieta.kill(); }, LIMIT_BEHU_MS);
+    dieta.on('close', kod => { clearTimeout(casovac); resolvePromise({ kod: kod ?? 1, riadky }); });
+    dieta.on('error', e => { clearTimeout(casovac); riadky.push(`chyba spustenia: ${e.message}`); resolvePromise({ kod: 1, riadky }); });
+  });
+}
+
+function gitPull(log) {
+  return new Promise(resolvePromise => {
+    execFile('git', ['-C', REPO, 'branch', '--show-current'], (e, vetva) => {
+      if (e) { log(`git: ${e.message}`); return resolvePromise('git nedostupný'); }
+      if (vetva.trim() !== 'master') { log(`git pull preskočený (vetva "${vetva.trim()}", nie master)`); return resolvePromise(`git pull preskočený (vetva ${vetva.trim()})`); }
+      execFile('git', ['-C', REPO, 'pull', '--ff-only'], (err, out, serr) => {
+        log(`git pull: ${(out || serr || '').trim().split('\n').pop()}`);
+        resolvePromise(err ? `git pull zlyhal: ${(serr || err.message).trim().split('\n').pop()}` : null);
+      });
+    });
+  });
+}
+
+export async function spustiJob(nazovJobu, { test = false } = {}) {
+  const job = JOBY[nazovJobu];
+  if (!job) throw new Error(`Neznáma úloha "${nazovJobu}" (${Object.keys(JOBY).join(', ')})`);
+  mkdirSync(LOGY, { recursive: true });
+  const logCesta = join(LOGY, `${casovaZnacka()}_${nazovJobu}${test ? '_test' : ''}.log`);
+  const logStream = createWriteStream(logCesta, { flags: 'a' });
+  const log = s => { const r = `[${new Date().toLocaleString('sk-SK')}] ${s}`; console.log(r); logStream.write(r + '\n'); };
+
+  const problemy = [];
+  const sumar = [];
+  const zaciatok = Date.now();
+  log(`=== ${job.nazov}${test ? ' [TEST: dry-run, limity]' : ''} ===`);
+
+  let maZamok = false;
+  try {
+    await ziskajZamok(nazovJobu, log);
+    maZamok = true;
+    if (!test) {
+      const gp = await gitPull(log);
+      if (gp) problemy.push(`upozornenie: ${gp}`);
+    }
+    for (const krok of job.kroky) {
+      const args = [...krok.args, ...(test ? ['--dry-run', ...krok.testArgs] : [])];
+      log(`spúšťam: node ${args.join(' ')}`);
+      const { kod, riadky } = await spustiProces(args, logStream);
+      problemy.push(...vyhodnotKrok({ kod, riadky, nula: krok.nula }));
+      sumar.push(...kluceRiadky(riadky));
+      log(`krok skončil, kód ${kod}`);
+    }
+  } catch (e) {
+    problemy.push(`spúšťač zlyhal: ${e.message}`);
+  } finally {
+    if (maZamok) uvolniZamok();
+  }
+
+  const trvanie = Math.round((Date.now() - zaciatok) / 60000);
+  const vazne = problemy.filter(p => !p.startsWith('upozornenie:'));
+  log(`=== koniec: ${vazne.length ? 'PROBLÉM' : 'v poriadku'}, trvanie ${trvanie} min ===`);
+
+  if (problemy.length) {
+    const predmet = `[Talira] ${job.nazov}: ${vazne.length ? 'PROBLÉM pri nočnom behu' : 'upozornenie'}`;
+    const text = [
+      `Úloha: ${job.nazov}${test ? ' (test)' : ''}`,
+      `Čas: ${new Date().toLocaleString('sk-SK')}, trvanie ${trvanie} min`,
+      '',
+      'Problémy:', ...problemy.map(p => ` - ${p}`),
+      '', 'Súhrny z behu:', ...(sumar.length ? sumar.map(s => ` ${s}`) : [' (žiadne)']),
+      '', `Celý log: ${logCesta}`,
+    ].join('\n');
+    const v = await posliEmail({ predmet, text });
+    log(`e-mail: ${v.dovod}`);
+    if (!v.odoslane) {
+      const alert = join(LOGY, `ALERT_${casovaZnacka()}_${nazovJobu}.txt`);
+      writeFileSync(alert, `${predmet}\n\n${text}\n`);
+      log(`upozornenie uložené do ${alert}`);
+    }
+  }
+  await new Promise(r => logStream.end(r));
+  return { problemy, logCesta, kod: vazne.length ? 1 : 0 };
+}
+
+// ── CLI ──────────────────────────────────────────────────────────────────────
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const a = process.argv.slice(2);
+  const nazov = a.find(x => !x.startsWith('--'));
+  spustiJob(nazov, { test: a.includes('--test') })
+    .then(v => process.exit(v.kod))
+    .catch(e => { console.error(e.message); process.exit(1); });
+}
