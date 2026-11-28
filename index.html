@@ -73,12 +73,12 @@
         /* ============ BANNER – bežiaci pás s odkazmi ============ */
         .pas { background: var(--farba-ruzova); color: #000; font-family: var(--font-ui); font-weight: 700; font-size: 0.74em; letter-spacing: var(--tracking-stitok); text-transform: uppercase; overflow: hidden; white-space: nowrap; }
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
-        .pas:hover .pas-stopa, .pas:focus-within .pas-stopa { animation-play-state: paused; }
+        .pas:hover .pas-stopa, .pas:focus-within .pas-stopa, .pas.drzane .pas-stopa { animation-play-state: paused; }
         .pas-polozka { display: inline-flex; align-items: center; gap: 22px; padding: 10px 0 10px 22px; }
-        .pas-polozka::after { content: '·'; font-weight: 400; }
+        /* Oddeľovač je hviezdička (bez šípok) */
+        .pas-polozka::after { content: '✦'; font-weight: 400; opacity: .65; }
         .pas-polozka a, .pas-polozka button { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-decoration: none; border-bottom: 1.5px solid transparent; }
-        .pas-polozka a:hover, .pas-polozka button:hover { border-bottom-color: #fff; }
-        .pas-polozka .sipka-pas { margin-left: 6px; }
+        .pas-polozka a:hover, .pas-polozka button:hover { border-bottom-color: #000; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
 
         /* ============ HLAVIČKA ============ */
@@ -700,12 +700,12 @@ function vyplnPas(bannerText, bannerUrl, bannerPolozky) {
     vlastne.filter(v => v && String(v.text || '').trim()).forEach(v => {
         const u = bezpecnaUrl(v.url);
         polozky.push(u
-            ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(v.text)}<span class="sipka-pas">↗</span></a>`
+            ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(v.text)}</a>`
             : `<span>${esc(v.text)}</span>`);
     });
     if (bannerText) {
         polozky.push(bannerUrl
-            ? `<a href="${esc(bannerUrl)}" target="_blank" rel="noopener">${esc(bannerText)}<span class="sipka-pas">↗</span></a>`
+            ? `<a href="${esc(bannerUrl)}" target="_blank" rel="noopener">${esc(bannerText)}</a>`
             : `<span>${esc(bannerText)}</span>`);
     }
     akcie.filter(a => a.kod).slice(0, 3).forEach(a =>
@@ -721,6 +721,16 @@ document.getElementById('pas-stopa').addEventListener('click', e => {
     if (p) otvorDetail(Number(p.dataset.produkt));
     if (a) otvorAkciu(Number(a.dataset.akcia));
 });
+// Pás sa zastaví aj pri podržaní prstom (na dotyku nie je hover)
+(function () {
+    const pas = document.querySelector('.pas');
+    if (!pas) return;
+    const drz = () => pas.classList.add('drzane');
+    const pusti = () => pas.classList.remove('drzane');
+    pas.addEventListener('touchstart', drz, { passive: true });
+    pas.addEventListener('touchend', pusti);
+    pas.addEventListener('touchcancel', pusti);
+})();
 
 // ---------------------------------------------------------------
 // POZDRAV

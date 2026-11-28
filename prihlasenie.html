@@ -85,9 +85,12 @@
             padding: 11px 0;
         }
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
-        .pas:hover .pas-stopa { animation-play-state: paused; }
+        .pas:hover .pas-stopa, .pas.drzane .pas-stopa { animation-play-state: paused; }
         .pas-polozka { padding: 0 22px; display: inline-flex; align-items: center; gap: 22px; }
-        .pas-polozka::after { content: '·'; font-weight: 400; }
+        /* Oddeľovač je hviezdička (bez šípok) */
+        .pas-polozka::after { content: '✦'; font-weight: 400; opacity: .7; }
+        .pas-polozka button { background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; border-bottom: 1.5px solid transparent; }
+        .pas-polozka button:hover { border-bottom-color: currentColor; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
 
         .lista-prihlasena {
@@ -408,6 +411,20 @@
         .pravne a { color: var(--farba-textu); }
         .modal .btn { width: 100%; justify-content: center; padding: 15px; }
         .modal .btn:disabled { opacity: .55; cursor: wait; }
+        /* Detail zľavy z pásu */
+        .detail-mriezka { display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: start; }
+        .detail-foto { position: relative; background: #fff; border: 1px solid var(--farba-hairline); border-radius: var(--radius-obrazok); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+        .detail-obrazok { width: 100%; height: 100%; object-fit: contain; padding: 14px; }
+        .detail-percento { position: absolute; left: 10px; top: 10px; background: var(--farba-akcent); color: var(--farba-akcent-text); font-family: var(--font-ui); font-weight: 700; font-size: 0.82em; padding: 5px 9px; border-radius: 8px; }
+        .detail-znacka { font-family: var(--font-ui); font-size: 0.72em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--farba-textu-jemny); margin-bottom: 6px; }
+        .detail-ceny { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 0; }
+        .detail-nova { font-size: 1.5em; font-weight: 700; }
+        .detail-stara { color: var(--farba-stara-cena); text-decoration: line-through; }
+        .detail-skoncilo { font-size: 0.92em; color: var(--farba-textu-jemny); margin: 16px 0 20px; line-height: 1.5; }
+        @media (max-width: 560px) {
+            .detail-mriezka { grid-template-columns: 1fr; gap: 18px; }
+            .detail-foto { max-width: 200px; margin: 0 auto; }
+        }
         .prepinac { text-align: center; font-size: 0.88em; color: var(--farba-textu-jemny); margin: 18px 0 0; }
         .prepinac button { background: none; border: none; padding: 0; font: inherit; color: var(--farba-textu); font-weight: 600; text-decoration: underline; cursor: pointer; }
         .hlaska { display: none; font-size: 0.88em; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
@@ -457,7 +474,7 @@
 <body>
 
 <!-- ===== BEŽIACI PÁS ===== -->
-<div class="pas" aria-hidden="true">
+<div class="pas" aria-label="Zľavy, ktoré nedávno skončili">
     <div class="pas-stopa" id="pas-stopa">
         <span class="pas-polozka">Overené každé ráno</span>
         <span class="pas-polozka">Zľavy od 40 % vyššie</span>
@@ -706,6 +723,14 @@
     </div>
 </div>
 
+<!-- Detail zľavy z pásu (bez prihlásenia) -->
+<div class="modal-obal" id="modal-detail" role="dialog" aria-modal="true" aria-labelledby="detail-nadpis">
+    <div class="modal modal-siroky">
+        <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
+        <div id="detail-telo"></div>
+    </div>
+</div>
+
 <script>
 // ---------------------------------------------------------------
 // POMOCNÉ
@@ -763,6 +788,40 @@ function zacniRegistraciu(e, poleId) {
     document.getElementById('reg-email').value = document.getElementById(poleId).value.trim();
     otvorModal('registracia');
 }
+
+// Detail zľavy z bežiaceho pásu – otvorí sa aj bez prihlásenia
+function otvorDetailZlavy(id) {
+    const z = pasZlavy[id];
+    if (!z) return;
+    const pred = z.produkt.split(' - ')[0].trim();
+    const znacka = z.znacka || (pred && pred !== z.produkt ? pred : '');
+    const nazov = znacka && z.produkt.startsWith(znacka) ? z.produkt.slice(znacka.length).replace(/^\s*[-–]\s*/, '').trim() : z.produkt;
+    document.getElementById('detail-telo').innerHTML = `
+        <div class="detail-mriezka">
+            <div class="detail-foto">${obrazok(z, 'detail-obrazok')}<span class="detail-percento">−${esc(z.zlavnene_percento)} %</span></div>
+            <div class="detail-info">
+                ${znacka ? `<div class="detail-znacka">${esc(znacka)}</div>` : ''}
+                <h2 id="detail-nadpis">${esc(nazov || z.produkt)}</h2>
+                <div class="detail-ceny">${z.nova_cena ? `<span class="detail-nova">${cena(z.nova_cena)}</span>` : ''}${z.povodna_cena ? `<span class="detail-stara">${cena(z.povodna_cena)}</span>` : ''}</div>
+                <p class="detail-skoncilo">Táto zľava už <b>skončila</b>. Zaregistrujte sa a o ďalších sa dozviete ako prví.</p>
+                <button class="btn btn-tmave" onclick="otvorModal('registracia')">Chcem vedieť o ďalších</button>
+            </div>
+        </div>`;
+    otvorModal('detail');
+}
+document.getElementById('pas-stopa').addEventListener('click', e => {
+    const b = e.target.closest('[data-pas-produkt]');
+    if (b) otvorDetailZlavy(Number(b.dataset.pasProdukt));
+});
+// Pás sa zastaví aj pri podržaní prstom (dotyk nemá hover)
+(function () {
+    const pas = document.querySelector('.pas');
+    if (!pas) return;
+    const drz = () => pas.classList.add('drzane'), pusti = () => pas.classList.remove('drzane');
+    pas.addEventListener('touchstart', drz, { passive: true });
+    pas.addEventListener('touchend', pusti);
+    pas.addEventListener('touchcancel', pusti);
+})();
 
 // ---------------------------------------------------------------
 // AUTH
@@ -960,19 +1019,22 @@ function prisposobNalepku() {
 document.fonts.ready.then(prisposobNalepku);
 window.addEventListener('resize', prisposobNalepku);
 
-// Bežiaci pás – reálne zľavy (značka/produkt, percento, e-shop)
+// Bežiaci pás – reálne zľavy. Len značka (bez názvu e-shopu), klikateľné → detail.
 function vyplnPas(zoznam) {
     const pocty = {};
     const vyber = zoznam.filter(z => z.zlavnene_percento && (pocty[z.eshop] = (pocty[z.eshop] || 0) + 1) <= 3).slice(0, 10);
+    pasZlavy = {};
     const polozky = vyber.map(z => {
         const pred = z.produkt.split(' - ')[0].trim();
         const nazov = z.znacka || (pred && pred !== z.produkt ? pred : z.produkt.split(' ').slice(0, 3).join(' '));
-        return `<span class="pas-polozka">−${esc(z.zlavnene_percento)} % ${esc(nazov)} · ${esc(z.eshop)}</span>`;
+        pasZlavy[z.id] = z;
+        return `<span class="pas-polozka"><button type="button" data-pas-produkt="${Number(z.id)}">−${esc(z.zlavnene_percento)} % ${esc(nazov)}</button></span>`;
     });
     if (polozky.length < 3) return;
     const html = polozky.join('');
     document.getElementById('pas-stopa').innerHTML = html + html;
 }
+let pasZlavy = {};
 
 // Archív – 8 skončených zliav, najviac 2 z jedného e-shopu
 function vyplnArchiv(zoznam) {
