@@ -50,6 +50,8 @@
     "ai-review:dry": "node src/ai-review.js --dry-run",
     "check:all": "node src/review-auto.js && node src/ai-review.js",
     "check:all-dry": "node src/review-auto.js --dry-run && node src/ai-review.js --dry-run",
+    "recheck": "node src/recheck.js --eshop vsetky",
+    "recheck:dry": "node src/recheck.js --eshop vsetky --dry-run",
     "publikuj:auto": "node src/publikuj-auto.js",
     "publikuj:auto-dry": "node src/publikuj-auto.js --dry-run",
     "revizuj": "node src/revizuj-schvalene.js",
