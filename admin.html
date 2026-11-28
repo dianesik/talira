@@ -1809,7 +1809,6 @@
             <!-- Nové značky čakajúce na schválenie -->
             <div id="nas-znacky-nove-sekcia" style="display:none; margin-bottom:28px; padding:14px 16px; border-radius:10px; background:var(--warning-bg,#fffbeb); border:1px solid var(--warning-border,#fcd34d);">
               <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-                <span style="font-size:16px;">🆕</span>
                 <strong style="font-size:14px; color:var(--text-1);">Nové značky čakajúce na schválenie</strong>
                 <span id="nas-znacky-nove-pocet" style="font-size:12px; color:var(--text-2);"></span>
               </div>
@@ -1818,7 +1817,7 @@
 
             <!-- Sekcia: Notino & Vivantis — povolené značky -->
             <div style="margin-bottom:40px;">
-              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">✅ Notino &amp; Vivantis — Povolené značky</h3>
+              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Notino &amp; Vivantis — Povolené značky</h3>
               <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">Scraper uloží produkt len ak jeho značka je v tomto zozname. Produkty neznámych značiek sa automaticky vynechajú.</p>
               <!-- Prepínač kategórie -->
               <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center;">
@@ -1854,7 +1853,7 @@
 
             <!-- Sekcia: Teta Drogéria — vylúčené značky -->
             <div style="margin-bottom:40px;">
-              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">🚫 Teta Drogéria — Vylúčené značky</h3>
+              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Teta Drogéria — Vylúčené značky</h3>
               <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">
                 Produkty z týchto značiek sa automaticky vynechajú pri scrapovaní Teta Drogéria.
                 Porovnanie prebieha podreťazcom v názve produktu (nerozlišuje veľké/malé písmená).
@@ -1879,7 +1878,7 @@
 
             <!-- Sekcia: Sport Vision — vylúčené značky -->
             <div>
-              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">🚫 Sport Vision — Vylúčené značky</h3>
+              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Sport Vision — Vylúčené značky</h3>
               <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">
                 Produkty týchto značiek sa automaticky vynechajú pri scrapovaní Sport Vision.
                 Porovnáva sa podľa poľa <code>data-productbrand</code> (presná zhoda, case-insensitive).
@@ -3567,8 +3566,8 @@
     var btn = document.getElementById('btn-csv-sk');
     if (!btn) return;
     btn.textContent = _vybrateSkener.size > 0
-      ? '⬇ CSV (' + _vybrateSkener.size + ' vybraných)'
-      : '⬇ CSV';
+      ? 'Export CSV (' + _vybrateSkener.size + ' vybraných)'
+      : 'Export CSV';
   }
 
   async function exportCSVSkener() {
@@ -4412,7 +4411,7 @@
     if (pocet) pocet.textContent = '(' + data.length + ')';
 
     list.innerHTML = data.map(function(z) {
-      var katLabel = z.kategoria === 'parfum' ? '🌸 parfum' : '💄 kozmetika';
+      var katLabel = z.kategoria === 'parfum' ? 'parfum' : 'kozmetika';
       return '<div style="display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--surface-1,#fff); border-radius:8px; border:1px solid var(--border,#e5e7eb);" data-nova-id="' + z.id + '">' +
         '<span style="flex:1; font-weight:600;">' + _escHtml(z.znacka) + '</span>' +
         '<span style="font-size:12px; color:var(--text-2); min-width:90px;">' + katLabel + '</span>' +
