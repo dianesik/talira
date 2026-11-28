@@ -710,9 +710,14 @@ function vyplnPas(bannerText, bannerUrl, bannerPolozky) {
     }
     akcie.filter(a => a.kod).slice(0, 3).forEach(a =>
         polozky.push(`<button data-akcia="${Number(a.id)}">${esc(a.eshop)}: kód ${esc(a.kod)}${a.hodnota ? ' ' + esc(a.hodnota) : ''}</button>`));
-    [...zlavy].filter(z => BEAUTY.includes(z._kat) && !jePanske(z))
-        .sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0)).slice(0, 6)
-        .forEach(z => polozky.push(`<button data-produkt="${Number(z.id)}">−${esc(z.zlavnene_percento)} % ${esc(z.znacka || z.nazov.split(' ').slice(0, 3).join(' '))}</button>`));
+    // Zľavy do pásu: ak admin niektoré označil hviezdičkou (banner_index), ukážeme tie;
+    // inak automaticky najväčšie beauty zľavy.
+    const oznacene = zlavy.filter(z => z.banner_index);
+    const doPasu = oznacene.length
+        ? oznacene.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0))
+        : [...zlavy].filter(z => BEAUTY.includes(z._kat) && !jePanske(z))
+            .sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0)).slice(0, 6);
+    doPasu.forEach(z => polozky.push(`<button data-produkt="${Number(z.id)}">−${esc(z.zlavnene_percento)} % ${esc(z.znacka || z.nazov.split(' ').slice(0, 3).join(' '))}</button>`));
     const html = polozky.map(p => `<span class="pas-polozka">${p}</span>`).join('');
     document.getElementById('pas-stopa').innerHTML = html + html;
 }

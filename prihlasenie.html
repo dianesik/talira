@@ -968,7 +968,9 @@ async function nacitajData() {
     const arch = (archiv.data || []).filter(z => z.produkt && z.nova_cena && z.zlavnene_percento && !jePanske(z));
 
     vyplnBalicek(akt.length >= 3 ? akt : arch);
-    vyplnPas(akt.length ? akt : arch);
+    // Vstupný pás = skončené zľavy (bod 1). Ak admin niektoré označil hviezdičkou, ukážeme tie.
+    const oznacene = arch.filter(z => z.banner_entry);
+    vyplnPas(oznacene.length ? oznacene : arch);
     vyplnArchiv(arch);
     if (pocetZliav.count) pocitadlo('cislo-zlavy', pocetZliav.count);
     if (pocetEshopov.count) pocitadlo('cislo-eshopy', pocetEshopov.count);
