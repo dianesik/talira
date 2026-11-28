@@ -4,7 +4,7 @@
 
 create table if not exists public.ai_zoznam (
     id          bigint generated always as identity primary key,
-    user_id     uuid not null references auth.users (id) on delete cascade,
+    user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
     hladane     text not null,                 -- čo používateľ chcel (napr. "šampón na mastné vlasy")
     zlava_id    bigint references public.zlavy (id) on delete set null,
     nazov       text,                          -- odpis názvu produktu (aby ostal aj keď zľava zmizne)

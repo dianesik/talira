@@ -241,6 +241,36 @@
         .slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--farba-akcent); cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
         .slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--farba-akcent); cursor: pointer; border: 2px solid #fff; }
         .slider-hodnota { font-family: var(--font-ui); font-size: 0.68em; font-weight: 600; white-space: nowrap; min-width: 54px; color: var(--farba-textu); }
+
+        /* ============ AI NÁKUPNÝ ZOZNAM ============ */
+        .ai-sekcia { margin-bottom: 56px; }
+        .ai-popis { color: var(--farba-textu-jemny); max-width: 620px; margin: 0 0 18px; }
+        .ai-vstup { display: flex; gap: 12px; align-items: stretch; max-width: 760px; flex-wrap: wrap; }
+        .ai-vstup textarea { flex: 1; min-width: 240px; resize: vertical; font: inherit; padding: 14px 16px; border: 1.5px solid var(--farba-hairline); border-radius: var(--radius-obrazok); background: var(--farba-plocha); }
+        .ai-vstup textarea:focus { outline: none; border-color: var(--farba-akcent); background: #fff; }
+        .ai-btn { align-self: flex-start; background: #000; color: #fff; border: none; border-radius: var(--radius-tlacidlo); padding: 14px 24px; font-family: var(--font-ui); font-weight: 600; font-size: 0.78em; cursor: pointer; }
+        .ai-btn:disabled { opacity: .55; cursor: wait; }
+        .ai-skupina { margin-top: 26px; }
+        .ai-skupina-nadpis { font-family: var(--font-ui); font-size: 0.72em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); margin: 0 0 12px; }
+        .ai-navrhy { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+        .ai-karta { display: flex; gap: 12px; align-items: center; border: 1px solid var(--farba-hairline); border-radius: var(--radius-karta); padding: 10px; }
+        .ai-karta-foto { width: 56px; height: 56px; flex-shrink: 0; object-fit: contain; background: #fff; border: 1px solid var(--farba-hairline); border-radius: 8px; }
+        .ai-karta-telo { flex: 1; min-width: 0; }
+        .ai-karta-znacka { font-family: var(--font-ui); font-size: 0.62em; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--farba-textu-jemny); }
+        .ai-karta-nazov { font-size: 0.9em; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .ai-karta-cena { font-size: 0.86em; margin-top: 2px; }
+        .ai-karta-cena b { color: var(--farba-akcent); }
+        .ai-pridaj { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--farba-hairline); background: #fff; cursor: pointer; font-size: 1.2em; line-height: 1; color: var(--farba-akcent); }
+        .ai-pridaj:hover { border-color: var(--farba-akcent); }
+        .ai-pridaj:disabled { opacity: .5; cursor: default; }
+        .ai-ulozene { margin-top: 32px; border-top: 1px solid var(--farba-hairline); padding-top: 24px; }
+        .ai-podnadpis { font-family: var(--font-nadpis, var(--font-kurziva)); font-size: 1.2em; margin: 0 0 14px; }
+        .ai-polozka { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--farba-hairline); }
+        .ai-polozka input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--farba-akcent); flex-shrink: 0; cursor: pointer; }
+        .ai-polozka-telo { flex: 1; min-width: 0; }
+        .ai-polozka.hotova .ai-polozka-telo { text-decoration: line-through; color: var(--farba-stara-cena); }
+        .ai-polozka-zmaz { background: none; border: none; cursor: pointer; color: var(--farba-stara-cena); font-size: 1.1em; }
+        .ai-stav { color: var(--farba-textu-jemny); margin-top: 18px; }
         .filter-riadok .chip.aktivny { background: var(--farba-limetka); color: #000; border-color: var(--farba-limetka); }
         .filter-stitok { font-family: var(--font-ui); font-size: 0.63em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); white-space: nowrap; flex-shrink: 0; min-width: 52px; }
         /* compat — starý .zoradenie sa nepoužíva, zachovaj pre prípad odkazu z JS */
@@ -483,6 +513,20 @@
             <div class="skeleton" style="height:124px"></div><div class="skeleton" style="height:124px"></div><div class="skeleton" style="height:124px"></div>
         </div>
         <div class="akcie-viac" id="akcie-viac" hidden><button class="odkaz-ui" id="akcie-viac-btn" onclick="prepniVsetkyAkcie()"></button></div>
+    </section>
+
+    <section class="obal ai-sekcia" id="ai-sekcia">
+        <div class="sekcia-hlava"><h2>AI <span class="kurziva">nákupný zoznam</span></h2></div>
+        <p class="ai-popis">Napíšte vlastnými slovami, čo potrebujete — AI vám z dnešných zliav vyberie, čo sa hodí. Čo si vyberiete, uloží sa do vášho zoznamu.</p>
+        <div class="ai-vstup">
+            <textarea id="ai-text" rows="2" maxlength="600" placeholder="Napr. šampón na mastné vlasy, krém na ruky a nejaký sviežy parfém…"></textarea>
+            <button class="odkaz-ui ai-btn" id="ai-btn" onclick="aiHladat()">Nájsť zľavy</button>
+        </div>
+        <div class="ai-vysledky" id="ai-vysledky"></div>
+        <div class="ai-ulozene" id="ai-ulozene" hidden>
+            <h3 class="ai-podnadpis">Môj zoznam</h3>
+            <div id="ai-ulozene-zoznam"></div>
+        </div>
     </section>
 
     <section class="obal" id="produkty-sekcia">
@@ -1368,9 +1412,99 @@ document.addEventListener('keydown', e => {
 const hornyRiadok = document.querySelector('.hlavicka-riadok');
 new ResizeObserver(() => document.documentElement.style.setProperty('--vyska-riadku', hornyRiadok.offsetHeight + 'px')).observe(hornyRiadok);
 
+// ---------------------------------------------------------------
+// AI NÁKUPNÝ ZOZNAM (bod 12) – AI z textu nájde zľavy, uloží sa k účtu
+// ---------------------------------------------------------------
+let aiBezi = false;
+async function aiHladat() {
+    const text = document.getElementById('ai-text').value.trim();
+    const vys = document.getElementById('ai-vysledky');
+    if (!text) { vys.innerHTML = '<p class="ai-stav">Napíšte, čo potrebujete.</p>'; return; }
+    if (aiBezi || !Array.isArray(zlavy) || !zlavy.length) return;
+    aiBezi = true;
+    const btn = document.getElementById('ai-btn');
+    btn.disabled = true; btn.textContent = 'Hľadám…';
+    vys.innerHTML = '<p class="ai-stav">AI prechádza dnešné zľavy…</p>';
+    try {
+        const katalog = zlavy.map(z => ({ id: z.id, z: z.znacka || '', n: z.nazov || z.produkt || '', k: z.kategoria || '', c: z.nova_cena, p: z.zlavnene_percento }));
+        const r = await fetch('/.netlify/functions/ai-zoznam', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, katalog })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || ('Chyba ' + r.status));
+        aiVykresliVysledky(data.polozky || []);
+    } catch (e) {
+        vys.innerHTML = `<p class="ai-stav">Zatiaľ sa nepodarilo spojiť s AI${e.message ? ' (' + esc(e.message) + ')' : ''}. Funkcia beží až po nasadení na Netlify s nastaveným <b>GEMINI_API_KEY</b>.</p>`;
+    } finally {
+        aiBezi = false; btn.disabled = false; btn.textContent = 'Nájsť zľavy';
+    }
+}
+function aiVykresliVysledky(polozky) {
+    const vys = document.getElementById('ai-vysledky');
+    if (!polozky.length) { vys.innerHTML = '<p class="ai-stav">AI nenašla nič vhodné. Skúste to inými slovami.</p>'; return; }
+    const mapa = new Map(zlavy.map(z => [Number(z.id), z]));
+    vys.innerHTML = polozky.map(p => {
+        const karty = (p.navrhy || []).map(id => mapa.get(Number(id))).filter(Boolean);
+        const hl = esc(p.hladane || '');
+        if (!karty.length) return `<div class="ai-skupina"><h3 class="ai-skupina-nadpis">${hl}</h3><p class="ai-stav">Nič vhodné sme nenašli.</p></div>`;
+        return `<div class="ai-skupina"><h3 class="ai-skupina-nadpis">${hl}</h3><div class="ai-navrhy">${karty.map(z => aiKarta(z, p.hladane || '')).join('')}</div></div>`;
+    }).join('');
+}
+function aiKarta(z, hladane) {
+    const foto = z.obrazok_url ? `<img class="ai-karta-foto" src="${esc(z.obrazok_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ai-karta-foto"></span>';
+    return `<div class="ai-karta">${foto}
+        <div class="ai-karta-telo">
+            ${z.znacka ? `<div class="ai-karta-znacka">${esc(z.znacka)}</div>` : ''}
+            <div class="ai-karta-nazov">${esc(z.nazov || z.produkt || '')}</div>
+            <div class="ai-karta-cena"><b>${cena(z.nova_cena)}</b>${z.zlavnene_percento ? ` · −${esc(z.zlavnene_percento)} %` : ''}</div>
+        </div>
+        <button class="ai-pridaj" title="Pridať do zoznamu" data-id="${Number(z.id)}" data-hladane="${esc(hladane)}">+</button>
+    </div>`;
+}
+document.getElementById('ai-vysledky').addEventListener('click', async e => {
+    const b = e.target.closest('.ai-pridaj');
+    if (!b) return;
+    if (!prihlasena) { if (confirm('Na uloženie zoznamu sa prihláste. Prejsť na prihlásenie?')) window.location.href = 'prihlasenie.html'; return; }
+    const id = Number(b.dataset.id), z = zlavy.find(x => Number(x.id) === id);
+    b.disabled = true;
+    const { error } = await _supabase.from('ai_zoznam').insert({ zlava_id: id, nazov: z ? (z.produkt || z.nazov) : null, hladane: b.dataset.hladane || '' });
+    if (error) { b.disabled = false; toast('Nepodarilo sa uložiť.'); return; }
+    b.textContent = '✓';
+    toast('Pridané do zoznamu.');
+    nacitajAiZoznam();
+});
+async function nacitajAiZoznam() {
+    if (!prihlasena) return;
+    const { data, error } = await _supabase.from('ai_zoznam').select('id, hladane, nazov, zlava_id, hotovo').order('created_at', { ascending: false });
+    const obal = document.getElementById('ai-ulozene'), zoz = document.getElementById('ai-ulozene-zoznam');
+    if (error || !data || !data.length) { obal.hidden = true; return; }
+    obal.hidden = false;
+    zoz.innerHTML = data.map(r => `
+        <div class="ai-polozka ${r.hotovo ? 'hotova' : ''}" data-id="${r.id}">
+            <input type="checkbox" ${r.hotovo ? 'checked' : ''} aria-label="Hotové">
+            <div class="ai-polozka-telo"><strong>${esc(r.nazov || r.hladane || 'Položka')}</strong>${r.hladane ? ` <span style="color:var(--farba-textu-jemny)">· ${esc(r.hladane)}</span>` : ''}</div>
+            <button class="ai-polozka-zmaz" aria-label="Zmazať">✕</button>
+        </div>`).join('');
+}
+document.getElementById('ai-ulozene-zoznam').addEventListener('click', async e => {
+    const riadok = e.target.closest('.ai-polozka'); if (!riadok) return;
+    const id = Number(riadok.dataset.id);
+    if (e.target.closest('.ai-polozka-zmaz')) {
+        const { error } = await _supabase.from('ai_zoznam').delete().eq('id', id);
+        if (!error) nacitajAiZoznam();
+        return;
+    }
+    if (e.target.matches('input[type=checkbox]')) {
+        const hotovo = e.target.checked;
+        riadok.classList.toggle('hotova', hotovo);
+        await _supabase.from('ai_zoznam').update({ hotovo }).eq('id', id);
+    }
+});
+
 // Srdiečka ukážeme len prihlásenej (body.prihlasena), wishlist načítame až keď sú zľavy aj session
 TaliraUcet.relacia.then(s => { prihlasena = !!s; document.body.classList.toggle('prihlasena', prihlasena); });
-Promise.all([nacitaj(), TaliraUcet.relacia]).then(([, s]) => { if (s) nacitajWishlist(); });
+Promise.all([nacitaj(), TaliraUcet.relacia]).then(([, s]) => { if (s) { nacitajWishlist(); nacitajAiZoznam(); } });
 </script>
 </body>
 </html>
