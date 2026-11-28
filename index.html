@@ -99,8 +99,17 @@
 
         /* ============ KATEGÓRIE – lišta + panel ako Notino/Vivantis ============ */
         .kat-nav { position: relative; border-top: 1px solid var(--farba-hairline); }
-        .kat-lista { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+        .kat-lista { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
         .kat-lista::-webkit-scrollbar { display: none; }
+        /* Fade okraje: naznačia, že sa lišta dá posúvať do strán */
+        .kat-nav::before, .kat-nav::after {
+            content: ''; position: absolute; top: 0; height: 49px; width: 40px; z-index: 2;
+            pointer-events: none; opacity: 0; transition: opacity .2s;
+        }
+        .kat-nav::before { left: 0; background: linear-gradient(90deg, #fff 30%, rgba(255,255,255,0)); }
+        .kat-nav::after { right: 0; background: linear-gradient(270deg, #fff 30%, rgba(255,255,255,0)); }
+        .kat-nav.fade-l::before { opacity: 1; }
+        .kat-nav.fade-r::after { opacity: 1; }
         .kat-polozka {
             position: relative; flex-shrink: 0; background: none; border: none; cursor: pointer; white-space: nowrap;
             font-family: var(--font-ui); font-size: 0.74em; font-weight: 600; padding: 15px 13px 14px; color: var(--farba-textu);
@@ -120,6 +129,7 @@
             box-shadow: 0 24px 40px -18px rgba(0,0,0,.18); display: none;
         }
         .kat-panel.otvoreny { display: block; animation: panel-dole .18s ease-out; }
+        .kat-panel { max-height: min(74vh, 540px); overflow-y: auto; overscroll-behavior: contain; }
         @keyframes panel-dole { from { opacity: 0; transform: translateY(-6px); } }
         .kat-panel-vnutro { display: grid; grid-template-columns: 260px repeat(3, minmax(0, 1fr)); gap: 0 40px; padding-top: 0; padding-bottom: 0; }
         .kat-stlpec { padding: 26px 0 30px; min-width: 0; }
@@ -835,6 +845,16 @@ function vyplnKategorie() {
     const polozka = (k, nazov, pocet) => `<button class="kat-polozka ${stav.kat === k ? 'aktivna' : ''} ${pocet ? '' : 'prazdna'}" data-kat="${esc(k)}" aria-haspopup="${k !== 'všetky'}">${esc(nazov)}${pocet ? ` <span class="pocet">${pocet}</span>` : ''}</button>`;
     document.getElementById('kat-lista').innerHTML =
         polozka('všetky', 'Všetko', zlavy.length) + KAT.HLAVNE.map(([k, n]) => polozka(k, n, pocty[k] || 0)).join('');
+    katFadeOkraje();
+}
+
+// Fade okraje lišty kategórií podľa pozície posunu
+function katFadeOkraje() {
+    const lista = document.getElementById('kat-lista');
+    if (!lista) return;
+    const max = lista.scrollWidth - lista.clientWidth;
+    document.getElementById('kat-nav').classList.toggle('fade-l', lista.scrollLeft > 4);
+    document.getElementById('kat-nav').classList.toggle('fade-r', max > 4 && lista.scrollLeft < max - 4);
 }
 
 function obsahPanela(kat) {
@@ -855,7 +875,8 @@ function obsahPanela(kat) {
     ].join('');
 
     if (!vKat.length) {
-        return `<div class="kat-stlpec" style="grid-column:1/-1"><h4>${esc(KAT.nazov(kat))}</h4><p style="margin:0;color:var(--farba-textu-jemny)">V tejto kategórii práve nemáme žiadnu zľavu od 40 %. Keď sa objaví, nájdete ju tu.</p></div>`;
+        return `<div class="kat-stlpec" style="grid-column:1/-1"><h4>${esc(KAT.nazov(kat))}</h4><p style="margin:0;color:var(--farba-textu-jemny)">V tejto kategórii práve nemáme žiadnu zľavu od 40 %. Keď sa objaví, nájdete ju tu.</p></div>
+        <button class="odkaz-ui kat-zavriet" data-panel-zavriet>Zavrieť</button>`;
     }
     return `
         <div class="kat-stlpec neprehliadni"><h4>Neprehliadni</h4><ul>${neprehliadni || '<li><small>Dnes nič navyše.</small></li>'}</ul></div>
@@ -901,6 +922,8 @@ function vyberKategoriu(kat, doplnok = {}) {
 
 // Myš: panel sa otvorí pri prejdení. Dotyk: ťuknutie vyberie kategóriu a otvorí panel.
 const katNav = document.getElementById('kat-nav');
+document.getElementById('kat-lista').addEventListener('scroll', katFadeOkraje, { passive: true });
+window.addEventListener('resize', katFadeOkraje);
 let jeMys = maHover.matches;
 document.addEventListener('pointerdown', e => { jeMys = e.pointerType === 'mouse'; }, true);
 katNav.addEventListener('pointerover', e => {
