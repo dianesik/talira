@@ -236,6 +236,10 @@
         .filter-riadok { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
         .filter-riadok::-webkit-scrollbar { display: none; }
         .filter-riadok .chip { flex-shrink: 0; padding: 7px 13px; font-size: 0.68em; }
+        .slider { -webkit-appearance: none; appearance: none; height: 4px; width: 180px; max-width: 46vw; border-radius: 4px; background: #e6e6e6; outline: none; flex-shrink: 0; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--farba-akcent); cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+        .slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--farba-akcent); cursor: pointer; border: 2px solid #fff; }
+        .slider-hodnota { font-family: var(--font-ui); font-size: 0.68em; font-weight: 600; white-space: nowrap; min-width: 54px; color: var(--farba-textu); }
         .filter-riadok .chip.aktivny { background: var(--farba-limetka); color: #000; border-color: var(--farba-limetka); }
         .filter-stitok { font-family: var(--font-ui); font-size: 0.63em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); white-space: nowrap; flex-shrink: 0; min-width: 52px; }
         /* compat — starý .zoradenie sa nepoužíva, zachovaj pre prípad odkazu z JS */
@@ -493,18 +497,13 @@
             </div>
             <div class="filter-riadok" id="filter-ceny">
                 <span class="filter-stitok">Cena</span>
-                <button class="chip aktivny" data-ceny="">Všetky</button>
-                <button class="chip" data-ceny="0-20">Do 20 €</button>
-                <button class="chip" data-ceny="20-50">20–50 €</button>
-                <button class="chip" data-ceny="50-100">50–100 €</button>
-                <button class="chip" data-ceny="100+">100 € +</button>
+                <input type="range" id="slider-cena" class="slider" min="0" max="300" step="10" value="300" aria-label="Maximálna cena">
+                <span class="slider-hodnota" id="cena-hodnota">Všetky</span>
             </div>
             <div class="filter-riadok" id="filter-zlava">
                 <span class="filter-stitok">Zľava</span>
-                <button class="chip aktivny" data-minzlava="0">Všetky</button>
-                <button class="chip" data-minzlava="50">50 %+</button>
-                <button class="chip" data-minzlava="60">60 %+</button>
-                <button class="chip" data-minzlava="70">70 %+</button>
+                <input type="range" id="slider-zlava" class="slider" min="0" max="80" step="5" value="0" aria-label="Minimálna zľava">
+                <span class="slider-hodnota" id="zlava-hodnota">Všetky</span>
                 <button class="chip" data-filter="kupon">S kupónom</button>
             </div>
         </div>
@@ -550,7 +549,7 @@ const tichyPohyb = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const maHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 let zlavy = [], akcie = [], loga = {};
-let stav = { kat: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, ceny: '', minZlava: 0, eshopFilter: '' };
+let stav = { kat: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, cenaMax: 0, minZlava: 0, eshopFilter: '' };
 let akcieStav = { eshop: 'všetky', hladat: '', vsetky: false };
 let wishlist = new Set();   // id zliav (zlavy.id, BIGINT) uložených v tabuľke wishlist
 let prihlasena = false;
@@ -997,7 +996,7 @@ function stavDoURL() {
     if (stav.typ !== 'všetky') p.set('typ', stav.typ);
     if (stav.znacka) p.set('znacka', stav.znacka);
     if (stav.eshopFilter) p.set('eshop', stav.eshopFilter);
-    if (stav.ceny) p.set('ceny', stav.ceny);
+    if (stav.cenaMax > 0) p.set('cena', stav.cenaMax);
     if (stav.minZlava > 0) p.set('zlava', stav.minZlava);
     if (stav.kupon) p.set('kupon', '1');
     if (stav.zorad && stav.zorad !== 'dna') p.set('zorad', stav.zorad);
@@ -1014,16 +1013,21 @@ function urlDoStav() {
     if (p.get('typ')) stav.typ = p.get('typ');
     if (p.get('znacka')) stav.znacka = p.get('znacka');
     if (p.get('eshop')) stav.eshopFilter = p.get('eshop');
-    if (p.get('ceny')) stav.ceny = p.get('ceny');
+    if (p.get('cena')) stav.cenaMax = Number(p.get('cena')) || 0;
     if (p.get('zlava')) stav.minZlava = Number(p.get('zlava')) || 0;
     if (p.get('kupon')) stav.kupon = true;
     if (p.get('zorad')) stav.zorad = p.get('zorad');
     if (p.get('q')) { stav.hladat = p.get('q'); const h = document.getElementById('hladat'); if (h) h.value = stav.hladat; }
-    // zladíme statické chipy s obnoveným stavom
-    document.querySelectorAll('[data-ceny]').forEach(b => b.classList.toggle('aktivny', b.dataset.ceny === stav.ceny));
-    document.querySelectorAll('[data-minzlava]').forEach(b => b.classList.toggle('aktivny', Number(b.dataset.minzlava) === stav.minZlava));
+    // zladíme slidery a chipy s obnoveným stavom
+    synchronizujSlidery();
     document.querySelectorAll('[data-zorad]').forEach(b => b.classList.toggle('aktivny', b.dataset.zorad === stav.zorad));
     const kup = document.querySelector('[data-filter="kupon"]'); if (kup) kup.classList.toggle('aktivny', stav.kupon);
+}
+// Nastaví polohu a popisky sliderov podľa stavu
+function synchronizujSlidery() {
+    const sc = document.getElementById('slider-cena'), sz = document.getElementById('slider-zlava');
+    if (sc) { sc.value = stav.cenaMax > 0 ? stav.cenaMax : sc.max; document.getElementById('cena-hodnota').textContent = stav.cenaMax > 0 ? `do ${stav.cenaMax} €` : 'Všetky'; }
+    if (sz) { sz.value = stav.minZlava; document.getElementById('zlava-hodnota').textContent = stav.minZlava > 0 ? `${stav.minZlava} %+` : 'Všetky'; }
 }
 
 // Vybrané filtre ako štítky so zrušením
@@ -1033,7 +1037,7 @@ function vyplnVybrane() {
     if (stav.typ !== 'všetky') stitky.push(['typ', `Typ: ${stav.typ}`]);
     if (stav.znacka) stitky.push(['znacka', `Značka: ${stav.znacka}`]);
     if (stav.eshopFilter) stitky.push(['eshopFilter', `E-shop: ${stav.eshopFilter}`]);
-    if (stav.ceny) stitky.push(['ceny', stav.ceny === '0-20' ? 'Do 20 €' : stav.ceny === '20-50' ? '20–50 €' : stav.ceny === '50-100' ? '50–100 €' : '100 € +']);
+    if (stav.cenaMax > 0) stitky.push(['cenaMax', `Cena do ${stav.cenaMax} €`]);
     if (stav.minZlava > 0) stitky.push(['minZlava', `Zľava ${stav.minZlava} %+`]);
     document.getElementById('vybrane').innerHTML = stitky.map(([k, t]) =>
         `<span class="vybrany-stitok">${esc(t)}<button data-zrus="${k}" aria-label="Zrušiť ${esc(t)}">✕</button></span>`).join('')
@@ -1041,10 +1045,9 @@ function vyplnVybrane() {
 }
 document.getElementById('vybrane').addEventListener('click', e => {
     if (e.target.closest('[data-zrus-vsetky]')) {
-        Object.assign(stav, { pod: 'všetky', typ: 'všetky', znacka: '', eshopFilter: '', ceny: '', minZlava: 0, zobrazene: NA_STRANU });
+        Object.assign(stav, { pod: 'všetky', typ: 'všetky', znacka: '', eshopFilter: '', cenaMax: 0, minZlava: 0, zobrazene: NA_STRANU });
         document.querySelectorAll('[data-eshop]').forEach(x => x.classList.toggle('aktivny', x.dataset.eshop === ''));
-        document.querySelectorAll('[data-ceny]').forEach(x => x.classList.toggle('aktivny', x.dataset.ceny === ''));
-        document.querySelectorAll('[data-minzlava]').forEach(x => x.classList.toggle('aktivny', Number(x.dataset.minzlava) === 0));
+        synchronizujSlidery();
         vykresli();
         return;
     }
@@ -1057,14 +1060,8 @@ document.getElementById('vybrane').addEventListener('click', e => {
         stav.eshopFilter = '';
         document.querySelectorAll('[data-eshop]').forEach(b => b.classList.toggle('aktivny', b.dataset.eshop === ''));
     }
-    if (b.dataset.zrus === 'ceny') {
-        stav.ceny = '';
-        document.querySelectorAll('[data-ceny]').forEach(b => b.classList.toggle('aktivny', b.dataset.ceny === ''));
-    }
-    if (b.dataset.zrus === 'minZlava') {
-        stav.minZlava = 0;
-        document.querySelectorAll('[data-minzlava]').forEach(b => b.classList.toggle('aktivny', Number(b.dataset.minzlava) === 0));
-    }
+    if (b.dataset.zrus === 'cenaMax') { stav.cenaMax = 0; synchronizujSlidery(); }
+    if (b.dataset.zrus === 'minZlava') { stav.minZlava = 0; synchronizujSlidery(); }
     stav.zobrazene = NA_STRANU;
     vykresli();
 });
@@ -1083,18 +1080,24 @@ document.getElementById('filter-riadky').addEventListener('click', e => {
         stav.eshopFilter = z.dataset.eshop;
         document.querySelectorAll('[data-eshop]').forEach(b => b.classList.toggle('aktivny', b.dataset.eshop === stav.eshopFilter));
     }
-    if (z.dataset.ceny !== undefined) {
-        stav.ceny = z.dataset.ceny;
-        document.querySelectorAll('[data-ceny]').forEach(b => b.classList.toggle('aktivny', b.dataset.ceny === stav.ceny));
-    }
-    if (z.dataset.minzlava !== undefined) {
-        stav.minZlava = Number(z.dataset.minzlava);
-        document.querySelectorAll('[data-minzlava]').forEach(b => b.classList.toggle('aktivny', Number(b.dataset.minzlava) === stav.minZlava));
-    }
     if (z.dataset.filter) {
         stav[z.dataset.filter] = !stav[z.dataset.filter];
         z.classList.toggle('aktivny', stav[z.dataset.filter]);
     }
+    stav.zobrazene = NA_STRANU;
+    vykresli();
+});
+// Slidery: cena (maximum) a zľava (minimum)
+document.getElementById('slider-cena').addEventListener('input', e => {
+    const v = Number(e.target.value);
+    stav.cenaMax = v >= Number(e.target.max) ? 0 : v;
+    document.getElementById('cena-hodnota').textContent = stav.cenaMax > 0 ? `do ${stav.cenaMax} €` : 'Všetky';
+    stav.zobrazene = NA_STRANU;
+    vykresli();
+});
+document.getElementById('slider-zlava').addEventListener('input', e => {
+    stav.minZlava = Number(e.target.value);
+    document.getElementById('zlava-hodnota').textContent = stav.minZlava > 0 ? `${stav.minZlava} %+` : 'Všetky';
     stav.zobrazene = NA_STRANU;
     vykresli();
 });
@@ -1127,7 +1130,7 @@ function filtrovane() {
         (!stav.hladat || `${z.produkt} ${z.eshop} ${z.podkategoria || ''}`.toLowerCase().includes(stav.hladat)) &&
         (!stav.eshopFilter || z.eshop === stav.eshopFilter) &&
         (stav.minZlava <= 0 || Number(z.zlavnene_percento) >= stav.minZlava) &&
-        (!stav.ceny || _cenyFilter(Number(z.nova_cena), stav.ceny)));
+        (!stav.cenaMax || Number(z.nova_cena) <= stav.cenaMax));
     if (stav.zorad === 'dna') v = premiesajDna(v);
     if (stav.zorad === 'zlava') v.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
     if (stav.zorad === 'nove') v.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
