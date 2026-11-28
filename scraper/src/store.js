@@ -2,11 +2,29 @@ import { createClient } from '@supabase/supabase-js';
 import { generujMatchKey } from './matching.js';
 import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
-import { reviewAuto } from './review-auto.js';
+import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
+import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
-export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } = {}) {
+// Efektívna zľava (%) = väčšia z priamej zľavy a zľavy po kupóne (cena_po_kupone vs povodna_cena).
+export function efektivnaZlava(r) {
+  const priama = Number(r.zlavnene_percento) || 0;
+  const poKupone = r.cena_po_kupone && r.povodna_cena
+    ? Math.round((1 - r.cena_po_kupone / r.povodna_cena) * 100) : 0;
+  return Math.max(priama, poKupone);
+}
+// true = ulož; chýbajúce % bez kupónu sa ukladá (review-auto ho nechá na ručnú kontrolu).
+function splnaMinimumZlavy(r) {
+  if (r.zlavnene_percento == null && !r.cena_po_kupone) return true;
+  return efektivnaZlava(r) >= MIN_ZLAVA_PERC;
+}
+
+// --bez-review: scraper po sebe nespustí zlučovanie, kategorizáciu, review-auto ani ai-review
+// (na testovanie; záznamy ostanú v čakárni so status = 'new').
+const BEZ_REVIEW = process.argv.includes('--bez-review');
+
+export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = !BEZ_REVIEW } = {}) {
   const supabase = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -72,8 +90,14 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
       return nove;
     },
 
-    async upsertProdukty(rows) {
-      if (!rows || rows.length === 0) return [];
+    async upsertProdukty(vstupneRows) {
+      // Zľavy pod MIN_ZLAVA_PERC sa do databázy vôbec neukladajú (chýbajúce % sa ukladá,
+      // review-auto ho nechá na ručnú kontrolu).
+      const rows = (vstupneRows || []).filter(splnaMinimumZlavy);
+      if (vstupneRows && rows.length < vstupneRows.length) {
+        console.log(`  (neuložené: ${vstupneRows.length - rows.length} produktov so zľavou pod ${MIN_ZLAVA_PERC} %)`);
+      }
+      if (rows.length === 0) return [];
 
       const kanonKategorie = await _nacitajKanonicke();
 
@@ -173,7 +197,13 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
 
       const katalogMap = new Map((existingKatalog || []).map(k => [k.odkaz_url, k]));
       const known    = normalized.filter(r =>  katalogMap.has(r.odkaz_url));
-      const unknown  = normalized.filter(r => !katalogMap.has(r.odkaz_url));
+      // Nové produkty so zľavou pod minimum (po zohľadnení kupónu) sa neukladajú.
+      // Známe produkty ostávajú (snapshot ceny + prípadná deaktivácia v zlavy).
+      const unknownVsetky = normalized.filter(r => !katalogMap.has(r.odkaz_url));
+      const unknown  = unknownVsetky.filter(splnaMinimumZlavy);
+      if (unknown.length < unknownVsetky.length) {
+        console.log(`  (neuložené: ${unknownVsetky.length - unknown.length} nových produktov so zľavou pod ${MIN_ZLAVA_PERC} %)`);
+      }
 
       // 2. Neznáme → scraper_produkty (staging na review)
       let staging = 0;
@@ -186,13 +216,15 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
           produkt:           r.produkt,
           nova_cena:         r.nova_cena,
           povodna_cena:      r.povodna_cena,
-          zlavnene_percento: r.zlavnene_percento,
+          zlavnene_percento: efektivnaZlava(r),
           kategoria:         r.kategoria,
           podkategoria:      r.podkategoria    || null,
           typ_parfumu:       r.typ_parfumu     || null,
           obrazok_url:       r.obrazok_url,
           platna_do:         r.platna_do,
           kupon_kod:         r.kupon_kod       || null,
+          kupon_zlava_perc:  r.kupon_zlava_perc ?? null,
+          cena_po_kupone:    r.cena_po_kupone  || null,
           eshop_akcia_id:    r.eshop_akcia_id  || null,
           status:            'new',
           // odtiene kozmetiky (rúže, make-upy…) — admin ich pri publikovaní prenesie do zlavy
@@ -362,6 +394,14 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
     process.on('beforeExit', async () => {
       if (spustene || dotknute.size === 0) return;
       spustene = true;
+      // Snímka už schválených záznamov PRED review — auto-publikujú sa len tie, čo schváli tento beh.
+      const zakladApproved = new Map();
+      if (kontrolovatNaKonci) {
+        for (const eshop of dotknute) {
+          try { zakladApproved.set(eshop, await nacitajApprovedIds(supabase, eshop)); }
+          catch (e) { console.warn(`  WARN snímka approved (${eshop}): ${e.message} — auto-publikovanie pre tento e-shop sa preskočí`); }
+        }
+      }
       if (zlucitNaKonci) {
         for (const eshop of dotknute) {
           try { await zlucStaging({ supabase, eshop }); }
@@ -380,6 +420,13 @@ export function createStore({ zlucitNaKonci = true, kontrolovatNaKonci = true } 
         for (const eshop of dotknute) {
           try { await aiReview({ supabase, eshop }); }
           catch (e) { console.warn(`  WARN ai-review (${eshop}): ${e.message}`); }
+        }
+        // publikuj-auto: AI kontrola kategórií a publikovanie na web (predvolene vypnuté, zapnutie: AUTO_PUBLISH=1)
+        for (const eshop of dotknute) {
+          const zaklad = zakladApproved.get(eshop);
+          if (!zaklad) continue;
+          try { await publikujAuto({ supabase, eshop, vynechajIds: zaklad }); }
+          catch (e) { console.warn(`  WARN publikuj-auto (${eshop}): ${e.message}`); }
         }
       }
     });
