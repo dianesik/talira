@@ -1,0 +1,7 @@
+# Statická stránka + serverless funkcie (AI nákupný zoznam)
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
