@@ -90,8 +90,8 @@
         .karta:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,.08); }
         .karta.odchadza { opacity: 0; transform: scale(.97); }
         .karta-odkaz { text-decoration: none; display: flex; flex-direction: column; flex: 1; min-width: 0; }
-        .karta-foto { position: relative; aspect-ratio: 1; background: var(--farba-plocha); border-radius: var(--radius-obrazok); margin-bottom: 12px; overflow: hidden; }
-        .karta-foto img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; mix-blend-mode: multiply; transition: transform .35s; }
+        .karta-foto { position: relative; aspect-ratio: 1; background: #fff; border: 1px solid var(--farba-hairline); border-radius: var(--radius-obrazok); margin-bottom: 12px; overflow: hidden; }
+        .karta-foto img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; transition: transform .35s; }
         .karta:hover .karta-foto img { transform: scale(1.04); }
         .karta.skoncena .karta-foto img { filter: grayscale(1); opacity: .6; }
         .nalepka {

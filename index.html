@@ -256,8 +256,8 @@
             transition: transform .2s, box-shadow .2s;
         }
         .karta:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,.08); }
-        .karta-foto { position: relative; aspect-ratio: 1; background: var(--farba-plocha); border-radius: var(--radius-obrazok); margin-bottom: 12px; overflow: hidden; }
-        .karta-foto img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; mix-blend-mode: multiply; transition: transform .35s; }
+        .karta-foto { position: relative; aspect-ratio: 1; background: #fff; border: 1px solid var(--farba-hairline); border-radius: var(--radius-obrazok); margin-bottom: 12px; overflow: hidden; }
+        .karta-foto img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; transition: transform .35s; }
         .karta:hover .karta-foto img { transform: scale(1.04); }
         .nalepka {
             position: absolute; left: 10px; top: 10px; z-index: 2; transform: rotate(var(--naklon-nalepky));
@@ -319,8 +319,8 @@
         .detail { background: #fff; width: 100%; max-width: 900px; max-height: calc(100vh - 40px); overflow-y: auto; border-radius: 18px; display: grid; grid-template-columns: 1fr 1fr; position: relative; animation: vyjdi .3s cubic-bezier(.2,.8,.2,1); }
         .detail.uzky { max-width: 620px; grid-template-columns: 1fr; }
         @keyframes vyjdi { from { transform: translateY(24px); opacity: 0; } }
-        .detail-foto { background: var(--farba-plocha); display: grid; place-items: center; padding: 40px; position: relative; min-height: 380px; }
-        .detail-foto img { width: 100%; max-height: 420px; object-fit: contain; mix-blend-mode: multiply; }
+        .detail-foto { background: #fff; border-right: 1px solid var(--farba-hairline); display: grid; place-items: center; padding: 40px; position: relative; min-height: 380px; }
+        .detail-foto img { width: 100%; max-height: 420px; object-fit: contain; }
         .detail-foto .nalepka { font-size: 1em; left: 20px; top: 20px; padding: 8px 12px; }
         .detail-telo { padding: 40px 36px 32px; display: flex; flex-direction: column; gap: 14px; }
         .detail-zavri { position: absolute; top: 14px; right: 14px; z-index: 5; width: 42px; height: 42px; border-radius: 50%; border: none; background: #fff; color: #000; cursor: pointer; font-size: 1.4em; line-height: 1; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
@@ -390,7 +390,7 @@
             .detail-rama, .detail-rama.uzky { max-width: none; }
             .detail, .detail.uzky { grid-template-columns: 1fr; max-height: 92vh; border-radius: 22px 22px 0 0; animation: zospodu .35s cubic-bezier(.2,.8,.2,1); }
             @keyframes zospodu { from { transform: translateY(100%); } }
-            .detail-foto { min-height: 0; padding: 30px; }
+            .detail-foto { min-height: 0; padding: 30px; border-right: none; border-bottom: 1px solid var(--farba-hairline); }
             .detail-foto img { max-height: 260px; }
             .detail-telo { padding: 28px 20px 28px; }
         }
