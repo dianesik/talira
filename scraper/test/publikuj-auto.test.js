@@ -28,9 +28,21 @@ test('vyhodnotenie AI odpovede', () => {
   assert.equal(vyhodnotKontrolu({ ...zaklad, podkategoria: null }, { verdikt: 'ok' }, tax).akcia, 'nejasne');
   // kategória bez podkategórií (hygiena) môže byť bez nej
   assert.equal(vyhodnotKontrolu({ ...zaklad, kategoria: 'Hygiena', podkategoria: null }, { verdikt: 'ok' }, tax).akcia, 'publikuj');
-  const o = vyhodnotKontrolu({ ...zaklad, kategoria: 'Pleť' }, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'šampóny' }, tax);
-  assert.equal(o.akcia, 'publikuj');
-  assert.deepEqual(o.patch, { kategoria: 'Vlasy', podkategoria: 'šampóny', potrebuje_kategoriu: false });
+  // AI nesmie sama zmeniť existujúcu kategóriu ani podkategóriu → ručná kontrola
+  assert.equal(vyhodnotKontrolu({ ...zaklad, kategoria: 'Pleť' }, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'šampóny' }, tax).dovod, 'ai_meni_kategoriu');
+  assert.equal(vyhodnotKontrolu(zaklad, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'kondicionéry' }, tax).dovod, 'ai_meni_podkategoriu');
+  // „oprav" na tú istú hodnotu = ok
+  const rovnake = vyhodnotKontrolu(zaklad, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'šampóny' }, tax);
+  assert.equal(rovnake.akcia, 'publikuj');
+  assert.equal(rovnake.dovod, 'ok');
+  // chýbajúca podkategória: AI ju dopĺňa (potvrdzuje sa 2. kolom)
+  const d = vyhodnotKontrolu({ ...zaklad, podkategoria: null }, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'šampóny' }, tax);
+  assert.equal(d.dovod, 'doplnena');
+  assert.deepEqual(d.patch, { podkategoria: 'šampóny', potrebuje_kategoriu: false });
+  // žiadna podkategória nehodí sa (napr. obočie v Líčení) → publikuje sa len s kategóriou
+  const bez = { ...zaklad, kategoria: 'Líčenie', podkategoria: null };
+  assert.equal(vyhodnotKontrolu(bez, { verdikt: 'ok', ziadna_podkategoria: true }, tax).akcia, 'publikuj');
+  assert.equal(vyhodnotKontrolu(bez, { verdikt: 'ok' }, tax).akcia, 'nejasne');
   // AI vymyslí kategóriu mimo taxonómie → nejasné
   assert.equal(vyhodnotKontrolu(zaklad, { verdikt: 'oprav', kategoria: 'autá', podkategoria: null }, tax).akcia, 'nejasne');
 });

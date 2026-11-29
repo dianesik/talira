@@ -517,6 +517,20 @@
         <div class="akcie-viac" id="akcie-viac" hidden><button class="odkaz-ui" id="akcie-viac-btn" onclick="prepniVsetkyAkcie()"></button></div>
     </section>
 
+    <section class="obal ai-sekcia" id="ai-sekcia">
+        <div class="sekcia-hlava"><h2>AI <span class="kurziva">nákupný zoznam</span></h2></div>
+        <p class="ai-popis">Napíšte vlastnými slovami, čo potrebujete — AI vám z dnešných zliav vyberie, čo sa hodí. Čo si vyberiete, uloží sa do vášho zoznamu.</p>
+        <div class="ai-vstup">
+            <textarea id="ai-text" rows="2" maxlength="600" placeholder="Napr. šampón na mastné vlasy, krém na ruky a nejaký sviežy parfém…"></textarea>
+            <button class="odkaz-ui ai-btn" id="ai-btn" onclick="aiHladat()">Nájsť zľavy</button>
+        </div>
+        <div class="ai-vysledky" id="ai-vysledky"></div>
+        <div class="ai-ulozene" id="ai-ulozene" hidden>
+            <h3 class="ai-podnadpis">Môj zoznam</h3>
+            <div id="ai-ulozene-zoznam"></div>
+        </div>
+    </section>
+
     <section class="obal" id="produkty-sekcia">
         <div id="vyber-obal">
             <div class="sekcia-hlava"><h2>Výber <span class="kurziva">dňa</span></h2></div>

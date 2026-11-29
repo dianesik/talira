@@ -55,27 +55,39 @@ export function dovodNepublikovania(r) {
 export function vyhodnotKontrolu(r, odpoved, taxonomia) {
   if (!odpoved || !odpoved.verdikt) return { akcia: 'nejasne', dovod: 'ai_bez_odpovede' };
   const v = male(odpoved.verdikt);
-  if (v === 'ok') {
-    const kat = male(r.kategoria);
-    const pod = male(r.podkategoria);
+  const kat = male(r.kategoria);
+  const pod = male(r.podkategoria);
+  const ziadna = odpoved.ziadna_podkategoria === true;
+  const potvrd = { potrebuje_kategoriu: false };
+
+  // „ok" = zadaná kategória (a podkategória) sú správne
+  const jeOk = () => {
     if (!taxonomia[kat]) return { akcia: 'nejasne', dovod: 'neznama_kategoria' };
-    // chýba podkategória, hoci pre kategóriu existujú → AI ju mala doplniť cez „oprav"
-    if (!pod && taxonomia[kat].size > 0) return { akcia: 'nejasne', dovod: 'chyba_podkategoria' };
-    return { akcia: 'publikuj', patch: { potrebuje_kategoriu: false }, dovod: 'ok' };
-  }
+    if (!pod && taxonomia[kat].size > 0 && !ziadna) return { akcia: 'nejasne', dovod: 'chyba_podkategoria' };
+    return { akcia: 'publikuj', patch: potvrd, dovod: 'ok' };
+  };
+
+  if (v === 'ok') return jeOk();
+
   if (v === 'oprav') {
     const n = overNavrh(odpoved, taxonomia);
     if (!n) return { akcia: 'nejasne', dovod: 'ai_neplatna_oprava' };
-    if (!n.podkategoria && taxonomia[n.kategoria].size > 0) {
-      return { akcia: 'nejasne', dovod: 'ai_bez_podkategorie' };
+    // AI „opravila" na tú istú hodnotu → v skutočnosti ok
+    if (n.kategoria === kat && n.podkategoria === (pod || null)) return jeOk();
+    // AI sama neprepisuje existujúcu kategóriu ani podkategóriu → ručná kontrola
+    if (n.kategoria !== kat) return { akcia: 'nejasne', dovod: 'ai_meni_kategoriu' };
+    if (pod) return { akcia: 'nejasne', dovod: 'ai_meni_podkategoriu' };
+    // tu: rovnaká kategória, podkategória chýba
+    if (!n.podkategoria) {
+      return ziadna || taxonomia[kat].size === 0
+        ? { akcia: 'publikuj', patch: potvrd, dovod: 'ok' }
+        : { akcia: 'nejasne', dovod: 'ai_bez_podkategorie' };
     }
-    const pod = n.podkategoria
-      ? (n.kategoria === 'parfémy' ? velkePismeno(n.podkategoria) : n.podkategoria)
-      : null;
+    const novaPod = kat === 'parfémy' ? velkePismeno(n.podkategoria) : n.podkategoria;
     return {
       akcia: 'publikuj',
-      patch: { kategoria: nazovHlavnej(n.kategoria), podkategoria: pod, potrebuje_kategoriu: false },
-      dovod: 'opravene',
+      patch: { podkategoria: novaPod, potrebuje_kategoriu: false },
+      dovod: 'doplnena', // dopĺňaná podkategória sa potvrdzuje druhým kolom AI
     };
   }
   return { akcia: 'nejasne', dovod: 'ai_nejasne' };
@@ -116,10 +128,11 @@ function vytvorPrompt(riadky, taxonomia) {
     'Povolené kategórie (kľúče) a ich podkategórie (hodnoty v poli):',
     JSON.stringify(zoznam),
     'Verdikt pre každý produkt:',
-    '- "ok": kategória aj podkategória sú správne (podkategória môže chýbať len ak pre kategóriu nemá zmysel).',
-    '- "oprav": kategória alebo podkategória je zlá, alebo chýba podkategória, hoci pre kategóriu existuje vhodná. Uveď správnu kategoriu a podkategoriu presne ako v zozname (malými písmenami; podkategoria môže byť null, len ak žiadna nehodí).',
+    '- "ok": zadaná kategória aj podkategória sú správne. Ak sú správne, VŽDY daj "ok" — nikdy nevracaj "oprav" s rovnakými hodnotami, aké sú zadané.',
+    '- "ok" aj bez podkategórie: ak podkategória chýba a v zozname kategórie nie je žiadna, ktorá by produkt vystihovala (napr. obočie pri Líčení), daj "ok" a pridaj "ziadna_podkategoria": true. Radšej nechaj podkategóriu prázdnu, než vnútiť nevhodnú.',
+    '- "oprav": použi len ak je zadaná kategória alebo podkategória jasne zlá, alebo chýba podkategória a v zozname je pre produkt jednoznačne vhodná. Uveď správnu kategoriu a podkategoriu presne ako v zozname (malými písmenami).',
     '- "nejasne": z názvu sa nedá spoľahlivo určiť, alebo produkt nepatrí do žiadnej kategórie (napr. krmivo pre zvieratá).',
-    'Odpovedz IBA platným JSON poľom, jeden objekt na produkt: [{"i":0,"verdikt":"ok"},{"i":1,"verdikt":"oprav","kategoria":"vlasy","podkategoria":"šampóny"}].',
+    'Odpovedz IBA platným JSON poľom, jeden objekt na produkt: [{"i":0,"verdikt":"ok"},{"i":1,"verdikt":"ok","ziadna_podkategoria":true},{"i":2,"verdikt":"oprav","kategoria":"vlasy","podkategoria":"šampóny"}].',
     'Produkty:',
     JSON.stringify(riadky.map((r, i) => ({ i, produkt: r.produkt, kategoria: r.kategoria, podkategoria: r.podkategoria || null }))),
   ].join('\n');
@@ -263,9 +276,25 @@ export async function publikujAuto({
     }
     const podlaIndexu = new Map((odpoved || []).map(o => [o.i, o]));
 
+    // Dopĺňané podkategórie (chýbala, AI navrhla) potvrdí druhé kolo AI: musí navrhnúť to isté.
+    const vysledky = davka.map((r, j) => vyhodnotKontrolu(r, podlaIndexu.get(j), taxonomia));
+    const naPotvrdenie = davka.map((r, j) => j).filter(j => vysledky[j].dovod === 'doplnena');
+    if (naPotvrdenie.length > 0) {
+      let druhe = [];
+      try { druhe = await kontrola(naPotvrdenie.map(j => davka[j]), taxonomia); }
+      catch (e) { log(`  WARN druhé kolo AI zlyhalo (${String(e.message).slice(0, 100)}) — dopĺňané podkategórie sa nepublikujú`); }
+      const druheIdx = new Map((druhe || []).map(o => [o.i, o]));
+      naPotvrdenie.forEach((j, k) => {
+        const v2 = vyhodnotKontrolu(davka[j], druheIdx.get(k), taxonomia);
+        if (v2.dovod !== 'doplnena' || v2.patch.podkategoria !== vysledky[j].patch.podkategoria) {
+          vysledky[j] = { akcia: 'nejasne', dovod: 'ai_nepotvrdila_podkategoriu' };
+        }
+      });
+    }
+
     for (let j = 0; j < davka.length; j++) {
       const r = davka[j];
-      const v = vyhodnotKontrolu(r, podlaIndexu.get(j), taxonomia);
+      const v = vysledky[j];
       const meno = `[${(r.eshop || '').padEnd(12)}] ${String(r.produkt).substring(0, 50)}`;
 
       if (v.akcia !== 'publikuj') {
@@ -275,8 +304,8 @@ export async function publikujAuto({
       }
 
       const sp = { ...r, ...v.patch };
-      if (v.dovod === 'opravene') {
-        log(`  ~ OPRAVA    ${meno} | ${r.kategoria}${r.podkategoria ? ' › ' + r.podkategoria : ''} → ${sp.kategoria}${sp.podkategoria ? ' › ' + sp.podkategoria : ''}`);
+      if (v.dovod === 'doplnena') {
+        log(`  ~ DOPLNENÁ  ${meno} | ${r.kategoria} › (chýbala) → ${sp.kategoria} › ${sp.podkategoria}`);
       }
       log(`  ✓ PUBLIKUJ  ${meno} | ${sp.kategoria}${sp.podkategoria ? ' › ' + sp.podkategoria : ''}`);
 
@@ -290,7 +319,7 @@ export async function publikujAuto({
         }
       }
       vysledok.publikovane++;
-      if (v.dovod === 'opravene') vysledok.opravene++;
+      if (v.dovod === 'doplnena') vysledok.opravene++;
     }
   }
 
