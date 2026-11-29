@@ -111,7 +111,7 @@
             <button type="button" class="ucet-avatar" aria-haspopup="menu" aria-expanded="false" title="Môj účet" aria-label="Môj účet">${esc(inicialy(s, posledneMeno))}</button>
             <div class="ucet-menu" role="menu">
                 <div class="ucet-email">${esc(s.user.email)}</div>
-                <span class="ucet-polozka" role="menuitem" aria-disabled="true">Môj účet <span class="ucet-stitok">čoskoro</span></span>
+                <a class="ucet-polozka" role="menuitem" href="ucet.html">Môj účet</a>
                 <a class="ucet-polozka" role="menuitem" href="wishlist.html">Môj wishlist</a>
                 <button type="button" class="ucet-polozka" role="menuitem" data-odhlasit>Odhlásiť sa</button>
             </div>
