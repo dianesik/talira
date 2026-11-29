@@ -5,7 +5,13 @@ export function extrahujUrlZListingu(html, categoryUrl) {
   const path = categoryUrl.replace(/^https?:\/\/[^/]+/, '').replace(/[?#].*/, '');
   const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // [^"?#]+ allows slashes so nested paths like /parfumy/subcat/product.html are matched
-  const regex = new RegExp(`href="(${escapedPath}[^"?#]+\\.html)"`, 'g');
+  // Niektoré kategórie (Líčenie) majú produkty priamo v nadradenom adresári: /kozmetika/<nazov>.html
+  const rodic = path.replace(/[^/]+\/$/, '');
+  const escapedRodic = rodic.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const vzor = rodic.length > 1 && rodic !== path
+    ? `(?:${escapedPath}[^"?#]+|${escapedRodic}[^/"?#]+)`
+    : `${escapedPath}[^"?#]+`;
+  const regex = new RegExp(`href="(${vzor}\\.html)"`, 'g');
   const urls = [...html.matchAll(regex)].map(m => `https://www.vivantis.sk${m[1]}`);
   return [...new Set(urls)];
 }
