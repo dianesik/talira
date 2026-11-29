@@ -31,6 +31,7 @@ import { odtieneZNotina, percentoZlavy } from './odtiene.js';
 import {
   extrahujCenyZDetailu,
   extrahujMetaZDetailu,
+  signalNedostupnostiNotino,
 } from './adapters/notino.js';
 import { jeVyluceny, priradPodkategoriu, priradZPravidiel } from './filters.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
@@ -289,7 +290,15 @@ async function detailData(page, url) {
         if (p && p > 0.5) { orig = p; break; }
       }
       // "Ušetríte X%" — zobrazene percento zlav priamo na stranke
-      const dm = document.body.innerText.match(/[Uu]šetr[ií]te\s+(\d+)\s*%/);
+      const txt = document.body.innerText;
+      const dm = txt.match(/[Uu]šetr[ií]te\s+(\d+)\s*%/);
+      // Bez precrtnutej ceny je "bolo" cena vypísaná tesne pred "Ušetríte X%" ("49,90€ Ušetríte 52%").
+      // Apollo "originalPrice" je v takom prípade len odporúčaná cena výrobcu (RRP) → nafúknutá zľava.
+      if (!orig && dm) {
+        const pred = txt.slice(Math.max(0, dm.index - 40), dm.index);
+        const mp = pred.match(/(\d[\d\s]*[,.]\d{2})\s*€\s*$/);
+        if (mp) orig = parsePrice(mp[1]);
+      }
       return { orig, pct: dm ? parseInt(dm[1], 10) : null };
     });
     domOrig = dom.orig;
@@ -313,11 +322,9 @@ async function detailData(page, url) {
   // Dostupnost: hladame specificke hodnoty v Apollo cache pre hlavny produkt.
   // "CannotBeBought" / "Discontinued" / "SaleEnded" = nedostupne/ukoncene.
   // Text "predaj bol ukončený" je zobrazovany fallback na stranke produktu.
+  // Pozor: text "Predaj bol ukončený" je v slovníku každej stránky → kontroluje sa len viditeľný element.
   let pocetKusov = null;
-  if (/"state"\s*:\s*"(?:CannotBeBought|Discontinued|SaleEnded)"/.test(html)
-      || /predaj bol ukon[cč]en[ýy]|predaj ukon[cč]en[ýy]/i.test(html)) {
-    pocetKusov = 0;
-  }
+  if (signalNedostupnostiNotino(html)) pocetKusov = 0;
 
   // Kozmetika s odtieňmi: všetky odtiene z Apollo cache → jeden záznam,
   // hlavná cena = najlacnejší odtieň (s jeho pôvodnou cenou a percentom).
@@ -397,12 +404,13 @@ async function main() {
     console.log(`\nSpracovávam ${urls.length} produktov...`);
 
     const vysledky = [];
-    let sken = 0, najd = 0, uloz = 0;
+    let sken = 0, najd = 0, uloz = 0, chyby = 0;
 
     for (const url of urls) {
       sken++;
       const d = await detailData(page, url);
       if (d.err) {
+        if (!/HTTP 404/.test(d.err)) chyby++; // 404 = nie je produkt (recenzie, app), nie blokovanie
         console.warn(`  Chyba ${url}: ${d.err}`);
         if (args.dump) {
           try {
@@ -466,6 +474,12 @@ async function main() {
     }
 
     console.log(`\nHotovo. Sken: ${sken}, nájdené ≥${args.minZlava}%: ${najd}.`);
+
+    // Poistka pre nočný beh: väčšina detailov sa nenačítala (Cloudflare, zmena webu) → exit kód 2 + riadok "STOP:"
+    if (sken >= 5 && chyby / sken > 0.5) {
+      console.error(`STOP: Notino — nenačítalo sa ${chyby} z ${sken} produktov (blokovanie alebo zmena webu)`);
+      process.exitCode = 2;
+    }
     if (!args.dryRun) console.log(`Uložené: ${uloz}.`);
 
   } finally {

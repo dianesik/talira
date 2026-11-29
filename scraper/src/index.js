@@ -138,7 +138,7 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
     });
 
     const res = store ? await store.upsertDoKatalogu(radky) : null;
-    const pocetUlozenych = res ? (res.staging + res.snapshots) : radky.length;
+    const pocetUlozenych = res ? (res.staging + res.snapshots) : radky.length; // dry-run: počet, ktorý by sa uložil
     lokalneUlozene += pocetUlozenych;
     stats.ulozenych += pocetUlozenych;
     const resInfo = res ? ` (staging:${res.staging} snap:${res.snapshots} akt:${res.aktivovane})` : '';
@@ -174,7 +174,7 @@ async function main() {
   const stats = { celkovo: 0, skenovanych: 0, ulozenych: 0 };
   const videno = new Set();
 
-  console.log(`Scraping Alza.sk | filter: kupon ${args.coupons.join(',')}* ALEBO priama zlava ≥${args.minZlava}%`);
+  console.log(`Scraping Alza.sk | filter: kupon ${args.coupons.join(',')} (ostatné AlzaDni kupóny a priama zľava sa neukladajú)`);
   console.log(`Pauza: ${CONFIG.delayMinMs / 1000}–${CONFIG.delayMaxMs / 1000} s | resource blocking: ${CONFIG.blokujZdroje ? 'ZAP' : 'VYP'} | paralel: ${CONFIG.paralelneKategorie}`);
 
   await fetcher.start({ blokujZdroje: CONFIG.blokujZdroje });
@@ -237,6 +237,12 @@ async function main() {
   console.log(`\nHotovo. Skenovanych ${stats.skenovanych} produktov, ${stats.celkovo} unikatnych.`);
   if (stats.ulozenych > 0) console.log(`Ulozenych do skenera: ${stats.ulozenych}.`);
   else if (args.dryRun) console.log('(dry-run: ziadne ulozenie do DB)');
+
+  // Poistka pre nočný beh: Alza nevrátila žiadne produkty (blokovanie, zmena webu, koniec akcie)
+  if (stats.skenovanych === 0) {
+    console.error('STOP: Alza — nenájdený žiadny produkt (blokovanie, zmena webu alebo koniec akcie Alza Dni)');
+    process.exitCode = 2;
+  }
 
 }
 

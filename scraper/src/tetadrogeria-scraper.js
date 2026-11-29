@@ -31,7 +31,7 @@ function parseArgs(argv) {
     limit: Infinity,
     dumpHtml: false,     // --dump-html: uloži listing HTML na debug
     detailMode: false,   // --detail: navštivy každú detail stránku (pomalé, presnejšie)
-    maxStran: 50,
+    maxStran: 150,   // zľavová sekcia má ~65 strán (po 60 produktov); strop 50 orezával ~20 % ponuky
   };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--min-zlava' && argv[i + 1])  a.minZlava   = parseInt(argv[++i], 10);
@@ -116,6 +116,7 @@ async function zberProduktovZListingov(args) {
   const produkty = new Map(); // url → produkt data
   const urlSet   = new Set();
   let prazdnychPoSebe = 0;
+  let koniecPrirodzeny = false;
 
   for (let pageNum = 1; pageNum <= args.maxStran; pageNum++) {
     const url = listingUrl(pageNum);
@@ -123,7 +124,8 @@ async function zberProduktovZListingov(args) {
     const html = await fetchHtml(url);
 
     if (!html) {
-      console.log(`    chyba, zastavujem`);
+        console.log(`    chyba, zastavujem`);
+      console.warn(`VAROVANIE: zber Tety skončil predčasne (chyba na strane ${pageNum}) — zoznam môže byť neúplný`);
       break;
     }
 
@@ -148,6 +150,7 @@ async function zberProduktovZListingov(args) {
       prazdnychPoSebe++;
       if (prazdnychPoSebe >= 2) {
         console.log(`    žiadne nové produkty 2x po sebe → koniec`);
+        koniecPrirodzeny = true;
         break;
       }
     } else {
@@ -177,6 +180,10 @@ async function zberProduktovZListingov(args) {
     }
 
     await sleep(1200);
+  }
+
+  if (!koniecPrirodzeny && produkty.size < args.limit && urlSet.size >= args.maxStran * 50) {
+    console.warn(`VAROVANIE: dosiahnutý strop ${args.maxStran} strán — zoznam môže byť neúplný (zvýš --max-strani)`);
   }
 
   return produkty;
