@@ -7,7 +7,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+  <script src="pas.js?v=1"></script>
   <script>
     const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
     const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -1059,6 +1060,43 @@
     .tab-panel.aktivny { display: block; }
 
     .nas-hint { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+    /* ── Editor bežiaceho pásu (index / vchod) ── */
+    .bp2 { max-width: 820px; display: flex; flex-direction: column; gap: 16px; }
+    .bp2-hlava { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .bp2-prepinac { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+    .bp2-prepinac button { border: none; background: none; padding: 8px 14px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 500; color: var(--text-2); cursor: pointer; }
+    .bp2-prepinac button.aktivny { background: var(--surface); color: var(--text-1, inherit); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+    .bp2-zap { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; cursor: pointer; text-transform: none; letter-spacing: 0; margin: 0; }
+    .bp2-zap input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .bp2-nahlad-obal { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .bp2-nahlad-stitok { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); padding: 8px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+    .bp2-nahlad-obal .pas[hidden] + .bp2-prazdny { display: block; }
+    .bp2-prazdny { display: none; padding: 12px; font-size: 13px; color: var(--text-3); }
+    .bp2-zoznam { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .bp2-riadok { display: grid; grid-template-columns: 22px 22px 104px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; transition: opacity .15s, border-color .15s; }
+    .bp2-riadok.vypnuty { opacity: .5; }
+    .bp2-riadok.tahany { opacity: .35; border-style: dashed; }
+    .bp2-riadok.ciel { border-color: var(--accent); box-shadow: 0 -2px 0 var(--accent); }
+    .bp2-uchyt { cursor: grab; color: var(--text-3); font-size: 15px; line-height: 1; text-align: center; user-select: none; }
+    .bp2-riadok input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+    .bp2-typ { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-bg); border-radius: 6px; padding: 4px 7px; text-align: center; }
+    .bp2-polia { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; min-width: 0; }
+    .bp2-polia input { font-size: 13px; min-width: 0; }
+    .bp2-pocet { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+    .bp2-pocet input { width: 64px; font-size: 13px; }
+    .bp2-sipky { display: inline-flex; gap: 4px; }
+    .bp2-sipky button, .bp2-zmaz { width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; color: var(--text-2); font-size: 13px; }
+    .bp2-sipky button:hover, .bp2-zmaz:hover { border-color: var(--accent); color: var(--accent); }
+    .bp2-sipky button:disabled { opacity: .35; cursor: default; }
+    .bp2-pridat { display: flex; gap: 8px; flex-wrap: wrap; }
+    .bp2-akcie { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .bp2-neulozene { font-size: 12px; font-weight: 600; color: var(--accent); }
+    @media (max-width: 720px) {
+      .bp2-riadok { grid-template-columns: 22px 22px minmax(0, 1fr) auto; }
+      .bp2-typ { grid-column: 3 / -1; justify-self: start; }
+      .bp2-polia, .bp2-pocet { grid-column: 1 / -1; grid-template-columns: 1fr; }
+      .bp2-sipky { grid-column: 1 / 4; }
+    }
     .nas-label {
       font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
       text-transform: uppercase; color: var(--text-3); margin-bottom: 6px;
@@ -1182,6 +1220,60 @@
       .sk-akcie { grid-template-columns: 1fr 1fr 32px; }
       .produkt-grid { grid-template-columns: 1fr 1fr; }
     }
+
+    /* ═══ FILTRE ZNAČIEK (blocklist per e-shop) ═══ */
+    .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .bl-karta { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+    .bl-hlava { display: flex; align-items: center; gap: 12px; }
+    .bl-logo {
+      width: 36px; height: 36px; border-radius: var(--radius); flex-shrink: 0;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; overflow: hidden;
+      font-family: inherit; font-size: 10px; font-weight: 600; color: var(--accent, #c2185b);
+    }
+    .bl-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+    .bl-nazov { font-family: inherit; font-weight: 500; font-size: 14px; flex: 1; min-width: 0; }
+    .bl-pocet { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
+    .bl-pocet.ma-polozky { background: var(--danger-bg); color: var(--danger-text); }
+    .bl-popis { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+    .bl-popis code { font-family: var(--mono); font-size: 11px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+    .bl-form { display: flex; gap: 8px; }
+    .bl-form input { flex: 1; min-width: 0; border-radius: 999px; padding: 7px 14px; }
+    .bl-hladaj { border-radius: 999px; padding: 6px 14px; font-size: 12px; background: var(--surface-2); border-color: transparent; }
+    .bl-zoznam {
+      display: flex; flex-direction: column; max-height: 320px; overflow-y: auto;
+      overscroll-behavior: contain; border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .bl-zoznam:empty { display: none; }
+    .bl-polozka {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .bl-polozka:last-child { border-bottom: none; }
+    .bl-polozka:hover { background: var(--surface-2); }
+    .bl-polozka-nazov { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bl-polozka-datum { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+    .bl-polozka .btn-sm { min-height: 26px; padding: 2px 10px; font-size: 11.5px; }
+    .bl-prazdny { font-size: 12.5px; color: var(--text-3); padding: 14px; text-align: center; border: 1.5px dashed var(--border-strong); border-radius: var(--radius); }
+
+    /* — Návod: nový scraper — */
+    .navod { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: none; }
+    .navod > summary {
+      cursor: pointer; list-style: none; padding: 16px 20px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: inherit; font-weight: 500; font-size: 13px;
+    }
+    .navod > summary::-webkit-details-marker { display: none; }
+    .navod > summary::after { content: '▾'; margin-left: auto; color: var(--text-3); transition: transform .15s; }
+    .navod[open] > summary::after { transform: rotate(180deg); }
+    .navod-obsah { padding: 0 20px 20px; font-size: 13px; color: var(--text-2); }
+    .navod-obsah ol { padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .navod-obsah li::marker { font-family: inherit; color: var(--accent, #c2185b); font-size: 11px; }
+    .navod-obsah strong { color: var(--text); }
+    .navod-obsah code { font-family: var(--mono); font-size: 11.5px; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; color: var(--text); }
+    .navod-obsah .navod-pozn { margin-top: 16px; padding: 12px 16px; border-radius: var(--radius); background: #eef6e4; color: #3d5a1c; font-size: 12.5px; }
+
+    @media (max-width: 768px) { .bl-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -1692,57 +1784,42 @@
           </div>
 
           <div class="nav-tabs">
-            <button class="nav-tab aktivny" data-tab="banner" onclick="prepniNasTab('banner')">Horný banner</button>
-            <button class="nav-tab" data-tab="banner-polozky" onclick="prepniNasTab('banner-polozky')">Položky banneru</button>
+            <button class="nav-tab aktivny" data-tab="banner" onclick="prepniNasTab('banner')">Bežiaci pás</button>
             <button class="nav-tab" data-tab="vyber-dna" onclick="prepniNasTab('vyber-dna')">Výber dňa</button>
             <button class="nav-tab" data-tab="loga" onclick="prepniNasTab('loga')">Logá e-shopov</button>
             <button class="nav-tab" data-tab="overene" onclick="prepniNasTab('overene')">Overené e-shopy</button>
             <button class="nav-tab" data-tab="kategorie" onclick="prepniNasTab('kategorie')">Kategórie</button>
             <button class="nav-tab" data-tab="podkategorie" onclick="prepniNasTab('podkategorie')">Podkategórie</button>
-            <button class="nav-tab" data-tab="znacky" onclick="prepniNasTab('znacky')">Filtre značiek<span id="znacky-nova-badge" style="display:none; margin-left:6px; background:var(--danger,#ef4444); color:#fff; font-size:11px; font-weight:700; padding:1px 6px; border-radius:10px; vertical-align:middle;"></span></button>
+            <button class="nav-tab" data-tab="znacky" onclick="prepniNasTab('znacky')">Filtre značiek</button>
           </div>
 
-          <!-- Tab: Banner -->
+          <!-- Tab: Bežiaci pás – zvlášť pre index a vchod (pas.js) -->
           <div class="tab-panel aktivny" id="nas-tab-banner">
-            <div style="max-width:600px; display:flex; flex-direction:column; gap:16px;">
-              <div>
-                <label for="nas-banner-text">Text banneru</label>
-                <input type="text" id="nas-banner-text" placeholder="Napr. Skvelé zľavy každý deň...">
-                <div class="nas-hint">Výrazný text zobrazený na hornom banneri stránky.</div>
-              </div>
-              <div>
-                <label for="nas-banner-url">URL odkaz banneru</label>
-                <input type="url" id="nas-banner-url" placeholder="https://...">
-                <div class="nas-hint">Voliteľný — kliknutím na banner sa presmeruje sem.</div>
-              </div>
-              <div>
-                <button class="btn-primary" id="btn-uloz-banner" onclick="ulozBanner(this)">Uložiť banner</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab: Položky banneru -->
-          <div class="tab-panel" id="nas-tab-banner-polozky">
-            <div style="max-width:640px; display:flex; flex-direction:column; gap:20px;">
-              <div class="nas-hint" style="font-size:13px; color:var(--text-2);">
-                Vlastné položky, ktoré sa zobrazia v bežiacom banneri. Každá položka má text a voliteľný URL odkaz.
-                Automaticky pridané zľavy a kupóny zostávajú – tieto sa zobrazia ako prvé.
-              </div>
-              <div id="bp-zoznam" style="display:flex; flex-direction:column; gap:8px;"></div>
-              <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
-                <div>
-                  <label for="bp-novy-text" style="font-size:12px;">Text</label>
-                  <input type="text" id="bp-novy-text" placeholder="Napr. Jar je tu! Zľavy až −60 %">
+            <div class="bp2">
+              <div class="bp2-hlava">
+                <div class="bp2-prepinac" role="tablist" aria-label="Stránka">
+                  <button type="button" class="aktivny" data-bp2-stranka="index" role="tab">Index a archív</button>
+                  <button type="button" data-bp2-stranka="vchod" role="tab">Vchod (neprihlásení)</button>
                 </div>
-                <div>
-                  <label for="bp-novy-url" style="font-size:12px;">URL (voliteľné)</label>
-                  <input type="url" id="bp-novy-url" placeholder="https://...">
-                </div>
-                <button class="btn-secondary" onclick="pridajBpPolozku()" style="white-space:nowrap;">+ Pridať</button>
+                <label class="bp2-zap"><input type="checkbox" id="bp2-zapnuty" onchange="bp2Zapnuty(this.checked)"> Pás je zobrazený</label>
               </div>
-              <div>
-                <button class="btn-primary" id="btn-uloz-bp" onclick="ulozBannerPolozky(this)">Uložiť položky</button>
+              <div class="nas-hint" id="bp2-popis" style="font-size:13px;color:var(--text-2);margin:0"></div>
+              <div class="bp2-nahlad-obal">
+                <div class="bp2-nahlad-stitok"><span>Náhľad</span><span id="bp2-pocet"></span></div>
+                <div class="pas" id="bp2-nahlad"><div class="pas-stopa"></div></div>
+                <div class="bp2-prazdny">Pás je prázdny alebo vypnutý – na stránke sa nezobrazí.</div>
               </div>
+              <ol class="bp2-zoznam" id="bp2-zoznam" aria-label="Položky pásu (poradie)"></ol>
+              <div class="bp2-pridat">
+                <button type="button" class="btn-secondary" onclick="bp2Pridaj('text')">+ Vlastný text</button>
+                <button type="button" class="btn-secondary" id="bp2-pridaj-zlavy" onclick="bp2Pridaj('zlavy')">+ Zľavy (automaticky)</button>
+                <button type="button" class="btn-secondary" id="bp2-pridaj-kupony" onclick="bp2Pridaj('kupony')">+ Kupóny (automaticky)</button>
+              </div>
+              <div class="bp2-akcie">
+                <button type="button" class="btn-primary" id="bp2-uloz" onclick="bp2Uloz(this)">Uložiť pás</button>
+                <span class="bp2-neulozene" id="bp2-neulozene" hidden>Neuložené zmeny</span>
+              </div>
+              <div class="nas-hint">Poradie meníš potiahnutím za ⋮⋮ alebo šípkami. Na web sa zmeny dostanú po spustení migrácie <code>20261129_banner_stranky.sql</code> v Supabase (stačí raz).</div>
             </div>
           </div>
 
@@ -1838,103 +1915,41 @@
             </div>
           </div>
 
-          <!-- Tab: Filtre značiek -->
+          <!-- Tab: Filtre značiek — blocklist pre každý e-shop (tabuľka eshop_vylucene_znacky) -->
           <div class="tab-panel" id="nas-tab-znacky">
-            <!-- Nové značky čakajúce na schválenie -->
-            <div id="nas-znacky-nove-sekcia" style="display:none; margin-bottom:28px; padding:14px 16px; border-radius:10px; background:var(--warning-bg,#fffbeb); border:1px solid var(--warning-border,#fcd34d);">
-              <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-                <strong style="font-size:14px; color:var(--text-1);">Nové značky čakajúce na schválenie</strong>
-                <span id="nas-znacky-nove-pocet" style="font-size:12px; color:var(--text-2);"></span>
-              </div>
-              <div id="nas-znacky-nove-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <p class="nas-intro">
+              Všetky scrapery berú <strong>všetky značky okrem vylúčených</strong>. Vylúčenú značku scraper
+              pri ďalšom behu preskočí a <code>review-auto</code> zamietne aj jej produkty, ktoré už čakajú v skeneri.
+              Tlačidlom <strong>Odstrániť</strong> značku vrátiš späť — kedykoľvek ju môžeš znova vylúčiť.
+            </p>
+
+            <div class="bl-grid" id="bl-grid" aria-live="polite">
+              <div class="card bl-karta"><div class="skeleton" style="width:40%"></div><div class="skeleton skeleton-riadok"></div><div class="skeleton skeleton-riadok"></div></div>
+              <div class="card bl-karta"><div class="skeleton" style="width:50%"></div><div class="skeleton skeleton-riadok"></div><div class="skeleton skeleton-riadok"></div></div>
+              <div class="card bl-karta"><div class="skeleton" style="width:35%"></div><div class="skeleton skeleton-riadok"></div><div class="skeleton skeleton-riadok"></div></div>
             </div>
 
-            <!-- Sekcia: Notino & Vivantis — povolené značky -->
-            <div style="margin-bottom:40px;">
-              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Notino &amp; Vivantis — Povolené značky</h3>
-              <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">Scraper uloží produkt len ak jeho značka je v tomto zozname. Produkty neznámych značiek sa automaticky vynechajú.</p>
-              <!-- Prepínač kategórie -->
-              <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center;">
-                <button id="znacky-btn-parfum" class="btn-primary" style="padding:6px 18px; font-size:13px;"
-                  onclick="prepniZnackyKat('parfum')">Parfémy</button>
-                <button id="znacky-btn-kozmetika" class="btn-secondary" style="padding:6px 18px; font-size:13px;"
-                  onclick="prepniZnackyKat('kozmetika')">Kozmetika</button>
+            <details class="navod" id="navod-novy-scraper">
+              <summary>Ako pridať nový e-shop (scraper)?</summary>
+              <div class="navod-obsah">
+                <ol>
+                  <li><strong>Scraper</strong> — vytvor <code>scraper/src/[eshop]-scraper.js</code> podľa vzoru
+                    (<code>tetadrogeria-scraper.js</code> pre SSR weby, <code>notino-scraper.js</code> pre weby s Cloudflare).
+                    Zachovaj prepínač <code>--dry-run</code> a do každého riadku zapíš presný názov do poľa <code>eshop</code>.</li>
+                  <li><strong>npm skripty</strong> — do <code>scraper/package.json</code> pridaj <code>"[eshop]"</code> aj <code>"[eshop]:dry"</code>.</li>
+                  <li><strong>Admin</strong> — v Nastaveniach pridaj e-shop do záložiek <em>Logá e-shopov</em> a <em>Overené e-shopy</em>
+                    (rovnaký názov ako v poli <code>eshop</code>).</li>
+                  <li><strong>Brand filter</strong> — v scraperi načítaj blocklist:
+                    <code>nacitajVyluceneZnacky('[Eshop]')</code> + <code>jeVylucenaZnacka(...)</code> zo <code>znacky-blocklist.js</code>.
+                    E-shop pridaj do <code>ESHOPY_S_FILTROM</code> (scraper) a <code>BL_ESHOPY</code> (admin.html) — tu sa mu zobrazí vlastná sekcia.</li>
+                  <li><strong>Test</strong> — spusti <code>npm run [eshop]:dry</code> a skontroluj, že počty, ceny, zľavy aj vynechané značky sedia.</li>
+                  <li><strong>Kategorizácia</strong> — po ostrom behu prebehne pipeline
+                    <code>kategorizujStaging</code> → <code>reviewAuto</code> → <code>aiReview</code> (automaticky cez <code>store.js</code>).
+                    Skontroluj v Skeneri nové / nezaradené kategórie.</li>
+                </ol>
+                <div class="navod-pozn">Podrobný postup je aj v súbore <code>scraper/NOVY_SCRAPER.md</code>.</div>
               </div>
-              <p id="nas-znacky-popis" style="margin:0 0 14px; color:var(--text-2); font-size:14px;">
-                Scraper uloží parfum len ak jeho názov obsahuje niektorú zo <strong>Povolených</strong> značiek.
-                Značky, ktoré nie sú v zozname, sa automaticky vynechajú.
-              </p>
-              <!-- Abecedná lišta -->
-              <div id="nas-znacky-abeceda" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:16px; padding:8px 10px; background:var(--surface-2,#f5f5f5); border-radius:8px; min-height:40px;"></div>
-              <div style="display:flex; gap:24px; align-items:flex-start;">
-                <div id="nas-znacky-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
-                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                </div>
-                <div style="flex:0 0 260px; position:sticky; top:80px;">
-                  <div class="card">
-                    <div class="nas-label">Pridať značku</div>
-                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-                      <input type="text" id="nas-znacka-novy" placeholder="napr. Prada"
-                        onkeydown="if(event.key==='Enter')pridajZnacku()">
-                      <button class="btn-primary" onclick="pridajZnacku()" style="width:100%;">Pridať</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Sekcia: Teta Drogéria — vylúčené značky -->
-            <div style="margin-bottom:40px;">
-              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Teta Drogéria — Vylúčené značky</h3>
-              <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">
-                Produkty z týchto značiek sa automaticky vynechajú pri scrapovaní Teta Drogéria.
-                Porovnanie prebieha podreťazcom v názve produktu (nerozlišuje veľké/malé písmená).
-              </p>
-              <div style="display:flex; gap:24px; align-items:flex-start;">
-                <div id="nas-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
-                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                </div>
-                <div style="flex:0 0 260px; position:sticky; top:80px;">
-                  <div class="card">
-                    <div class="nas-label">Pridať vylúčenú značku</div>
-                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-                      <input type="text" id="nas-vylucena-novy" placeholder="napr. Miss Sporty"
-                        onkeydown="if(event.key==='Enter')pridajVylucenuZnacku()">
-                      <button class="btn-primary" onclick="pridajVylucenuZnacku()" style="width:100%;">Pridať</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Sekcia: Sport Vision — vylúčené značky -->
-            <div>
-              <h3 style="margin:0 0 4px; font-size:15px; font-weight:600;">Sport Vision — Vylúčené značky</h3>
-              <p style="margin:0 0 14px; color:var(--text-2); font-size:13px;">
-                Produkty týchto značiek sa automaticky vynechajú pri scrapovaní Sport Vision.
-                Porovnáva sa podľa poľa <code>data-productbrand</code> (presná zhoda, case-insensitive).
-              </p>
-              <div style="display:flex; gap:24px; align-items:flex-start;">
-                <div id="sv-vylucene-list" style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
-                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                  <div class="skeleton" style="height:44px;border-radius:8px;"></div>
-                </div>
-                <div style="flex:0 0 260px; position:sticky; top:80px;">
-                  <div class="card">
-                    <div class="nas-label">Pridať vylúčenú značku</div>
-                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-                      <input type="text" id="sv-vylucena-novy" placeholder="napr. Jako"
-                        onkeydown="if(event.key==='Enter')pridajSportVylucenuZnacku()">
-                      <button class="btn-primary" onclick="pridajSportVylucenuZnacku()" style="width:100%;">Pridať</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+            </details>
           </div>
 
           <!-- Tab: Overené e-shopy -->
@@ -2644,7 +2659,6 @@
     nacitajStatistiky();
     _initDragSelect();
     _nacitajKategorieDoDB();
-    nacitajNoveBadge();
   }
 
   async function odhlasit() {
@@ -4460,261 +4474,181 @@
       '</div>';
   }
 
-  /* ═══ ZNAČKY (PARFÉMY + KOZMETIKA) ═══ */
-  var _aktZnackyKat = 'parfum';
+  /* ═══ FILTRE ZNAČIEK — blocklist pre každý e-shop (eshop_vylucene_znacky) ═══
+     Nový e-shop: pridaj ho sem (názov presne ako v stĺpci `eshop`) a do
+     ESHOPY_S_FILTROM v scraper/src/znacky-blocklist.js. E-shop, ktorý má v DB
+     vylúčené značky, ale nie je v zozname, sa zobrazí automaticky. */
+  function _debounce(fn, ms) {
+    var t;
+    return function() { var a = arguments; clearTimeout(t); t = setTimeout(function() { fn.apply(null, a); }, ms); };
+  }
+  var BL_TABULKA = 'eshop_vylucene_znacky';
+  var BL_ESHOPY = [
+    { eshop: 'Notino', popis: 'Porovnáva sa so značkou z detailu produktu (celé slovo, bez ohľadu na diakritiku a veľké písmená). Platí pre parfémy aj kozmetiku.' },
+    { eshop: 'Vivantis', popis: 'Porovnáva sa so značkou z detailu produktu. Platí pre bežný aj Black Friday scraper (parfémy aj kozmetika).' },
+    { eshop: 'Teta Drogéria', popis: 'Web neposiela značku zvlášť — hľadá sa celé slovo v <strong>názve produktu</strong> (napr. „Dove" nezachytí „Dovezené").' },
+    { eshop: 'Sport Vision', popis: 'Porovnáva sa s poľom <code>data-productbrand</code> z listingu (napr. Nike, Jako).' },
+    { eshop: 'Alza', popis: 'Alza neposiela značku zvlášť — hľadá sa celé slovo v <strong>názve produktu</strong>. Platí pre všetky kategórie AlzaDní.' },
+  ];
+  var _blData = {};      // eshop → [{ id, znacka, created_at }]
+  var _blFilter = {};    // eshop → hľadaný text v zozname
+  var _blReq = 0;        // ochrana pred neaktuálnou odpoveďou
 
-  async function nacitajNoveBadge() {
-    var { data } = await _supabase.from('parfum_znacky_filter')
-      .select('id', { count: 'exact', head: true }).eq('je_nova', true);
-    var badge = document.getElementById('znacky-nova-badge');
-    if (!badge) return;
-    // count is in the response header; use data length fallback
-    var { count } = await _supabase.from('parfum_znacky_filter')
-      .select('id', { count: 'exact', head: true }).eq('je_nova', true);
-    var n = count || 0;
-    badge.textContent = n;
-    badge.style.display = n > 0 ? 'inline-block' : 'none';
+  function _blPoradie() {
+    var nazvy = BL_ESHOPY.map(function(e) { return e.eshop; });
+    Object.keys(_blData).forEach(function(e) { if (nazvy.indexOf(e) < 0) nazvy.push(e); });
+    return nazvy;
   }
 
-  async function nacitajNoveZnacky() {
-    var sekcia = document.getElementById('nas-znacky-nove-sekcia');
-    var list   = document.getElementById('nas-znacky-nove-list');
-    var pocet  = document.getElementById('nas-znacky-nove-pocet');
-    if (!sekcia || !list) return;
-
-    var { data, error } = await _supabase.from('parfum_znacky_filter')
-      .select('id, znacka, kategoria').eq('je_nova', true).order('kategoria').order('znacka');
-    if (error || !data || data.length === 0) {
-      sekcia.style.display = 'none';
-      return;
-    }
-
-    sekcia.style.display = 'block';
-    if (pocet) pocet.textContent = '(' + data.length + ')';
-
-    list.innerHTML = data.map(function(z) {
-      var katLabel = z.kategoria === 'parfum' ? 'parfum' : 'kozmetika';
-      return '<div style="display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--surface-1,#fff); border-radius:8px; border:1px solid var(--border,#e5e7eb);" data-nova-id="' + z.id + '">' +
-        '<span style="flex:1; font-weight:600;">' + _escHtml(z.znacka) + '</span>' +
-        '<span style="font-size:12px; color:var(--text-2); min-width:90px;">' + katLabel + '</span>' +
-        '<button class="btn-primary" style="padding:4px 12px; font-size:12px;" ' +
-          'onclick="schvalNovuZnacku(\'' + z.id + '\', this.closest(\'[data-nova-id]\'))">✓ Povoliť</button>' +
-        '<button class="btn-secondary" style="padding:4px 12px; font-size:12px; color:var(--text-2);" ' +
-          'onclick="zamietniNovuZnacku(\'' + z.id + '\', this.closest(\'[data-nova-id]\'))">✗ Zamietnuť</button>' +
-      '</div>';
-    }).join('');
+  function _blPopis(eshop) {
+    var cfg = BL_ESHOPY.find(function(e) { return e.eshop === eshop; });
+    return cfg ? cfg.popis : 'E-shop nie je v zozname BL_ESHOPY v admin.html — doplň popis a skontroluj, či scraper načítava blocklist.';
   }
 
-  async function schvalNovuZnacku(id, row) {
-    var { error } = await _supabase.from('parfum_znacky_filter')
-      .update({ je_povolena: true, je_nova: false }).eq('id', id);
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (row) row.remove();
-    var list = document.getElementById('nas-znacky-nove-list');
-    if (list && list.children.length === 0) {
-      document.getElementById('nas-znacky-nove-sekcia').style.display = 'none';
+  async function nacitajBlocklisty() {
+    var grid = document.getElementById('bl-grid');
+    if (!grid) return false;
+    var req = ++_blReq;
+    var { data, error } = await _supabase.from(BL_TABULKA)
+      .select('id, eshop, znacka, created_at').order('znacka').limit(5000);
+    if (req !== _blReq) return true;
+    if (error) {
+      grid.innerHTML = '<div class="empty-state stav-chyba"><div class="empty-state-icon">!</div>' +
+        '<div class="empty-state-text">Filtre značiek sa nepodarilo načítať</div>' +
+        '<div class="empty-state-sub">' + _escHtml(error.message) + ' — spustila sa migrácia 20261123_eshop_vylucene_znacky.sql?</div></div>';
+      return false;
     }
-    nacitajNoveBadge();
-    nacitajZnackyFilter();
-    zobrazToast('Značka povolená', 'success');
-  }
-
-  async function zamietniNovuZnacku(id, row) {
-    var { error } = await _supabase.from('parfum_znacky_filter')
-      .update({ je_nova: false }).eq('id', id);
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (row) row.remove();
-    var list = document.getElementById('nas-znacky-nove-list');
-    if (list && list.children.length === 0) {
-      document.getElementById('nas-znacky-nove-sekcia').style.display = 'none';
-    }
-    nacitajNoveBadge();
-    zobrazToast('Značka zamietnutá (zostáva v zozname ako blokovaná)', 'info');
-  }
-
-  function prepniZnackyKat(kat) {
-    _aktZnackyKat = kat;
-    var btnP = document.getElementById('znacky-btn-parfum');
-    var btnK = document.getElementById('znacky-btn-kozmetika');
-    var popis = document.getElementById('nas-znacky-popis');
-    if (btnP) { btnP.className = kat === 'parfum' ? 'btn-primary' : 'btn-secondary'; }
-    if (btnK) { btnK.className = kat === 'kozmetika' ? 'btn-primary' : 'btn-secondary'; }
-    if (popis) {
-      popis.innerHTML = kat === 'parfum'
-        ? 'Scraper uloží parfum len ak jeho názov obsahuje niektorú zo <strong>Povolených</strong> značiek. Značky, ktoré nie sú v zozname, sa automaticky vynechajú.'
-        : 'Scraper uloží kozmetiku len ak jej značka je v zozname <strong>Povolených</strong>. Značky, ktoré nie sú v zozname, sa automaticky vynechajú.';
-    }
-    nacitajZnackyFilter();
-  }
-
-  async function nacitajZnackyFilter() {
-    var list = document.getElementById('nas-znacky-list');
-    if (!list) return;
-    list.innerHTML = '<div class="skeleton" style="height:44px;border-radius:8px;"></div>';
-    var { data, error } = await _supabase.from('parfum_znacky_filter')
-      .select('id, znacka, je_povolena').eq('kategoria', _aktZnackyKat).order('znacka');
-    if (error) { list.innerHTML = '<div style="color:var(--danger)">Chyba: ' + _escHtml(error.message) + '</div>'; return; }
-    if (!data || data.length === 0) {
-      list.innerHTML = '<div class="empty-state" style="padding:20px 0;"><div class="empty-state-text">Žiadne značky.</div></div>';
-      return;
-    }
-
-    // Group by first letter
-    var skupiny = {};
-    data.forEach(function(z) {
-      var p = z.znacka.charAt(0).toUpperCase();
-      if (!skupiny[p]) skupiny[p] = [];
-      skupiny[p].push(z);
+    _blData = {};
+    BL_ESHOPY.forEach(function(e) { _blData[e.eshop] = []; });
+    (data || []).forEach(function(r) {
+      if (!r.eshop) return;
+      if (!_blData[r.eshop]) _blData[r.eshop] = [];
+      _blData[r.eshop].push(r);
     });
-    var pismenka = Object.keys(skupiny).sort();
+    grid.innerHTML = _blPoradie().map(function(eshop, i) { return _blKartaHtml(eshop, i); }).join('');
+    _blPoradie().forEach(function(eshop, i) { _blVykresliZoznam(eshop, i); });
+    return true;
+  }
 
-    // Fill alphabet nav
-    var abeceda = document.getElementById('nas-znacky-abeceda');
-    if (abeceda) {
-      abeceda.innerHTML = pismenka.map(function(p) {
-        return '<button onclick="document.getElementById(\'znacky-p-' + p + '\').scrollIntoView({behavior:\'smooth\',block:\'start\'})" ' +
-          'style="min-width:30px; padding:4px 6px; border-radius:6px; font-size:13px; font-weight:600; ' +
-          'border:1px solid var(--border,#e5e7eb); background:var(--surface-1,#fff); color:var(--text-1); cursor:pointer;">' +
-          p + '</button>';
-      }).join('');
+  function _blKartaHtml(eshop, i) {
+    var logo = _logoUrl(eshop);
+    var inicialy = _escHtml(eshop.slice(0, 3).toUpperCase());
+    return '<section class="card bl-karta" data-bl-index="' + i + '" aria-labelledby="bl-nazov-' + i + '">' +
+      '<div class="bl-hlava">' +
+        '<div class="bl-logo">' + (logo ? '<img src="' + _escHtml(logo) + '" alt="" loading="lazy">' : inicialy) + '</div>' +
+        '<h3 class="bl-nazov" id="bl-nazov-' + i + '">' + _escHtml(eshop) + '</h3>' +
+        '<span class="bl-pocet" id="bl-pocet-' + i + '"></span>' +
+      '</div>' +
+      '<p class="bl-popis">' + _blPopis(eshop) + '</p>' +
+      '<form class="bl-form" data-bl-akcia="pridaj" autocomplete="off">' +
+        '<input type="text" name="znacka" maxlength="80" placeholder="Vylúčiť značku…" aria-label="Vylúčiť značku pre ' + _escHtml(eshop) + '">' +
+        '<button type="submit" class="btn-primary btn-sm">Vylúčiť</button>' +
+      '</form>' +
+      '<input type="search" class="bl-hladaj" data-bl-akcia="hladaj" placeholder="Hľadať v zozname…" aria-label="Hľadať vo vylúčených značkách" hidden>' +
+      '<div class="bl-zoznam" id="bl-zoznam-' + i + '"></div>' +
+    '</section>';
+  }
+
+  function _blVykresliZoznam(eshop, i) {
+    var zoznam = document.getElementById('bl-zoznam-' + i);
+    var pocet  = document.getElementById('bl-pocet-' + i);
+    if (!zoznam) return;
+    var vsetky = _blData[eshop] || [];
+    var q = (_blFilter[eshop] || '').toLowerCase();
+    var viditelne = q ? vsetky.filter(function(z) { return z.znacka.toLowerCase().indexOf(q) >= 0; }) : vsetky;
+    if (pocet) {
+      pocet.textContent = vsetky.length ? vsetky.length + ' vylúčených' : 'bez filtra';
+      pocet.classList.toggle('ma-polozky', vsetky.length > 0);
     }
-
-    // Render grouped list
-    list.innerHTML = pismenka.map(function(p) {
-      return '<div id="znacky-p-' + p + '" style="scroll-margin-top:72px;">' +
-        '<div style="font-size:11px; font-weight:700; color:var(--text-2); letter-spacing:.08em; ' +
-        'padding:6px 0 4px; border-bottom:1px solid var(--border,#e5e7eb); margin-bottom:4px; ' +
-        'position:sticky; top:60px; background:var(--bg,#fff); z-index:1;">' + p + '</div>' +
-        skupiny[p].map(function(z) {
-          return '<div class="overeny-item" data-znacka-id="' + z.id + '" style="display:flex; align-items:center; gap:10px;">' +
-            '<span style="flex:1; font-weight:600;">' + _escHtml(z.znacka) + '</span>' +
-            '<button class="btn-secondary" style="padding:4px 12px; font-size:12px; color:' +
-              (z.je_povolena ? 'var(--success,#22c55e)' : 'var(--danger,#ef4444)') + ';" ' +
-              'onclick="toggleZnacku(\'' + z.id + '\', ' + z.je_povolena + ', this)">' +
-              (z.je_povolena ? '✓ Povolená' : '✗ Blokovaná') + '</button>' +
-            '<button class="btn-icon danger" style="padding:4px 8px; font-size:12px;" ' +
-              'title="Zmazať" onclick="vymazZnacku(\'' + z.id + '\', this.closest(\'[data-znacka-id]\'))">&#128465;</button>' +
-          '</div>';
-        }).join('') +
-      '</div>';
-    }).join('');
-  }
-
-  async function pridajZnacku() {
-    var inp = document.getElementById('nas-znacka-novy');
-    var nazov = inp ? inp.value.trim() : '';
-    if (!nazov) return;
-    var { error } = await _supabase.from('parfum_znacky_filter')
-      .insert({ znacka: nazov, je_povolena: true, kategoria: _aktZnackyKat });
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (inp) inp.value = '';
-    zobrazToast('"' + nazov + '" pridaná', 'success');
-    nacitajZnackyFilter();
-  }
-
-  async function toggleZnacku(id, aktualnaHodnota, btn) {
-    var novaHodnota = !aktualnaHodnota;
-    var { error } = await _supabase.from('parfum_znacky_filter')
-      .update({ je_povolena: novaHodnota }).eq('id', id);
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (btn) {
-      btn.textContent = novaHodnota ? '✓ Povolená' : '✗ Blokovaná';
-      btn.style.color = novaHodnota ? 'var(--success,#22c55e)' : 'var(--danger,#ef4444)';
-      btn.setAttribute('onclick', 'toggleZnacku(\'' + id + '\', ' + novaHodnota + ', this)');
-    }
-  }
-
-  async function vymazZnacku(id, row) {
-    if (!id) return;
-    var { error } = await _supabase.from('parfum_znacky_filter').delete().eq('id', id);
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (row) row.remove();
-    zobrazToast('Značka zmazaná', 'success');
-  }
-
-  /* ═══ VYLÚČENÉ ZNAČKY KOZMETIKA ═══ */
-  async function nacitajVyluceneZnacky() {
-    var list = document.getElementById('nas-vylucene-list');
-    if (!list) return;
-    list.innerHTML = '<div class="skeleton" style="height:44px;border-radius:8px;"></div>';
-    var { data, error } = await _supabase.from('kozmetika_vylucene_znacky')
-      .select('id, znacka').order('znacka');
-    if (error) { list.innerHTML = '<div style="color:var(--danger)">Chyba: ' + _escHtml(error.message) + '</div>'; return; }
-    if (!data || data.length === 0) {
-      list.innerHTML = '<div class="empty-state" style="padding:20px 0;"><div class="empty-state-text">Žiadne vylúčené značky.</div></div>';
+    var karta = zoznam.closest('.bl-karta');
+    var hladaj = karta ? karta.querySelector('.bl-hladaj') : null;
+    if (hladaj) hladaj.hidden = vsetky.length < 8;
+    var prazdny = karta ? karta.querySelector('.bl-prazdny') : null;
+    if (prazdny) prazdny.remove();
+    if (vsetky.length === 0) {
+      zoznam.innerHTML = '';
+      zoznam.insertAdjacentHTML('afterend', '<div class="bl-prazdny">Žiadne vylúčené značky — scraper berie všetky.</div>');
       return;
     }
-    list.innerHTML = data.map(function(z) {
-      return '<div class="overeny-item" data-vylucena-id="' + z.id + '" style="display:flex; align-items:center; gap:10px;">' +
-        '<span style="flex:1; font-weight:600;">' + _escHtml(z.znacka) + '</span>' +
-        '<span style="font-size:12px; color:var(--danger,#ef4444); font-weight:600;">✗ Vylúčená</span>' +
-        '<button class="btn-icon danger" style="padding:4px 8px; font-size:12px;" ' +
-          'title="Zmazať" onclick="vymazVylucenuZnacku(\'' + z.id + '\', this.closest(\'[data-vylucena-id]\'))">&#128465;</button>' +
-      '</div>';
-    }).join('');
-  }
-
-  async function pridajVylucenuZnacku() {
-    var inp = document.getElementById('nas-vylucena-novy');
-    var nazov = inp ? inp.value.trim() : '';
-    if (!nazov) return;
-    var { error } = await _supabase.from('kozmetika_vylucene_znacky')
-      .insert({ znacka: nazov });
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (inp) inp.value = '';
-    zobrazToast('"' + nazov + '" pridaná do vylúčených', 'success');
-    nacitajVyluceneZnacky();
-  }
-
-  async function vymazVylucenuZnacku(id, row) {
-    if (!id) return;
-    var { error } = await _supabase.from('kozmetika_vylucene_znacky').delete().eq('id', id);
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (row) row.remove();
-    zobrazToast('Značka odstránená z vylúčených', 'success');
-  }
-
-  /* ═══ VYLÚČENÉ ZNAČKY SPORT VISION ═══ */
-  async function nacitajSportVyluceneZnacky() {
-    var list = document.getElementById('sv-vylucene-list');
-    if (!list) return;
-    list.innerHTML = '<div class="skeleton" style="height:44px;border-radius:8px;"></div>';
-    var { data, error } = await _supabase.from('sport_vylucene_znacky')
-      .select('id, znacka').order('znacka');
-    if (error) { list.innerHTML = '<div style="color:var(--danger)">Chyba: ' + _escHtml(error.message) + '</div>'; return; }
-    if (!data || data.length === 0) {
-      list.innerHTML = '<div class="empty-state" style="padding:20px 0;"><div class="empty-state-text">Žiadne vylúčené značky.</div></div>';
+    if (viditelne.length === 0) {
+      zoznam.innerHTML = '<div class="bl-polozka"><span class="bl-polozka-nazov">Nič nezodpovedá „' + _escHtml(q) + '"</span></div>';
       return;
     }
-    list.innerHTML = data.map(function(z) {
-      return '<div class="overeny-item" data-sv-vylucena-id="' + z.id + '" style="display:flex; align-items:center; gap:10px;">' +
-        '<span style="flex:1; font-weight:600;">' + _escHtml(z.znacka) + '</span>' +
-        '<span style="font-size:12px; color:var(--danger,#ef4444); font-weight:600;">✗ Vylúčená</span>' +
-        '<button class="btn-icon danger" style="padding:4px 8px; font-size:12px;" ' +
-          'title="Zmazať" onclick="vymazSportVylucenuZnacku(\'' + z.id + '\', this.closest(\'[data-sv-vylucena-id]\'))">&#128465;</button>' +
+    zoznam.innerHTML = viditelne.map(function(z) {
+      return '<div class="bl-polozka">' +
+        '<span class="bl-polozka-nazov" title="' + _escHtml(z.znacka) + '">' + _escHtml(z.znacka) + '</span>' +
+        (z.created_at ? '<span class="bl-polozka-datum">' + _formatDatum(z.created_at) + '</span>' : '') +
+        '<button type="button" class="btn-secondary btn-sm" data-bl-akcia="odstran" data-id="' + _escHtml(z.id) + '" ' +
+          'title="Vrátiť značku späť — scraper ju znova začne brať">Odstrániť</button>' +
       '</div>';
     }).join('');
   }
 
-  async function pridajSportVylucenuZnacku() {
-    var inp = document.getElementById('sv-vylucena-novy');
-    var nazov = inp ? inp.value.trim() : '';
-    if (!nazov) return;
-    var { error } = await _supabase.from('sport_vylucene_znacky')
-      .insert({ znacka: nazov });
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (inp) inp.value = '';
-    zobrazToast('"' + nazov + '" pridaná do vylúčených (Sport Vision)', 'success');
-    nacitajSportVyluceneZnacky();
+  function _blEshopZKarty(el) {
+    var karta = el.closest('[data-bl-index]');
+    if (!karta) return null;
+    var i = parseInt(karta.dataset.blIndex, 10);
+    return { eshop: _blPoradie()[i], i: i };
   }
 
-  async function vymazSportVylucenuZnacku(id, row) {
-    if (!id) return;
-    var { error } = await _supabase.from('sport_vylucene_znacky').delete().eq('id', id);
-    if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
-    if (row) row.remove();
-    zobrazToast('Značka odstránená z vylúčených (Sport Vision)', 'success');
+  async function _blPridaj(form) {
+    var ctx = _blEshopZKarty(form);
+    var inp = form.querySelector('input[name="znacka"]');
+    var btn = form.querySelector('button[type="submit"]');
+    var znacka = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+    if (!ctx || !znacka) return;
+    var duplicita = (_blData[ctx.eshop] || []).some(function(z) { return z.znacka.toLowerCase() === znacka.toLowerCase(); });
+    if (duplicita) { zobrazToast('„' + znacka + '" už je vylúčená pre ' + ctx.eshop, 'info'); return; }
+    if (btn) btn.disabled = true;
+    var { data, error } = await _supabase.from(BL_TABULKA)
+      .insert({ eshop: ctx.eshop, znacka: znacka }).select('id, eshop, znacka, created_at').single();
+    if (btn) btn.disabled = false;
+    if (zobrazChybuSupabase(error, 'Značku sa nepodarilo vylúčiť')) return;
+    _blData[ctx.eshop] = (_blData[ctx.eshop] || []).concat([data])
+      .sort(function(a, b) { return a.znacka.localeCompare(b.znacka, 'sk'); });
+    inp.value = '';
+    inp.focus();
+    _blVykresliZoznam(ctx.eshop, ctx.i);
+    zobrazToast('„' + znacka + '" vylúčená pre ' + ctx.eshop, 'success');
   }
+
+  async function _blOdstran(btn) {
+    var ctx = _blEshopZKarty(btn);
+    var id = btn.dataset.id;
+    if (!ctx || !id) return;
+    var polozka = (_blData[ctx.eshop] || []).find(function(z) { return String(z.id) === id; });
+    btn.disabled = true;
+    var { error } = await _supabase.from(BL_TABULKA).delete().eq('id', id);
+    if (zobrazChybuSupabase(error, 'Značku sa nepodarilo odstrániť')) { btn.disabled = false; return; }
+    _blData[ctx.eshop] = (_blData[ctx.eshop] || []).filter(function(z) { return String(z.id) !== id; });
+    _blVykresliZoznam(ctx.eshop, ctx.i);
+    zobrazToast('„' + (polozka ? polozka.znacka : 'Značka') + '" odstránená — ' + ctx.eshop + ' ju znova berie', 'success');
+  }
+
+  /* Event delegation — žiadne inline onclick s menami e-shopov/značiek v HTML */
+  (function() {
+    var grid = document.getElementById('bl-grid');
+    if (!grid) return;
+    grid.addEventListener('submit', function(e) {
+      var form = e.target.closest('form[data-bl-akcia="pridaj"]');
+      if (!form) return;
+      e.preventDefault();
+      _blPridaj(form);
+    });
+    grid.addEventListener('click', function(e) {
+      var btn = e.target.closest('button[data-bl-akcia="odstran"]');
+      if (btn && !btn.disabled) _blOdstran(btn);
+    });
+    var hladajDebounced = _debounce(function(inp) {
+      var ctx = _blEshopZKarty(inp);
+      if (!ctx) return;
+      _blFilter[ctx.eshop] = inp.value.trim();
+      _blVykresliZoznam(ctx.eshop, ctx.i);
+    }, 150);
+    grid.addEventListener('input', function(e) {
+      if (e.target.matches('.bl-hladaj')) hladajDebounced(e.target);
+    });
+  })();
 
   async function nacitajKategorie() {
     var list = document.getElementById('nas-kat-list');
@@ -5163,11 +5097,12 @@
     document.querySelectorAll('#sekcia-nastavenia .nav-tab').forEach(function(b) {
       b.classList.toggle('aktivny', b.dataset.tab === tab);
     });
-    ['banner','banner-polozky','vyber-dna','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky'].forEach(function(t) {
+    ['banner','vyber-dna','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky'].forEach(function(t) {
       var el = document.getElementById('nas-tab-' + t);
       if (el) el.classList.toggle('aktivny', t === tab);
     });
     if (tab === 'vyber-dna') nacitajVyberDna();
+    if (tab === 'banner') bp2Vykresli();
     if (tab === 'loga' && !_nacitane.has('loga')) {
       _nacitane.add('loga');
       nacitajLogaNas();
@@ -5184,10 +5119,7 @@
       nacitajPodkatPravidla();
     }
     if (tab === 'znacky') {
-      nacitajNoveZnacky();
-      nacitajZnackyFilter();
-      nacitajVyluceneZnacky();
-      nacitajSportVyluceneZnacky();
+      nacitajBlocklisty();
     }
   }
 
@@ -5264,7 +5196,148 @@
     var bp = [];
     try { bp = JSON.parse(m.banner_polozky || '[]'); } catch (e) {}
     nacitajBpZoznam(bp);
+    bp2Nacitaj(m);
   }
+
+  /* ═══════ BEŽIACI PÁS – editor pre index a vchod ═══════
+     Ukladá do nastavenia: banner_index, banner_vchod (JSON pre pas.js).
+     Staré banner_polozky / banner_text sa pri prvom otvorení prenesú ako položky indexu. */
+  var _bp2 = { index: null, vchod: null }, _bp2Stranka = 'index', _bp2Zmenene = { index: false, vchod: false };
+  var BP2_TYPY = { text: 'Vlastný text', zlavy: 'Zľavy', kupony: 'Kupóny' };
+  function bp2Nacitaj(m) {
+    if (!window.TaliraPas) return;
+    _bp2.index = TaliraPas.konfig(m, 'index');
+    _bp2.vchod = TaliraPas.konfig(m, 'vchod');
+    _bp2Zmenene = { index: false, vchod: false };
+    bp2Vykresli();
+  }
+  function bp2K() { return _bp2[_bp2Stranka]; }
+  function bp2Zmena() { _bp2Zmenene[_bp2Stranka] = true; bp2Nahlad(); bp2Stav(); }
+  function bp2Stav() {
+    var n = document.getElementById('bp2-neulozene');
+    if (n) n.hidden = !_bp2Zmenene[_bp2Stranka];
+  }
+  // Ukážkové dáta do náhľadu z toho, čo admin už má načítané
+  function bp2Zdroje() {
+    var dnesS = new Date().toISOString().slice(0, 10);
+    var skoncena = function(z) { return z.je_aktivna === false || (z.platna_do && z.platna_do < dnesS); };
+    var produkty = (typeof _vsetkyProdukty !== 'undefined' ? _vsetkyProdukty : []) || [];
+    var text = function(z) { var t = String(z.produkt || ''); var i = t.indexOf(' - '); return '−' + (z.zlavnene_percento || '?') + ' % ' + (i > 0 ? t.slice(0, i) : t.split(' ').slice(0, 3).join(' ')); };
+    var zlavy;
+    if (_bp2Stranka === 'vchod') {
+      var sk = produkty.filter(skoncena), oz = sk.filter(function(z) { return z.banner_entry; });
+      zlavy = (oz.length ? oz : sk);
+    } else {
+      var akt = produkty.filter(function(z) { return !skoncena(z); }), oz2 = akt.filter(function(z) { return z.banner_index; });
+      zlavy = (oz2.length ? oz2 : akt).slice().sort(function(a, b) { return (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0); });
+    }
+    zlavy = zlavy.map(function(z) { return { id: z.id, text: text(z) }; });
+    if (!zlavy.length) zlavy = [{ id: 0, text: '−55 % Značka' }, { id: 0, text: '−48 % Iná značka' }, { id: 0, text: '−62 % Tretia značka' }];
+    var akcie = (typeof _vsetkyAkcie !== 'undefined' ? _vsetkyAkcie : []) || [];
+    var kupony = akcie.filter(function(a) { return a.je_aktivna !== false; }).map(function(a) {
+      var m = String(a.zlava_text || '').match(/\b(?=[0-9]*[A-Z])[A-Z0-9]{4,}\b/);
+      return m ? { id: a.id, text: a.eshop + ': kód ' + m[0] } : null;
+    }).filter(Boolean);
+    if (!kupony.length) kupony = [{ id: 0, text: 'E-shop: kód ZLAVA10' }, { id: 0, text: 'Iný e-shop: kód LETO' }];
+    return { zlavy: zlavy, kupony: kupony };
+  }
+  function bp2Nahlad() {
+    var k = bp2K(), el = document.getElementById('bp2-nahlad');
+    if (!k || !el || !window.TaliraPas) return;
+    var pol = TaliraPas.polozky(k, bp2Zdroje());
+    TaliraPas.vykresli(el, pol);
+    document.getElementById('bp2-pocet').textContent = pol.length ? pol.length + (pol.length === 1 ? ' položka' : pol.length < 5 ? ' položky' : ' položiek') : '';
+  }
+  function bp2Vykresli() {
+    var k = bp2K(), zoz = document.getElementById('bp2-zoznam');
+    if (!zoz) return;
+    document.querySelectorAll('[data-bp2-stranka]').forEach(function(b) { b.classList.toggle('aktivny', b.dataset.bp2Stranka === _bp2Stranka); });
+    if (!k) { zoz.innerHTML = '<li class="nas-hint">Načítavam…</li>'; return; }
+    document.getElementById('bp2-zapnuty').checked = k.zapnuty !== false;
+    document.getElementById('bp2-popis').textContent = _bp2Stranka === 'index'
+      ? 'Pás hore na indexe a v archíve (prihlásení). Zľavy = aktívne zľavy označené hviezdičkou ☆ v Produktoch, inak najväčšie beauty zľavy. Kupóny = kódy z aktívnych akcií.'
+      : 'Pás hore na vstupnej stránke (neprihlásení). Zľavy = skončené zľavy označené hviezdičkou ☆, inak posledné skončené. Klik otvorí detail bez prihlásenia.';
+    document.getElementById('bp2-pridaj-kupony').style.display = (_bp2Stranka === 'vchod' || k.polozky.some(function(p) { return p.typ === 'kupony'; })) ? 'none' : '';
+    document.getElementById('bp2-pridaj-zlavy').style.display = k.polozky.some(function(p) { return p.typ === 'zlavy'; }) ? 'none' : '';
+    var n = k.polozky.length;
+    zoz.innerHTML = n ? k.polozky.map(function(p, i) {
+      var stred = p.typ === 'text'
+        ? '<div class="bp2-polia"><input type="text" value="' + escAttr(p.text) + '" placeholder="Text, napr. Black Friday až −70 %" aria-label="Text položky" oninput="bp2Pole(' + i + ',\'text\',this.value)">' +
+          '<input type="url" value="' + escAttr(p.url || '') + '" placeholder="Odkaz (voliteľné) https://…" aria-label="Odkaz položky" oninput="bp2Pole(' + i + ',\'url\',this.value)"></div>'
+        : '<div class="bp2-pocet">Zobraziť najviac <input type="number" min="1" max="30" value="' + (Number(p.pocet) || 3) + '" aria-label="Počet" oninput="bp2Pole(' + i + ',\'pocet\',this.value)"> ' + (p.typ === 'kupony' ? 'kupónov' : 'zliav') + '</div>';
+      return '<li class="bp2-riadok' + (p.zap === false ? ' vypnuty' : '') + '" draggable="true" data-i="' + i + '">' +
+        '<span class="bp2-uchyt" title="Potiahni pre zmenu poradia" aria-hidden="true">⋮⋮</span>' +
+        '<input type="checkbox" ' + (p.zap === false ? '' : 'checked') + ' title="Zobraziť položku" aria-label="Zobraziť položku" onchange="bp2Pole(' + i + ',\'zap\',this.checked)">' +
+        '<span class="bp2-typ">' + (BP2_TYPY[p.typ] || p.typ) + '</span>' + stred +
+        '<span class="bp2-sipky"><button type="button" title="Vyššie" aria-label="Posunúť vyššie" onclick="bp2Posun(' + i + ',-1)"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button type="button" title="Nižšie" aria-label="Posunúť nižšie" onclick="bp2Posun(' + i + ',1)"' + (i === n - 1 ? ' disabled' : '') + '>↓</button></span>' +
+        '<button type="button" class="bp2-zmaz" title="Odstrániť" aria-label="Odstrániť položku" onclick="bp2Zmaz(' + i + ')">✕</button></li>';
+    }).join('') : '<li class="nas-hint">Žiadne položky. Pridaj text alebo automatické zľavy.</li>';
+    bp2Nahlad(); bp2Stav();
+  }
+  function bp2Pole(i, kluc, hodnota) {
+    var p = bp2K().polozky[i]; if (!p) return;
+    p[kluc] = kluc === 'pocet' ? Math.max(1, Math.min(30, Number(hodnota) || 1)) : hodnota;
+    if (kluc === 'zap') { var r = document.querySelector('.bp2-riadok[data-i="' + i + '"]'); if (r) r.classList.toggle('vypnuty', !hodnota); }
+    bp2Zmena();
+  }
+  function bp2Zapnuty(on) { bp2K().zapnuty = on; bp2Zmena(); }
+  function bp2Posun(i, smer) {
+    var a = bp2K().polozky, j = i + smer;
+    if (j < 0 || j >= a.length) return;
+    var x = a.splice(i, 1)[0]; a.splice(j, 0, x);
+    _bp2Zmenene[_bp2Stranka] = true; bp2Vykresli();
+    var b = document.querySelector('.bp2-riadok[data-i="' + j + '"] .bp2-sipky button:' + (smer < 0 ? 'first-child' : 'last-child'));
+    if (b && !b.disabled) b.focus();
+  }
+  function bp2Zmaz(i) { bp2K().polozky.splice(i, 1); _bp2Zmenene[_bp2Stranka] = true; bp2Vykresli(); }
+  function bp2Pridaj(typ) {
+    var p = typ === 'text' ? { typ: 'text', zap: true, text: '', url: '' } : { typ: typ, zap: true, pocet: typ === 'kupony' ? 3 : 6 };
+    bp2K().polozky.push(p); _bp2Zmenene[_bp2Stranka] = true; bp2Vykresli();
+    if (typ === 'text') { var inp = document.querySelector('.bp2-riadok:last-child .bp2-polia input'); if (inp) inp.focus(); }
+  }
+  async function bp2Uloz(btn) {
+    var k = bp2K();
+    k.polozky = k.polozky.filter(function(p) { return p.typ !== 'text' || String(p.text || '').trim(); });
+    btn.disabled = true; btn.textContent = 'Ukladám…';
+    var res = await _supabase.from('nastavenia').upsert([{ kluc: 'banner_' + _bp2Stranka, hodnota: JSON.stringify(k) }], { onConflict: 'kluc' });
+    btn.disabled = false; btn.textContent = 'Uložiť pás';
+    if (res.error) { zobrazToast('Chyba ukladania: ' + res.error.message, 'danger'); return; }
+    _bp2Zmenene[_bp2Stranka] = false; bp2Vykresli();
+    zobrazToast('Pás pre ' + (_bp2Stranka === 'index' ? 'index' : 'vchod') + ' uložený', 'success');
+  }
+  // prepínač stránky + drag & drop poradia
+  document.addEventListener('click', function(e) {
+    var b = e.target.closest && e.target.closest('[data-bp2-stranka]');
+    if (!b) return;
+    _bp2Stranka = b.dataset.bp2Stranka; bp2Vykresli();
+  });
+  (function() {
+    var odkial = null;
+    document.addEventListener('dragstart', function(e) {
+      var r = e.target.closest && e.target.closest('.bp2-riadok'); if (!r) return;
+      if (e.target.matches('input')) { e.preventDefault(); return; }
+      odkial = Number(r.dataset.i); r.classList.add('tahany'); e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', String(odkial)); } catch (x) {}
+    });
+    document.addEventListener('dragover', function(e) {
+      var r = e.target.closest && e.target.closest('.bp2-riadok'); if (!r || odkial === null) return;
+      e.preventDefault();
+      document.querySelectorAll('.bp2-riadok.ciel').forEach(function(x) { x.classList.remove('ciel'); });
+      r.classList.add('ciel');
+    });
+    document.addEventListener('drop', function(e) {
+      var r = e.target.closest && e.target.closest('.bp2-riadok'); if (!r || odkial === null) return;
+      e.preventDefault();
+      var kam = Number(r.dataset.i), a = bp2K().polozky;
+      if (kam !== odkial) { var x = a.splice(odkial, 1)[0]; a.splice(kam, 0, x); _bp2Zmenene[_bp2Stranka] = true; }
+      odkial = null; bp2Vykresli();
+    });
+    document.addEventListener('dragend', function() {
+      odkial = null;
+      document.querySelectorAll('.bp2-riadok.tahany, .bp2-riadok.ciel').forEach(function(x) { x.classList.remove('tahany', 'ciel'); });
+    });
+  })();
 
   var _bpPolozky = [];
   function nacitajBpZoznam(polozky) {
