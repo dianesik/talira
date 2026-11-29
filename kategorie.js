@@ -91,6 +91,39 @@
         'jedlo': [],
     };
 
+    /* SKUPINY PODKATEGÓRIÍ – kategórie s veľa podkategóriami (Šport ich má 60+)
+       sa v menu zobrazujú po skupinách: [názov skupiny, [podkategórie]].
+       Podkategória, ktorá nie je v žiadnej skupine, padne do „Ostatné".
+       Kategórie bez záznamu tu sa zobrazujú ako jednoduchý zoznam. */
+    const SKUPINY = {
+        'šport': [
+            ['Obuv', ['tenisky', 'kopačky', 'zimná obuv', 'členková obuv', 'šľapky', 'žabky', 'sandále']],
+            ['Oblečenie', ['tričká s krátkym rukávom', 'tričká s dlhým rukávom', 'polo tričká', 'tielka', 'crop top', 'košele',
+                'mikiny', 'sveter', 'bundy', 'vetrovky', 'vesty', 'tepláky', 'nohavice', 'legíny', 'šortky', 'bermudy',
+                'cyklistické šortky', 'šaty', 'sukne', 'súpravy', 'body', 'dresy']],
+            ['Prádlo a ponožky', ['podprsenky', 'spodné prádlo', 'spodné kompresné prádlo', 'horné kompresné prádlo', 'ponožky', 'štulpne']],
+            ['Plávanie', ['jednodielne plavky', 'dvojdielne plavky', 'vrchný diel plaviek', 'plavecké šortky', 'plavecké okuliare',
+                'plavecká čiapka', 'plavecké štuple do uší']],
+            ['Tašky a doplnky', ['batoh', 'taška', 'malá taška', 'tréningová taška', 'šiltovka', 'čiapka', 'kukla', 'šatka',
+                'rukavice', 'potítka', 'fľaše']],
+            ['Vybavenie', ['lopty', 'chrániče', 'chrániče kolena', 'brankárske rukavice', 'fitness a posilňovanie',
+                'podpery na kľuky', 'podložky', 'rukáv', 'ostatné vybavenie', 'dekorácia']],
+        ],
+    };
+    // podkategórie zo skupín sú „známe" (admin ich nehlási ako nové)
+    Object.entries(SKUPINY).forEach(([k, sk]) => {
+        const zname = new Set(ZNAME_PODKATEGORIE[k] || []);
+        sk.forEach(([, pod]) => pod.forEach(p => zname.add(p)));
+        ZNAME_PODKATEGORIE[k] = [...zname];
+    });
+    /* názov skupiny pre podkategóriu; '' = kategória skupiny nemá */
+    function skupina(kat, pod) {
+        const sk = SKUPINY[kat];
+        if (!sk || !pod) return '';
+        const n = sk.find(([, zoz]) => zoz.includes(pod));
+        return n ? n[0] : 'Ostatné';
+    }
+
     const TYP_PORADIE = ['EDP', 'EDT', 'EDC', 'Telová vôňa'];
 
     const male = s => String(s || '').trim().toLowerCase();
@@ -291,7 +324,7 @@
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    window.TaliraKategorie = { HLAVNE, ZNAME_PODKATEGORIE, hlavna, nazov, podkat, skontroluj, pripojPanel };
+    window.TaliraKategorie = { HLAVNE, ZNAME_PODKATEGORIE, SKUPINY, skupina, hlavna, nazov, podkat, skontroluj, pripojPanel };
 
     /* ---------------------------------------------------------------
        ODTIENE VARIANTOV – farba krúžku pri variante produktu.

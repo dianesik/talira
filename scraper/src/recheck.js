@@ -54,6 +54,31 @@ export function parseAlzaDetail(html) {
   return vysl;
 }
 
+/**
+ * Všeobecný Product JSON-LD (Teta, Vivantis): dostupné = aspoň jedna ponuka InStock,
+ * cena = najnižšia cena dostupných ponúk. Stránka bez Product JSON-LD → { dostupne: null, cena: null }.
+ */
+export function parseProduktJsonLd(html) {
+  const vysl = { dostupne: null, cena: null };
+  const bloky = [...String(html || '').matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)];
+  for (const b of bloky) {
+    let j;
+    try { j = JSON.parse(b[1].trim()); } catch { continue; }
+    const kandidati = Array.isArray(j) ? j : (j && j['@graph'] ? j['@graph'] : [j]);
+    const k = kandidati.find(x => x && (x['@type'] === 'Product' || (Array.isArray(x['@type']) && x['@type'].includes('Product'))));
+    if (!k || !k.offers) continue;
+    const ponuky = Array.isArray(k.offers) ? k.offers : [k.offers];
+    const dostupne = ponuky.filter(o => DOSTUPNE.test(String(o.availability || '')));
+    const nedostupne = ponuky.filter(o => NEDOSTUPNE.test(String(o.availability || '')));
+    if (dostupne.length) vysl.dostupne = true;
+    else if (nedostupne.length) vysl.dostupne = false;
+    const ceny = (dostupne.length ? dostupne : ponuky).map(o => Number(o.price ?? o.lowPrice)).filter(c => Number.isFinite(c) && c > 0);
+    vysl.cena = ceny.length ? Math.min(...ceny) : null;
+    return vysl;
+  }
+  return vysl;
+}
+
 /** Notino: Apollo cache v HTML → { dostupne, cena }. `cesta` = URL produktu bez domény. */
 export function parseNotinoDetail(html, cesta) {
   const ceny = extrahujCenyZDetailu(html, cesta);
@@ -72,7 +97,8 @@ export function vyhodnotZmenu(z, aktualne, minZlava = MIN_ZLAVA_PERC) {
 
   // kupón alebo odtiene: cenu zo stránky nevieme spoľahlivo porovnať → kontroluje sa len dostupnosť
   const maOdtiene = Array.isArray(z.varianty) && z.varianty.length > 0;
-  if (z.kupon_kod || maOdtiene) return { akcia: 'bez_zmeny', dovod: 'len_dostupnost' };
+  // aktualne.lenDostupnost: stránka má viac variantov (veľkostí) s rôznymi cenami (Vivantis) → cena sa nedá porovnať
+  if (z.kupon_kod || maOdtiene || aktualne.lenDostupnost) return { akcia: 'bez_zmeny', dovod: 'len_dostupnost' };
 
   const povodna = Number(z.povodna_cena);
   if (!(povodna > 0)) return { akcia: 'bez_zmeny', dovod: 'chyba_povodna_cena' };
@@ -146,7 +172,67 @@ async function kontrolujAlza(zlavy, log) {
   return vysledky;
 }
 
-const KONTROLORI = { Notino: kontrolujNotino, Alza: kontrolujAlza };
+const spi = ms => new Promise(r => setTimeout(r, ms));
+
+// Teta: server-side HTML, stačí obyčajný HTTPS fetch. 404/410 = produkt zmizol (stiahnuť).
+async function kontrolujTeta(zlavy, log) {
+  const vysledky = new Map();
+  for (const z of zlavy) {
+    try {
+      const r = await fetch(z.odkaz_url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36', 'Accept-Language': 'sk-SK,sk;q=0.9' }, signal: AbortSignal.timeout(20000) });
+      if (r.status === 404 || r.status === 410) vysledky.set(z.id, { dostupne: false, cena: null });
+      else if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      else vysledky.set(z.id, parseProduktJsonLd(await r.text()));
+    } catch (e) {
+      log(`    chyba ${z.odkaz_url}: ${e.message}`);
+      vysledky.set(z.id, { dostupne: null, cena: null });
+    }
+    await spi(1000);
+  }
+  return vysledky;
+}
+
+// Vivantis: Playwright (headless), JSON-LD ponuky variantov. Zľavy s kupónom/odtieňmi sa kontrolujú len na dostupnosť.
+async function kontrolujVivantis(zlavy, log) {
+  // rovnako ako vivantis-scraper.js: playwright-extra + stealth (obyčajný Playwright dostáva 403)
+  const { default: StealthPlugin } = await import('puppeteer-extra-plugin-stealth');
+  chromium.use(StealthPlugin());
+  const browser = await chromium.launch({ headless: true });
+  const ctx = await browser.newContext({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', viewport: { width: 1440, height: 900 }, locale: 'sk-SK' });
+  await ctx.route('**/*', route => (['image', 'media', 'font'].includes(route.request().resourceType()) ? route.abort() : route.continue()));
+  const vysledky = new Map();
+  try {
+    const uvod = await ctx.newPage();
+    await uvod.goto('https://www.vivantis.sk/', { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
+    await uvod.waitForTimeout(2000);
+    await uvod.close().catch(() => {});
+    const page = await ctx.newPage();
+    for (const z of zlavy) {
+      try {
+        const resp = await page.goto(z.odkaz_url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        if (!resp || resp.status() === 404 || resp.status() === 410) vysledky.set(z.id, { dostupne: false, cena: null });
+        else if (resp.status() >= 400) throw new Error(`HTTP ${resp.status()}`);
+        else {
+          await page.waitForTimeout(500);
+          const html = await page.content();
+          const v = parseProduktJsonLd(html);
+          // text "Predaj bol ukončený" (viditeľný) = ukončené
+          if (v.dostupne !== false && />\s*predaj (?:bol )?ukon[cč]en[ýy]\s*</i.test(html)) v.dostupne = false;
+          vysledky.set(z.id, { ...v, lenDostupnost: true });
+        }
+      } catch (e) {
+        log(`    chyba ${z.odkaz_url}: ${e.message}`);
+        vysledky.set(z.id, { dostupne: null, cena: null });
+      }
+      await spi(2500);
+    }
+  } finally {
+    await browser.close();
+  }
+  return vysledky;
+}
+
+const KONTROLORI = { Notino: kontrolujNotino, Alza: kontrolujAlza, 'Teta Drogéria': kontrolujTeta, Vivantis: kontrolujVivantis };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
@@ -216,14 +302,24 @@ export async function recheck({ supabase, eshop, dryRun = false, limit = null, p
     log(`\n  STOP: ${dovodStopu} — nemení sa nič, skontroluj ručne.`);
   } else if (!dryRun) {
     const teraz = new Date().toISOString();
+    // Overená (dostupná) zľava bez kupónu: predĺž platnosť, aby zmizla len keď ju recheck stiahne
+    // (inak by po 30 dňoch od publikovania zmizla aj živá zľava, ktorú scraper už nevidí).
+    const platnaDo = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
     for (const { z, v } of rozhodnutia) {
-      if (v.akcia !== 'stiahni' && v.akcia !== 'aktualizuj' && v.akcia !== 'obnov') continue;
+      if (v.akcia === 'neznamy' || v.akcia === 'stiahni' || z.kupon_kod) continue;
+      if (z.platna_do && z.platna_do > new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)) continue;
+      if (v.akcia === 'bez_zmeny' || v.akcia === 'aktualizuj') v.patch = { ...(v.patch || {}), platna_do: platnaDo };
+      if (v.akcia === 'bez_zmeny') v.akcia = 'aktualizuj_platnost';
+    }
+    for (const { z, v } of rozhodnutia) {
+      if (v.akcia !== 'stiahni' && v.akcia !== 'aktualizuj' && v.akcia !== 'obnov' && v.akcia !== 'aktualizuj_platnost') continue;
       const patch = { ...(v.patch || {}), ...(v.akcia === 'stiahni' ? { je_aktivna: false } : {}), ...(v.akcia === 'obnov' ? { je_aktivna: true } : {}) };
       const { error } = await supabase.from('zlavy').update(patch).eq('id', z.id);
       if (error) { log(`    WARN zlavy ${z.id}: ${error.message}`); continue; }
       if ((v.akcia === 'stiahni' || v.akcia === 'obnov') && z.produkt_id) {
         await supabase.from('produkty_katalog').update({ je_aktivny: v.akcia === 'obnov' }).eq('id', z.produkt_id);
       }
+      if (v.akcia === 'aktualizuj_platnost') continue; // len predĺženie platnosti, nie zmena ceny → bez záznamu v histórii
       await supabase.from('zlavy_historia').insert({
         zlavy_id: z.id,
         nova_cena: patch.nova_cena ?? z.nova_cena,

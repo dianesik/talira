@@ -1,6 +1,6 @@
 // Spúšťač nočných úloh (volá ho Plánovač úloh Windows).
 //
-//   node src/nocny-beh.js teta|notino|recheck        ostrý beh
+//   node src/nocny-beh.js teta|notino|alza|vivantis|recheck   ostrý beh
 //   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
 //
 // Čo robí:
@@ -38,6 +38,14 @@ export const JOBY = {
       { args: ['src/notino-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
       { args: ['src/notino-scraper.js', '--url', '/parfemy/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
     ],
+  },
+  alza: {
+    nazov: 'Alza Dni',
+    kroky: [{ args: ['src/index.js', '--alzadni-odkryt'], nula: /Skenovanych 0 produktov/, testArgs: ['--limit', '20'] }],
+  },
+  vivantis: {
+    nazov: 'Vivantis',
+    kroky: [{ args: ['src/vivantis-scraper.js', '--min-rrp', '40'], nula: /Fáza 1 hotová: 0 produktov/, testArgs: ['--limit', '5'] }],
   },
   recheck: {
     nazov: 'Recheck zliav',

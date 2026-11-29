@@ -171,7 +171,7 @@
 <main class="obal">
     <section class="uvod">
         <h1>Môj <span class="kurziva">wishlist</span></h1>
-        <p id="uvod-text">Produkty, ktoré si si uložila srdiečkom.</p>
+        <p id="uvod-text">Produkty uložené srdiečkom.</p>
     </section>
     <section class="mriezka" id="mriezka" aria-live="polite">
         <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
@@ -254,8 +254,8 @@ function vykresli() {
     const m = document.getElementById('mriezka');
     const n = polozky.length;
     document.getElementById('uvod-text').textContent = n
-        ? `${n} ${n === 1 ? 'produkt' : n < 5 ? 'produkty' : 'produktov'}, ktoré si si uložila srdiečkom.`
-        : 'Produkty, ktoré si si uložila srdiečkom.';
+        ? `${n} ${n === 1 ? 'produkt uložený' : n < 5 ? 'produkty uložené' : 'produktov uložených'} srdiečkom.`
+        : 'Produkty uložené srdiečkom.';
     m.innerHTML = n ? polozky.map(karta).join('') : `
         <div class="prazdne">
             <strong>Zatiaľ tu nič nie je.</strong>
