@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Talira – overené beauty zľavy od 40 % vyššie.">
-    <title>Talira | Nájdite zľavu, ktorú si zaslúžite</title>
+    <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
     <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="kategorie.js"></script>
@@ -18,7 +18,7 @@
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
            Hlavná stránka (index.html). Rovnaké názvy tokenov ako prihlasenie.html.
            =================================================================== */
-        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Dancing+Script:wght@500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap');
 
         :root {
             /* ---------- Farby ---------- */
@@ -41,9 +41,9 @@
             --font-text: 'Figtree', sans-serif;
             --font-ui: 'Unbounded', sans-serif;
             --font-kurziva: 'Playfair Display', serif;
-            --font-logo: 'Dancing Script', cursive;
+            --font-logo: 'Playfair Display', serif;
             --hrubka-nadpis: 300;
-            --tracking-logo: 0.01em;
+            --tracking-logo: 0.115em;
             --tracking-stitok: 0.06em;
 
             /* ---------- Tvary ---------- */
@@ -76,7 +76,7 @@
         .pas:hover .pas-stopa, .pas:focus-within .pas-stopa, .pas.drzane .pas-stopa { animation-play-state: paused; }
         .pas-polozka { display: inline-flex; align-items: center; gap: 22px; padding: 10px 0 10px 22px; }
         /* Oddeľovač je hviezdička (bez šípok) */
-        .pas-polozka::after { content: '✦'; font-weight: 400; opacity: .65; }
+        .pas-polozka::after { content: '✳'; font-weight: 400; opacity: .65; }
         .pas-polozka a, .pas-polozka button { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-decoration: none; border-bottom: 1.5px solid transparent; }
         .pas-polozka a:hover, .pas-polozka button:hover { border-bottom-color: #000; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
@@ -85,7 +85,7 @@
         .hlavicka { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--farba-hairline); }
         .hlavicka-riadok { display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
         .logo-blok { text-decoration: none; }
-        .logo { font-family: var(--font-logo); font-weight: 700; font-size: 40px; color: var(--farba-akcent); letter-spacing: var(--tracking-logo); line-height: 1; }
+        .logo { font-family: var(--font-logo); font-weight: 500; font-size: 32px; letter-spacing: var(--tracking-logo); line-height: 1; }
         .tagline { font-size: 0.74em; color: var(--farba-textu-jemny); margin-top: 3px; }
         .hladanie { justify-self: center; width: 100%; max-width: 520px; display: flex; align-items: center; gap: 10px; background: var(--farba-plocha); border-radius: var(--radius-tlacidlo); padding: 5px 5px 5px 20px; border: 1.5px solid transparent; transition: border-color .2s, background .2s; }
         .hladanie:focus-within { border-color: #000; background: #fff; }
@@ -243,13 +243,17 @@
         .slider-hodnota { font-family: var(--font-ui); font-size: 0.68em; font-weight: 600; white-space: nowrap; min-width: 54px; color: var(--farba-textu); }
 
         /* ============ NÁKUPNÝ ZOZNAM ============ */
-        .ai-sekcia { margin: 56px 0 0; padding-top: 48px; border-top: 1px solid var(--farba-hairline); }
-        .ai-popis { color: var(--farba-textu-jemny); max-width: 620px; margin: 0 0 18px; }
-        .ai-vstup { display: flex; gap: 12px; align-items: stretch; max-width: 760px; flex-wrap: wrap; }
-        .ai-vstup textarea { flex: 1; min-width: 240px; resize: vertical; font: inherit; padding: 14px 16px; border: 1.5px solid var(--farba-hairline); border-radius: var(--radius-obrazok); background: var(--farba-plocha); }
-        .ai-vstup textarea:focus { outline: none; border-color: var(--farba-akcent); background: #fff; }
-        .ai-btn { align-self: flex-start; background: #000; color: #fff; border: none; border-radius: var(--radius-tlacidlo); padding: 14px 24px; font-family: var(--font-ui); font-weight: 600; font-size: 0.78em; cursor: pointer; }
+        .ai-sekcia { margin: 64px 0 0; padding: clamp(32px, 5vw, 52px) clamp(20px, 5vw, 56px); background: var(--farba-ruzova); border-radius: var(--radius-karta); text-align: center; }
+        .ai-sekcia .sekcia-hlava { justify-content: center; margin-bottom: 10px; }
+        .ai-sekcia .sekcia-hlava h2 { color: #000; }
+        .ai-sekcia .sekcia-hlava h2 .kurziva { color: #000; }
+        .ai-popis { color: #000; opacity: .82; max-width: 540px; margin: 0 auto 24px; }
+        .ai-vstup { display: flex; gap: 12px; align-items: stretch; max-width: 620px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
+        .ai-vstup textarea { flex: 1; min-width: 240px; resize: vertical; font: inherit; padding: 14px 16px; border: none; border-radius: var(--radius-obrazok); background: #fff; }
+        .ai-vstup textarea:focus { outline: 2px solid #000; outline-offset: 1px; }
+        .ai-btn { align-self: stretch; background: #000; color: #fff; border: none; border-radius: var(--radius-tlacidlo); padding: 14px 28px; font-family: var(--font-ui); font-weight: 600; font-size: 0.78em; cursor: pointer; }
         .ai-btn:disabled { opacity: .55; cursor: wait; }
+        .ai-vysledky, .ai-ulozene { text-align: left; max-width: 760px; margin-left: auto; margin-right: auto; }
         .ai-skupina { margin-top: 26px; }
         .ai-skupina-nadpis { font-family: var(--font-ui); font-size: 0.72em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); margin: 0 0 12px; }
         .ai-navrhy { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
@@ -474,7 +478,7 @@
     <div class="obal hlavicka-riadok">
         <a class="logo-blok" href="index.html">
             <div class="logo">Talira</div>
-            <div class="tagline">Nájdite zľavu, ktorú si zaslúžite.</div>
+            <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
         </a>
         <label class="hladanie">
             <input type="search" id="hladat" placeholder="Hľadaj produkt, značku alebo e-shop" aria-label="Hľadať">
@@ -515,20 +519,6 @@
             <div class="skeleton" style="height:124px"></div><div class="skeleton" style="height:124px"></div><div class="skeleton" style="height:124px"></div>
         </div>
         <div class="akcie-viac" id="akcie-viac" hidden><button class="odkaz-ui" id="akcie-viac-btn" onclick="prepniVsetkyAkcie()"></button></div>
-    </section>
-
-    <section class="obal ai-sekcia" id="ai-sekcia">
-        <div class="sekcia-hlava"><h2>AI <span class="kurziva">nákupný zoznam</span></h2></div>
-        <p class="ai-popis">Napíšte vlastnými slovami, čo potrebujete — AI vám z dnešných zliav vyberie, čo sa hodí. Čo si vyberiete, uloží sa do vášho zoznamu.</p>
-        <div class="ai-vstup">
-            <textarea id="ai-text" rows="2" maxlength="600" placeholder="Napr. šampón na mastné vlasy, krém na ruky a nejaký sviežy parfém…"></textarea>
-            <button class="odkaz-ui ai-btn" id="ai-btn" onclick="aiHladat()">Nájsť zľavy</button>
-        </div>
-        <div class="ai-vysledky" id="ai-vysledky"></div>
-        <div class="ai-ulozene" id="ai-ulozene" hidden>
-            <h3 class="ai-podnadpis">Môj zoznam</h3>
-            <div id="ai-ulozene-zoznam"></div>
-        </div>
     </section>
 
     <section class="obal" id="produkty-sekcia">
@@ -577,7 +567,7 @@
 
         <div class="ai-sekcia" id="ai-sekcia">
             <div class="sekcia-hlava"><h2>Nákupný <span class="kurziva">zoznam</span></h2></div>
-            <p class="ai-popis">Napíšte, čo hľadáte — nájdeme to v dnešných zľavách.</p>
+            <p class="ai-popis">Napíš, čo hľadáš, a nájdeme ti to v dnešných zľavách.</p>
             <div class="ai-vstup">
                 <textarea id="ai-text" rows="2" maxlength="600" placeholder="Napr. šampón na mastné vlasy, krém na ruky a sviežy parfém…"></textarea>
                 <button class="odkaz-ui ai-btn" id="ai-btn" onclick="aiHladat()">Nájsť zľavy</button>
@@ -590,7 +580,7 @@
         </div>
 
         <a class="archiv-pas" href="archiv.html">
-            <p>Zľavy, ktoré ste <span class="kurziva">už prepásli</span> <span id="archiv-pocet"></span></p>
+            <p>Zľavy, ktoré ti <span class="kurziva">ušli</span> <span id="archiv-pocet"></span></p>
             <span class="ui">Pozrieť archív →</span>
         </a>
     </section>
@@ -854,7 +844,7 @@ function vykresliAkcie() {
     const zobraz = akcieStav.vsetky || h || akcieStav.eshop !== 'všetky' ? vyber : vyber.slice(0, AKCIE_NAJPRV);
     document.getElementById('akcie-pocet').textContent = `${akcie.length} aktívnych`;
     document.getElementById('listky').innerHTML = zobraz.length ? zobraz.map(listok).join('')
-        : `<div class="akcie-prazdne">Takú akciu teraz nemáme. Skúste iný e-shop alebo slovo.</div>`;
+        : `<div class="akcie-prazdne">Takú akciu teraz nemáme. Skús iný e-shop alebo slovo.</div>`;
     const viac = document.getElementById('akcie-viac');
     const skryte = vyber.length - zobraz.length;
     viac.hidden = !(skryte > 0 || (akcieStav.vsetky && vyber.length > AKCIE_NAJPRV && !h && akcieStav.eshop === 'všetky'));
@@ -964,7 +954,7 @@ function obsahPanela(kat) {
     ].join('');
 
     if (!vKat.length) {
-        return `<div class="kat-stlpec" style="grid-column:1/-1"><h4>${esc(KAT.nazov(kat))}</h4><p style="margin:0;color:var(--farba-textu-jemny)">V tejto kategórii práve nemáme žiadnu zľavu od 40 %. Keď sa objaví, nájdete ju tu.</p></div>
+        return `<div class="kat-stlpec" style="grid-column:1/-1"><h4>${esc(KAT.nazov(kat))}</h4><p style="margin:0;color:var(--farba-textu-jemny)">V tejto kategórii práve nemáme žiadnu zľavu od 40 %. Keď sa objaví, nájdeš ju tu.</p></div>
         <button class="odkaz-ui kat-zavriet" data-panel-zavriet>Zavrieť</button>`;
     }
     return `
@@ -1293,7 +1283,7 @@ function vykresli(posunNaVrch) {
     const mriezka = document.getElementById('mriezka');
     mriezka.innerHTML = zoznam.length
         ? zoznam.slice(0, stav.zobrazene).map((z, i) => karta(z, i)).join('')
-        : `<div class="prazdne"><strong>Nič sme nenašli.</strong>Skúste iné slovo alebo zrušte niektorý filter.</div>`;
+        : `<div class="prazdne"><strong>Nič sme nenašli.</strong>Skús iné slovo alebo zruš niektorý filter.</div>`;
 
     const ukazane = Math.min(stav.zobrazene, zoznam.length);
     document.getElementById('viac').hidden = zoznam.length <= NA_STRANU;
@@ -1363,7 +1353,7 @@ async function prepniSrdce(e, id) {
         console.error('wishlist', error.message);
         ma ? wishlist.add(id) : wishlist.delete(id);
         oznacSrdcia(id, ma);
-        return toast('Nepodarilo sa uložiť. Skúste to znova.');
+        return toast('Nepodarilo sa uložiť. Skús to znova.');
     }
     toast(ma ? 'Odstránené z wishlistu' : 'Uložené do wishlistu');
 }
@@ -1400,7 +1390,7 @@ function otvorDetail(id) {
                 ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
                 ${usetris >= 1 ? `<span class="usetris">Ušetríš ${cena(usetris)}</span>` : ''}
             </div>
-            ${z.kupon_kod ? `<div class="detail-kupon">Zadajte kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
+            ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             <div class="detail-info">
                 ${z.created_at ? `<span>Zľavu sme overili <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
                 ${maVarianty(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
@@ -1434,7 +1424,7 @@ let aiBezi = false;
 async function aiHladat() {
     const text = document.getElementById('ai-text').value.trim();
     const vys = document.getElementById('ai-vysledky');
-    if (!text) { vys.innerHTML = '<p class="ai-stav">Napíšte, čo potrebujete.</p>'; return; }
+    if (!text) { vys.innerHTML = '<p class="ai-stav">Napíš, čo potrebuješ.</p>'; return; }
     if (aiBezi || !Array.isArray(zlavy) || !zlavy.length) return;
     aiBezi = true;
     const btn = document.getElementById('ai-btn');
@@ -1457,7 +1447,7 @@ async function aiHladat() {
 }
 function aiVykresliVysledky(polozky) {
     const vys = document.getElementById('ai-vysledky');
-    if (!polozky.length) { vys.innerHTML = '<p class="ai-stav">Nenašli sme nič vhodné. Skúste to inými slovami.</p>'; return; }
+    if (!polozky.length) { vys.innerHTML = '<p class="ai-stav">Nenašli sme nič vhodné. Skús to inými slovami.</p>'; return; }
     const mapa = new Map(zlavy.map(z => [Number(z.id), z]));
     vys.innerHTML = polozky.map(p => {
         const karty = (p.navrhy || []).map(id => mapa.get(Number(id))).filter(Boolean);
@@ -1480,7 +1470,7 @@ function aiKarta(z, hladane) {
 document.getElementById('ai-vysledky').addEventListener('click', async e => {
     const b = e.target.closest('.ai-pridaj');
     if (!b) return;
-    if (!prihlasena) { if (confirm('Na uloženie zoznamu sa prihláste. Prejsť na prihlásenie?')) window.location.href = 'prihlasenie.html'; return; }
+    if (!prihlasena) { if (confirm('Na uloženie zoznamu sa prihlás. Prejsť na prihlásenie?')) window.location.href = 'prihlasenie.html'; return; }
     const id = Number(b.dataset.id), z = zlavy.find(x => Number(x.id) === id);
     b.disabled = true;
     const { error } = await _supabase.from('ai_zoznam').insert({ zlava_id: id, nazov: z ? (z.produkt || z.nazov) : null, hladane: b.dataset.hladane || '' });
