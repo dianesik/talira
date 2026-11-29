@@ -1567,11 +1567,12 @@
                       <th>Posledné prihlásenie</th>
                       <th>Stav</th>
                       <th>Podmienky</th>
+                      <th>Preferencie</th>
                       <th style="text-align:right">Wishlist</th>
                     </tr>
                   </thead>
                   <tbody id="ucty-tabulka">
-                    <tr><td colspan="7" class="td-muted">Načítavam…</td></tr>
+                    <tr><td colspan="8" class="td-muted">Načítavam…</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2312,7 +2313,7 @@
       const chyba = (u.error.code === 'PGRST202' || /could not find|does not exist/i.test(msg))
         ? 'Chýba funkcia v databáze – spusti migráciu 20261125_admin_prehlad_uctov.sql.'
         : 'Účty sa nepodarilo načítať: ' + (msg || 'neznáma chyba');
-      document.getElementById('ucty-tabulka').innerHTML = `<tr><td colspan="7" class="td-muted">${escU(chyba)}</td></tr>`;
+      document.getElementById('ucty-tabulka').innerHTML = `<tr><td colspan="8" class="td-muted">${escU(chyba)}</td></tr>`;
     } else {
       _ucty = u.data || [];
       vyplnUctyKpi();
@@ -2354,6 +2355,13 @@
       const podm = x.podmienky_verzia
         ? `<span title="Prijaté ${escU(casU(x.podmienky_prijate_at))}">v${escU(x.podmienky_verzia)} · ${escU(datumU(x.podmienky_prijate_at))}</span>`
         : (x.podmienky_prijate_at ? `<span title="Verzia neznáma (starší účet)">${escU(datumU(x.podmienky_prijate_at))}</span>` : '—');
+      const kat = Array.isArray(x.kategorie) ? x.kategorie : [];
+      const zn = Array.isArray(x.znacky) ? x.znacky : [];
+      const slovoZnacky = zn.length === 1 ? 'značka' : (zn.length < 5 ? 'značky' : 'značiek');
+      const pref = (kat.length || zn.length)
+        ? `${kat.length ? `<div>${kat.map(k => escU(k.charAt(0).toUpperCase() + k.slice(1))).join(', ')}</div>` : ''}`
+          + `${zn.length ? `<div class="td-muted" style="font-size:11px" title="${escU(zn.join(', '))}">${zn.length} ${slovoZnacky}: ${escU(zn.slice(0, 3).join(', '))}${zn.length > 3 ? '…' : ''}</div>` : ''}`
+        : '<span class="td-muted">—</span>';
       return `<tr>
         <td>${escU(x.email)}</td>
         <td class="td-muted">${escU(meno) || '—'}</td>
@@ -2361,9 +2369,10 @@
         <td class="td-muted">${escU(casU(x.posledne_prihlasenie))}</td>
         <td>${stav}${predpl}</td>
         <td class="td-muted">${podm}</td>
+        <td style="max-width:220px">${pref}</td>
         <td style="text-align:right">${Number(x.wishlist_pocet) || 0}</td>
       </tr>`;
-    }).join('') : `<tr><td colspan="7" class="td-muted">${_ucty.length ? 'Nič nezodpovedá filtru.' : 'Zatiaľ žiadna registrácia.'}</td></tr>`;
+    }).join('') : `<tr><td colspan="8" class="td-muted">${_ucty.length ? 'Nič nezodpovedá filtru.' : 'Zatiaľ žiadna registrácia.'}</td></tr>`;
     document.getElementById('ucty-pocet').textContent = _ucty.length ? `Zobrazené ${zoznam.length} z ${_ucty.length}` : '';
   }
 
