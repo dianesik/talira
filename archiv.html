@@ -1297,9 +1297,11 @@
                     <li>
                         <a href="index.html" class="paticka-odkaz-btn">Aktuálne zľavy a ponuky</a>
                     </li>
+                    <!-- Overené e-shopy – dočasne skryté, kým funkcia nebude hotová (bod 5)
                     <li>
                         <a href="overene-eshopy.html" class="paticka-odkaz-btn">Overenie e-shopov &amp; nákupy v praxi</a>
-                    </li>
+                    </li> -->
+
                 </ul>
             </div>
         </div>
@@ -1949,7 +1951,7 @@
             const { data, error } = await _supabase.rpc('get_public_settings');
             if (error || !Array.isArray(data)) {
                 console.error('Nepodarilo sa načítať banner:', error ? error.message : 'žiadne dáta');
-                document.getElementById('public-banner').innerText = 'Prehľad výsledných zľav nájdeš nižšie';
+                document.getElementById('public-banner').innerText = 'Prehľad výsledných zľav nájdete nižšie';
                 return;
             }
             const bText = data.find(r => r.kluc === 'banner_text');

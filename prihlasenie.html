@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Talira – overené beauty zľavy každé ráno. Len to, čo ťa naozaj zaujíma.">
-    <title>Talira | Zľavy, ktoré by si inak prehliadla</title>
+    <meta name="description" content="Talira – overené beauty zľavy každé ráno. Len to, čo vás naozaj zaujíma.">
+    <title>Talira | Zľavy, ktoré by ste inak prehliadli</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="ucet.js"></script>
     <script>
@@ -20,12 +20,12 @@
 
         :root {
             /* ---------- Farby ---------- */
-            --farba-akcent: #8C1D3B;                 /* Magenta – tlačidlá, zvýraznené slová */
+            --farba-akcent: #E4016F;                 /* Magenta – tlačidlá, zvýraznené slová */
             --farba-akcent-text: #FFFFFF;            /* Text na magente */
-            --farba-ruzova: #4A1A24;                 /* Banner, pätička, ružový blok */
-            --farba-ruzova-jemna: #F6E7E8;           /* Jemné ružové plochy */
-            --farba-limetka: #EBCDB2;                /* Nálepky, zvýrazňovač */
-            --farba-limetka-jemna: #FAF0E8;          /* Jemné limetkové plochy */
+            --farba-ruzova: #FF80BD;                 /* Banner, pätička, ružový blok */
+            --farba-ruzova-jemna: #FFE6F2;           /* Jemné ružové plochy */
+            --farba-limetka: #A8FD63;                /* Nálepky, zvýrazňovač */
+            --farba-limetka-jemna: #F1FFE5;          /* Jemné limetkové plochy */
             --farba-pozadia: #FFFFFF;                /* Pozadie stránky */
             --farba-plocha: #F4F4F4;                 /* Sivá plocha (pole e-mailu) */
             --farba-textu: #1E1E1E;                  /* Hlavný text */
@@ -85,9 +85,12 @@
             padding: 11px 0;
         }
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
-        .pas:hover .pas-stopa { animation-play-state: paused; }
+        .pas:hover .pas-stopa, .pas.drzane .pas-stopa { animation-play-state: paused; }
         .pas-polozka { padding: 0 22px; display: inline-flex; align-items: center; gap: 22px; }
-        .pas-polozka::after { content: '·'; font-weight: 400; }
+        /* Oddeľovač je hviezdička (bez šípok) */
+        .pas-polozka::after { content: '✦'; font-weight: 400; opacity: .7; }
+        .pas-polozka button { background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; border-bottom: 1.5px solid transparent; }
+        .pas-polozka button:hover { border-bottom-color: currentColor; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
 
         .lista-prihlasena {
@@ -203,7 +206,7 @@
         .bk[data-poz="2"] { transform: translate(-84%, -44%) rotate(-11deg) scale(.88); z-index: 1; opacity: .9; }
         .bk-obrazok {
             width: 100%; aspect-ratio: 1; object-fit: contain; display: block;
-            background: var(--farba-plocha); border-radius: 8px; margin-bottom: 14px;
+            background: #fff; border: 1px solid var(--farba-hairline); border-radius: 8px; margin-bottom: 14px;
         }
         .bk-eshop {
             font-family: var(--font-ui); font-size: 0.62em; font-weight: 600; letter-spacing: var(--tracking-stitok);
@@ -271,11 +274,11 @@
         .viditelne .zvyraznit, .zvyraznit.viditelne { background-size: 100% 38%; }
 
         /* ============ RUŽOVÝ BLOK – AI ASISTENTKA ============ */
-        .ruzovy { background: var(--farba-ruzova); color: #fff; }
+        .ruzovy { background: var(--farba-ruzova); color: #000; }
         .ruzovy .sekcia { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
-        .ruzovy h2 .kurziva { color: var(--farba-limetka); }
-        .ruzovy .sekcia-uvod { color: #f1e4e0; margin-top: 22px; }
-        .ruzovy .nadstitok { color: var(--farba-limetka); }
+        .ruzovy h2 .kurziva { color: #000; }
+        .ruzovy .sekcia-uvod { color: #1b1b1b; margin-top: 22px; }
+        .ruzovy .nadstitok { color: #000; }
 
         .demo {
             background: #fff; border-radius: var(--radius-karta); padding: 26px;
@@ -313,7 +316,7 @@
         .notif-text b { font-weight: 600; }
         .notif-cas { font-size: 0.75em; color: #aaa; display: block; margin-top: 2px; }
 
-        /* ============ ARCHÍV – PREPÁSLA SI ============ */
+        /* ============ ARCHÍV – UŽ SKONČILO ============ */
         .mriezka { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
         .karta {
             position: relative; border: 1px solid var(--farba-hairline); border-radius: var(--radius-karta);
@@ -321,17 +324,18 @@
         }
         .karta-obrazok {
             width: 100%; aspect-ratio: 1; object-fit: contain; display: block;
-            background: var(--farba-plocha); border-radius: 8px; margin-bottom: 12px; filter: grayscale(.35);
+            background: #fff; border: 1px solid var(--farba-hairline); border-radius: 8px; margin-bottom: 12px; filter: grayscale(.35);
         }
         .karta-percento {
             position: absolute; top: 22px; left: 22px; background: var(--farba-akcent); color: #fff;
             font-family: var(--font-ui); font-weight: 700; font-size: 0.72em; padding: 5px 9px; border-radius: 5px;
         }
         .peciatka {
-            position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) rotate(-14deg);
-            font-family: var(--font-ui); font-weight: 800; font-size: 0.78em; letter-spacing: 0.16em;
-            color: var(--farba-akcent); border: 2px solid var(--farba-akcent); padding: 6px 12px; border-radius: 4px;
-            background: rgba(255,255,255,.88); white-space: nowrap;
+            position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) rotate(-8deg);
+            font-family: var(--font-ui); font-weight: 800; font-size: 0.86em; letter-spacing: 0.26em;
+            text-transform: uppercase; color: #fff; background: #0e0e0e;
+            padding: 10px 16px 10px 22px; border-radius: 2px; white-space: nowrap;
+            box-shadow: 0 8px 22px rgba(0,0,0,.24);
         }
         .karta-eshop { font-family: var(--font-ui); font-size: 0.6em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); }
         .karta-nazov {
@@ -362,13 +366,13 @@
         .zaver .email-pole { margin: 0 auto; }
 
         /* ============ PÄTIČKA (ako na indexe) ============ */
-        .paticka { background: var(--farba-ruzova); color: #fff; border-top: 1px solid var(--farba-akcent); }
+        .paticka { background: var(--farba-ruzova); color: #000; border-top: 1px solid #000; }
         .paticka-vnutro { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 40px; }
         .paticka h4 { font-family: var(--font-ui); font-weight: 700; font-size: 0.95em; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 10px; }
         .paticka p { margin: 0; max-width: 340px; font-family: var(--font-ui); font-size: 0.82em; line-height: 1.6; }
         .paticka nav { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-ui); font-size: 0.78em; }
         .paticka nav a { text-decoration: none; border-bottom: 1px solid transparent; align-self: flex-start; }
-        .paticka nav a:hover { border-bottom-color: #fff; }
+        .paticka nav a:hover { border-bottom-color: #000; }
 
         /* ============ MODÁLNE OKNÁ ============ */
         .modal-obal {
@@ -407,11 +411,25 @@
         .pravne a { color: var(--farba-textu); }
         .modal .btn { width: 100%; justify-content: center; padding: 15px; }
         .modal .btn:disabled { opacity: .55; cursor: wait; }
+        /* Detail zľavy z pásu */
+        .detail-mriezka { display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: start; }
+        .detail-foto { position: relative; background: #fff; border: 1px solid var(--farba-hairline); border-radius: var(--radius-obrazok); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+        .detail-obrazok { width: 100%; height: 100%; object-fit: contain; padding: 14px; }
+        .detail-percento { position: absolute; left: 10px; top: 10px; background: var(--farba-akcent); color: var(--farba-akcent-text); font-family: var(--font-ui); font-weight: 700; font-size: 0.82em; padding: 5px 9px; border-radius: 8px; }
+        .detail-znacka { font-family: var(--font-ui); font-size: 0.72em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--farba-textu-jemny); margin-bottom: 6px; }
+        .detail-ceny { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 0; }
+        .detail-nova { font-size: 1.5em; font-weight: 700; }
+        .detail-stara { color: var(--farba-stara-cena); text-decoration: line-through; }
+        .detail-skoncilo { font-size: 0.92em; color: var(--farba-textu-jemny); margin: 16px 0 20px; line-height: 1.5; }
+        @media (max-width: 560px) {
+            .detail-mriezka { grid-template-columns: 1fr; gap: 18px; }
+            .detail-foto { max-width: 200px; margin: 0 auto; }
+        }
         .prepinac { text-align: center; font-size: 0.88em; color: var(--farba-textu-jemny); margin: 18px 0 0; }
         .prepinac button { background: none; border: none; padding: 0; font: inherit; color: var(--farba-textu); font-weight: 600; text-decoration: underline; cursor: pointer; }
         .hlaska { display: none; font-size: 0.88em; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
-        .hlaska.chyba { background: var(--farba-ruzova-jemna); color: #7A1F35; }
-        .hlaska.uspech { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); color: #5A3322; }
+        .hlaska.chyba { background: var(--farba-ruzova-jemna); color: #9b0049; }
+        .hlaska.uspech { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); color: #1e3d05; }
         .hlaska.viditelna { display: block; }
 
         /* ============ RESPONZIVITA ============ */
@@ -456,7 +474,7 @@
 <body>
 
 <!-- ===== BEŽIACI PÁS ===== -->
-<div class="pas" aria-hidden="true">
+<div class="pas" aria-label="Zľavy, ktoré nedávno skončili">
     <div class="pas-stopa" id="pas-stopa">
         <span class="pas-polozka">Overené každé ráno</span>
         <span class="pas-polozka">Zľavy od 40 % vyššie</span>
@@ -471,7 +489,7 @@
 <header class="obal hlavicka">
     <a class="logo-blok" href="prihlasenie.html">
         <div class="logo">Talira</div>
-        <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
+        <div class="tagline">Nájdite zľavu, ktorú si zaslúžite.</div>
     </a>
     <div class="hlavicka-akcie">
         <button class="odkaz-prihlasit" onclick="otvorModal('prihlasenie')">Prihlásiť sa</button>
@@ -490,12 +508,12 @@
                 zo slovenských e-shopov. Každý deň nové, vždy overené a vybrané podľa toho, čo máte radi.
             </p>
             <form class="email-pole" onsubmit="zacniRegistraciu(event, 'hero-email')">
-                <input type="email" id="hero-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">
+                <input type="email" id="hero-email" placeholder="vas@email.sk" autocomplete="email" aria-label="E-mail">
                 <button class="sipka" type="submit" aria-label="Pokračovať">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </button>
             </form>
-            <div class="mikro"><span>Teraz zadarmo</span><span>Bez platobnej karty</span><span>Zrušíš jedným klikom</span></div>
+            <div class="mikro"><span>Teraz zadarmo</span><span>Bez platobnej karty</span><span>Zrušíte jedným klikom</span></div>
         </div>
 
         <div class="balicek" id="balicek" aria-label="Ukážka zliav">
@@ -521,11 +539,11 @@
             </div>
             <div class="cislo-blok">
                 <div class="cislo" data-pocitadlo id="cislo-eshopy">—</div>
-                <div class="cislo-popis">e-shopov, ktoré sledujeme za teba</div>
+                <div class="cislo-popis">e-shopov, ktoré sledujeme za vás</div>
             </div>
             <div class="cislo-blok">
                 <div class="cislo"><span class="cislo-limetka">- 40% </span></div>
-                <div class="cislo-popis">najmenšia zľava, ktorú u nás nájdeš</div>
+                <div class="cislo-popis">najmenšia zľava, ktorú u nás nájdete</div>
             </div>
         </div>
     </section>
@@ -534,7 +552,7 @@
     <section class="obal sekcia">
         <div class="sekcia-hlava">
             <h2>Menej scrollovania.<br><span class="kurziva">Viac výhodných nákupov.</span></h2>
-            <p class="sekcia-uvod">Talira je tvoj osobný výber zliav. Prispôsobí sa tomu, čo naozaj používaš, a zvyšok ťa nebude zdržiavať.</p>
+            <p class="sekcia-uvod">Talira je váš osobný výber zliav. Prispôsobí sa tomu, čo naozaj používate, a zvyšok vás nebude zdržiavať.</p>
         </div>
 
         <div class="krok sledovat">
@@ -549,8 +567,8 @@
         </div>
         <div class="krok sledovat">
             <div class="krok-cislo">03</div>
-            <h3>Ty dostaneš len to, <span class="zvyraznit">čo ťa zaujíma</span></h3>
-            <p>Plus správu, keď niečo z tvojho wishlistu zlacnie ešte viac. Nie newsletter plný vecí, ktoré nechceš.</p>
+            <h3>Dostanete len to, <span class="zvyraznit">čo vás zaujíma</span></h3>
+            <p>Plus správu, keď niečo z vášho wishlistu zlacnie ešte viac. Nie newsletter plný vecí, ktoré nechcete.</p>
         </div>
     </section>
 
@@ -559,7 +577,7 @@
         <div class="obal sekcia">
             <div>
                 <div class="nadstitok">Nákupný zoznam s AI</div>
-                <h2>Napíš to vlastnými slovami. <span class="kurziva">My to postrážime.</span></h2>
+                <h2>Napíšte to vlastnými slovami. <span class="kurziva">My to postrážime.</span></h2>
                 <p class="sekcia-uvod">Neviete presný názov? Nevadí. Opíšte, čo hľadáte, a Talira z toho spraví hľadanie. Keď sa to objaví vo výhodnej cene, ozveme sa e-mailom.</p>
             </div>
             <div class="demo" id="demo" aria-label="Ukážka AI nákupného zoznamu">
@@ -577,8 +595,8 @@
     <!-- ===== ARCHÍV ===== -->
     <section class="obal sekcia" id="archiv-sekcia">
         <div class="sekcia-hlava">
-            <h2>Toto ste už <span class="kurziva">prepásli.</span></h2>
-            <p class="sekcia-uvod">Tieto zľavy už skončili. Predplatitelia Taliry ich mali na stole v deň, keď začali.</p>
+            <h2>Toto vám už <span class="kurziva">ušlo.</span></h2>
+            <p class="sekcia-uvod">Tieto zľavy už skončili. Nabudúce o nich môžete vedieť ako prví.</p>
         </div>
         <div class="mriezka" id="archiv-mriezka">
             <div class="karta"><div class="skeleton" style="aspect-ratio:1"></div></div>
@@ -595,9 +613,9 @@
     <!-- ===== ZÁVER ===== -->
     <section class="obal zaver">
         <div class="zaver-logo">Talira</div>
-        <p>Jeden e-mail a zajtra ráno máš svoje zľavy pripravené.</p>
+        <p>Jeden e-mail a zajtra ráno máte svoje zľavy pripravené.</p>
         <form class="email-pole" onsubmit="zacniRegistraciu(event, 'zaver-email')">
-            <input type="email" id="zaver-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">
+            <input type="email" id="zaver-email" placeholder="vas@email.sk" autocomplete="email" aria-label="E-mail">
             <button class="sipka" type="submit" aria-label="Pokračovať">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
@@ -623,8 +641,8 @@
 <div class="modal-obal" id="modal-registracia" role="dialog" aria-modal="true" aria-labelledby="reg-nadpis">
     <div class="modal modal-siroky">
         <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
-        <h2 id="reg-nadpis">Vitaj v <span class="kurziva">Talire</span></h2>
-        <p class="modal-podnadpis">Vytvor si účet a už nezmeškáš žiadnu veľkú zľavu.</p>
+        <h2 id="reg-nadpis">Vitajte v <span class="kurziva">Talire</span></h2>
+        <p class="modal-podnadpis">Vytvorte si účet a už nezmeškáte žiadnu veľkú zľavu.</p>
         <div class="hlaska" id="reg-hlaska"></div>
         <form id="reg-forma" onsubmit="registrovat(event)">
             <div class="pole-dva">
@@ -636,7 +654,7 @@
             <div class="pole-dva">
                 <div class="pole"><label for="reg-pohlavie">Pohlavie</label>
                     <select id="reg-pohlavie" required>
-                        <option value="" disabled selected>Vyber</option>
+                        <option value="" disabled selected>Vyberte</option>
                         <option value="zena">Žena</option>
                         <option value="muz">Muž</option>
                         <option value="ine">Iné</option>
@@ -653,9 +671,9 @@
                 </select></div>
             <div class="pole"><label for="reg-heslo">Heslo</label><input type="password" id="reg-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
             <button class="btn btn-tmave" type="submit" id="reg-btn" style="margin-top:6px">Vytvoriť účet</button>
-            <p class="pravne">Vytvorením účtu súhlasíš s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime tvoje údaje, nájdeš v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
+            <p class="pravne">Vytvorením účtu súhlasíte s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime vaše údaje, nájdete v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
         </form>
-        <p class="prepinac">Už máš účet? <button onclick="otvorModal('prihlasenie')">Prihlás sa</button></p>
+        <p class="prepinac">Už máte účet? <button onclick="otvorModal('prihlasenie')">Prihláste sa</button></p>
     </div>
 </div>
 
@@ -664,16 +682,16 @@
     <div class="modal">
         <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
         <h2 id="prih-nadpis">Vitaj <span class="kurziva">späť</span></h2>
-        <p class="modal-podnadpis">Tvoje zľavy na teba čakajú.</p>
+        <p class="modal-podnadpis">Vaše zľavy na vás čakajú.</p>
         <div class="hlaska" id="prih-hlaska"></div>
         <form onsubmit="prihlasit(event)">
             <div class="pole"><label for="prih-email">E-mail</label><input type="email" id="prih-email" autocomplete="email" required></div>
             <div class="pole"><label for="prih-heslo">Heslo</label><input type="password" id="prih-heslo" autocomplete="current-password" required></div>
-            <label class="zapamataj"><input type="checkbox" id="prih-zapamataj" checked> Zapamätaj si ma</label>
+            <label class="zapamataj"><input type="checkbox" id="prih-zapamataj" checked> Zapamätať si ma</label>
             <button class="btn btn-tmave" type="submit" id="prih-btn" style="margin-top:6px">Prihlásiť sa</button>
         </form>
         <p class="prepinac"><button onclick="otvorModal('reset')">Zabudla som heslo</button></p>
-        <p class="prepinac" style="margin-top:8px">Ešte nemáš účet? <button onclick="otvorModal('registracia')">Pridaj sa</button></p>
+        <p class="prepinac" style="margin-top:8px">Ešte nemáte účet? <button onclick="otvorModal('registracia')">Pridajte sa</button></p>
     </div>
 </div>
 
@@ -682,7 +700,7 @@
     <div class="modal">
         <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
         <h2 id="reset-nadpis">Nové <span class="kurziva">heslo</span></h2>
-        <p class="modal-podnadpis">Pošleme ti odkaz, cez ktorý si nastavíš nové heslo.</p>
+        <p class="modal-podnadpis">Pošleme vám odkaz, cez ktorý si nastavíte nové heslo.</p>
         <div class="hlaska" id="reset-hlaska"></div>
         <form onsubmit="resetHesla(event)">
             <div class="pole"><label for="reset-email">E-mail</label><input type="email" id="reset-email" autocomplete="email" required></div>
@@ -695,13 +713,21 @@
 <!-- ===== MODAL: NASTAVENIE NOVÉHO HESLA (po kliknutí na odkaz z e-mailu) ===== -->
 <div class="modal-obal" id="modal-nove-heslo" role="dialog" aria-modal="true" aria-labelledby="nove-nadpis">
     <div class="modal">
-        <h2 id="nove-nadpis">Nastav si <span class="kurziva">nové heslo</span></h2>
-        <p class="modal-podnadpis">Potom ťa pustíme rovno k zľavám.</p>
+        <h2 id="nove-nadpis">Nastavte si <span class="kurziva">nové heslo</span></h2>
+        <p class="modal-podnadpis">Potom vás pustíme rovno k zľavám.</p>
         <div class="hlaska" id="nove-hlaska"></div>
         <form onsubmit="ulozNoveHeslo(event)">
             <div class="pole"><label for="nove-heslo">Nové heslo</label><input type="password" id="nove-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
             <button class="btn btn-tmave" type="submit" id="nove-btn" style="margin-top:6px">Uložiť heslo</button>
         </form>
+    </div>
+</div>
+
+<!-- Detail zľavy z pásu (bez prihlásenia) -->
+<div class="modal-obal" id="modal-detail" role="dialog" aria-modal="true" aria-labelledby="detail-nadpis">
+    <div class="modal modal-siroky">
+        <button class="modal-zavri" onclick="zatvorModaly()" aria-label="Zavrieť">×</button>
+        <div id="detail-telo"></div>
     </div>
 </div>
 
@@ -763,22 +789,56 @@ function zacniRegistraciu(e, poleId) {
     otvorModal('registracia');
 }
 
+// Detail zľavy z bežiaceho pásu – otvorí sa aj bez prihlásenia
+function otvorDetailZlavy(id) {
+    const z = pasZlavy[id];
+    if (!z) return;
+    const pred = z.produkt.split(' - ')[0].trim();
+    const znacka = z.znacka || (pred && pred !== z.produkt ? pred : '');
+    const nazov = znacka && z.produkt.startsWith(znacka) ? z.produkt.slice(znacka.length).replace(/^\s*[-–]\s*/, '').trim() : z.produkt;
+    document.getElementById('detail-telo').innerHTML = `
+        <div class="detail-mriezka">
+            <div class="detail-foto">${obrazok(z, 'detail-obrazok')}<span class="detail-percento">−${esc(z.zlavnene_percento)} %</span></div>
+            <div class="detail-info">
+                ${znacka ? `<div class="detail-znacka">${esc(znacka)}</div>` : ''}
+                <h2 id="detail-nadpis">${esc(nazov || z.produkt)}</h2>
+                <div class="detail-ceny">${z.nova_cena ? `<span class="detail-nova">${cena(z.nova_cena)}</span>` : ''}${z.povodna_cena ? `<span class="detail-stara">${cena(z.povodna_cena)}</span>` : ''}</div>
+                <p class="detail-skoncilo">Táto zľava už <b>skončila</b>. Zaregistrujte sa a o ďalších sa dozviete ako prví.</p>
+                <button class="btn btn-tmave" onclick="otvorModal('registracia')">Chcem vedieť o ďalších</button>
+            </div>
+        </div>`;
+    otvorModal('detail');
+}
+document.getElementById('pas-stopa').addEventListener('click', e => {
+    const b = e.target.closest('[data-pas-produkt]');
+    if (b) otvorDetailZlavy(Number(b.dataset.pasProdukt));
+});
+// Pás sa zastaví aj pri podržaní prstom (dotyk nemá hover)
+(function () {
+    const pas = document.querySelector('.pas');
+    if (!pas) return;
+    const drz = () => pas.classList.add('drzane'), pusti = () => pas.classList.remove('drzane');
+    pas.addEventListener('touchstart', drz, { passive: true });
+    pas.addEventListener('touchend', pusti);
+    pas.addEventListener('touchcancel', pusti);
+})();
+
 // ---------------------------------------------------------------
 // AUTH
 // ---------------------------------------------------------------
 function prekladChyby(msg) {
     msg = String(msg || '');
     if (msg.includes('Invalid login credentials')) return 'Nesprávny e-mail alebo heslo.';
-    if (msg.includes('Email not confirmed')) return 'E-mail ešte nie je potvrdený. Pozri sa do schránky (aj do spamu).';
-    if (msg.includes('already registered')) return 'Tento e-mail už má účet. Skús sa prihlásiť.';
+    if (msg.includes('Email not confirmed')) return 'E-mail ešte nie je potvrdený. Pozrite sa do schránky (aj do spamu).';
+    if (msg.includes('already registered')) return 'Tento e-mail už má účet. Skúste sa prihlásiť.';
     if (msg.includes('Password should be')) return 'Heslo musí mať aspoň 8 znakov.';
-    if (msg.toLowerCase().includes('rate limit')) return 'Príliš veľa pokusov. Skús to o chvíľu.';
+    if (msg.toLowerCase().includes('rate limit')) return 'Príliš veľa pokusov. Skúste to o chvíľu.';
     if (msg.includes('same as the old')) return 'Nové heslo musí byť iné ako staré.';
     if (msg.toLowerCase().includes('invalid') && msg.toLowerCase().includes('email')) return 'Tento e-mail nevyzerá správne.';
     if (msg.includes('weak') || msg.includes('pwned')) return 'Toto heslo je príliš slabé alebo uniknuté. Zvoľ iné.';
     if (msg.includes('Signups not allowed')) return 'Registrácia je momentálne vypnutá.';
     if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return 'Nepodarilo sa spojiť so serverom. Skontroluj internet.';
-    return 'Niečo sa pokazilo. Skús to prosím znova.';
+    return 'Niečo sa pokazilo. Skúste to prosím znova.';
 }
 const adresa = subor => new URL(subor, window.location.href).href;
 // Verzia podmienok používania – pri zmene podmienky.html zvýš (napr. '1.1')
@@ -813,12 +873,12 @@ async function registrovat(e) {
     if (error) return hlaska('reg-hlaska', prekladChyby(error.message));
     // Supabase pri už existujúcom e-maile (s potvrdením) vráti používateľa bez identít
     if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
-        return hlaska('reg-hlaska', 'Tento e-mail už má účet. Skús sa prihlásiť.');
+        return hlaska('reg-hlaska', 'Tento e-mail už má účet. Skúste sa prihlásiť.');
     // Ak je potvrdzovanie e-mailu vypnuté, prichádza rovno session → dnu
     if (data?.session) { window.location.href = 'index.html'; return; }
 
     document.getElementById('reg-forma').style.display = 'none';
-    hlaska('reg-hlaska', `Hotovo! Poslali sme ti e-mail na ${email}. Klikni na odkaz v ňom a si dnu.`, 'uspech');
+    hlaska('reg-hlaska', `Hotovo! Poslali sme vám e-mail na ${email}. Kliknite na odkaz v ňom a ste dnu.`, 'uspech');
 }
 
 async function prihlasit(e) {
@@ -861,7 +921,7 @@ async function ulozNoveHeslo(e) {
     window.location.href = 'index.html';
 }
 
-// Odkaz na obnovu hesla prihlási používateľku – vtedy ju nepresmerujeme, ale necháme nastaviť heslo.
+// Odkaz na obnovu hesla prihlási používateľa – vtedy ho nepresmerujeme, ale necháme nastaviť heslo.
 const obnovaHesla = /type=recovery/.test(window.location.hash);
 _supabase.auth.onAuthStateChange(udalost => {
     if (udalost === 'PASSWORD_RECOVERY') otvorModal('nove-heslo');
@@ -872,11 +932,11 @@ _supabase.auth.onAuthStateChange(udalost => {
     if (session) zobrazPrihlasenu(session.user.email);
 })();
 
-// Prihlásenú nepresmerujeme naslepo – vchod sa zobrazí a hore dostane cestu ďalej
+// Prihláseného nepresmerujeme naslepo – vchod sa zobrazí a hore dostane cestu ďalej
 function zobrazPrihlasenu(email) {
     const lista = document.createElement('div');
     lista.className = 'lista-prihlasena';
-    lista.innerHTML = `<span>Si prihlásená ako <b></b></span>
+    lista.innerHTML = `<span>Ste prihlásení ako <b></b></span>
         <span class="lista-akcie"><a href="index.html">Pokračovať na zľavy →</a><button type="button">Odhlásiť sa</button></span>`;
     lista.querySelector('b').textContent = email;
     lista.querySelector('button').onclick = async () => { await _supabase.auth.signOut(); lista.remove(); };
@@ -908,7 +968,9 @@ async function nacitajData() {
     const arch = (archiv.data || []).filter(z => z.produkt && z.nova_cena && z.zlavnene_percento && !jePanske(z));
 
     vyplnBalicek(akt.length >= 3 ? akt : arch);
-    vyplnPas(akt.length ? akt : arch);
+    // Vstupný pás = skončené zľavy (bod 1). Ak admin niektoré označil hviezdičkou, ukážeme tie.
+    const oznacene = arch.filter(z => z.banner_entry);
+    vyplnPas(oznacene.length ? oznacene : arch);
     vyplnArchiv(arch);
     if (pocetZliav.count) pocitadlo('cislo-zlavy', pocetZliav.count);
     if (pocetEshopov.count) pocitadlo('cislo-eshopy', pocetEshopov.count);
@@ -959,19 +1021,22 @@ function prisposobNalepku() {
 document.fonts.ready.then(prisposobNalepku);
 window.addEventListener('resize', prisposobNalepku);
 
-// Bežiaci pás – reálne zľavy (značka/produkt, percento, e-shop)
+// Bežiaci pás – reálne zľavy. Len značka (bez názvu e-shopu), klikateľné → detail.
 function vyplnPas(zoznam) {
     const pocty = {};
     const vyber = zoznam.filter(z => z.zlavnene_percento && (pocty[z.eshop] = (pocty[z.eshop] || 0) + 1) <= 3).slice(0, 10);
+    pasZlavy = {};
     const polozky = vyber.map(z => {
         const pred = z.produkt.split(' - ')[0].trim();
         const nazov = z.znacka || (pred && pred !== z.produkt ? pred : z.produkt.split(' ').slice(0, 3).join(' '));
-        return `<span class="pas-polozka">−${esc(z.zlavnene_percento)} % ${esc(nazov)} · ${esc(z.eshop)}</span>`;
+        pasZlavy[z.id] = z;
+        return `<span class="pas-polozka"><button type="button" data-pas-produkt="${Number(z.id)}">−${esc(z.zlavnene_percento)} % ${esc(nazov)}</button></span>`;
     });
     if (polozky.length < 3) return;
     const html = polozky.join('');
     document.getElementById('pas-stopa').innerHTML = html + html;
 }
+let pasZlavy = {};
 
 // Archív – 8 skončených zliav, najviac 2 z jedného e-shopu
 function vyplnArchiv(zoznam) {
@@ -1026,7 +1091,7 @@ document.querySelectorAll('.sledovat').forEach(el => pozorovatel.observe(el));
 // ---------------------------------------------------------------
 const scenare = [
     { text: 'ľahký krém s SPF na každý deň, nie mastný, do 25 €', stitky: ['Pleť', 'Denný krém', 'SPF', 'Do 25 €'], notif: '<b>La Roche-Posay Anthelios</b> je teraz o 34 % lacnejší. 18,90 € namiesto 28,70 €.' },
-    { text: 'nejaký sladký parfém na jeseň, niečo ako vanilka', stitky: ['Parfémy', 'Dámske', 'Vanilka', 'Sladké'], notif: '<b>Prada Paradoxe</b> zlacnel o 29 %. Je v tvojom rozpočte.' },
+    { text: 'nejaký sladký parfém na jeseň, niečo ako vanilka', stitky: ['Parfémy', 'Dámske', 'Vanilka', 'Sladké'], notif: '<b>Prada Paradoxe</b> zlacnel o 29 %. Je vo vašom rozpočte.' },
     { text: 'šampón na suché vlasy, ideálne bez sulfátov', stitky: ['Vlasy', 'Šampón', 'Suché vlasy', 'Bez sulfátov'], notif: '<b>Olaplex No.4</b> je o 31 % lacnejší na Notino.' }
 ];
 const caka = ms => new Promise(r => setTimeout(r, ms));
