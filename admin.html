@@ -1523,6 +1523,22 @@
             </div>
           </div>
 
+          <div class="kpi-grid" style="margin-bottom:12px">
+            <div class="kpi-karta">
+              <div class="kpi-label">Návštevy dnes</div>
+              <div class="kpi-hodnota" id="nav-dnes">—</div>
+              <div class="kpi-trend" id="nav-pod">GoatCounter</div>
+            </div>
+            <div class="kpi-karta">
+              <div class="kpi-label">Návštevy za 7 dní</div>
+              <div class="kpi-hodnota" id="nav-7">—</div>
+            </div>
+            <div class="kpi-karta">
+              <div class="kpi-label">Návštevy za 30 dní</div>
+              <div class="kpi-hodnota" id="nav-30">—</div>
+            </div>
+          </div>
+
           <div class="kpi-grid">
             <div class="kpi-karta">
               <div class="kpi-label">Registrácie celkom</div>
@@ -1567,11 +1583,12 @@
                       <th>Posledné prihlásenie</th>
                       <th>Stav</th>
                       <th>Podmienky</th>
+                      <th>Preferencie</th>
                       <th style="text-align:right">Wishlist</th>
                     </tr>
                   </thead>
                   <tbody id="ucty-tabulka">
-                    <tr><td colspan="7" class="td-muted">Načítavam…</td></tr>
+                    <tr><td colspan="8" class="td-muted">Načítavam…</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2301,7 +2318,23 @@
   const casU = d => d ? new Date(d).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
   const percU = (a, b) => b ? Math.round(a / b * 100) + ' %' : '';
 
+  async function nacitajNavstevnost() {
+    const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const pod = document.getElementById('nav-pod');
+    try {
+      const r = await fetch('/.netlify/functions/navstevy');
+      const d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.error || ('chyba ' + r.status));
+      set('nav-dnes', d.dnes); set('nav-7', d.t7); set('nav-30', d.t30);
+      if (pod) { pod.textContent = 'GoatCounter · živé'; pod.title = ''; }
+    } catch (e) {
+      set('nav-dnes', '—'); set('nav-7', '—'); set('nav-30', '—');
+      if (pod) { pod.textContent = 'Nastav GOATCOUNTER_API_TOKEN'; pod.title = String(e.message || ''); }
+    }
+  }
+
   async function nacitajUcty() {
+    nacitajNavstevnost();
     const [u, t] = await Promise.all([
       _supabase.rpc('admin_prehlad_uctov'),
       _supabase.rpc('admin_top_wishlist', { limit_pocet: 10 })
@@ -2312,7 +2345,7 @@
       const chyba = (u.error.code === 'PGRST202' || /could not find|does not exist/i.test(msg))
         ? 'Chýba funkcia v databáze – spusti migráciu 20261125_admin_prehlad_uctov.sql.'
         : 'Účty sa nepodarilo načítať: ' + (msg || 'neznáma chyba');
-      document.getElementById('ucty-tabulka').innerHTML = `<tr><td colspan="7" class="td-muted">${escU(chyba)}</td></tr>`;
+      document.getElementById('ucty-tabulka').innerHTML = `<tr><td colspan="8" class="td-muted">${escU(chyba)}</td></tr>`;
     } else {
       _ucty = u.data || [];
       vyplnUctyKpi();
@@ -2354,6 +2387,13 @@
       const podm = x.podmienky_verzia
         ? `<span title="Prijaté ${escU(casU(x.podmienky_prijate_at))}">v${escU(x.podmienky_verzia)} · ${escU(datumU(x.podmienky_prijate_at))}</span>`
         : (x.podmienky_prijate_at ? `<span title="Verzia neznáma (starší účet)">${escU(datumU(x.podmienky_prijate_at))}</span>` : '—');
+      const kat = Array.isArray(x.kategorie) ? x.kategorie : [];
+      const zn = Array.isArray(x.znacky) ? x.znacky : [];
+      const slovoZnacky = zn.length === 1 ? 'značka' : (zn.length < 5 ? 'značky' : 'značiek');
+      const pref = (kat.length || zn.length)
+        ? `${kat.length ? `<div>${kat.map(k => escU(k.charAt(0).toUpperCase() + k.slice(1))).join(', ')}</div>` : ''}`
+          + `${zn.length ? `<div class="td-muted" style="font-size:11px" title="${escU(zn.join(', '))}">${zn.length} ${slovoZnacky}: ${escU(zn.slice(0, 3).join(', '))}${zn.length > 3 ? '…' : ''}</div>` : ''}`
+        : '<span class="td-muted">—</span>';
       return `<tr>
         <td>${escU(x.email)}</td>
         <td class="td-muted">${escU(meno) || '—'}</td>
@@ -2361,9 +2401,10 @@
         <td class="td-muted">${escU(casU(x.posledne_prihlasenie))}</td>
         <td>${stav}${predpl}</td>
         <td class="td-muted">${podm}</td>
+        <td style="max-width:220px">${pref}</td>
         <td style="text-align:right">${Number(x.wishlist_pocet) || 0}</td>
       </tr>`;
-    }).join('') : `<tr><td colspan="7" class="td-muted">${_ucty.length ? 'Nič nezodpovedá filtru.' : 'Zatiaľ žiadna registrácia.'}</td></tr>`;
+    }).join('') : `<tr><td colspan="8" class="td-muted">${_ucty.length ? 'Nič nezodpovedá filtru.' : 'Zatiaľ žiadna registrácia.'}</td></tr>`;
     document.getElementById('ucty-pocet').textContent = _ucty.length ? `Zobrazené ${zoznam.length} z ${_ucty.length}` : '';
   }
 

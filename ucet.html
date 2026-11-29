@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Môj účet | Talira</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="ucet.js" data-chranena></script>
+    <script>
+      const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
+      const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
+      const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
+    </script>
+    <script src="kategorie.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Figtree:wght@400;500;600;700&family=Playfair+Display:ital@1&family=Dancing+Script:wght@600;700&display=swap');
+        :root {
+            --farba-akcent: #E4016F; --farba-ruzova: #FF80BD; --farba-ruzova-jemna: #FFE6F2;
+            --farba-limetka: #A8FD63; --farba-limetka-jemna: #F1FFE5;
+            --farba-plocha: #F4F4F4; --farba-textu: #1E1E1E; --farba-textu-jemny: #5A5A5A;
+            --farba-hairline: rgba(0,0,0,.11);
+            --font-text: 'Figtree', sans-serif; --font-ui: 'Unbounded', sans-serif;
+            --font-kurziva: 'Playfair Display', serif; --font-logo: 'Dancing Script', cursive;
+            --radius-tlacidlo: 40px;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #fff; color: var(--farba-textu); font-family: var(--font-text); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+        .obal { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+        a { color: inherit; }
+        .hlavicka { border-bottom: 1px solid var(--farba-hairline); }
+        .hlavicka-riadok { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; max-width: 1320px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+        .logo-blok { text-decoration: none; }
+        .logo { font-family: var(--font-logo); font-weight: 700; font-size: 34px; color: var(--farba-akcent); line-height: 1; }
+        .tagline { font-size: 0.72em; color: var(--farba-textu-jemny); }
+        .hlavicka-akcie { display: flex; align-items: center; gap: 18px; }
+        .odkaz-ui { font-family: var(--font-ui); font-size: 0.74em; font-weight: 600; text-decoration: none; }
+        .uvod { padding: 44px 0 10px; }
+        .uvod h1 { font-family: var(--font-text); font-weight: 300; font-size: 2.4em; letter-spacing: -0.02em; margin: 0 0 8px; }
+        .uvod .kurziva { font-family: var(--font-kurziva); font-style: italic; color: var(--farba-akcent); }
+        .uvod p { color: var(--farba-textu-jemny); margin: 0; max-width: 620px; }
+        .sekcia { padding: 34px 0; border-bottom: 1px solid var(--farba-hairline); }
+        .sekcia h2 { font-family: var(--font-text); font-weight: 400; font-size: 1.4em; margin: 0 0 4px; }
+        .sekcia h2 .kurziva { font-family: var(--font-kurziva); font-style: italic; color: var(--farba-akcent); }
+        .sekcia-popis { color: var(--farba-textu-jemny); font-size: 0.92em; margin: 0 0 18px; }
+        .pref-chipy { display: flex; flex-wrap: wrap; gap: 9px; }
+        .pref-chip { font-family: var(--font-ui); font-size: 0.72em; font-weight: 600; padding: 9px 15px; border-radius: var(--radius-tlacidlo); border: 1.5px solid var(--farba-hairline); background: #fff; color: var(--farba-textu); cursor: pointer; transition: all .12s; }
+        .pref-chip:hover { border-color: #000; }
+        .pref-chip.aktivny { background: var(--farba-akcent); color: #fff; border-color: var(--farba-akcent); }
+        .pref-chip:disabled { opacity: .5; cursor: wait; }
+        .znacka-hladanie { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .znacka-hladanie input { flex: 1; min-width: 200px; font: inherit; padding: 11px 15px; border: 1.5px solid var(--farba-hairline); border-radius: var(--radius-tlacidlo); background: var(--farba-plocha); }
+        .znacka-hladanie input:focus { outline: none; border-color: var(--farba-akcent); background: #fff; }
+        .znacka-hladanie button { font-family: var(--font-ui); font-size: 0.72em; font-weight: 600; padding: 11px 18px; border-radius: var(--radius-tlacidlo); border: 1.5px solid var(--farba-hairline); background: #fff; cursor: pointer; }
+        .znacky-obal { max-height: 320px; overflow-y: auto; }
+        .pref-prazdne { color: var(--farba-textu-jemny); font-size: 0.9em; }
+        .nastavenie-info { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); border-radius: 12px; padding: 12px 16px; font-size: 0.88em; color: #2d5a0b; margin-top: 18px; }
+        .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 120; background: #000; color: #fff; font-size: 0.88em; padding: 12px 18px; border-radius: 40px; transition: opacity .25s, transform .25s; pointer-events: none; }
+        .toast.zobrazeny { opacity: 1; transform: translate(-50%, 0); }
+        @media (max-width: 600px) { .uvod h1 { font-size: 1.9em; } .logo { font-size: 28px; } }
+    </style>
+    <!-- GoatCounter – anonymná návštevnosť (bez cookies) -->
+    <script data-goatcounter="https://talira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<header class="hlavicka">
+    <div class="hlavicka-riadok">
+        <a class="logo-blok" href="index.html"><div class="logo">Talira</div><div class="tagline">Nájdite zľavu, ktorú si zaslúžite.</div></a>
+        <div class="hlavicka-akcie">
+            <a class="odkaz-ui" href="index.html">← Späť na zľavy</a>
+            <div id="ucet-nav"></div>
+        </div>
+    </div>
+</header>
+
+<main class="obal">
+    <section class="uvod">
+        <h1>Môj <span class="kurziva">účet</span></h1>
+        <p id="pozdrav">Vyberte si značky a kategórie, ktoré vás zaujímajú — budeme vám ukazovať hlavne tie.</p>
+    </section>
+
+    <section class="sekcia">
+        <h2>Kategórie, ktoré ma <span class="kurziva">zaujímajú</span></h2>
+        <p class="sekcia-popis">Ťuknite na kategórie, o ktoré máte záujem.</p>
+        <div class="pref-chipy" id="kategorie"><span class="pref-prazdne">Načítavam…</span></div>
+    </section>
+
+    <section class="sekcia">
+        <h2>Značky, ktoré <span class="kurziva">sledujem</span></h2>
+        <p class="sekcia-popis">Vyberte obľúbené značky. Ak nejakú nenájdete, dopíšte ju.</p>
+        <div class="znacka-hladanie">
+            <input type="search" id="znacka-hladaj" placeholder="Hľadať značku…" aria-label="Hľadať značku">
+            <button type="button" id="znacka-pridat">+ Pridať napísanú</button>
+        </div>
+        <div class="znacky-obal"><div class="pref-chipy" id="znacky"><span class="pref-prazdne">Načítavam…</span></div></div>
+    </section>
+
+    <div class="nastavenie-info">Zmeny sa ukladajú automaticky. Podľa týchto preferencií vám budeme vyberať zľavy — a vieme vás upozorniť, keď zlacnie niečo z vašich značiek.</div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let toastCas;
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('zobrazeny'); clearTimeout(toastCas); toastCas = setTimeout(() => el.classList.remove('zobrazeny'), 2200); }
+
+let pouzivatel = null;
+let vybraneKategorie = new Set(), vybraneZnacky = new Set(), vsetkyZnacky = [];
+
+// Zoznamy vykreslíme hneď; výber používateľa doplníme, keď sa prihlásenie potvrdí.
+vykresliKategorie();
+nacitajZnacky();
+TaliraUcet.relacia.then(async s => {
+    if (!s) return;  // chránená stránka presmeruje neprihlásených
+    pouzivatel = s.user.id;
+    try {
+        const { data: prof } = await _supabase.from('profiles').select('meno').eq('id', pouzivatel).maybeSingle();
+        if (prof && prof.meno) document.getElementById('pozdrav').textContent = `${prof.meno}, vyberte si značky a kategórie, ktoré vás zaujímajú — budeme vám ukazovať hlavne tie.`;
+    } catch (e) {}
+    try {
+        const { data } = await _supabase.from('user_categories').select('kategoria').is('podkategoria', null);
+        vybraneKategorie = new Set((data || []).map(r => r.kategoria));
+        vykresliKategorie();
+    } catch (e) {}
+    nacitajZnacky();  // znovu, teraz aj s výberom používateľa
+});
+
+// ---- KATEGÓRIE ----
+function vykresliKategorie() {
+    const el = document.getElementById('kategorie');
+    el.innerHTML = (window.TaliraKategorie ? TaliraKategorie.HLAVNE : []).map(([k, n]) =>
+        `<button type="button" class="pref-chip ${vybraneKategorie.has(k) ? 'aktivny' : ''}" data-kat="${esc(k)}">${esc(n)}</button>`).join('');
+}
+document.getElementById('kategorie').addEventListener('click', async e => {
+    const b = e.target.closest('[data-kat]'); if (!b) return;
+    const k = b.dataset.kat, bola = vybraneKategorie.has(k);
+    b.disabled = true;
+    let err;
+    if (bola) ({ error: err } = await _supabase.from('user_categories').delete().eq('kategoria', k).is('podkategoria', null));
+    else ({ error: err } = await _supabase.from('user_categories').insert({ user_id: pouzivatel, kategoria: k }));
+    b.disabled = false;
+    if (err) { toast('Nepodarilo sa uložiť.'); return; }
+    if (bola) vybraneKategorie.delete(k); else vybraneKategorie.add(k);
+    b.classList.toggle('aktivny', !bola);
+});
+
+// ---- ZNAČKY ----
+async function nacitajZnacky() {
+    let ub = [], filter = [];
+    try { ({ data: ub } = await _supabase.from('user_brands').select('znacka')); } catch (e) {}
+    try { ({ data: filter } = await _supabase.from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).order('znacka')); } catch (e) {}
+    vybraneZnacky = new Set((ub || []).map(r => r.znacka));
+    const set = new Set((filter || []).map(r => r.znacka));
+    vybraneZnacky.forEach(z => set.add(z));
+    vsetkyZnacky = [...set].sort((a, b) => a.localeCompare(b, 'sk'));
+    vykresliZnacky();
+}
+function vykresliZnacky(q = '') {
+    q = q.toLowerCase();
+    const zobraz = vsetkyZnacky.filter(z => !q || z.toLowerCase().includes(q));
+    const el = document.getElementById('znacky');
+    el.innerHTML = zobraz.length
+        ? zobraz.map(z => `<button type="button" class="pref-chip ${vybraneZnacky.has(z) ? 'aktivny' : ''}" data-znacka="${esc(z)}">${esc(z)}</button>`).join('')
+        : '<span class="pref-prazdne">Nič sa nenašlo. Dopíšte značku tlačidlom vyššie.</span>';
+}
+document.getElementById('znacky').addEventListener('click', async e => {
+    const b = e.target.closest('[data-znacka]'); if (!b) return;
+    await prepniZnacku(b.dataset.znacka, b);
+});
+async function prepniZnacku(z, b) {
+    const bola = vybraneZnacky.has(z);
+    if (b) b.disabled = true;
+    let err;
+    if (bola) ({ error: err } = await _supabase.from('user_brands').delete().eq('znacka', z));
+    else ({ error: err } = await _supabase.from('user_brands').insert({ user_id: pouzivatel, znacka: z }));
+    if (b) b.disabled = false;
+    if (err) { toast('Nepodarilo sa uložiť.'); return; }
+    if (bola) vybraneZnacky.delete(z); else vybraneZnacky.add(z);
+    if (b) b.classList.toggle('aktivny', !bola);
+}
+document.getElementById('znacka-hladaj').addEventListener('input', e => vykresliZnacky(e.target.value.trim()));
+document.getElementById('znacka-pridat').addEventListener('click', async () => {
+    const pole = document.getElementById('znacka-hladaj');
+    const z = pole.value.trim();
+    if (!z) return;
+    if (!vsetkyZnacky.some(x => x.toLowerCase() === z.toLowerCase())) vsetkyZnacky.push(z);
+    vsetkyZnacky.sort((a, b) => a.localeCompare(b, 'sk'));
+    if (!vybraneZnacky.has(z)) await prepniZnacku(z, null);
+    pole.value = '';
+    vykresliZnacky();
+    toast('Pridané: ' + z);
+});
+</script>
+</body>
+</html>

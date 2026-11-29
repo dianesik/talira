@@ -74,15 +74,15 @@
         /* ============ BEŽIACI PÁS ZLIAV ============ */
         .pas {
             background: var(--farba-ruzova);
-            color: #fff;
+            color: #000;
             font-family: var(--font-ui);
             font-weight: 700;
-            font-size: 0.78em;
+            font-size: 0.74em;
             letter-spacing: var(--tracking-stitok);
             text-transform: uppercase;
             overflow: hidden;
             white-space: nowrap;
-            padding: 11px 0;
+            padding: 10px 0;
         }
         .pas-stopa { display: inline-flex; animation: pas-beh 60s linear infinite; }
         .pas:hover .pas-stopa, .pas.drzane .pas-stopa { animation-play-state: paused; }
@@ -332,10 +332,10 @@
         }
         .peciatka {
             position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) rotate(-8deg);
-            font-family: var(--font-ui); font-weight: 800; font-size: 0.86em; letter-spacing: 0.26em;
-            text-transform: uppercase; color: #fff; background: #0e0e0e;
-            padding: 10px 16px 10px 22px; border-radius: 2px; white-space: nowrap;
-            box-shadow: 0 8px 22px rgba(0,0,0,.24);
+            font-family: var(--font-kurziva); font-style: italic; font-weight: 500; font-size: 1.5em; letter-spacing: 0.01em;
+            color: #fff; background: #0e0e0e;
+            padding: 7px 22px; border-radius: 6px; white-space: nowrap;
+            box-shadow: 0 6px 16px rgba(0,0,0,.2);
         }
         .karta-eshop { font-family: var(--font-ui); font-size: 0.6em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); }
         .karta-nazov {
@@ -414,7 +414,8 @@
         /* Detail zľavy z pásu */
         .detail-mriezka { display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: start; }
         .detail-foto { position: relative; background: #fff; border: 1px solid var(--farba-hairline); border-radius: var(--radius-obrazok); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
-        .detail-obrazok { width: 100%; height: 100%; object-fit: contain; padding: 14px; }
+        .detail-obrazok { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; padding: 14px; background: #fff; }
+        .detail-foto-znacka { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; text-align: center; font-family: var(--font-ui); font-weight: 700; font-size: 0.8em; letter-spacing: .05em; text-transform: uppercase; color: var(--farba-stara-cena); }
         .detail-percento { position: absolute; left: 10px; top: 10px; background: var(--farba-akcent); color: var(--farba-akcent-text); font-family: var(--font-ui); font-weight: 700; font-size: 0.82em; padding: 5px 9px; border-radius: 8px; }
         .detail-znacka { font-family: var(--font-ui); font-size: 0.72em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--farba-textu-jemny); margin-bottom: 6px; }
         .detail-ceny { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 0; }
@@ -470,6 +471,8 @@
             .stitok, .notifikacia { opacity: 1; transform: none; }
         }
     </style>
+    <!-- GoatCounter – anonymná návštevnosť (bez cookies) -->
+    <script data-goatcounter="https://talira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -798,7 +801,7 @@ function otvorDetailZlavy(id) {
     const nazov = znacka && z.produkt.startsWith(znacka) ? z.produkt.slice(znacka.length).replace(/^\s*[-–]\s*/, '').trim() : z.produkt;
     document.getElementById('detail-telo').innerHTML = `
         <div class="detail-mriezka">
-            <div class="detail-foto">${obrazok(z, 'detail-obrazok')}<span class="detail-percento">−${esc(z.zlavnene_percento)} %</span></div>
+            <div class="detail-foto"><span class="detail-foto-znacka">${esc(znacka || 'Talira')}</span>${z.obrazok_url ? `<img class="detail-obrazok" src="${esc(z.obrazok_url)}" alt="${esc(z.produkt)}" onerror="this.style.display='none'">` : ''}<span class="detail-percento">−${esc(z.zlavnene_percento)} %</span></div>
             <div class="detail-info">
                 ${znacka ? `<div class="detail-znacka">${esc(znacka)}</div>` : ''}
                 <h2 id="detail-nadpis">${esc(nazov || z.produkt)}</h2>

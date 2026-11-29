@@ -242,8 +242,8 @@
         .slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--farba-akcent); cursor: pointer; border: 2px solid #fff; }
         .slider-hodnota { font-family: var(--font-ui); font-size: 0.68em; font-weight: 600; white-space: nowrap; min-width: 54px; color: var(--farba-textu); }
 
-        /* ============ AI NÁKUPNÝ ZOZNAM ============ */
-        .ai-sekcia { margin-bottom: 56px; }
+        /* ============ NÁKUPNÝ ZOZNAM ============ */
+        .ai-sekcia { margin: 56px 0 0; padding-top: 48px; border-top: 1px solid var(--farba-hairline); }
         .ai-popis { color: var(--farba-textu-jemny); max-width: 620px; margin: 0 0 18px; }
         .ai-vstup { display: flex; gap: 12px; align-items: stretch; max-width: 760px; flex-wrap: wrap; }
         .ai-vstup textarea { flex: 1; min-width: 240px; resize: vertical; font: inherit; padding: 14px 16px; border: 1.5px solid var(--farba-hairline); border-radius: var(--radius-obrazok); background: var(--farba-plocha); }
@@ -462,6 +462,8 @@
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
     </style>
+    <!-- GoatCounter – anonymná návštevnosť (bez cookies) -->
+    <script data-goatcounter="https://talira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -562,7 +564,6 @@
                 <span class="filter-stitok">Zľava</span>
                 <input type="range" id="slider-zlava" class="slider" min="0" max="80" step="5" value="0" aria-label="Minimálna zľava">
                 <span class="slider-hodnota" id="zlava-hodnota">Všetky</span>
-                <button class="chip" data-filter="kupon">S kupónom</button>
             </div>
         </div>
         <div class="mriezka" id="mriezka">
@@ -572,6 +573,20 @@
             <div class="postup"><span id="postup"></span></div>
             <div class="viac-text" id="viac-text"></div>
             <button class="btn-tmave" id="viac-btn" onclick="ukazViac()">Zobraziť ďalšie</button>
+        </div>
+
+        <div class="ai-sekcia" id="ai-sekcia">
+            <div class="sekcia-hlava"><h2>Nákupný <span class="kurziva">zoznam</span></h2></div>
+            <p class="ai-popis">Napíšte, čo hľadáte — nájdeme to v dnešných zľavách.</p>
+            <div class="ai-vstup">
+                <textarea id="ai-text" rows="2" maxlength="600" placeholder="Napr. šampón na mastné vlasy, krém na ruky a sviežy parfém…"></textarea>
+                <button class="odkaz-ui ai-btn" id="ai-btn" onclick="aiHladat()">Nájsť zľavy</button>
+            </div>
+            <div class="ai-vysledky" id="ai-vysledky"></div>
+            <div class="ai-ulozene" id="ai-ulozene" hidden>
+                <h3 class="ai-podnadpis">Môj zoznam</h3>
+                <div id="ai-ulozene-zoznam"></div>
+            </div>
         </div>
 
         <a class="archiv-pas" href="archiv.html">
@@ -966,7 +981,7 @@ function obsahPanela(kat) {
         </div>
         <div class="kat-stlpec rychly">
             <h4>Rýchly výber</h4>
-            <ul>${odkaz('data-panel-zorad="zlava"', 'Najväčšie zľavy')}${odkaz('data-panel-zorad="nove"', 'Novinky')}${odkaz('data-panel-filter="do20"', 'Do 20 €')}${odkaz('data-panel-filter="kupon"', 'S kupónom')}</ul>
+            <ul>${odkaz('data-panel-zorad="zlava"', 'Najväčšie zľavy')}${odkaz('data-panel-zorad="nove"', 'Novinky')}${odkaz('data-panel-filter="do20"', 'Do 20 €')}</ul>
         </div>
         <button class="odkaz-ui kat-zavriet" data-panel-zavriet>Zavrieť</button>`;
 }
@@ -1424,7 +1439,7 @@ async function aiHladat() {
     aiBezi = true;
     const btn = document.getElementById('ai-btn');
     btn.disabled = true; btn.textContent = 'Hľadám…';
-    vys.innerHTML = '<p class="ai-stav">AI prechádza dnešné zľavy…</p>';
+    vys.innerHTML = '<p class="ai-stav">Prehľadávam dnešné zľavy…</p>';
     try {
         const katalog = zlavy.map(z => ({ id: z.id, z: z.znacka || '', n: z.nazov || z.produkt || '', k: z.kategoria || '', c: z.nova_cena, p: z.zlavnene_percento }));
         const r = await fetch('/.netlify/functions/ai-zoznam', {
@@ -1435,14 +1450,14 @@ async function aiHladat() {
         if (!r.ok) throw new Error(data.error || ('Chyba ' + r.status));
         aiVykresliVysledky(data.polozky || []);
     } catch (e) {
-        vys.innerHTML = `<p class="ai-stav">Zatiaľ sa nepodarilo spojiť s AI${e.message ? ' (' + esc(e.message) + ')' : ''}. Funkcia beží až po nasadení na Netlify s nastaveným <b>GEMINI_API_KEY</b>.</p>`;
+        vys.innerHTML = `<p class="ai-stav">Zatiaľ sa to nepodarilo načítať${e.message ? ' (' + esc(e.message) + ')' : ''}. Vyhľadávanie beží až po nasadení na Netlify s nastaveným <b>GEMINI_API_KEY</b>.</p>`;
     } finally {
         aiBezi = false; btn.disabled = false; btn.textContent = 'Nájsť zľavy';
     }
 }
 function aiVykresliVysledky(polozky) {
     const vys = document.getElementById('ai-vysledky');
-    if (!polozky.length) { vys.innerHTML = '<p class="ai-stav">AI nenašla nič vhodné. Skúste to inými slovami.</p>'; return; }
+    if (!polozky.length) { vys.innerHTML = '<p class="ai-stav">Nenašli sme nič vhodné. Skúste to inými slovami.</p>'; return; }
     const mapa = new Map(zlavy.map(z => [Number(z.id), z]));
     vys.innerHTML = polozky.map(p => {
         const karty = (p.navrhy || []).map(id => mapa.get(Number(id))).filter(Boolean);
