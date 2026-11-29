@@ -172,3 +172,21 @@ export function extrahujMetaZDetailu(html, produktUrl) {
     annotation: ''
   };
 }
+
+/**
+ * Vráti signál nedostupnosti produktu alebo null, ak je produkt dostupný.
+ * Text "Predaj bol ukončený" je v prekladovom slovníku KAŽDEJ stránky Notina
+ * ("pd.availability.disabled"), preto sa hľadá len VIDITEĽNÝ element (>text<)
+ * alebo stav v Apollo cache. Spoločné pre scraper aj recheck.
+ */
+export function signalNedostupnostiNotino(html) {
+  const s = String(html || '');
+  const mState = s.match(/"state"\s*:\s*"(CannotBeBought|Discontinued|SaleEnded)"/);
+  if (mState) return `state:${mState[1]}`;
+  const mText = s.match(/>\s*predaj (?:bol )?ukon[cč]en[ýy]\s*</i);
+  if (mText) {
+    const okolie = s.slice(Math.max(0, mText.index - 90), mText.index + 90).replace(/\s+/g, ' ');
+    return `text:predaj ukončený …${okolie}…`;
+  }
+  return null;
+}

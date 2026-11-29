@@ -52,3 +52,10 @@ test('poistka proti hromadným chybám', () => {
   assert.equal(poistka({ spolu: 20, neznamy: 0, stiahnute: 18 }, { povolHromadne: true }), null);
   assert.ok(poistka({ spolu: 20, neznamy: 10, stiahnute: 0 }, { povolHromadne: true }));
 });
+
+test('Notino scraper: slovník stránky ("Predaj bol ukončený") nesmie označiť produkt za vypredaný', async () => {
+  const { signalNedostupnostiNotino } = await import('../src/adapters/notino.js');
+  assert.equal(signalNedostupnostiNotino('<script>{"pd.availability.disabled":"Predaj bol ukončený"}</script><p>Na sklade</p>'), null);
+  assert.ok(signalNedostupnostiNotino('<div>Predaj bol ukončený</div>'));
+  assert.ok(signalNedostupnostiNotino('{"state":"CannotBeBought"}'));
+});

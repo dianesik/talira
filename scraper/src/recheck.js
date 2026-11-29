@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { Fetcher } from './fetch-browser.js';
-import { extrahujCenyZDetailu } from './adapters/notino.js';
+import { extrahujCenyZDetailu, signalNedostupnostiNotino } from './adapters/notino.js';
 // import notino-scraper.js zároveň zapne stealth plugin pre playwright-extra chromium
 import { BASE as NOTINO_BASE, UA as NOTINO_UA, nahodnyViewport, odklikniSuhlas, fetchHtml as notinoFetchHtml } from './notino-scraper.js';
 import { chromium } from 'playwright-extra';
@@ -58,12 +58,7 @@ export function parseAlzaDetail(html) {
 export function parseNotinoDetail(html, cesta) {
   const ceny = extrahujCenyZDetailu(html, cesta);
   const cena = ceny && ceny.price > 0 ? ceny.price : null;
-  const mState = String(html).match(/"state"\s*:\s*"(CannotBeBought|Discontinued|SaleEnded)"/);
-  // len VIDITEĽNÝ element (">Predaj bol ukončený<"); rovnaký text je v prekladovom slovníku
-  // každej stránky ("pd.availability.disabled":"Predaj bol ukončený") a nič neznamená.
-  const mText = String(html).match(/>\s*predaj (?:bol )?ukon[cč]en[ýy]\s*</i);
-  const okolie = mText ? String(html).slice(Math.max(0, mText.index - 90), mText.index + 90).replace(/\s+/g, ' ') : '';
-  const signal = mState ? `state:${mState[1]}` : (mText ? `text:predaj ukončený …${okolie}…` : null);
+  const signal = signalNedostupnostiNotino(html);
   return { dostupne: signal ? false : (cena ? true : null), cena, signal };
 }
 
