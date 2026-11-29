@@ -14,14 +14,14 @@
     </script>
     <script src="kategorie.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Figtree:wght@400;500;600;700&family=Playfair+Display:ital@1&family=Dancing+Script:wght@600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Figtree:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap');
         :root {
             --farba-akcent: #E4016F; --farba-ruzova: #FF80BD; --farba-ruzova-jemna: #FFE6F2;
             --farba-limetka: #A8FD63; --farba-limetka-jemna: #F1FFE5;
             --farba-plocha: #F4F4F4; --farba-textu: #1E1E1E; --farba-textu-jemny: #5A5A5A;
             --farba-hairline: rgba(0,0,0,.11);
             --font-text: 'Figtree', sans-serif; --font-ui: 'Unbounded', sans-serif;
-            --font-kurziva: 'Playfair Display', serif; --font-logo: 'Dancing Script', cursive;
+            --font-kurziva: 'Playfair Display', serif; --font-logo: 'Playfair Display', serif;
             --radius-tlacidlo: 40px;
         }
         * { box-sizing: border-box; }
@@ -31,7 +31,7 @@
         .hlavicka { border-bottom: 1px solid var(--farba-hairline); }
         .hlavicka-riadok { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; max-width: 1320px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
         .logo-blok { text-decoration: none; }
-        .logo { font-family: var(--font-logo); font-weight: 700; font-size: 34px; color: var(--farba-akcent); line-height: 1; }
+        .logo { font-family: var(--font-logo); font-weight: 500; font-size: 30px; letter-spacing: 0.115em; line-height: 1; }
         .tagline { font-size: 0.72em; color: var(--farba-textu-jemny); }
         .hlavicka-akcie { display: flex; align-items: center; gap: 18px; }
         .odkaz-ui { font-family: var(--font-ui); font-size: 0.74em; font-weight: 600; text-decoration: none; }
@@ -52,6 +52,9 @@
         .znacka-hladanie input { flex: 1; min-width: 200px; font: inherit; padding: 11px 15px; border: 1.5px solid var(--farba-hairline); border-radius: var(--radius-tlacidlo); background: var(--farba-plocha); }
         .znacka-hladanie input:focus { outline: none; border-color: var(--farba-akcent); background: #fff; }
         .znacka-hladanie button { font-family: var(--font-ui); font-size: 0.72em; font-weight: 600; padding: 11px 18px; border-radius: var(--radius-tlacidlo); border: 1.5px solid var(--farba-hairline); background: #fff; cursor: pointer; }
+        .znacka-kat { margin-bottom: 16px; }
+        .znacka-kat .pref-chip.aktivny { background: #000; border-color: #000; }
+        .znacka-kat .pref-chip .pocet { opacity: .6; font-weight: 500; margin-left: 4px; }
         .znacky-obal { max-height: 320px; overflow-y: auto; }
         .pref-prazdne { color: var(--farba-textu-jemny); font-size: 0.9em; }
         .nastavenie-info { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); border-radius: 12px; padding: 12px 16px; font-size: 0.88em; color: #2d5a0b; margin-top: 18px; }
@@ -66,7 +69,7 @@
 
 <header class="hlavicka">
     <div class="hlavicka-riadok">
-        <a class="logo-blok" href="index.html"><div class="logo">Talira</div><div class="tagline">Nájdite zľavu, ktorú si zaslúžite.</div></a>
+        <a class="logo-blok" href="index.html"><div class="logo">Talira</div><div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div></a>
         <div class="hlavicka-akcie">
             <a class="odkaz-ui" href="index.html">← Späť na zľavy</a>
             <div id="ucet-nav"></div>
@@ -77,18 +80,19 @@
 <main class="obal">
     <section class="uvod">
         <h1>Môj <span class="kurziva">účet</span></h1>
-        <p id="pozdrav">Vyberte si značky a kategórie, ktoré vás zaujímajú — budeme vám ukazovať hlavne tie.</p>
+        <p id="pozdrav">Vyber si značky a kategórie, ktoré ťa bavia, a budeme ti ukazovať hlavne tie.</p>
     </section>
 
     <section class="sekcia">
         <h2>Kategórie, ktoré ma <span class="kurziva">zaujímajú</span></h2>
-        <p class="sekcia-popis">Ťuknite na kategórie, o ktoré máte záujem.</p>
+        <p class="sekcia-popis">Ťukni na kategórie, o ktoré máš záujem.</p>
         <div class="pref-chipy" id="kategorie"><span class="pref-prazdne">Načítavam…</span></div>
     </section>
 
     <section class="sekcia">
         <h2>Značky, ktoré <span class="kurziva">sledujem</span></h2>
-        <p class="sekcia-popis">Vyberte obľúbené značky. Ak nejakú nenájdete, dopíšte ju.</p>
+        <p class="sekcia-popis">Klikni na kategóriu a priraď si značky, ktoré ťa bavia. Ak nejakú nenájdeš, dopíš ju.</p>
+        <div class="pref-chipy znacka-kat" id="znacka-kategorie"></div>
         <div class="znacka-hladanie">
             <input type="search" id="znacka-hladaj" placeholder="Hľadať značku…" aria-label="Hľadať značku">
             <button type="button" id="znacka-pridat">+ Pridať napísanú</button>
@@ -96,7 +100,7 @@
         <div class="znacky-obal"><div class="pref-chipy" id="znacky"><span class="pref-prazdne">Načítavam…</span></div></div>
     </section>
 
-    <div class="nastavenie-info">Zmeny sa ukladajú automaticky. Podľa týchto preferencií vám budeme vyberať zľavy — a vieme vás upozorniť, keď zlacnie niečo z vašich značiek.</div>
+    <div class="nastavenie-info">Zmeny sa ukladajú automaticky. Podľa týchto preferencií ti budeme vyberať zľavy a vieme ti dať vedieť, keď zlacnie niečo z tvojich značiek.</div>
 </main>
 
 <div class="toast" id="toast" role="status"></div>
@@ -108,6 +112,8 @@ function toast(t) { const el = document.getElementById('toast'); el.textContent 
 
 let pouzivatel = null;
 let vybraneKategorie = new Set(), vybraneZnacky = new Set(), vsetkyZnacky = [];
+let znackyKat = new Map();   // kľúč hlavnej kategórie -> Set značiek
+let aktivnaKat = null;        // null = Všetky
 
 // Zoznamy vykreslíme hneď; výber používateľa doplníme, keď sa prihlásenie potvrdí.
 vykresliKategorie();
@@ -117,7 +123,7 @@ TaliraUcet.relacia.then(async s => {
     pouzivatel = s.user.id;
     try {
         const { data: prof } = await _supabase.from('profiles').select('meno').eq('id', pouzivatel).maybeSingle();
-        if (prof && prof.meno) document.getElementById('pozdrav').textContent = `${prof.meno}, vyberte si značky a kategórie, ktoré vás zaujímajú — budeme vám ukazovať hlavne tie.`;
+        if (prof && prof.meno) document.getElementById('pozdrav').textContent = `${prof.meno}, vyber si značky a kategórie, ktoré ťa bavia, a budeme ti ukazovať hlavne tie.`;
     } catch (e) {}
     try {
         const { data } = await _supabase.from('user_categories').select('kategoria').is('podkategoria', null);
@@ -147,24 +153,73 @@ document.getElementById('kategorie').addEventListener('click', async e => {
 });
 
 // ---- ZNAČKY ----
+// Značka v katalógu je pred " - " v názve. Kategóriu normalizujeme cez TaliraKategorie.
+function pridajZnacku(mapa, kat, znacka) {
+    const z = String(znacka || '').trim();
+    if (!z || z.length < 2) return;
+    if (!mapa.has(kat)) mapa.set(kat, new Set());
+    mapa.get(kat).add(z);
+}
 async function nacitajZnacky() {
-    let ub = [], filter = [];
+    let ub = [], katalog = [], parfum = [];
     try { ({ data: ub } = await _supabase.from('user_brands').select('znacka')); } catch (e) {}
-    try { ({ data: filter } = await _supabase.from('parfum_znacky_filter').select('znacka').eq('je_povolena', true).order('znacka')); } catch (e) {}
+    try { ({ data: katalog } = await _supabase.from('produkty_katalog').select('nazov, brand, kategoria')); } catch (e) {}
+    try { ({ data: parfum } = await _supabase.from('parfum_znacky_filter').select('znacka, kategoria').eq('je_povolena', true)); } catch (e) {}
+
     vybraneZnacky = new Set((ub || []).map(r => r.znacka));
-    const set = new Set((filter || []).map(r => r.znacka));
-    vybraneZnacky.forEach(z => set.add(z));
-    vsetkyZnacky = [...set].sort((a, b) => a.localeCompare(b, 'sk'));
+    znackyKat = new Map();
+    const vsetky = new Set();
+
+    const H = window.TaliraKategorie;
+    (katalog || []).forEach(p => {
+        const znacka = (p.brand || (p.nazov || '').split(' - ')[0] || '').trim();
+        const kat = H ? H.hlavna(p.kategoria) : null;
+        if (!znacka || znacka.length < 2) return;
+        vsetky.add(znacka);
+        if (kat) pridajZnacku(znackyKat, kat, znacka);
+    });
+    // Parfumové značky majú vlastný register – doplnia parfémy (a kozmetiku do únie na hľadanie)
+    (parfum || []).forEach(r => {
+        const z = (r.znacka || '').trim();
+        if (!z) return;
+        vsetky.add(z);
+        if (String(r.kategoria).toLowerCase() === 'parfum') pridajZnacku(znackyKat, 'parfémy', z);
+    });
+    // Značky, ktoré používateľ sleduje, nech sú vždy v únii (aj vlastné dopísané)
+    vybraneZnacky.forEach(z => vsetky.add(z));
+
+    vsetkyZnacky = [...vsetky].sort((a, b) => a.localeCompare(b, 'sk'));
+    vykresliKategorieZnaciek();
     vykresliZnacky();
+}
+function vykresliKategorieZnaciek() {
+    const el = document.getElementById('znacka-kategorie');
+    const H = window.TaliraKategorie;
+    const poradie = (H ? H.HLAVNE : []).map(([k]) => k).filter(k => znackyKat.has(k));
+    const chip = (k, text, pocet) =>
+        `<button type="button" class="pref-chip ${aktivnaKat === k ? 'aktivny' : ''}" data-katznacka="${k === null ? '' : esc(k)}">${esc(text)}${pocet != null ? `<span class="pocet">${pocet}</span>` : ''}</button>`;
+    el.innerHTML = chip(null, 'Všetky', vsetkyZnacky.length)
+        + poradie.map(k => chip(k, H.nazov(k), znackyKat.get(k).size)).join('');
+}
+function znackyVKategorii() {
+    if (!aktivnaKat) return vsetkyZnacky;
+    return [...(znackyKat.get(aktivnaKat) || [])].sort((a, b) => a.localeCompare(b, 'sk'));
 }
 function vykresliZnacky(q = '') {
     q = q.toLowerCase();
-    const zobraz = vsetkyZnacky.filter(z => !q || z.toLowerCase().includes(q));
+    const zobraz = znackyVKategorii().filter(z => !q || z.toLowerCase().includes(q));
     const el = document.getElementById('znacky');
     el.innerHTML = zobraz.length
         ? zobraz.map(z => `<button type="button" class="pref-chip ${vybraneZnacky.has(z) ? 'aktivny' : ''}" data-znacka="${esc(z)}">${esc(z)}</button>`).join('')
-        : '<span class="pref-prazdne">Nič sa nenašlo. Dopíšte značku tlačidlom vyššie.</span>';
+        : '<span class="pref-prazdne">Nič sa nenašlo. Dopíš značku tlačidlom vyššie.</span>';
 }
+document.getElementById('znacka-kategorie').addEventListener('click', e => {
+    const b = e.target.closest('[data-katznacka]'); if (!b) return;
+    aktivnaKat = b.dataset.katznacka || null;
+    document.getElementById('znacka-hladaj').value = '';
+    vykresliKategorieZnaciek();
+    vykresliZnacky();
+});
 document.getElementById('znacky').addEventListener('click', async e => {
     const b = e.target.closest('[data-znacka]'); if (!b) return;
     await prepniZnacku(b.dataset.znacka, b);
@@ -189,6 +244,8 @@ document.getElementById('znacka-pridat').addEventListener('click', async () => {
     vsetkyZnacky.sort((a, b) => a.localeCompare(b, 'sk'));
     if (!vybraneZnacky.has(z)) await prepniZnacku(z, null);
     pole.value = '';
+    aktivnaKat = null;   // dopísaná značka sa zobrazí vo „Všetky"
+    vykresliKategorieZnaciek();
     vykresliZnacky();
     toast('Pridané: ' + z);
 });
