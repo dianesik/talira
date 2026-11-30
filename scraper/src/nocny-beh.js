@@ -25,6 +25,7 @@ const ZAMOK = join(LOGY, '.zamok.json');
 const MAX_CAKANIE_MS = 4 * 3600 * 1000;       // ako dlho čaká na zámok
 const STARY_ZAMOK_MS = 5 * 3600 * 1000;       // zámok starší ako toto sa ignoruje
 const LIMIT_BEHU_MS = Number(process.env.NOC_LIMIT_HODIN || 4) * 3600 * 1000;
+const TICHO_MS = Number(process.env.NOC_TICHO_MINUT || 20) * 60 * 1000;   // zaseknutý scraper = žiadny výstup tak dlho → ukončiť
 
 // Každý krok = jeden príkaz; `nula` = regex, ktorý v logu znamená "scraper nenašiel nič".
 export const JOBY = {
@@ -121,9 +122,19 @@ function spustiProces(args, logStream) {
     };
     dieta.stdout.on('data', zachyt);
     dieta.stderr.on('data', zachyt);
+    let posledny = Date.now();
+    dieta.stdout.on('data', () => { posledny = Date.now(); });
+    dieta.stderr.on('data', () => { posledny = Date.now(); });
+    const strazca = setInterval(() => {
+      if (Date.now() - posledny > TICHO_MS) {
+        riadky.push(`STOP: scraper sa zasekol (žiadny výstup ${Math.round(TICHO_MS / 60000)} min), proces ukončený`);
+        spawn('taskkill', ['/pid', String(dieta.pid), '/t', '/f'], { windowsHide: true }).on('error', () => dieta.kill());
+        clearInterval(strazca);
+      }
+    }, 30000);
     const casovac = setTimeout(() => { riadky.push('STOP: prekročený časový limit behu, proces ukončený'); dieta.kill(); }, LIMIT_BEHU_MS);
-    dieta.on('close', kod => { clearTimeout(casovac); resolvePromise({ kod: kod ?? 1, riadky }); });
-    dieta.on('error', e => { clearTimeout(casovac); riadky.push(`chyba spustenia: ${e.message}`); resolvePromise({ kod: 1, riadky }); });
+    dieta.on('close', kod => { clearTimeout(casovac); clearInterval(strazca); resolvePromise({ kod: kod ?? 1, riadky }); });
+    dieta.on('error', e => { clearTimeout(casovac); clearInterval(strazca); riadky.push(`chyba spustenia: ${e.message}`); resolvePromise({ kod: 1, riadky }); });
   });
 }
 

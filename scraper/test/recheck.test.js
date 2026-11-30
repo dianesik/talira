@@ -59,3 +59,21 @@ test('Notino scraper: slovník stránky ("Predaj bol ukončený") nesmie označi
   assert.ok(signalNedostupnostiNotino('<div>Predaj bol ukončený</div>'));
   assert.ok(signalNedostupnostiNotino('{"state":"CannotBeBought"}'));
 });
+
+test('parseProduktJsonLd: viac variantov (Vivantis) — dostupná je aspoň jedna, cena = najnižšia dostupná', async () => {
+  const { parseProduktJsonLd } = await import('../src/recheck.js');
+  const v = parseProduktJsonLd(ld({ '@type': 'Product', offers: [
+    { availability: 'http://schema.org/OutOfStock', price: '10' },
+    { availability: 'http://schema.org/InStock', price: '40' },
+    { availability: 'http://schema.org/InStock', price: '30' },
+  ] }));
+  assert.deepEqual(v, { dostupne: true, cena: 30 });
+  assert.equal(parseProduktJsonLd(ld({ '@type': 'Product', offers: { availability: 'http://schema.org/OutOfStock', price: '5' } })).dostupne, false);
+  assert.deepEqual(parseProduktJsonLd('<html></html>'), { dostupne: null, cena: null });
+});
+
+test('vyhodnotZmenu: lenDostupnost nestiahne zľavu kvôli cene inej veľkosti', () => {
+  const z = { nova_cena: 40, povodna_cena: 100, zlavnene_percento: 60 };
+  assert.equal(vyhodnotZmenu(z, { dostupne: true, cena: 90, lenDostupnost: true }).akcia, 'bez_zmeny');
+  assert.equal(vyhodnotZmenu(z, { dostupne: false, cena: 90, lenDostupnost: true }).akcia, 'stiahni');
+});
