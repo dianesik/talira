@@ -115,6 +115,10 @@ export function zostavZlavaRow(sp) {
     platna_do:         sp.platna_do || sp.platne_do || null,
   };
   if (Array.isArray(sp.varianty) && sp.varianty.length) row.varianty = sp.varianty;
+  // Teta klub cena / akcia 1+1 (stĺpce z migrácie 20261130) — len keď sú vyplnené
+  if (sp.klubova_cena != null) row.klubova_cena = sp.klubova_cena;
+  if (sp.akcia_typ)            row.akcia_typ = sp.akcia_typ;
+  if (sp.akcia_poznamka)       row.akcia_poznamka = sp.akcia_poznamka;
   return row;
 }
 

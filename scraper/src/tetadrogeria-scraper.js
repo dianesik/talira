@@ -8,6 +8,7 @@ import {
   extrahujProduktyZListingu,
   extrahujDetail,
   extrahujObrazokZDetailu,
+  extrahujPlatnostDoDetailu,
 } from './adapters/tetadrogeria.js';
 import { jeVyluceny } from './filters.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
@@ -204,6 +205,11 @@ function toRow(p) {
     povodna_cena: p.povodna_cena,
     nova_cena: p.nova_cena,
     zlavnene_percento: p.zlavnene_percento,
+    platna_do: p.platna_do,
+    // Teta klub cena a akcia 1+1 — len keď existujú (aby upsert nepadol pred spustením migrácie 20261130)
+    ...(p.klubova_cena   ? { klubova_cena:   p.klubova_cena }   : {}),
+    ...(p.akcia_typ      ? { akcia_typ:      p.akcia_typ }      : {}),
+    ...(p.akcia_poznamka ? { akcia_poznamka: p.akcia_poznamka } : {}),
     kupon_kod: null,
     kupon_zlava_perc: null,
     cena_po_kupone: null,
@@ -254,7 +260,11 @@ async function main() {
         if (!html) { await sleep(1000); continue; }
         const detail = extrahujDetail(html, url);
 
-        if (detail) {
+        const zListingu = produktyMap.get(url);
+        if (zListingu && (zListingu.klubova_cena || zListingu.akcia_typ)) {
+          // detail klubovú cenu ani 1+1 nepozná → nechaj údaje z listingu
+          finalneProdukty.push(zListingu);
+        } else if (detail) {
           finalneProdukty.push(detail);
         } else if (produktyMap.get(url)) {
           // Fallback: použi listing info ak detail zlyhal
@@ -292,23 +302,39 @@ async function main() {
     // scrapera (store.js → zluc-staging.js), rovnako ako pri všetkých ostatných e-shopoch.
     console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom)`);
 
-    // Karta v zozname niekedy fotku nemá → dotiahni ju z detailu produktu
-    const bezFotky = filtrovane.filter(p => !p.obrazok_url && p.url);
-    if (bezFotky.length > 0) {
-      console.log(`  ${bezFotky.length} produktov bez fotky v zozname — hľadám fotku v detaile...`);
-      for (const p of bezFotky) {
-        const html = await fetchHtml(p.url);
-        p.obrazok_url = html ? extrahujObrazokZDetailu(html) : null;
-        console.log(`    ${p.obrazok_url ? 'fotka nájdená' : 'FOTKA CHÝBA'}: ${p.produkt}`);
-        await sleep(800);
+    // Detail každého produktu, ktorý prešiel filtrom (typicky pár desiatok):
+    //  - dátum konca zľavy ("Cena platí do DD.MM.RRRR"); ak chýba → dnes + 7 dní
+    //  - fotka, ak ju karta v zozname nemá
+    const dnes = new Date().toISOString().slice(0, 10);
+    const plus7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    console.log(`  Načítavam detail ${filtrovane.length} produktov (platnosť zľavy, fotky)...`);
+    const platne = [];
+    for (const p of filtrovane) {
+      const html = p.url ? await fetchHtml(p.url) : null;
+      const datum = html ? extrahujPlatnostDoDetailu(html) : null;
+      if (!p.obrazok_url && html) {
+        p.obrazok_url = extrahujObrazokZDetailu(html);
+        if (!p.obrazok_url) console.log(`    FOTKA CHÝBA: ${p.produkt}`);
       }
+      if (datum && datum < dnes) {
+        console.log(`    PRESKOČENÉ (zľava skončila ${datum}): ${p.produkt}`);
+        continue;
+      }
+      p.platna_do = datum || plus7;
+      p.platnost_zdroj = datum ? 'web' : 'odhad +7 dní';
+      platne.push(p);
+      await sleep(800);
     }
+    filtrovane.length = 0;
+    filtrovane.push(...platne);
 
     // === FAZA 4: Uloženie do Supabase ===
     console.log(`\nFáza 4 — ukladanie do DB...`);
     for (const p of filtrovane) {
       const prefix = args.dryRun ? '[dry]' : 'ULOZENY';
-      console.log(`  ${prefix} ${p.zlavnene_percento}% | ${p.nova_cena} € → ${p.povodna_cena} € | ${p.produkt}`);
+      const klubInfo = (p.akcia_typ ? ` | ${p.akcia_typ} (bežná ${p.bezna_cena} €)` : '')
+        + (p.klubova_cena ? ` | klub ${p.klubova_cena} €` : '');
+      console.log(`  ${prefix} ${p.zlavnene_percento}% | ${p.nova_cena} € → ${p.povodna_cena} € | do ${p.platna_do} (${p.platnost_zdroj})${klubInfo} | ${p.produkt}`);
 
       if (store) {
         try {

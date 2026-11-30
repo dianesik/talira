@@ -33,6 +33,17 @@ export function extrahujObrazokZDetailu(html) {
   return _obrazokZKarty(html);
 }
 
+// Dátum konca zľavy z detailu produktu: "Cena platí do 03.01.2027" → '2027-01-03' (alebo null)
+export function extrahujPlatnostDoDetailu(html) {
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+  const m = text.match(/Cena\s+platí\s+do\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{4})/i);
+  if (!m) return null;
+  const [d, mes, r] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(r, mes - 1, d));
+  if (dt.getUTCFullYear() !== r || dt.getUTCMonth() !== mes - 1 || dt.getUTCDate() !== d) return null;
+  return `${r}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 // Extrahuje URL produktov z listing stranky tetadrogeria.sk
 export function extrahujUrlZListingu(html) {
   const urls = new Set();
@@ -169,10 +180,45 @@ function _extrahujKarty(html) {
     // Obrazok: src="../prilohy/XXX.jpg" → https://www.tetadrogerie.sk/prilohy/XXX.jpg
     const obrazok_url = _obrazokZKarty(block);
 
-    produkty.push({ produkt, url, obrazok_url, povodna_cena, nova_cena, zlavnene_percento });
+    const p = { produkt, url, obrazok_url, povodna_cena, nova_cena, zlavnene_percento };
+    _pridajKlubAAkciu(p, block);
+    if (p.zlavnene_percento <= 0) continue;
+    produkty.push(p);
   }
 
   return produkty;
+}
+
+const _cenaZTextu = s => {
+  const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
+  return Number.isFinite(v) && v > 0 ? v : null;
+};
+
+// Teta klub cena (samostatne, nepremieša sa s bežnou cenou) + akcia 1+1.
+//  - klubova_cena: cena pre členov Teta klubu ("teta_klub_cena"), vždy len ako doplnok
+//  - akcia_poznamka: podmienka pod cenou (napr. "*za kus pri kúpe 2 KS"), keď je klubová cena alebo 1+1
+//  - 1+1: bublinka "1+1" je na webe vždy spojená s klubovou cenou za kus pri kúpe 2 ks
+//    (= polovica bežnej ceny) → nova_cena = táto cena za kus a % zľavy sa počíta voči pôvodnej cene.
+//  - 2+1 (a iné x+1) ignorujeme: berie sa len zobrazená cena, akcia sa nezapočítava.
+function _pridajKlubAAkciu(p, block) {
+  const klubM = block.match(/class="cena[^"]*teta_klub_cena[^"]*"[^>]*>\s*([\d,\s]+?)\s*\*?\s*</);
+  const klub = klubM ? _cenaZTextu(klubM[1]) : null;
+  const typM = block.match(/class="bublinka[^"]*mn_zlava[^"]*"[^>]*>\s*(\d+)\s*\+\s*(\d+)\s*</);
+  const jeJednaPlusJedna = !!typM && typM[1] === '1' && typM[2] === '1';
+
+  if (klub && klub < p.nova_cena) p.klubova_cena = klub;
+
+  if (p.klubova_cena || jeJednaPlusJedna) {
+    const nM = block.match(/class="pocet_na_zlavu[^"]*"[^>]*>\s*([^<]*?)\s*</);
+    if (nM && nM[1]) p.akcia_poznamka = dekodujEntity(nM[1]);
+  }
+
+  if (jeJednaPlusJedna && p.klubova_cena) {
+    p.akcia_typ = '1+1';
+    p.bezna_cena = p.nova_cena;                 // cena bez 1+1 (len pre info / log)
+    p.nova_cena = p.klubova_cena;               // cena za kus pri kúpe 2 ks
+    p.zlavnene_percento = Math.floor(((p.povodna_cena - p.nova_cena) / p.povodna_cena) * 100);
+  }
 }
 
 // Parsuje detail stranku produktu na tetadrogeria.sk

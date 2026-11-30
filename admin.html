@@ -3949,6 +3949,10 @@
     };
     // odtiene kozmetiky zo scrapera (krúžky na webe)
     if (Array.isArray(sp.varianty) && sp.varianty.length) zlavaRow.varianty = sp.varianty;
+    // Teta klub cena / akcia 1+1 (migrácia 20261130)
+    if (sp.klubova_cena != null) zlavaRow.klubova_cena = sp.klubova_cena;
+    if (sp.akcia_typ)            zlavaRow.akcia_typ = sp.akcia_typ;
+    if (sp.akcia_poznamka)       zlavaRow.akcia_poznamka = sp.akcia_poznamka;
 
     // Skontroluj či produkt ešte nie je v zlavy (podľa URL)
     var uzExistuje = false;
@@ -4094,7 +4098,7 @@
     for (var i = 0; i < chunks.length; i++) {
       var { data: produkty, error: fetchErr } = await _supabase
         .from('scraper_produkty')
-        .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, cena_po_kupone, kupon_kod, kupon_zlava_perc, obrazok_url, odkaz_url, zlavnene_percento, platna_do')
+        .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, cena_po_kupone, kupon_kod, kupon_zlava_perc, obrazok_url, odkaz_url, zlavnene_percento, platna_do, klubova_cena, akcia_typ, akcia_poznamka')
         .in('id', chunks[i]);
       if (fetchErr || !produkty) {
         hadError = true;
@@ -4112,6 +4116,9 @@
           kupon_kod: sp.kupon_kod || null,
           znacka: sp.znacka || null,
           je_aktivna: true, platna_do: sp.platna_do || sp.platne_do || null,
+          klubova_cena: sp.klubova_cena != null ? sp.klubova_cena : null,
+          akcia_typ: sp.akcia_typ || null,
+          akcia_poznamka: sp.akcia_poznamka || null,
         };
       });
       var { error: insertErr } = await _supabase.from('zlavy').insert(zlavaRows);

@@ -139,6 +139,9 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         if (row.nova_cena        != null) upd.nova_cena        = row.nova_cena;
         if (row.povodna_cena     != null) upd.povodna_cena     = row.povodna_cena;
         if (row.zlavnene_percento != null) upd.zlavnene_percento = row.zlavnene_percento;
+        if (row.klubova_cena     != null) upd.klubova_cena     = row.klubova_cena;
+        if (row.akcia_typ)                upd.akcia_typ        = row.akcia_typ;
+        if (row.akcia_poznamka)           upd.akcia_poznamka   = row.akcia_poznamka;
         const { error: errUpd } = await supabase
           .from('scraper_produkty').update(upd).eq('alza_url', row.alza_url);
         if (errUpd) console.warn(`  WARN: obnova zlyhala pre ${row.alza_url}: ${errUpd.message}`);
