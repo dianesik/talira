@@ -1320,7 +1320,10 @@
           Prehľad
         </button>
         <button class="sb-tab" data-sekcia="sekcia-produkty" onclick="prepniSekciu('sekcia-produkty')">
-          Produkty
+          Zľavy v indexe
+        </button>
+        <button class="sb-tab" data-sekcia="sekcia-archiv" onclick="prepniSekciu('sekcia-archiv')">
+          Zľavy v archíve
         </button>
         <button class="sb-tab" data-sekcia="sekcia-akcie" onclick="prepniSekciu('sekcia-akcie')">
           Akcie e-shopov
@@ -2275,8 +2278,9 @@
   /* ═══════════ NAVIGÁCIA ═══════════ */
   const nazvy = {
     'sekcia-prehlad':    'Prehľad',
-    'sekcia-produkty':   'Produkty',
-    'sekcia-akcie':      'Akcie e-shopov',
+    'sekcia-produkty':   'Zľavy v indexe',
+    'sekcia-archiv':     'Zľavy v archíve',
+    'sekcia-akcie':     'Akcie e-shopov',
     'sekcia-ucty':       'Účty',
     'sekcia-skener':     'Skener',
     'sekcia-nastavenia': 'Nastavenia',
@@ -2286,6 +2290,13 @@
   const _nacitane = new Set();
 
   function prepniSekciu(sekc) {
+    /* „Zľavy v archíve" je ten istý panel ako produkty, len v inom režime (neaktívne zľavy) */
+    const tabKey = sekc;
+    if (sekc === 'sekcia-archiv' || sekc === 'sekcia-produkty') {
+      const novyRezim = sekc === 'sekcia-archiv' ? 'archiv' : 'index';
+      sekc = 'sekcia-produkty';
+      _nastavRezimProduktov(novyRezim);
+    }
     document.querySelectorAll('.sekcia').forEach(s => { s.style.display = 'none'; });
     document.querySelectorAll('.sb-tab').forEach(b => b.classList.remove('aktivny'));
     const target = document.getElementById(sekc);
@@ -2295,10 +2306,10 @@
       void target.offsetWidth; /* reflow to restart animation */
       target.classList.add('sekcia-anim');
     }
-    const tab = document.querySelector('.sb-tab[data-sekcia="' + sekc + '"]');
+    const tab = document.querySelector('.sb-tab[data-sekcia="' + tabKey + '"]');
     if (tab) tab.classList.add('aktivny');
     const bc = document.getElementById('breadcrumb-sekcia');
-    if (bc) bc.textContent = nazvy[sekc] || sekc;
+    if (bc) bc.textContent = nazvy[tabKey] || tabKey;
     const fab = document.getElementById('fab-pridat');
     if (fab) fab.style.display = fabSekcie.has(sekc) ? 'inline-flex' : 'none';
     if (window.innerWidth <= 768) {
@@ -2505,7 +2516,7 @@
     var aktTab = document.querySelector('.sb-tab.aktivny');
     if (!aktTab) return;
     var sekc = aktTab.dataset.sekcia;
-    if (sekc === 'sekcia-produkty') pridatProdukt();
+    if (sekc === 'sekcia-produkty' || sekc === 'sekcia-archiv') pridatProdukt();
     if (sekc === 'sekcia-akcie')    pridatAkciu();
   }
 
@@ -3219,9 +3230,25 @@
     selEshop.innerHTML = '<option value="">Všetky e-shopy</option>' + eshops.map(e => '<option value="' + _escHtml(e) + '">' + _escHtml(e) + '</option>').join('');
   }
 
+  /* Režim panelu: 'index' = aktívne zľavy (zobrazujú sa na indexe), 'archiv' = neaktívne (archív) */
+  let _rezimProduktov = 'index';
+  function _nastavRezimProduktov(rezim) {
+    const zmena = rezim !== _rezimProduktov;
+    _rezimProduktov = rezim;
+    const nazov = document.querySelector('#sekcia-produkty .sekcia-nazov');
+    if (nazov) nazov.textContent = rezim === 'archiv' ? 'Zľavy v archíve (neaktívne)' : 'Zľavy v indexe (aktívne)';
+    const selStav = document.getElementById('prd-filter-stav');
+    if (selStav) selStav.style.display = 'none';
+    if (zmena) {
+      _vybrate.clear();
+      _aktualizujBulkBar();
+      if (_vsetkyProdukty.length) filtrovatProdukty();
+    }
+  }
+
   function filtrovatProdukty() {
     const q        = (document.getElementById('prd-hladaj')?.value || '').toLowerCase().trim();
-    const stav     = document.getElementById('prd-filter-stav')?.value || '';
+    const stav     = _rezimProduktov === 'archiv' ? 'neaktivne' : 'aktivne';
     const kat      = document.getElementById('prd-filter-kat')?.value || '';
     const eshop    = document.getElementById('prd-filter-eshop')?.value || '';
     const zorad    = document.getElementById('prd-filter-zorad')?.value || 'datum';
