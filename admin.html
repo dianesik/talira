@@ -1509,6 +1509,8 @@
           <div class="bulk-bar" id="bulk-bar" style="display:none;">
             <span class="bulk-bar-pocet" id="bulk-pocet">0 vybraných</span>
             <button class="bulk-bar-btn vybrat-vsetky" id="bulk-vybrat-vsetky" onclick="vybratVsetky()" style="display:none;">Vybrať všetky</button>
+            <button class="bulk-bar-btn publikovat" onclick="hromadnyStavVybrate(true)">&#10003; Aktivovať</button>
+            <button class="bulk-bar-btn zamietnut" onclick="hromadnyStavVybrate(false)">&#10005; Deaktivovať</button>
             <button class="bulk-bar-btn zrusit" onclick="zrusitVyber()">Zrušiť výber</button>
             <button class="bulk-bar-btn vymazat" onclick="vymazVybrate()">&#128465; Zmazať vybrané</button>
           </div>
@@ -1575,6 +1577,8 @@
           <!-- BULK BAR -->
           <div class="bulk-bar" id="ak-bulk-bar" style="display:none;">
             <span class="bulk-bar-pocet" id="ak-bulk-pocet">0 vybraných</span>
+            <button class="bulk-bar-btn publikovat" onclick="hromadnyStavVybrateAkcie(true)">&#10003; Aktivovať</button>
+            <button class="bulk-bar-btn zamietnut" onclick="hromadnyStavVybrateAkcie(false)">&#10005; Deaktivovať</button>
             <button class="bulk-bar-btn zrusit" onclick="zrusitVyberAkcii()">Zrušiť výber</button>
             <button class="bulk-bar-btn vymazat" onclick="vymazVybrateAkcie()">&#128465; Zmazať vybrané</button>
           </div>
@@ -2890,6 +2894,23 @@
     });
   }
 
+  async function hromadnyStavVybrate(novy) {
+    const pocet = _vybrate.size;
+    if (pocet === 0) return;
+    const bar = document.getElementById('bulk-bar');
+    if (bar) bar.style.opacity = '0.5';
+    const ids = Array.from(_vybrate);
+    const { error } = await _supabase.from('zlavy').update({ je_aktivna: novy }).in('id', ids);
+    if (bar) bar.style.opacity = '1';
+    if (error) {
+      zobrazToast('Chyba: ' + error.message, 'danger');
+      return;
+    }
+    _vsetkyProdukty.forEach(function(z) { if (_vybrate.has(z.id)) z.je_aktivna = novy; });
+    zobrazToast((novy ? 'Aktivovaných: ' : 'Deaktivovaných: ') + pocet, 'success');
+    filtrovatProdukty();
+  }
+
   async function vymazVybrate() {
     const pocet = _vybrate.size;
     if (pocet === 0) return;
@@ -3086,6 +3107,23 @@
     _vybrateAkcie.clear();
     document.getElementById('ak-bulk-bar').style.display = 'none';
     document.querySelectorAll('.akcia-karta.vybrata').forEach(function(el) { el.classList.remove('vybrata'); });
+  }
+
+  async function hromadnyStavVybrateAkcie(novy) {
+    const pocet = _vybrateAkcie.size;
+    if (pocet === 0) return;
+    const bar = document.getElementById('ak-bulk-bar');
+    if (bar) bar.style.opacity = '0.5';
+    const ids = Array.from(_vybrateAkcie);
+    const { error } = await _supabase.from('eshop_akcie').update({ je_aktivna: novy }).in('id', ids);
+    if (bar) bar.style.opacity = '1';
+    if (error) {
+      zobrazToast('Chyba: ' + error.message, 'danger');
+      return;
+    }
+    _vsetkyAkcie.forEach(function(a) { if (_vybrateAkcie.has(a.id)) a.je_aktivna = novy; });
+    zobrazToast((novy ? 'Aktivovaných: ' : 'Deaktivovaných: ') + pocet, 'success');
+    filtrovatAkcie();
   }
 
   async function vymazVybrateAkcie() {
