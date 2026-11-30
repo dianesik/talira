@@ -36,7 +36,8 @@ export function extrahujObrazokZDetailu(html) {
 // Dátum konca zľavy z detailu produktu: "Cena platí do 03.01.2027" → '2027-01-03' (alebo null)
 export function extrahujPlatnostDoDetailu(html) {
   const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
-  const m = text.match(/Cena\s+platí\s+do\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{4})/i);
+  // aj s dvojbodkou ("Cena platí do: 03.01.2027") a s ľubovoľným slovom pred "platí"
+  const m = text.match(/platí\s+do\s*:?\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{4})/i);
   if (!m) return null;
   const [d, mes, r] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const dt = new Date(Date.UTC(r, mes - 1, d));

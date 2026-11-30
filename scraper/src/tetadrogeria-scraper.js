@@ -41,6 +41,7 @@ function parseArgs(argv) {
     if (argv[i] === '--dump-html')                  a.dumpHtml   = true;
     if (argv[i] === '--detail')                     a.detailMode = true;
     if (argv[i] === '--max-strani' && argv[i + 1]) a.maxStran   = parseInt(argv[++i], 10);
+    if (argv[i] === '--dump-detail' && argv[i + 1]) a.dumpDetail = argv[++i];   // uloží HTML detailu produktu (ladenie)
   }
   return a;
 }
@@ -226,6 +227,14 @@ async function main() {
   if (!args.dryRun && (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
     console.error('Chyba: skopíruj scraper/.env.example → scraper/.env a vyplň SUPABASE_SERVICE_ROLE_KEY.');
     process.exit(1);
+  }
+
+  if (args.dumpDetail) {
+    const html = await fetchHtml(args.dumpDetail);
+    if (!html) { console.error('Detail sa nepodarilo stiahnuť.'); process.exit(1); }
+    writeFileSync('tetadrogeria-detail.html', html, 'utf8');
+    console.log(`Detail uložený: tetadrogeria-detail.html (${html.length} znakov), platnosť: ${extrahujPlatnostDoDetailu(html)}`);
+    return;
   }
 
   console.log(`Teta Drogéria scraper | filter: ≥${args.minZlava}% | mode: ${args.detailMode ? 'detail' : 'listing'}`);

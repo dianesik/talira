@@ -32,6 +32,25 @@ async function nacitajNove(supabase, eshop) {
   return vsetky;
 }
 
+// URL variantov produktov, ktoré už sú schválené / publikované (zlúčené v minulom behu).
+// Scraper ich pri ďalšom behu vloží znova ako samostatné nové riadky → treba ich zahodiť, inak vznikne duplicita.
+async function nacitajUrlSchvalenychVariantov(supabase, eshop) {
+  const urls = new Set();
+  try {
+    for (let od = 0; ; od += 1000) {
+      let q = supabase.from('scraper_produkty').select('varianty')
+        .in('status', ['approved', 'published']).not('varianty', 'is', null)
+        .order('id', { ascending: true }).range(od, od + 999);
+      if (eshop) q = q.eq('eshop', eshop);
+      const { data, error } = await q;
+      if (error) break;   // dedupe je len bonus — pri chybe pokračuj bez neho
+      for (const r of data || []) for (const v of r.varianty || []) if (v?.url) urls.add(v.url);
+      if (!data || data.length < 1000) break;
+    }
+  } catch { /* bez dedupe */ }
+  return urls;
+}
+
 export async function zlucStaging({ supabase, eshop = null, dryRun = false, log = console.log } = {}) {
   if (!supabase) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -49,9 +68,12 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
 
   // Riadky, ktoré scraper znova vložil, hoci ich URL už je medzi variantmi zlúčeného produktu → preč
   const znameUrl = new Set(hostitelia.flatMap(h => h.varianty.map(v => v.url).filter(Boolean)));
+  // … a aj ak sú variantom už schváleného / publikovaného produktu (kandidát by inak vytvoril duplicitu)
+  const schvaleneUrl = await nacitajUrlSchvalenychVariantov(supabase, eshop);
   const nezname = [];
   for (const r of kandidati) {
-    if (znameUrl.has(urlRiadku(r))) naZmazanie.add(r.id); else nezname.push(r);
+    const u = urlRiadku(r);
+    if (znameUrl.has(u) || schvaleneUrl.has(u)) naZmazanie.add(r.id); else nezname.push(r);
   }
 
   const podlaEshopu = new Map();
@@ -90,6 +112,7 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
       };
       if (!existujuci) {
         for (const k of ['kupon_kod', 'kupon_zlava_perc', 'cena_po_kupone']) if (k in m) patch[k] = m[k];
+        if (m.platna_do) patch.platna_do = m.platna_do;   // najskôr končiaci variant
       } else {
         delete patch.produkt;
         delete patch.obrazok_url;

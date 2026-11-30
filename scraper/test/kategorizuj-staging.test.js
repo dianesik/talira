@@ -46,7 +46,7 @@ test('overNavrh: neznáma kategória → null, neznáma podkategória → null p
   assert.deepEqual(overNavrh({ kategoria: 'vlasy', podkategoria: 'vymyslená' }, t), { kategoria: 'vlasy', podkategoria: null });
 });
 
-test('kategorizujStaging: AI navrhne (potrebuje potvrdenie), existujúce podkategórie a schválené sa nemenia', async () => {
+test('kategorizujStaging: AI zaradí rovno (bez návrhu), existujúce podkategórie a schválené sa nemenia', async () => {
   const db = falosnaDb({
     scraper_produkty: [
       riadok(1, 'Schauma šampón na vlasy 400 ml'),
@@ -70,8 +70,8 @@ test('kategorizujStaging: AI navrhne (potrebuje potvrdenie), existujúce podkate
   const data = (await db.from('scraper_produkty').select()).data;
   const podla = id => data.find(x => x.id === id);
   assert.equal(podla(1).kategoria, 'Vlasy');
-  assert.equal(podla(1).podkategoria, 'šampóny');
-  assert.equal(podla(1).potrebuje_kategoriu, true);          // návrh, nie overené
+  assert.equal(podla(1).podkategoria, 'Šampóny');            // vždy s veľkým začiatočným písmenom
+  assert.equal(podla(1).potrebuje_kategoriu, false);         // zapísané rovno, bez štítku „Návrh"
   assert.equal(podla(2).kategoria, 'Domácnosť');
   assert.equal(podla(3).kategoria, 'Drogéria');               // neplatný návrh sa zahodí
   assert.equal(podla(4).podkategoria, 'Vlasová kozmetika');
@@ -88,7 +88,7 @@ test('kategorizujStaging: keď AI zlyhá, použijú sa pravidlá z DB (len platn
   const res = await kategorizujStaging({ supabase: db, log: ticho, klasifikuj: async () => { throw new Error('AI nedostupná'); } });
   assert.deepEqual(res, { pravidla: 1, ai: 0, bezNavrhu: 1 });
   const data = (await db.from('scraper_produkty').select()).data;
-  assert.equal(data[0].podkategoria, 'šampóny');
+  assert.equal(data[0].podkategoria, 'Šampóny');
   assert.equal(data[1].kategoria, 'Drogéria');
 });
 

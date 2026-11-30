@@ -3175,6 +3175,12 @@
     '</svg>');
   var FOTO_MAKETA_HTML = '<img class="foto-maketa" src="' + FOTO_MAKETA + '" alt="Bez fotky">';
 
+  // podkategória vždy s veľkým začiatočným písmenom ("pracie prostriedky" → "Pracie prostriedky")
+  function _velkeP(s) {
+    s = String(s == null ? '' : s).trim();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  }
+
   function _escHtml(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
@@ -3894,7 +3900,7 @@
           (x.zlavnene_percento ? '<span class="badge badge-pink">&minus;' + x.zlavnene_percento + '%</span>' : '') +
           (x.kategoria ? '<span class="badge ' + ((x.potrebuje_kategoriu === true && x.podkategoria) ? 'badge-navrh' : 'badge-gray') + '"' +
             ((x.potrebuje_kategoriu === true && x.podkategoria) ? ' title="Návrh od systému (AI / pravidlá) — skontroluj a potvrď"' : '') + '>' +
-            ((x.potrebuje_kategoriu === true && x.podkategoria) ? 'Návrh: ' : '') + _escHtml(x.kategoria) + (x.podkategoria ? ' › ' + _escHtml(x.podkategoria) : '') + '</span>' : '') +
+            ((x.potrebuje_kategoriu === true && x.podkategoria) ? 'Návrh: ' : '') + _escHtml(x.kategoria) + (x.podkategoria ? ' › ' + _escHtml(_velkeP(x.podkategoria)) : '') + '</span>' : '') +
         '</div>' +
         ((x.nova_cena != null || x.povodna_cena != null) ?
           '<div class="sk-cena">' +
@@ -4290,7 +4296,7 @@
     document.getElementById('sk-d-platna-do').value = data.platna_do ? data.platna_do.substring(0, 10) : '';
 
     _naplnKategorieSelect('sk-d-kategoria', data.kategoria);
-    _nacitajPodkategorieSelect('sk-d-podkategoria', data.kategoria, data.podkategoria);
+    _nacitajPodkategorieSelect('sk-d-podkategoria', data.kategoria, _velkeP(data.podkategoria));
     _skDTypParfumuToggle(data.kategoria);
     document.getElementById('sk-d-typ-parfumu').value = data.typ_parfumu || '';
     _nacitajAkcieDoSkDrawer(data.eshop_akcia_id);
@@ -4430,7 +4436,7 @@
       produkt:           document.getElementById('sk-d-produkt').value.trim(),
       eshop:             document.getElementById('sk-d-eshop').value.trim(),
       kategoria:         document.getElementById('sk-d-kategoria').value.trim() || null,
-      podkategoria:      document.getElementById('sk-d-podkategoria').value.trim() || null,
+      podkategoria:      _velkeP(document.getElementById('sk-d-podkategoria').value) || null,
       typ_parfumu:       document.getElementById('sk-d-typ-parfumu').value.trim() || null,
       status:            document.getElementById('sk-d-status').value,
       zlavnene_percento: parseFloat(document.getElementById('sk-d-percento').value) || null,

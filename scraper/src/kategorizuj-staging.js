@@ -9,8 +9,8 @@
 //   1. AI (Gemini, kľúč GEMINI_API_KEY v .env) — vyberá VÝHRADNE zo zoznamu kategórií a podkategórií
 //      Talira (taxonomia.js + podkategórie z pravidiel v DB).
 //   2. Záloha: pravidlá z tabuľky podkategorie_pravidla (admin → Podkategórie), ak AI nič nenavrhla.
-// Všetko je len NÁVRH: produkt ostáva s potrebuje_kategoriu = true, v admine má štítok „Návrh"
-// a človek ho potvrdí (uložením úpravy alebo tlačidlom „Potvrdiť kategórie").
+// Zaradenie sa zapíše rovno (potrebuje_kategoriu = false, v admine bez štítku „Návrh");
+// podkategória sa ukladá s veľkým začiatočným písmenom. Človek ju môže kedykoľvek upraviť v admine.
 // Produkty, ktoré už podkategóriu majú (Alza, Notino, Vivantis…), sa nemenia.
 
 import 'dotenv/config';
@@ -21,6 +21,7 @@ import { HLAVNE, ZNAME_PODKATEGORIE } from './taxonomia.js';
 
 const DAVKA_AI = 30;
 const male = s => String(s || '').trim().toLowerCase();
+const velkePismeno = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const nazovHlavnej = kluc => (HLAVNE.find(h => h[0] === kluc) || [kluc, kluc])[1];
 
 /** Povolené podkategórie pre hlavnú kategóriu: známe z kategorie.js + tie, čo majú pravidlá v DB. */
@@ -115,8 +116,10 @@ export async function kategorizujStaging({
   const taxonomia = povolenaTaxonomia(pravidla);
   const zapisy = [];   // { id, patch }
   const zapis = (r, n, zdroj) => {
-    zapisy.push({ id: r.id, patch: { kategoria: nazovHlavnej(n.kategoria), podkategoria: n.podkategoria, potrebuje_kategoriu: true } });
-    log(`  [${zdroj}] ${r.produkt} → ${nazovHlavnej(n.kategoria)}${n.podkategoria ? ' › ' + n.podkategoria : ''}`);
+    // Zaradenie sa zapíše rovno (bez štítku „Návrh"); podkategória vždy s veľkým začiatočným písmenom.
+    const pod = n.podkategoria ? velkePismeno(n.podkategoria) : null;
+    zapisy.push({ id: r.id, patch: { kategoria: nazovHlavnej(n.kategoria), podkategoria: pod, potrebuje_kategoriu: false } });
+    log(`  [${zdroj}] ${r.produkt} → ${nazovHlavnej(n.kategoria)}${pod ? ' › ' + pod : ''}`);
   };
 
   // 1. AI — vyberá len zo zoznamu kategórií a podkategórií Talira
@@ -131,7 +134,7 @@ export async function kategorizujStaging({
       const podlaIndexu = new Map((odpoved || []).map(o => [o.i, o]));
       davka.forEach((r, j) => {
         const n = overNavrh(podlaIndexu.get(j), taxonomia);
-        if (n) { zapis(r, n, 'AI návrh'); pocetAi++; } else bezAi.push(r);
+        if (n) { zapis(r, n, 'AI'); pocetAi++; } else bezAi.push(r);
       });
     }
   } else {
@@ -154,7 +157,7 @@ export async function kategorizujStaging({
       if (error) log(`  WARN zápis ${z.id}: ${error.message}`);
     }
   }
-  log(`Zaraďovanie do kategórií${dryRun ? ' (dry-run)' : ''}: AI návrhy ${pocetAi}, pravidlá ${pocetPravidla}, bez návrhu ${bezNavrhu}.`);
+  log(`Zaraďovanie do kategórií${dryRun ? ' (dry-run)' : ''}: AI ${pocetAi}, pravidlá ${pocetPravidla}, bez návrhu ${bezNavrhu}.`);
   return { pravidla: pocetPravidla, ai: pocetAi, bezNavrhu };
 }
 
