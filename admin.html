@@ -1785,7 +1785,7 @@
           <div class="bulk-bar" id="sk-bulk-bar" style="display:none;">
             <span class="bulk-bar-pocet" id="sk-bulk-pocet"></span>
             <button class="bulk-bar-btn publikovat" id="sk-bulk-btn-pub" onclick="publikovatVybrateSkener()" title="Zapíše vybrané do indexu (nové sa publikujú, archivované sa znovu aktivujú)">&#10003; Do indexu (publikovať)</button>
-            <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-archiv" onclick="doArchivuVybrateSkener()" style="display:none;" title="Vybrané produkty na webe presunie z indexu do archívu">&#9662; Do archívu</button>
+            <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-archiv" onclick="doArchivuVybrateSkener()" style="display:none;" title="Vybrané produkty presunie do archívu (neverejné ich zapíše medzi zľavy ako neaktívne)">&#9662; Do archívu</button>
             <button class="bulk-bar-btn zamietnut" id="sk-bulk-btn-zam" onclick="zamietnuVybrateSkener()">&#10005; Zamietnuť vybrané</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-potvrd" onclick="potvrdKategorieSkener()" title="Označeným kartám potvrdí navrhnutú kategóriu a podkategóriu">&#10003; Potvrdiť kategórie</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-spojit" onclick="spojitVybrateSkener()" title="Označené karty spojí do jedného produktu s variantmi">&#8644; Spojiť do jedného</button>
@@ -4085,13 +4085,17 @@
     return row;
   }
 
-  /* Zapíše produkty zo skenera do `zlavy`: nová URL → INSERT, existujúca URL → UPDATE (znovu aktivuje a obnoví ceny).
+  /* Zapíše produkty zo skenera do `zlavy`: nová URL → INSERT, existujúca URL → UPDATE.
+     aktivna = true (predvolené): znovu aktivuje a obnoví ceny (V indexe).
+     aktivna = false: nové vloží ako neaktívne, existujúce len vypne (V archíve), ceny nemení.
      Vráti { error } – chyba je null, ak všetko prebehlo. */
-  async function _zapisDoZliav(produkty) {
+  async function _zapisDoZliav(produkty, aktivna) {
+    if (aktivna === undefined) aktivna = true;
     var videne = {};
     var rows = [];
     produkty.forEach(function(sp) {
       var r = _zlavaRowZoSkenera(sp);
+      r.je_aktivna = aktivna;
       if (r.odkaz_url) { if (videne[r.odkaz_url]) return; videne[r.odkaz_url] = true; }
       rows.push(r);
     });
@@ -4108,6 +4112,16 @@
     if (novePolozky.length) {
       var { error: insErr } = await _supabase.from('zlavy').insert(novePolozky);
       if (insErr) return { error: insErr };
+    }
+    if (!aktivna) {
+      // do archívu: existujúce riadky len vypneme (hromadne), nič iné sa neprepisuje
+      var idsVypni = stare.map(function(r) { return existujuce[r.odkaz_url]; });
+      var chunksVyp = _chunkArr(idsVypni, 200);
+      for (var v = 0; v < chunksVyp.length; v++) {
+        var { error: vypErr } = await _supabase.from('zlavy').update({ je_aktivna: false }).in('id', chunksVyp[v]);
+        if (vypErr) return { error: vypErr };
+      }
+      return { error: null };
     }
     var chunksUpd = _chunkArr(stare, 20);
     for (var j = 0; j < chunksUpd.length; j++) {
@@ -4194,23 +4208,32 @@
   async function doArchivuVybrateSkener() {
     var pocet = _vybrateSkener.size;
     if (pocet === 0) return;
-    if (!confirm('Presunúť ' + pocet + (pocet < 5 ? ' produkty' : ' produktov') + ' do archívu? Do indexu sa dajú vrátiť tlačidlom „Do indexu“.')) return;
+    if (!confirm('Presunúť ' + pocet + (pocet < 5 ? ' produkty' : ' produktov') + ' do archívu? Neverejné (nové, schválené) sa zapíšu medzi zľavy ako neaktívne – na indexe sa nezobrazia. Do indexu sa dajú vrátiť tlačidlom „Do indexu“.')) return;
     var bar = document.getElementById('sk-bulk-bar');
     var pocetEl = document.getElementById('sk-bulk-pocet');
     if (bar) bar.style.opacity = '0.5';
     var chunks = _chunkArr(Array.from(_vybrateSkener), 200);
-    var presunute = 0, preskocene = 0, hadError = false;
+    var presunute = 0, hadError = false;
+    var now = new Date().toISOString();
+    await _nacitajZlavyStav();
     for (var i = 0; i < chunks.length; i++) {
-      var { data: riadky, error: fe } = await _supabase.from('scraper_produkty').select('id, odkaz_url, status').in('id', chunks[i]);
+      var { data: riadky, error: fe } = await _supabase.from('scraper_produkty').select('*').in('id', chunks[i]);
       if (fe || !riadky) { hadError = true; zobrazToast('Chyba načítania: ' + (fe ? fe.message : ''), 'danger'); break; }
-      var naWebe = riadky.filter(function(r) { return r.status === 'published'; });
-      preskocene += riadky.length - naWebe.length;
-      var r2 = await _deaktivujZliavy(naWebe);
+      // už na webe a so záznamom v zlavy → stačí vypnúť; ostatné (nové, schválené, zamietnuté…) sa zapíšu ako neaktívne
+      var staciVypnut = riadky.filter(function(r) { return r.status === 'published' && _zlavyStav && r.odkaz_url && _zlavyStav.mapa[r.odkaz_url]; });
+      var naZapis = riadky.filter(function(r) { return staciVypnut.indexOf(r) < 0; });
+      var r2 = await _deaktivujZliavy(staciVypnut);
       if (r2.error) { hadError = true; zobrazToast('Chyba: ' + r2.error.message, 'danger'); break; }
-      presunute += r2.pocet;
+      if (naZapis.length) {
+        var r3 = await _zapisDoZliav(naZapis, false);
+        if (r3.error) { hadError = true; zobrazToast('Chyba zápisu do archívu: ' + r3.error.message, 'danger'); break; }
+        var { error: stErr } = await _supabase.from('scraper_produkty').update({ status: 'published', published_at: now }).in('id', naZapis.map(function(r) { return String(r.id); }));
+        if (stErr) zobrazToast('Upozornenie: ' + stErr.message, 'warning');
+      }
+      presunute += riadky.length;
     }
     if (!hadError) {
-      zobrazToast('Do archívu: ' + presunute + (preskocene ? ' (preskočených ' + preskocene + ', ktoré ešte nie sú na webe)' : ''), 'success');
+      zobrazToast('Do archívu presunutých: ' + presunute, 'success');
       _skenerBulkKoniec(bar, pocetEl);
     } else {
       if (bar) bar.style.opacity = '1';
@@ -4238,7 +4261,7 @@
     var btnSpoj = document.getElementById('sk-bulk-btn-spojit');
     if (btnSpoj) btnSpoj.style.display = (stat === 'new' || stat === '') ? 'inline-flex' : 'none';
     var btnArch = document.getElementById('sk-bulk-btn-archiv');
-    if (btnArch) btnArch.style.display = (stat === 'idx' || stat === '') ? 'inline-flex' : 'none';
+    if (btnArch) btnArch.style.display = (stat === 'arch') ? 'none' : 'inline-flex';
     // Nové: pub + zam; Schválené: zam + vrátiť; Zamietnuté: pub + vrátiť; Všetky: všetko
     if (stat === 'new') {
       btnPub.style.display  = 'inline-flex';
