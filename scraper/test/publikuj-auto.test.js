@@ -26,8 +26,9 @@ test('vyhodnotenie AI odpovede', () => {
   assert.equal(vyhodnotKontrolu(zaklad, { verdikt: 'nejasne' }, tax).akcia, 'nejasne');
   // chýba podkategória pri kategórii, ktorá ich má → nie je to „ok"
   assert.equal(vyhodnotKontrolu({ ...zaklad, podkategoria: null }, { verdikt: 'ok' }, tax).akcia, 'nejasne');
-  // kategória bez podkategórií (hygiena) môže byť bez nej
-  assert.equal(vyhodnotKontrolu({ ...zaklad, kategoria: 'Hygiena', podkategoria: null }, { verdikt: 'ok' }, tax).akcia, 'publikuj');
+  // kategória bez podkategórií môže byť bez nej (v reálnej taxonómii ju už majú všetky, preto vlastná)
+  const taxBezPod = { ...tax, hygiena: new Set() };
+  assert.equal(vyhodnotKontrolu({ ...zaklad, kategoria: 'Hygiena', podkategoria: null }, { verdikt: 'ok' }, taxBezPod).akcia, 'publikuj');
   // AI nesmie sama zmeniť existujúcu kategóriu ani podkategóriu → ručná kontrola
   assert.equal(vyhodnotKontrolu({ ...zaklad, kategoria: 'Pleť' }, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'šampóny' }, tax).dovod, 'ai_meni_kategoriu');
   assert.equal(vyhodnotKontrolu(zaklad, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'kondicionéry' }, tax).dovod, 'ai_meni_podkategoriu');

@@ -81,14 +81,14 @@
         'vlasy': ['kondicionéry', 'masky a kúry', 'séra a oleje', 'styling', 'šampóny'],
         'parfémy': ['dámske', 'pánske', 'unisex'],
         'telo': ['peelingy', 'telové mlieka a krémy'],
-        'hygiena': [],
+        'hygiena': ['dámska hygiena', 'deodoranty', 'mydlá a sprchovanie', 'zubná starostlivosť'],
         'zdravie': ['doplnky stravy'],
         'deti': ['hračky', 'prebaľovanie'],
-        'móda': [],
+        'móda': ['hodinky', 'okuliare', 'šperky', 'tašky a kufre'],
         'šport': ['fitness a posilňovanie'],
-        'domácnosť': [],
+        'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'papiernictvo'],
         'technika': ['foto a gadgety', 'kancelária a ergonómia', 'myši a klávesnice', 'slúchadlá a audio'],
-        'jedlo': [],
+        'jedlo': ['detská výživa', 'káva a čaj', 'nápoje', 'orechy a sušené plody', 'sladkosti a snacky'],
     };
 
     /* SKUPINY PODKATEGÓRIÍ – kategórie s veľa podkategóriami (Šport ich má 60+)
