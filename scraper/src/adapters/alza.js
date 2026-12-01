@@ -142,6 +142,10 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     }
   }
 
+  // Popis pod nazvom (napr. "Bezdrotove sluchadla, Bluetooth 5.3, ..."): zacina typom produktu,
+  // preto sluzi ako napoveda pri zaradovani do kategorie (nazov sam casto nehovori, co to je).
+  const popis = ($('.Description').first().text() || '').replace(/\s+/g, ' ').trim().slice(0, 220) || null;
+
   const dostupnost = /Na sklade/i.test(text);
   const objednavaciKod = (text.match(/Objedn\u00e1vac\u00ed k\u00f3d:\s*(\S+)/i) || [])[1] || null;
 
@@ -156,6 +160,7 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     cena_po_kupone: kupon_kod ? nova_cena : null,
     kupon_kod,
     kupon_zlava_perc,
+    popis,
     pocet_kusov: parsiPocetKusov(text),
     dostupnost,
     objednavaciKod

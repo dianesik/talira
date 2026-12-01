@@ -101,7 +101,6 @@ export function zostavZlavaRow(sp) {
   const row = {
     produkt:           sp.produkt,
     eshop:             sp.eshop,
-    znacka:            sp.znacka            || null,
     kategoria:         sp.kategoria         || null,
     podkategoria:      sp.podkategoria      || null,
     nova_cena:         novaCena,

@@ -102,3 +102,24 @@ test('kategorizujStaging: dry-run nič nezapíše a --bez-ai nevolá AI', async 
   await kategorizujStaging({ supabase: db, pouzitAi: false, log: ticho, klasifikuj: async () => { volane++; return []; } });
   assert.equal(volane, 0);
 });
+
+test('kategorizujStaging: popis z e-shopu ide AI ako napoveda a pomáha aj pravidlám', async () => {
+  const db = falosnaDb({
+    scraper_produkty: [
+      { ...riadok(1, 'Niceboy Stellar Pink'), odkaz_url: 'https://alza/stellar' },
+      { ...riadok(2, 'Niceboy Orion'), odkaz_url: 'https://alza/orion' },
+    ],
+    podkategorie_pravidla: [{ kategoria: 'Technika', podkategoria: 'slúchadlá a audio', keywords: ['slúchadlá'], poradie: 1 }],
+  });
+  const napovedy = new Map([['https://alza/stellar', 'Bezdrôtové slúchadlá, Bluetooth 5.3']]);
+  let videneAi = null;
+  await kategorizujStaging({
+    supabase: db, log: ticho, napovedy,
+    klasifikuj: async (riadky) => { videneAi = riadky; return []; },   // AI nič nenavrhne → rozhodnú pravidlá
+  });
+  assert.equal(videneAi[0].popis, 'Bezdrôtové slúchadlá, Bluetooth 5.3');
+  assert.equal(videneAi[1].popis, null);
+  const data = (await db.from('scraper_produkty').select()).data;
+  assert.equal(data[0].podkategoria, 'Slúchadlá a audio');   // pravidlo trafilo vďaka popisu
+  assert.notEqual(data[1].podkategoria, 'Slúchadlá a audio'); // bez popisu sa nehádalo
+});

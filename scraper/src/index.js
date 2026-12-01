@@ -10,6 +10,8 @@ import { createStore } from './store.js';
 import { odkryAlzaDniKategorie } from './discover.js';
 import { jeVyluceny, jeVylucenaKategoriaAlza } from './filters.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
+import { zistiTermin, zaistiAkciu, synchronizujProdukty } from './alzadni-akcia.js';
+import { createClient } from '@supabase/supabase-js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -40,7 +42,7 @@ function splnaKriterium(p, args) {
 }
 
 // Scrapuje jednu kategoriu (moze bezat paralelne na vlastnej stranke fetchera).
-async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, videno, store, stats, vyluceneZnacky = [] }) {
+async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, videno, store, stats, vyluceneZnacky = [], akcia = null }) {
   const pocetStran = kategoria.strany ?? CONFIG.maxPages;
   let lokalneUlozene = 0;
   const najdeneKupony = new Map(); // kupon_kod -> pocet
@@ -132,6 +134,9 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
         kupon_kod: p.kupon_kod,
         kupon_zlava_perc: p.kupon_zlava_perc,
         cena_po_kupone: p.cena_po_kupone,
+        popis: p.popis ?? null,   // iba napoveda pre AI zaradenie do kategorie, do DB sa neuklada
+        // akcia e-shopu „Alza dni": prepojenie a platnost podla terminu konania z event stranky
+        ...(akcia ? { eshop_akcia_id: akcia.id, ...(akcia.platna_do ? { platna_do: akcia.platna_do } : {}) } : {}),
         pocet_kusov: p.pocet_kusov ?? null,
         status: 'new'
       };
@@ -180,6 +185,13 @@ async function main() {
   await fetcher.start({ blokujZdroje: CONFIG.blokujZdroje });
 
   try {
+    // Akcia e-shopu „Alza dni": termin z event stranky -> eshop_akcie (vytvori / upravi datumy)
+    let akcia = null;
+    const termin = await zistiTermin(fetcher, CONFIG.alzaDniUrl);
+    if (termin) console.log(`Termín konania Alza dni: ${termin.platna_od} – ${termin.platna_do}`);
+    const akciaDb = args.dryRun ? null : createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    if (akciaDb) akcia = await zaistiAkciu({ supabase: akciaDb, termin, odkazUrl: CONFIG.alzaDniUrl, kupon: args.coupons[0] });
+
     let kategorie = [...CONFIG.categories];
 
     if (args.odkryt) {
@@ -221,7 +233,8 @@ async function main() {
             videno,
             store,
             stats,
-            vyluceneZnacky
+            vyluceneZnacky,
+            akcia
           })
         )
       );
@@ -230,6 +243,9 @@ async function main() {
         if (s) await s.close().catch(() => {});
       }
     }
+
+    // uz ulozene produkty (z predoslych behov) prepoj s akciou a zjednot im platnost
+    if (akcia && akciaDb) await synchronizujProdukty({ supabase: akciaDb, akcia, kupony: args.coupons });
   } finally {
     await fetcher.close();
   }

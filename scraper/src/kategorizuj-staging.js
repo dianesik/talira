@@ -50,10 +50,12 @@ function vytvorPrompt(riadky, taxonomia) {
     'Si pomocník internetového obchodu so zľavami (Slovensko). Zaraď každý produkt do jednej kategórie a, ak sa hodí, podkategórie.',
     'Používaj VÝHRADNE tieto kategórie (kľúče) a ich podkategórie (hodnoty v poli). Ak sa žiadna podkategória nehodí, daj null.',
     'Ak produkt nepatrí nikam (napr. krmivo pre zvieratá), daj kategoriu null.',
+    'Ak z názvu ani z popisu nie je isté, čo produkt je, NEHÁDAJ: daj podkategoriu null (radšej ju doplní človek než zlú).',
+    'Pole "popis" (ak je) je opis z e-shopu a začína typom produktu — pri výbere sa riaď ním viac než samotným názvom.',
     JSON.stringify(zoznam),
     'Odpovedz IBA platným JSON poľom v tvare [{"i":0,"kategoria":"vlasy","podkategoria":"šampóny"}], jeden objekt na produkt, kategórie a podkategórie presne ako v zozname (malými písmenami).',
     'Produkty:',
-    JSON.stringify(riadky.map((r, i) => ({ i, produkt: r.produkt }))),
+    JSON.stringify(riadky.map((r, i) => (r.popis ? { i, produkt: r.produkt, popis: String(r.popis).slice(0, 160) } : { i, produkt: r.produkt }))),
   ].join('\n');
 }
 
@@ -86,7 +88,7 @@ export async function klasifikujGemini(riadky, taxonomia) {
 async function nacitajNove(supabase, eshop) {
   let vsetky = [];
   for (let od = 0; ; od += 1000) {
-    let q = supabase.from('scraper_produkty').select('id, eshop, produkt, kategoria, podkategoria, potrebuje_kategoriu')
+    let q = supabase.from('scraper_produkty').select('id, eshop, produkt, odkaz_url, kategoria, podkategoria, potrebuje_kategoriu')
       .eq('status', 'new').order('id', { ascending: true }).range(od, od + 999);
     if (eshop) q = q.eq('eshop', eshop);
     const { data, error } = await q;
@@ -99,6 +101,7 @@ async function nacitajNove(supabase, eshop) {
 
 export async function kategorizujStaging({
   supabase, eshop = null, dryRun = false, pouzitAi = true, klasifikuj = klasifikujGemini, log = console.log,
+  napovedy = new Map(),   // odkaz_url -> popis produktu z e-shopu (iba z práve bežiaceho scrapera)
 } = {}) {
   if (!supabase) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -108,7 +111,9 @@ export async function kategorizujStaging({
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
 
-  const riadky = (await nacitajNove(supabase, eshop)).filter(r => !String(r.podkategoria || '').trim());
+  const riadky = (await nacitajNove(supabase, eshop))
+    .filter(r => !String(r.podkategoria || '').trim())
+    .map(r => ({ ...r, popis: napovedy.get(r.odkaz_url) || null }));
   if (riadky.length === 0) { log('Zaraďovanie do kategórií: nič na zaradenie.'); return { pravidla: 0, ai: 0, bezNavrhu: 0 }; }
 
   const { data: pravidla } = await supabase.from('podkategorie_pravidla')
@@ -146,7 +151,7 @@ export async function kategorizujStaging({
   let pocetPravidla = 0;
   let bezNavrhu = 0;
   for (const r of bezAi) {
-    const p = priradZPravidiel(r.produkt, pravidla || []);
+    const p = priradZPravidiel([r.produkt, r.popis].filter(Boolean).join(' '), pravidla || []);
     const n = overNavrh({ kategoria: p.kategoria, podkategoria: p.podkategoria }, taxonomia);
     if (n && n.podkategoria) { zapis(r, n, 'pravidlo'); pocetPravidla++; } else bezNavrhu++;
   }

@@ -150,6 +150,7 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
         kupon_kod: p.kupon_kod,
         kupon_zlava_perc: p.kupon_zlava_perc,
         cena_po_kupone: p.cena_po_kupone,
+        popis: p.popis ?? null,   // iba napoveda pre AI zaradenie do kategorie, do DB sa neuklada
         pocet_kusov: p.pocet_kusov ?? null,
         status: 'new'
       };

@@ -386,10 +386,15 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
   // Vypnutie jednotlivých krokov: createStore({ zlucitNaKonci: false, kontrolovatNaKonci: false }).
   if (zlucitNaKonci || kontrolovatNaKonci) {
     const dotknute = new Set();
+    // popis produktu z e-shopu (napr. Alza) -> napoveda pre AI zaradenie do kategorie; v DB sa neuklada
+    const napovedy = new Map();
     for (const metoda of ['upsertProdukty', 'upsertDoKatalogu']) {
       const povodna = store[metoda];
       store[metoda] = async (rows, ...ostatne) => {
-        for (const r of rows || []) if (r && r.eshop) dotknute.add(r.eshop);
+        for (const r of rows || []) {
+          if (r && r.eshop) dotknute.add(r.eshop);
+          if (r && r.popis) napovedy.set(r.odkaz_url || r.alza_url, r.popis);
+        }
         return povodna(rows, ...ostatne);
       };
     }
@@ -409,7 +414,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         for (const eshop of dotknute) {
           try { await zlucStaging({ supabase, eshop }); }
           catch (e) { console.warn(`  WARN zlučovanie variantov (${eshop}): ${e.message}`); }
-          try { await kategorizujStaging({ supabase, eshop }); }
+          try { await kategorizujStaging({ supabase, eshop, napovedy }); }
           catch (e) { console.warn(`  WARN zaraďovanie do kategórií (${eshop}): ${e.message}`); }
         }
       }
