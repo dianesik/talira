@@ -143,6 +143,7 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
     });
 
     const res = store ? await store.upsertDoKatalogu(radky) : null;
+    if (store) await store.doplnPopisy(radky);   // starším záznamom doplní popis (typ produktu) pre AI zaradenie
     const pocetUlozenych = res ? (res.staging + res.snapshots) : radky.length; // dry-run: počet, ktorý by sa uložil
     lokalneUlozene += pocetUlozenych;
     stats.ulozenych += pocetUlozenych;

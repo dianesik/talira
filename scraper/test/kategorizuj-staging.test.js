@@ -123,3 +123,13 @@ test('kategorizujStaging: popis z e-shopu ide AI ako napoveda a pomáha aj pravi
   assert.equal(data[0].podkategoria, 'Slúchadlá a audio');   // pravidlo trafilo vďaka popisu
   assert.notEqual(data[1].podkategoria, 'Slúchadlá a audio'); // bez popisu sa nehádalo
 });
+
+test('kategorizujStaging: popis uložený v DB (stĺpec popis) ide AI aj bez napovedy zo scrapera', async () => {
+  const db = falosnaDb({
+    scraper_produkty: [{ ...riadok(1, 'REBECCA Diva BDVKOO44'), popis: 'Náhrdelník – pozlátený, dĺžka 45 cm' }],
+    podkategorie_pravidla: [],
+  });
+  let videneAi = null;
+  await kategorizujStaging({ supabase: db, log: ticho, klasifikuj: async (riadky) => { videneAi = riadky; return []; } });
+  assert.equal(videneAi[0].popis, 'Náhrdelník – pozlátený, dĺžka 45 cm');
+});

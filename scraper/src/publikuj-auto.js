@@ -137,7 +137,8 @@ function vytvorPrompt(riadky, taxonomia) {
     '- "nejasne": z názvu sa nedá spoľahlivo určiť, alebo produkt nepatrí do žiadnej kategórie (napr. krmivo pre zvieratá).',
     'Odpovedz IBA platným JSON poľom, jeden objekt na produkt: [{"i":0,"verdikt":"ok"},{"i":1,"verdikt":"ok","ziadna_podkategoria":true},{"i":2,"verdikt":"oprav","kategoria":"vlasy","podkategoria":"šampóny"}].',
     'Produkty:',
-    JSON.stringify(riadky.map((r, i) => ({ i, produkt: r.produkt, kategoria: r.kategoria, podkategoria: r.podkategoria || null }))),
+    'Pole "popis" (ak je) je opis z e-shopu a začína typom produktu — posudzuj podľa neho, nie len podľa názvu (názov býva len značka a model).',
+    JSON.stringify(riadky.map((r, i) => ({ i, produkt: r.produkt, ...(r.popis ? { popis: String(r.popis).slice(0, 160) } : {}), kategoria: r.kategoria, podkategoria: r.podkategoria || null }))),
   ].join('\n');
 }
 

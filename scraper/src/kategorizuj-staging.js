@@ -51,6 +51,8 @@ function vytvorPrompt(riadky, taxonomia) {
     'Používaj VÝHRADNE tieto kategórie (kľúče) a ich podkategórie (hodnoty v poli). Ak sa žiadna podkategória nehodí, daj null.',
     'Ak produkt nepatrí nikam (napr. krmivo pre zvieratá), daj kategoriu null.',
     'Ak z názvu ani z popisu nie je isté, čo produkt je, NEHÁDAJ: daj podkategoriu null (radšej ju doplní človek než zlú).',
+    'Názov často obsahuje len značku a model (napr. "REBECCA Diva BDVKOO44" je šperk, "AlzaErgo T505B" konzola na TV) — vtedy sa riaď popisom, nie hádaním z názvu. Kategóriu parfémy dávaj LEN voňavkám a toaletným vodám.',
+    'Podkategóriu vyber len ak produkt skutočne ZODPOVEDÁ jej názvu (televízie = televízory, nie konzoly na TV); inak daj null.',
     'Pole "popis" (ak je) je opis z e-shopu a začína typom produktu — pri výbere sa riaď ním viac než samotným názvom.',
     JSON.stringify(zoznam),
     'Odpovedz IBA platným JSON poľom v tvare [{"i":0,"kategoria":"vlasy","podkategoria":"šampóny"}], jeden objekt na produkt, kategórie a podkategórie presne ako v zozname (malými písmenami).',
@@ -85,13 +87,17 @@ export async function klasifikujGemini(riadky, taxonomia) {
   throw posledna;
 }
 
-async function nacitajNove(supabase, eshop) {
+async function nacitajNove(supabase, eshop, stlpce = 'id, eshop, produkt, odkaz_url, popis, kategoria, podkategoria, potrebuje_kategoriu') {
   let vsetky = [];
   for (let od = 0; ; od += 1000) {
-    let q = supabase.from('scraper_produkty').select('id, eshop, produkt, odkaz_url, kategoria, podkategoria, potrebuje_kategoriu')
+    let q = supabase.from('scraper_produkty').select(stlpce)
       .eq('status', 'new').order('id', { ascending: true }).range(od, od + 999);
     if (eshop) q = q.eq('eshop', eshop);
     const { data, error } = await q;
+    // stĺpec popis ešte neexistuje (migrácia 20261201) → načítaj bez neho
+    if (error && /popis/i.test(error.message || '') && /popis/.test(stlpce)) {
+      return nacitajNove(supabase, eshop, stlpce.replace(' popis,', ''));
+    }
     if (error) throw error;
     vsetky = vsetky.concat(data || []);
     if (!data || data.length < 1000) break;
@@ -113,7 +119,7 @@ export async function kategorizujStaging({
 
   const riadky = (await nacitajNove(supabase, eshop))
     .filter(r => !String(r.podkategoria || '').trim())
-    .map(r => ({ ...r, popis: napovedy.get(r.odkaz_url) || null }));
+    .map(r => ({ ...r, popis: napovedy.get(r.odkaz_url) || r.popis || null }));
   if (riadky.length === 0) { log('Zaraďovanie do kategórií: nič na zaradenie.'); return { pravidla: 0, ai: 0, bezNavrhu: 0 }; }
 
   const { data: pravidla } = await supabase.from('podkategorie_pravidla')

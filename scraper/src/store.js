@@ -30,6 +30,9 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     process.env.SUPABASE_SERVICE_ROLE_KEY
   );
 
+  // true, ak scraper_produkty nemá stĺpec popis (migrácia 20261201) — doplnPopisy sa potom preskočí
+  let popisStlpecChyba = false;
+
   // Lazy-loaded canonical category names
   let _kanonKategorie = null;
   // Lazy-loaded brand blocklist (eshop_vylucene_znacky): eshop → normalizované značky.
@@ -157,6 +160,29 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     },
 
     /**
+     * Doplní popis (typ produktu z e-shopu) už uloženým riadkom, ktoré ho ešte nemajú.
+     * Beží pri každom scrapovaní, takže sa postupne doplnia aj staré záznamy. Bez stĺpca `popis` nerobí nič.
+     * @returns {number} počet doplnených riadkov
+     */
+    async doplnPopisy(rows) {
+      if (popisStlpecChyba) return 0;
+      let doplnene = 0;
+      for (const r of rows || []) {
+        const url = r && (r.odkaz_url || r.alza_url);
+        if (!r || !r.popis || !url) continue;
+        const { data, error } = await supabase.from('scraper_produkty')
+          .update({ popis: r.popis }).eq('odkaz_url', url).is('popis', null).select('id');
+        if (error) {
+          if (/popis/i.test(error.message || '')) { popisStlpecChyba = true; return doplnene; }
+          console.warn(`  WARN doplnenie popisu: ${error.message}`);
+          continue;
+        }
+        doplnene += (data || []).length;
+      }
+      return doplnene;
+    },
+
+    /**
      * Nový katalógový flow — voláš namiesto upsertProdukty pre scrapery bežiace opakovane.
      *
      * Pre každý produkt:
@@ -232,6 +258,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           status:            'new',
           // odtiene kozmetiky (rúže, make-upy…) — admin ich pri publikovaní prenesie do zlavy
           ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
+          // popis z e-shopu (typ produktu) — pre AI zaradenie a kontrolu; stĺpec pridáva migrácia 20261201
+          ...(r.popis ? { popis: r.popis } : {}),
         }));
         const ulozStaging = async rows => {
           for (const k of ['alza_url', 'notino_url']) {
@@ -258,6 +286,10 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           // stĺpec scraper_produkty.varianty ešte neexistuje (migrácia 20261119) → ulož bez neho
           console.warn('  WARN: scraper_produkty nemá stĺpec varianty — spusti migráciu 20261119_scraper_produkty_varianty.sql');
           ({ error: errS } = await ulozStaging(stagingRows.map(({ varianty, ...rest }) => rest)));
+        }
+        if (errS && /popis/i.test(errS.message || '')) {
+          console.warn('  WARN: scraper_produkty nemá stĺpec popis — spusti migráciu 20261201_scraper_produkty_popis.sql');
+          ({ error: errS } = await ulozStaging(stagingRows.map(({ popis, ...rest }) => rest)));
         }
         if (errS) console.warn(`  WARN staging upsert: ${errS.message}`);
         else staging = stagingRows.length;
