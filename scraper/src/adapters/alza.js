@@ -99,12 +99,16 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   //  - ceny za jednotku ("7,38 €/1 kg", "19,80 €/kg", "4,20 €/l") — za € nasleduje /
   // Regex zachytava aj ceny bez desatiny (napr. "89 €", "2 469 €")
   // ktore BF listing pouziva na rozdiel od AlzaDni.
-  const ceny = [...new Set(
-    (text.match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
+  //  - sumy usetrene ("Ušetríte 2 €", "Ušetrite 20,90 €") — nie su to ceny produktu
+  //  - cislo v kode kuponu ("ALZADNI50 581,90 €" by sa inak citalo ako "50 581,90")
+  const textBezUspor = text
+    .replace(/U[šs]etr[ií]te\s+\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€/gi, ' ')
+    .replace(/ALZADNI\d+/gi, ' ');
+  const vsetkyCeny = [...new Set(
+    (textBezUspor.match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
       .map(parsePrice)
-  )]
-    .filter(p => p !== null && p >= 2)
-    .sort((a, b) => a - b);
+  )].filter(p => p !== null && p > 0).sort((a, b) => a - b);
+  const ceny = vsetkyCeny.filter(p => p >= 2);
 
   if (!produkt || ceny.length === 0) return null;
 
@@ -115,9 +119,24 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   let povodna_cena = ceny[ceny.length - 1];
 
   if (kupon_kod && kupon_zlava_perc) {
-    const zaklad = Math.round((nova_cena * 100 / (100 - kupon_zlava_perc)) * 100) / 100;
-    const presny = ceny.find(p => Math.abs(p - zaklad) < 0.015);
-    if (presny) povodna_cena = presny;
+    // Kupon pocita zlavu z AKTUALNEJ ceny (nie z preskrtnutej povodnej): hladame dvojicu
+    // (aktualna cena, cena po kupone) so vztahom cena_po_kupone = aktualna * (1 - perc/100).
+    // Vyberie sa dvojica s najvyssou aktualnou cenou; drobne cisla v karte (usetrena suma, kusy…) tak
+    // nemozu byt omylom vzaté ako cena po kupone. Ceny pod 2 € sa pripustaju len v takejto dvojici.
+    const faktor = 1 - kupon_zlava_perc / 100;
+    let dvojica = null;
+    for (const aktualna of [...vsetkyCeny].reverse()) {
+      const poKupone = vsetkyCeny.find(p => p < aktualna && Math.abs(p - aktualna * faktor) <= 0.02);
+      if (poKupone !== undefined) { dvojica = { aktualna, poKupone }; break; }
+    }
+    if (dvojica) {
+      nova_cena = dvojica.poKupone;
+      povodna_cena = vsetkyCeny[vsetkyCeny.length - 1] > dvojica.aktualna ? vsetkyCeny[vsetkyCeny.length - 1] : dvojica.aktualna;
+    } else {
+      const zaklad = Math.round((nova_cena * 100 / (100 - kupon_zlava_perc)) * 100) / 100;
+      const presny = ceny.find(p => Math.abs(p - zaklad) < 0.015);
+      if (presny) povodna_cena = presny;
+    }
   } else if (ceny.length >= 2) {
     // BF/event stranky: badge "BLACK FRIDAY -38 %" urcuje skutocnu zlavu.
     // Vyberieme kandidata najblizieho k ocakavanej cene (tolerancia 20 %).

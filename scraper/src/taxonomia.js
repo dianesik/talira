@@ -30,8 +30,8 @@ export const ZNAME_PODKATEGORIE = {
   'deti': ['hračky', 'prebaľovanie'],
   'móda': ['hodinky', 'okuliare', 'šperky', 'tašky a kufre'],
   'šport': ['fitness a posilňovanie', 'tenisky', 'kopačky', 'zimná obuv', 'členková obuv', 'šľapky', 'žabky', 'sandále', 'tričká s krátkym rukávom', 'tričká s dlhým rukávom', 'polo tričká', 'tielka', 'crop top', 'košele', 'mikiny', 'sveter', 'bundy', 'vetrovky', 'vesty', 'tepláky', 'nohavice', 'legíny', 'šortky', 'bermudy', 'cyklistické šortky', 'šaty', 'sukne', 'súpravy', 'body', 'dresy', 'podprsenky', 'spodné prádlo', 'spodné kompresné prádlo', 'horné kompresné prádlo', 'ponožky', 'štulpne', 'jednodielne plavky', 'dvojdielne plavky', 'vrchný diel plaviek', 'plavecké šortky', 'plavecké okuliare', 'plavecká čiapka', 'plavecké štuple do uší', 'batoh', 'taška', 'malá taška', 'tréningová taška', 'šiltovka', 'čiapka', 'kukla', 'šatka', 'rukavice', 'potítka', 'fľaše', 'lopty', 'chrániče', 'chrániče kolena', 'brankárske rukavice', 'podpery na kľuky', 'podložky', 'rukáv', 'ostatné vybavenie', 'dekorácia'],
-  'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'papiernictvo'],
-  'technika': ['foto a gadgety', 'kancelária a ergonómia', 'myši a klávesnice', 'obaly a ochranné sklá', 'slúchadlá a audio', 'tv a video príslušenstvo'],
+  'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'náradie a dielňa', 'papiernictvo'],
+  'technika': ['foto a gadgety', 'káble a adaptéry', 'kancelária a ergonómia', 'myši a klávesnice', 'obaly a ochranné sklá', 'slúchadlá a audio', 'tv a video príslušenstvo'],
   'jedlo': ['detská výživa', 'káva a čaj', 'nápoje', 'orechy a sušené plody', 'sladkosti a snacky'],
   'zábava': ['stolné hry'],
 };
