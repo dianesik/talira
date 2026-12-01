@@ -3671,7 +3671,7 @@
       _nacitajZlavyStav(),
       _supabase.from('scraper_produkty').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
       _supabase.from('scraper_produkty')
-        .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, potrebuje_kategoriu, created_at', { count: 'exact' })
+        .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at', { count: 'exact' })
         .eq('status', 'new')   // po otvorení skenera je aktívny čip „Nové" → zobraz len nové (bez toho sa zobrazili všetky stavy)
         .order('created_at', { ascending: false })
         .range(0, _skenerPageSize - 1),
@@ -3766,7 +3766,7 @@
 
     /* „V indexe" / „V archíve": stav sa odvodzuje zo `zlavy`, preto filtrujeme a stránkujeme na klientovi */
     if (stat === 'idx' || stat === 'arch') {
-      var rv = await _skenerPublikovane('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, potrebuje_kategoriu, created_at',
+      var rv = await _skenerPublikovane('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at',
         { q: q, eshop: eshop, kat: kat, datum: datum, minZlava: minZlava }, stat);
       if (rv.error) { zobrazToast('Chyba: ' + rv.error.message, 'danger'); return; }
       var radky = rv.data.slice().sort(function(a, b) {
@@ -3782,7 +3782,7 @@
     }
 
     var query = _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, potrebuje_kategoriu, created_at', { count: 'exact' })
+      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at', { count: 'exact' })
       .order(orderCol, { ascending: orderAsc });
 
     if (q)         query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
@@ -4013,6 +4013,9 @@
     var stavCls  = zst === 'idx' ? 'ok-stav' : zst === 'arch' ? 'arch-stav' : stat === 'approved' ? 'wait-stav' : stat === 'rejected' ? 'rej-stav' : 'new-stav';
     var badgeCls = zst === 'idx' ? 'badge-green' : zst === 'arch' ? 'badge-gray' : stat === 'approved' ? 'badge-blue' : stat === 'rejected' ? 'badge-red' : 'badge-amber';
     var badgeTxt = zst === 'idx' ? 'V indexe' : zst === 'arch' ? 'V archíve' : stat === 'approved' ? 'Čaká' : stat === 'rejected' ? 'Zam.' : 'Nové';
+    // cena po kupóne (napr. Vivantis 10VIVA: 80,10 € → 72,10 € s kódom) – zobrazuje sa tá, ktorú zaplatí kupujúci
+    var sKodom   = !!(x.kupon_kod && x.cena_po_kupone != null && x.nova_cena != null && Number(x.cena_po_kupone) < Number(x.nova_cena));
+    var cenaZobr = sKodom ? Number(x.cena_po_kupone) : x.nova_cena;
     var mozePub  = stat === 'new' || stat === 'approved';
     var mozeZam  = stat === 'new' || stat === 'approved';
     // produkt na webe: tlačidlo prehodí nálepku (index ⇄ archív)
@@ -4046,8 +4049,9 @@
         '</div>' +
         ((x.nova_cena != null || x.povodna_cena != null) ?
           '<div class="sk-cena">' +
-            (x.nova_cena != null ? '<span class="sk-cena-nova">' + x.nova_cena.toFixed(2) + ' €</span>' : '') +
-            (x.povodna_cena != null && x.povodna_cena !== x.nova_cena ? '<span class="sk-cena-stara">' + x.povodna_cena.toFixed(2) + ' €</span>' : '') +
+            (cenaZobr != null ? '<span class="sk-cena-nova">' + Number(cenaZobr).toFixed(2) + ' €</span>' : '') +
+            (x.povodna_cena != null && x.povodna_cena !== cenaZobr ? '<span class="sk-cena-stara">' + Number(x.povodna_cena).toFixed(2) + ' €</span>' : '') +
+            (sKodom ? '<span class="sk-cena-kod" style="font-size:11px;color:var(--text-2);align-self:center;">s kódom ' + _escHtml(x.kupon_kod) + '</span>' : '') +
           '</div>' : '') +
         '<div class="sk-akcie' + (x.odkaz_url ? ' sk-akcie-4' : '') + '">' +
           pubBtnHtml +

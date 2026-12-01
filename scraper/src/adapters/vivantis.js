@@ -90,7 +90,7 @@ export function extrahujDetail(html, url) {
     );
     const cena_po_kupone  = saleSpec ? Math.round(parseFloat(saleSpec.price) * 100) / 100 : null;
     const kupon_zlava_perc = cena_po_kupone
-      ? Math.floor(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
+      ? Math.round(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
 
     if (!bestDeal || zlavnenePercento > bestDeal.zlavnenePercento) {
       bestDeal = { rrp: variantaRrp, nova_cena, zlavnenePercento, cena_po_kupone, kupon_zlava_perc };
@@ -124,7 +124,7 @@ export function extrahujDetail(html, url) {
           );
           cena_po_kupone  = saleSpec ? Math.round(parseFloat(saleSpec.price) * 100) / 100 : null;
           kupon_zlava_perc = cena_po_kupone
-            ? Math.floor(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
+            ? Math.round(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
         }
 
         bestDeal = {

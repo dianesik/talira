@@ -163,7 +163,7 @@ function pouziOdtiene(detail, html, { stav, farby }) {
   detail.nova_cena         = par.cena;
   detail.zlavnene_percento = rrp && par.cena < rrp ? Math.floor(((rrp - par.cena) / rrp) * 100) : 0;
   detail.cena_po_kupone    = poKupone && poKupone < par.cena ? poKupone : null;
-  detail.kupon_zlava_perc  = detail.cena_po_kupone ? Math.floor(((par.cena - detail.cena_po_kupone) / par.cena) * 100) : null;
+  detail.kupon_zlava_perc  = detail.cena_po_kupone ? Math.round(((par.cena - detail.cena_po_kupone) / par.cena) * 100) : null;
   console.log(`    odtiene: ${zostava.varianty.length} (s farbou ${zostava.varianty.filter(v => v.farba).length}), najlacnejší ${zostava.najlacnejsi.nazov} ${zostava.najlacnejsi.nova} €`);
 }
 
