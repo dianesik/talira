@@ -3672,6 +3672,7 @@
       _supabase.from('scraper_produkty').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
       _supabase.from('scraper_produkty')
         .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, potrebuje_kategoriu, created_at', { count: 'exact' })
+        .eq('status', 'new')   // po otvorení skenera je aktívny čip „Nové" → zobraz len nové (bez toho sa zobrazili všetky stavy)
         .order('created_at', { ascending: false })
         .range(0, _skenerPageSize - 1),
     ]);
