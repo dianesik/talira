@@ -192,3 +192,12 @@ export function kuponoveCenyZJsonLd(html) {
   }
   return mapa;
 }
+
+/** Efektívna zľava (%) voči RRP: väčšia z priamej zľavy a zľavy po kupóne (napr. extra 10 % s kódom 10VIVA). */
+export function efektivnaZlavaVivantis(detail) {
+  const priama = Number(detail.zlavnene_percento) || 0;
+  const rrp = Number(detail.povodna_cena);
+  const poKupone = detail.cena_po_kupone && rrp > 0 && detail.cena_po_kupone < rrp
+    ? Math.floor(((rrp - detail.cena_po_kupone) / rrp) * 100) : 0;
+  return Math.max(priama, poKupone);
+}

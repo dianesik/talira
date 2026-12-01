@@ -8,6 +8,9 @@ import {
   nacitajOdtieneVivantis, suOdtieneVivantis, farbyOdtienovVivantis, zostavVariantyVivantis,
 } from './odtiene.js';
 import { jeVyluceny } from './filters.js';
+import { createClient } from '@supabase/supabase-js';
+import { efektivnaZlavaVivantis } from './adapters/vivantis.js';
+import { zaistiAkciuKupon } from './akcia-kupon.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 // Zacni s parfumami a licenim, dalsie kategorie mozno pridat sem.
@@ -164,8 +167,13 @@ function pouziOdtiene(detail, html, { stav, farby }) {
   console.log(`    odtiene: ${zostava.varianty.length} (s farbou ${zostava.varianty.filter(v => v.farba).length}), najlacnejší ${zostava.najlacnejsi.nazov} ${zostava.najlacnejsi.nova} €`);
 }
 
+// Akcia e-shopu pre kupón 10VIVA (extra 10 % „do vypredania zásob"); nastaví sa v main().
+let AKCIA_10VIVA = null;
+const jeKupon10Viva = kod => String(kod || '').toUpperCase().startsWith('10VIVA');
+
 function toRow(detail, kat) {
   return {
+    ...(AKCIA_10VIVA && jeKupon10Viva(detail.kupon_kod) ? { eshop_akcia_id: AKCIA_10VIVA.id } : {}),
     eshop: 'Vivantis',
     produkt: detail.produkt,
     alza_url: detail.url,
@@ -246,7 +254,8 @@ async function spracujKategoriu({ kat, args, store, context, vyluceneZnacky = []
       if (!povolena) { await sleep(DELAY); continue; }
     }
 
-    if (detail && detail.zlavnene_percento >= args.minRrpZlava) {
+    // produkt, ktorý dosiahne minimum až vďaka kódu (napr. 35 % + 10VIVA), sa tiež berie
+    if (detail && efektivnaZlavaVivantis(detail) >= args.minRrpZlava) {
       if (store) {
         try {
           const res = await store.upsertDoKatalogu([toRow(detail, kat)]);
@@ -256,7 +265,8 @@ async function spracujKategoriu({ kat, args, store, context, vyluceneZnacky = []
         }
       }
       const prefix = args.dryRun ? '[dry]' : 'ULOZENY';
-      console.log(`  ${prefix} ${detail.zlavnene_percento}% | ${detail.nova_cena} € (RRP: ${detail.povodna_cena} €) | ${detail.produkt}`);
+      const efekt = efektivnaZlavaVivantis(detail);
+      console.log(`  ${prefix} ${detail.zlavnene_percento}%${efekt > detail.zlavnene_percento ? ` (s kódom ${detail.kupon_kod}: ${efekt}%)` : ''} | ${detail.nova_cena} € (RRP: ${detail.povodna_cena} €) | ${detail.produkt}`);
     }
 
     if (spracovanych % 50 === 0 || i === obmedz.length - 1) {
@@ -296,6 +306,15 @@ async function main() {
 
   console.log(`Vivantis scraper | filter: ≥${args.minRrpZlava}% od RRP | kategórie: ${kategorie.map(k => k.nazov).join(', ')}`);
   if (args.dryRun) console.log('(DRY-RUN: žiadne ukladanie do DB)');
+
+  // Akcia e-shopu pre kupón 10VIVA (vytvorí sa / nájde); produkty s týmto kódom sa s ňou prepoja
+  if (!args.dryRun) {
+    AKCIA_10VIVA = await zaistiAkciuKupon({
+      supabase: createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY),
+      eshop: 'Vivantis', kupon: '10VIVA', nazov: 'Kupón 10VIVA', zlavaText: 'Kupón 10VIVA',
+      odkazUrl: 'https://www.vivantis.sk/zlava-na-heslo/',
+    });
+  }
 
   const { browser, context } = await startBrowser();
 
