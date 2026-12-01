@@ -87,7 +87,7 @@
         'móda': ['hodinky', 'okuliare', 'šperky', 'tašky a kufre'],
         'šport': ['fitness a posilňovanie'],
         'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'papiernictvo'],
-        'technika': ['foto a gadgety', 'kancelária a ergonómia', 'myši a klávesnice', 'slúchadlá a audio', 'tv a video príslušenstvo'],
+        'technika': ['foto a gadgety', 'kancelária a ergonómia', 'myši a klávesnice', 'obaly a ochranné sklá', 'slúchadlá a audio', 'tv a video príslušenstvo'],
         'jedlo': ['detská výživa', 'káva a čaj', 'nápoje', 'orechy a sušené plody', 'sladkosti a snacky'],
     };
 
