@@ -2,7 +2,7 @@
 
 Audit z 2. 12. 2026, `master` = `origin/master` = `7b991a1`. Pri audite sa nemenil kód ani databáza (z DB sa len čítalo). Pribudol iba tento súbor.
 
-> Blok A (A0–A8) je zlúčený do `master` (PR #18). A9 a A12 sú v nadväzujúcom PR, A10 a A11 sú odložené.
+> Blok A je hotový (PR #18, #19). Odložené: A10 a A11.
 
 **Hosting:** Netlify (`netlify.toml`, `netlify/functions`, DNS `www.talira.sk` → `bohatibezpenazi.netlify.app`).
 
@@ -42,10 +42,10 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☑ | A6 | Na web ide len `dist/`. Overené na náhľade. | 🔴 | hotovo (zlúčené 2. 12.) |
 | ☑ | A7 | `navstevy` len pre admina. Chýba ešte `GOATCOUNTER_API_TOKEN` (G2). | 🟠 | hotovo (zlúčené 2. 12.) |
 | ☑ | A8 | `admin.html` kontroluje `is_admin`. Overené na náhľade. | 🟠 | hotovo (zlúčené 2. 12.) |
-| ☐ | A9 | Používateľ si mohol cez API zmeniť vlastné `profiles.subscription`. Migrácia `20261202_profil_stlpce.sql` pripravená, **treba spustiť v Supabase**. | ⚪ | čaká |
+| ☑ | A9 | Používateľ si v profile mení len osobné údaje. SQL spustené a overené, PR #19. | ⚪ | hotovo |
 | ☐ | A10 | **Odložené 2. 12., treba raz dokončiť (najneskôr pred predplatným):** „len pre členov“ je iba presmerovanie vo frontende; `zlavy`, archív, história cien a katalóg sú verejne čitateľné. | ⚪ | M |
 | ☐ | A11 | **Odložené 2. 12., treba raz dokončiť:** GitHub repo je verejné (dôvod: Netlify pri súkromnom repe odmietal buildy pre viacerých autorov). V súboroch ani histórii sa kľúče nenašli. | ⚪ | S |
-| ☑ | A12 | `supabase-js` zafixovaný na 2.120.0 s kontrolou integrity; `admin.html` ošetrený (odkazy len http/https, údaje nejdú do JS v atribútoch). Verziu treba občas ručne zvýšiť. | ⚪ | v PR |
+| ☑ | A12 | `supabase-js` zafixovaný na 2.120.0 s kontrolou integrity; `admin.html` ošetrený (odkazy len http/https, údaje nejdú do JS v atribútoch). Verziu treba občas ručne zvýšiť. | ⚪ | hotovo (zlúčené 2. 12.) |
 
 **V poriadku:** vo frontende je len `sb_publishable_` kľúč; anon nevidí `profiles`, `wishlist`, `scraper_produkty`, `nastavenia`, `admin_users`; admin funkcie v DB kontrolujú `is_admin()`.
 
