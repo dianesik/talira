@@ -99,7 +99,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☑ | E2 | Zásady uvádzajú Google Gemini. | 🔴 | hotovo (nasadené 2. 12.) |
 | ☑ | E3 | Doplnení poskytovatelia (Supabase, Netlify, Resend, Google, GoatCounter, Hostcreators). | 🔴 | hotovo (nasadené 2. 12.) |
 | ☑ | E4 | Nefunkčné veci (SMS, upozornenia, predplatné) z dokumentov vypustené. Verzia 1.1. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | E5 | Uvedené meno prevádzkovateľky a info@talira.sk. Adresa a IČO po zápise živnosti. | 🔴 | hotovo (nasadené 2. 12.) |
+| ☑ | E5 | Živnosť (2. 12.): obchodné meno, adresa, IČO, register a inšpektorát SOI doplnené do oboch dokumentov (verzia 1.2). DIČ zatiaľ nie. **Čaká na nasadenie.** | 🔴 | lokálne |
 | ☑ | E6 | Políčko 16+ a súhlas; ukladá sa dátum a verzia. | 🟠 | hotovo (nasadené 2. 12.) |
 | ☑ | E7 | Podmienky zladené so skutočnosťou. | 🟠 | hotovo (nasadené 2. 12.) |
 
@@ -112,37 +112,14 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 
 ### Overiť pred ostrým spustením (s právnikom / po IČO)
 
-- [ ] adresa prevádzkovateľa a IČO (dnes meno a info@talira.sk)
+- [ ] DIČ doplniť, keď ho pridelí daňový úrad (IČ DPH len ak bude)
+- [ ] adresu inšpektorátu SOI overiť na soi.sk
 - [ ] zmluvy o spracúvaní (čl. 28) so Supabase, Netlify, Resend, Google, GoatCounter, Hostcreators
 - [ ] či bezplatná verzia Gemini nepoužíva texty na trénovanie
 - [ ] mechanizmus prenosu mimo EÚ pri jednotlivých poskytovateľoch
 - [ ] región Supabase a lehota záloh
 - [ ] či niektoré kupóny alebo odkazy prinášajú províziu (ak áno, musí to byť uvedené)
 - [ ] predplatné, odstúpenie od zmluvy a platobná brána pred platenou verziou
-
-### Zástupné miesta na doplnenie
-
-- [ ] adresa webu
-- [ ] dátum účinnosti (oba dokumenty)
-- [ ] meno / obchodné meno
-- [ ] adresa sídla / miesta podnikania
-- [ ] IČO, DIČ, IČ DPH
-- [ ] zápis v registri
-- [ ] kontaktný e-mail (a e-mail pre súkromie)
-- [ ] inšpektorát SOI: kraj a adresa
-- [ ] veta o províznych odkazoch (ak budú)
-- [ ] spôsob overovania pôvodnej ceny
-- [ ] predplatné: obdobie, lehota na zrušenie, DPH
-- [ ] formulár na odstúpenie od zmluvy
-- [ ] kontrola odstúpenia právnikom (zákon č. 108/2024 Z. z.)
-- [ ] región Supabase
-- [ ] hosting
-- [ ] poskytovateľ SMS
-- [ ] platobná brána
-- [ ] účtovník / účtovná firma
-- [ ] mechanizmus prenosu mimo EÚ pri každom sprostredkovateľovi
-- [ ] lehota záloh
-- [ ] lehota bezpečnostných záznamov
 
 ## F. UX a vizuál
 
