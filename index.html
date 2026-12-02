@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Talira – overené beauty zľavy od 40 % vyššie.">
+    <meta name="description" content="Talira – zľavy od 40 % zo slovenských e-shopov na jednom mieste.">
     <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
     <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
-    <script src="kategorie.js?v=11"></script>
-    <script src="pas.js?v=2"></script>
+    <script src="kategorie.js?v=12"></script>
+    <script src="pas.js?v=3"></script>
     <script src="ceny.js?v=1"></script>
     <script src="ucet.js" data-chranena></script>
     <script>
@@ -750,7 +750,7 @@
 
 <footer class="paticka">
     <div class="obal paticka-vnutro">
-        <div><h4>Talira</h4><p>Kurátorsky vybrané zľavy prémiových značiek. Overené každé ráno.</p></div>
+        <div><h4>Talira</h4><p>Vybrané zľavy od 40 % na jednom mieste.</p></div>
         <nav>
             <!-- <a href="overene-eshopy.html">Overené e-shopy a nákupy v praxi</a> dočasne skryté (bod 5) -->
             <a href="podmienky.html">Podmienky používania</a>
@@ -1753,7 +1753,7 @@ function otvorDetail(id) {
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             ${klubText(z) ? `<div class="detail-kupon">${esc(klubText(z))}</div>` : ''}
             <div class="detail-info">
-                ${z.created_at ? `<span>Zľavu sme overili <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
+                ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
                 ${maVarianty(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
                 <span>Cenu si pred nákupom skontroluj v košíku e-shopu.</span>
             </div>
@@ -1794,14 +1794,14 @@ async function aiHladat() {
     try {
         const katalog = zlavy.map(z => ({ id: z.id, z: z.znacka || '', n: z.nazov || z.produkt || '', k: z.kategoria || '', c: z.nova_cena, p: z.zlavnene_percento }));
         const { data: rel } = await _supabase.auth.getSession();
-        if (!rel.session) { vys.innerHTML = '<p class="ai-stav">Na hľadanie sa musíte prihlásiť.</p>'; return; }
+        if (!rel.session) { vys.innerHTML = '<p class="ai-stav">Na hľadanie sa musíš prihlásiť.</p>'; return; }
         const r = await fetch('/.netlify/functions/ai-zoznam', {
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + rel.session.access_token },
             body: JSON.stringify({ text, katalog })
         });
         const data = await r.json().catch(() => ({}));
         // prihlásenie / denný limit – hlášku zo servera ukážeme priamo
-        if (r.status === 401 || r.status === 429) { vys.innerHTML = `<p class="ai-stav">${esc(data.error || 'Skúste to neskôr.')}</p>`; return; }
+        if (r.status === 401 || r.status === 429) { vys.innerHTML = `<p class="ai-stav">${esc(data.error || 'Skús to neskôr.')}</p>`; return; }
         if (!r.ok) throw new Error(data.error || ('Chyba ' + r.status));
         aiVykresliVysledky(data.polozky || []);
     } catch (e) {

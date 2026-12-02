@@ -22,7 +22,7 @@
         ] },
         vchod: { zapnuty: true, polozky: [
             { typ: 'zlavy', zap: true, pocet: 10 },
-            { typ: 'text', zap: true, text: 'Overené každé ráno', url: '' },
+            { typ: 'text', zap: true, text: 'Zľavy na jednom mieste', url: '' },
             { typ: 'text', zap: true, text: 'Zľavy od 40 % vyššie', url: '' },
         ] },
     };
