@@ -945,7 +945,7 @@ document.getElementById('pas-stopa').addEventListener('click', e => {
 // ---------------------------------------------------------------
 function vyplnPozdrav() {
     pocitadlo('c-zlavy', zlavy.length);
-    pocitadlo('c-eshopy', new Set([...zlavy, ...akcie].map(x => String(x.eshop || '').toLowerCase()).filter(Boolean)).size);
+    pocitadlo('c-eshopy', new Set(zlavy.map(x => String(x.eshop || '').toLowerCase()).filter(Boolean)).size);
     pocitadlo('c-max', Math.max(0, ...zlavy.map(z => Number(z.zlavnene_percento) || 0)), n => `−${n} %`);
 }
 
@@ -1694,7 +1694,7 @@ function vykresli(posunNaVrch) {
     const mriezka = document.getElementById('mriezka');
     mriezka.innerHTML = zoznam.length
         ? zoznam.slice(0, stav.zobrazene).map((z, i) => karta(z, i)).join('')
-        : `<div class="prazdne"><strong>Nič sme nenašli.</strong>Skús iné slovo alebo uvoľni filtre.<br><button type="button" class="odkaz-ui" style="margin-top:16px" onclick="zrusVsetkyFiltre()">Zrušiť filtre</button></div>`;
+        : `<div class="prazdne"><strong>Nič sme nenašli.</strong>Skús iné slovo alebo uvoľni filtre.<br><button type="button" class="odkaz-ui" style="margin-top:16px" onclick="stav.hladat='';document.getElementById('hladat').value='';zrusVsetkyFiltre()">Zrušiť filtre</button></div>`;
 
     const ukazane = Math.min(stav.zobrazene, zoznam.length);
     document.getElementById('viac').hidden = zoznam.length <= NA_STRANU;

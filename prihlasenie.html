@@ -183,6 +183,11 @@
             width: 100%; aspect-ratio: 1; object-fit: contain; display: block;
             background: #fff; border: 1px solid var(--farba-hairline); border-radius: 8px; margin-bottom: 14px;
         }
+        .foto-cakanie { position: relative; overflow: hidden; }
+        .bk-obrazok.foto-cakanie, .karta-obrazok.foto-cakanie { display: grid; place-items: center; background: var(--farba-plocha, #F4F4F4); }
+        .foto-cakanie span { font-family: var(--font-logo); font-style: italic; font-size: 1.25em; color: #9a9a9a; padding: 0 12px; text-align: center; }
+        .foto-cakanie img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity .35s; }
+        .foto-cakanie img.hotovo { opacity: 1; }
         .bk-eshop {
             font-family: var(--font-ui); font-size: 0.62em; font-weight: 600; letter-spacing: var(--tracking-stitok);
             text-transform: uppercase; color: var(--farba-textu-jemny);
@@ -712,8 +717,12 @@ function dnes() {
 }
 function obrazok(z, trieda) {
     const url = String(z.obrazok_url || '').trim();
-    if (!url) return `<div class="${trieda}"></div>`;
-    return `<img class="${trieda}" src="${esc(url)}" alt="${esc(z.produkt)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;${trieda}&quot;></div>'">`;
+    const produkt = String(z.produkt || '');
+    const pred = produkt.split(' - ')[0].trim();
+    const znacka = z.znacka || (pred && pred !== produkt.trim() ? pred : produkt.trim().split(/\s+/)[0]) || 'Talira';
+    // karty v balíčku sú hneď na obrazovke, preto sa nenačítavajú „lenivo“
+    const img = url ? `<img src="${esc(url)}" alt="${esc(z.produkt)}" loading="${trieda === 'bk-obrazok' ? 'eager' : 'lazy'}" onload="this.classList.add('hotovo')" onerror="this.remove()">` : '';
+    return `<div class="${trieda} foto-cakanie"><span aria-hidden="true">${esc(znacka)}</span>${img}</div>`;
 }
 function hlaska(id, text, typ = 'chyba') {
     const el = document.getElementById(id);
@@ -916,7 +925,7 @@ async function nacitajData() {
         _supabase.from('eshop_akcie').select('eshop').or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true'),
         _supabase.rpc('get_public_settings')
     ]);
-    const pocetEshopov = new Set([...(eshopyZliav.data || []), ...(akcieEshopy.data || [])].map(r => String(r.eshop || '').trim().toLowerCase()).filter(Boolean)).size;
+    const pocetEshopov = new Set((eshopyZliav.data || []).map(r => String(r.eshop || '').trim().toLowerCase()).filter(Boolean)).size;
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
 
     const akt = (aktivne.data || []).filter(z => z.produkt && z.nova_cena && !jePanske(z));

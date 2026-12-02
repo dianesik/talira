@@ -485,7 +485,7 @@ function pocitadlo(id, cielove, format = n => String(n)) {
 // NAČÍTANIE – iba skončené (je_aktivna = false alebo platna_do < dnes)
 // ---------------------------------------------------------------
 const jeAktivna = x => !(x.je_aktivna === false || (x.platna_do && x.platna_do < dnes()));
-async function skoncene(tabulka) {
+async function skoncene(tabulka, priPrvej) {
     const vysledky = [];
     for (let p = 0; ; p++) {
         let res = await _supabase.from(tabulka).select('*').or(`je_aktivna.eq.false,platna_do.lt.${dnes()}`)
@@ -493,20 +493,24 @@ async function skoncene(tabulka) {
         if (res.error) { console.error(tabulka, res.error.message); break; }
         vysledky.push(...(res.data || []));
         if ((res.data || []).length < 1000) break;
+        if (p === 0 && priPrvej) priPrvej(vysledky.filter(x => !jeAktivna(x)));
     }
     return vysledky.filter(x => !jeAktivna(x));
 }
 
 async function nacitaj() {
     urlDoStav();
+    const naZlavy = zl => zl.filter(z => z.produkt).map(z => ({ ...z, _kat: KAT.hlavna(z.kategoria) || 'ostatné', _pod: KAT.podkat(z.podkategoria), _usetrilo: usetrilo(z), ...rozdelNazov(z.produkt) }));
+    // karty ukážeme už po prvej dávke; súhrnné čísla až keď je načítané všetko
+    const prvaDavka = zl => { zlavy = naZlavy(zl); vykresli(); };
     const [lg, zl, ak, nast] = await Promise.all([
         _supabase.from('eshopy').select('*'),
-        skoncene('zlavy'),
+        skoncene('zlavy', prvaDavka),
         skoncene('eshop_akcie'),
         _supabase.rpc('get_public_settings'),
     ]);
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
-    zlavy = zl.filter(z => z.produkt).map(z => ({ ...z, _kat: KAT.hlavna(z.kategoria) || 'ostatné', _pod: KAT.podkat(z.podkategoria), _usetrilo: usetrilo(z), ...rozdelNazov(z.produkt) }));
+    zlavy = naZlavy(zl);
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
 
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
