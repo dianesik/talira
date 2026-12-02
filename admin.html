@@ -2368,7 +2368,10 @@
     const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
     const pod = document.getElementById('nav-pod');
     try {
-      const r = await fetch('/.netlify/functions/navstevy');
+      const { data: rel } = await _supabase.auth.getSession();
+      const r = await fetch('/.netlify/functions/navstevy', {
+        headers: rel.session ? { Authorization: 'Bearer ' + rel.session.access_token } : {}
+      });
       const d = await r.json().catch(function () { return {}; });
       if (!r.ok) throw new Error(d.error || ('chyba ' + r.status));
       set('nav-dnes', d.dnes); set('nav-7', d.t7); set('nav-30', d.t30);
@@ -2647,7 +2650,8 @@
       errEl.style.display = 'block';
       return;
     }
-    zobrazAdminRozhranie();
+    // Účet bez admin práv odhlásime (len v tomto prehliadači)
+    if (!(await zobrazAdminRozhranie())) await _supabase.auth.signOut({ scope: 'local' });
   }
 
   async function nacitajProfilAdmina() {
@@ -2681,7 +2685,16 @@
     return _loga[(eshop || '').toLowerCase()] || null;
   }
 
+  // Rozhranie sa ukáže len účtu z admin_users (dáta navyše chráni RLS v databáze)
   async function zobrazAdminRozhranie() {
+    const { data: jeAdmin, error: chybaAdmin } = await _supabase.rpc('is_admin');
+    if (chybaAdmin || jeAdmin !== true) {
+      document.getElementById('login-box').style.display = 'block';
+      const err = document.getElementById('login-error');
+      err.textContent = chybaAdmin ? 'Nepodarilo sa overiť oprávnenie. Skúste to znova.' : 'Tento účet nemá prístup do administrácie.';
+      err.style.display = 'block';
+      return false;
+    }
     document.getElementById('login-wrap').style.display = 'none';
     document.getElementById('admin-obsah').style.display = 'block';
     prepniSekciu('sekcia-prehlad');
@@ -2690,6 +2703,7 @@
     nacitajStatistiky();
     _initDragSelect();
     _nacitajKategorieDoDB();
+    return true;
   }
 
   async function odhlasit() {

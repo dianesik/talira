@@ -1790,11 +1790,15 @@ async function aiHladat() {
     vys.innerHTML = '<p class="ai-stav">Prehľadávam dnešné zľavy…</p>';
     try {
         const katalog = zlavy.map(z => ({ id: z.id, z: z.znacka || '', n: z.nazov || z.produkt || '', k: z.kategoria || '', c: z.nova_cena, p: z.zlavnene_percento }));
+        const { data: rel } = await _supabase.auth.getSession();
+        if (!rel.session) { vys.innerHTML = '<p class="ai-stav">Na hľadanie sa musíte prihlásiť.</p>'; return; }
         const r = await fetch('/.netlify/functions/ai-zoznam', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + rel.session.access_token },
             body: JSON.stringify({ text, katalog })
         });
         const data = await r.json().catch(() => ({}));
+        // prihlásenie / denný limit – hlášku zo servera ukážeme priamo
+        if (r.status === 401 || r.status === 429) { vys.innerHTML = `<p class="ai-stav">${esc(data.error || 'Skúste to neskôr.')}</p>`; return; }
         if (!r.ok) throw new Error(data.error || ('Chyba ' + r.status));
         aiVykresliVysledky(data.polozky || []);
     } catch (e) {
