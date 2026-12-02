@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAlzaDetail, parseNotinoDetail, vyhodnotZmenu, poistka } from '../src/recheck.js';
+import { parseAlzaDetail, parseAlzaKupony, parseNotinoDetail, vyhodnotZmenu, poistka } from '../src/recheck.js';
+import { naDeaktivaciu, smieAktualizovat } from '../src/sync-pravidla.js';
 
 test('Notino: signál ukončeného predaja len z viditeľného elementu', () => {
   // text v prekladovom slovníku stránky nie je signál
@@ -36,7 +37,7 @@ test('vyhodnotenie zmeny', () => {
   assert.equal(vyhodnotZmenu(zlava, { dostupne: true, cena: 14 }).akcia, 'stiahni');
   // cena klesla → aktualizuj
   assert.equal(vyhodnotZmenu(zlava, { dostupne: true, cena: 8 }).akcia, 'aktualizuj');
-  // kupón alebo odtiene: len dostupnosť
+  // kupón bez informácie o kupónoch zo stránky, alebo odtiene: len dostupnosť
   assert.equal(vyhodnotZmenu({ ...zlava, kupon_kod: 'K' }, { dostupne: true, cena: 19 }).akcia, 'bez_zmeny');
   assert.equal(vyhodnotZmenu({ ...zlava, varianty: [{}] }, { dostupne: true, cena: 19 }).akcia, 'bez_zmeny');
   // podozrivo nízka cena = chyba čítania
@@ -76,4 +77,29 @@ test('vyhodnotZmenu: lenDostupnost nestiahne zľavu kvôli cene inej veľkosti',
   const z = { nova_cena: 40, povodna_cena: 100, zlavnene_percento: 60 };
   assert.equal(vyhodnotZmenu(z, { dostupne: true, cena: 90, lenDostupnost: true }).akcia, 'bez_zmeny');
   assert.equal(vyhodnotZmenu(z, { dostupne: false, cena: 90, lenDostupnost: true }).akcia, 'stiahni');
+});
+
+test('Alza kupón: cena po kóde sa počíta z ceny na stránke', () => {
+  const html = '<div>Získajte zľavu 50 % s kódom <b>ALZADNI50</b>. Kliknite</div><script>zľavu 90 % s kódom INY</script>';
+  assert.deepEqual(parseAlzaKupony(html), [{ kod: 'ALZADNI50', percento: 50 }]);
+  const kupony = parseAlzaKupony(html);
+  const z = { kupon_kod: 'ALZADNI50', nova_cena: 41.85, povodna_cena: 83.69, zlavnene_percento: 50 };
+  const v = cena => vyhodnotZmenu(z, { dostupne: true, cena, kupony });
+  assert.equal(v(83.69).akcia, 'bez_zmeny');
+  assert.deepEqual(v(90).patch, { nova_cena: 45, zlavnene_percento: 46 });
+  assert.equal(v(110).akcia, 'stiahni'); // 55 € z 83,69 € = 34 %
+  assert.equal(vyhodnotZmenu(z, { dostupne: true, cena: 83.69, kupony: [] }).dovod, 'kupon_neplati');
+});
+
+test('sync: poistka proti hromadnému vypnutiu a bez samovoľného zapínania', () => {
+  const zlavy = Array.from({ length: 40 }, (_, i) => ({ id: i, odkaz_url: 'u' + i, je_aktivna: true }));
+  const davka = n => new Set(zlavy.slice(0, n).map(z => z.odkaz_url));
+  assert.deepEqual(naDeaktivaciu(zlavy, davka(35)).ids, [35, 36, 37, 38, 39]);
+  const stop = naDeaktivaciu(zlavy, davka(5));
+  assert.deepEqual(stop.ids, []);
+  assert.ok(stop.stop);
+  assert.equal(naDeaktivaciu(zlavy, davka(5), { povolHromadne: true }).ids.length, 35);
+  assert.equal(smieAktualizovat({ je_aktivna: false }), false);
+  assert.equal(smieAktualizovat({ je_aktivna: false }, { obnov: true }), true);
+  assert.equal(smieAktualizovat({ je_aktivna: true }), true);
 });
