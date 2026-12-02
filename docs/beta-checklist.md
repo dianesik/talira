@@ -165,7 +165,7 @@ Prejdené: vstupná stránka (mobil, notebook), index a archív (náhľad bez pr
 |---|---|---|---|---|
 | ☑ | G1 | „Napíš nám“ + zoznam v admine; SQL spustené. | 🔴 | hotovo (nasadené 2. 12.) |
 | ☐ | G2 | GoatCounter skript na stránkach je. Pozrieť v admine, aký dôvod ukazuje pri návštevnosti. | 🟠 | čaká na teba |
-| ☐ | G3 | Zálohy DB: overiť v Supabase, aké sú, a pred prvou zmenou schémy spraviť export. | 🔴 | S |
+| ☐ | G3 | **Vrátiť sa neskôr (2. 12.):** zálohy databázy. Supabase zálohy sú platené; návrh: vlastný skript, ktorý raz týždenne stiahne tabuľky do priečinka mimo gitu a drží posledných 8. Neskôr automaticky s nočným behom. | 🟠 | S |
 
 ## Čo čaká na rozhodnutie
 
