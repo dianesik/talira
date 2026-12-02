@@ -1,10 +1,12 @@
-| ☐ | C6 | „Späť“ a logo z Podmienok a Zásad vedú prihlásených na zľavy. Kód hotový. | 🟠 | čaká na merge || ☐ | C5 | Úprava osobných údajov aj zmena hesla v „Môj účet“. Kód hotový (`feat/registracia-a-ucet`). | 🔴 | čaká na merge || ☐ | C4 | Zrušenie účtu v „Môj účet“. Kód hotový, **treba spustiť `20261202_zrusenie_uctu.sql`** a vyskúšať so skúšobným účtom. | 🔴 | čaká || ☐ | C8 | Registrácia: meno, e-mail, heslo + potvrdenie 16+ a podmienok. Hotové vo vetve `feat/registracia-a-ucet`, netestované so skutočnou registráciou. | 🔴 | čaká na merge || ☐ | C5 | Osobné údaje sa v „Môj účet“ dajú upraviť aj zmazať (vetva `feat/registracia-a-ucet`). **Ostáva:** zmena hesla v účte. | 🔴 | čaká na merge |# Talira – checklist pred uzavretou betou
+| ☑ | C8 | Kratšia registrácia (meno, e-mail, heslo, potvrdenie). Vyskúšané 2. 12. (PR #21). | 🔴 | hotovo || ☑ | C6 | „Späť“ z Podmienok a Zásad vedie prihlásených na zľavy. Nasadené (PR #21). | 🟠 | hotovo || ☑ | C5 | Úprava osobných údajov a zmena hesla v „Môj účet“. Nasadené (PR #21). | 🔴 | hotovo || ☑ | C4 | Zrušenie účtu v „Môj účet“. Nasadené a vyskúšané 2. 12. (PR #21). | 🔴 | hotovo || ☐ | C6 | „Späť“ a logo z Podmienok a Zásad vedú prihlásených na zľavy. Kód hotový. | 🟠 | čaká na merge || ☐ | C5 | Úprava osobných údajov aj zmena hesla v „Môj účet“. Kód hotový (`feat/registracia-a-ucet`). | 🔴 | čaká na merge || ☐ | C4 | Zrušenie účtu v „Môj účet“. Kód hotový, **treba spustiť `20261202_zrusenie_uctu.sql`** a vyskúšať so skúšobným účtom. | 🔴 | čaká || ☐ | C8 | Registrácia: meno, e-mail, heslo + potvrdenie 16+ a podmienok. Hotové vo vetve `feat/registracia-a-ucet`, netestované so skutočnou registráciou. | 🔴 | čaká na merge || ☐ | C5 | Osobné údaje sa v „Môj účet“ dajú upraviť aj zmazať (vetva `feat/registracia-a-ucet`). **Ostáva:** zmena hesla v účte. | 🔴 | čaká na merge |# Talira – checklist pred uzavretou betou
 
 Audit z 2. 12. 2026, `master` = `origin/master` = `7b991a1`. Pri audite sa nemenil kód ani databáza (z DB sa len čítalo). Pribudol iba tento súbor.
 
 > Blok A je hotový (PR #18, #19). Odložené: A10 a A11.
 
 **Hosting:** Netlify (`netlify.toml`, `netlify/functions`, DNS `www.talira.sk` → `bohatibezpenazi.netlify.app`).
+
+**Nasadzovanie (od 2. 12.):** commity len lokálne, jedno spoločné zlúčenie na konci (Netlify kredity: 15 za produkčné nasadenie).
 
 **Závažnosť:** 🔴 blokuje betu · 🟠 dôležité · ⚪ neskôr
 **Odhad práce:** S = do 1 h · M = pol dňa · L = 1–2 dni
