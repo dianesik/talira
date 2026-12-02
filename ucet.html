@@ -65,6 +65,7 @@
         .udaje button { grid-column: 1 / -1; justify-self: start; font-family: var(--font-ui); font-size: 0.72em; font-weight: 600; padding: 12px 22px; border-radius: var(--radius-tlacidlo); border: none; background: #000; color: #fff; cursor: pointer; }
         .udaje button:disabled { opacity: .5; cursor: wait; }
         @media (max-width: 600px) { .udaje { grid-template-columns: 1fr; } }
+        .udaje button.nebezpecne { background: #fff; color: #9b0049; border: 1.5px solid #9b0049; }
         .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 120; background: #000; color: #fff; font-size: 0.88em; padding: 12px 18px; border-radius: 40px; transition: opacity .25s, transform .25s; pointer-events: none; }
         .toast.zobrazeny { opacity: 1; transform: translate(-50%, 0); }
         .pref-chip:focus-visible, .odkaz-ui:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
@@ -131,6 +132,24 @@
         </form>
     </section>
 
+    <section class="sekcia">
+        <h2>Zmena <span class="kurziva">hesla</span></h2>
+        <form class="udaje" id="heslo-forma">
+            <label>Nové heslo<input type="password" id="h-nove" autocomplete="new-password" minlength="8" required></label>
+            <label>Nové heslo ešte raz<input type="password" id="h-znova" autocomplete="new-password" minlength="8" required></label>
+            <button type="submit" id="h-ulozit">Zmeniť heslo</button>
+        </form>
+    </section>
+
+    <section class="sekcia">
+        <h2>Zrušenie <span class="kurziva">účtu</span></h2>
+        <p class="sekcia-popis">Účet sa zmaže natrvalo aj s profilom, wishlistom, nákupným zoznamom a preferenciami. Nedá sa to vrátiť. Na potvrdenie napíšte slovo ZRUŠIŤ.</p>
+        <form class="udaje" id="zrusit-forma">
+            <label>Potvrdenie<input type="text" id="z-potvrdenie" autocomplete="off" required></label>
+            <button type="submit" id="z-zrusit" class="nebezpecne">Natrvalo zrušiť účet</button>
+        </form>
+    </section>
+
     <div class="nastavenie-info">Výber kategórií a značiek sa ukladá automaticky. Podľa týchto preferencií ti budeme vyberať zľavy a vieme ti dať vedieť, keď zlacnie niečo z tvojich značiek.</div>
 </main>
 
@@ -165,6 +184,33 @@ document.getElementById('udaje-forma').addEventListener('submit', async e => {
     const { data, error } = await _supabase.from('profiles').update(zmena).eq('id', pouzivatel).select('id');
     btn.disabled = false;
     toast(error || !data || !data.length ? 'Nepodarilo sa uložiť.' : 'Údaje sú uložené.');
+});
+
+// ---- HESLO ----
+document.getElementById('heslo-forma').addEventListener('submit', async e => {
+    e.preventDefault();
+    const nove = document.getElementById('h-nove').value;
+    if (nove !== document.getElementById('h-znova').value) { toast('Heslá sa nezhodujú.'); return; }
+    const btn = document.getElementById('h-ulozit');
+    btn.disabled = true;
+    const { error } = await _supabase.auth.updateUser({ password: nove });
+    btn.disabled = false;
+    if (error) { toast(/different|same/i.test(error.message) ? 'Nové heslo musí byť iné ako staré.' : 'Heslo sa nepodarilo zmeniť.'); return; }
+    e.target.reset();
+    toast('Heslo je zmenené.');
+});
+
+// ---- ZRUŠENIE ÚČTU ----
+// Maže databázová funkcia zrusit_moj_ucet (migrácia 20261202_zrusenie_uctu) – vždy len vlastný účet.
+document.getElementById('zrusit-forma').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (document.getElementById('z-potvrdenie').value.trim().toUpperCase() !== 'ZRUŠIŤ') { toast('Na potvrdenie napíšte ZRUŠIŤ.'); return; }
+    const btn = document.getElementById('z-zrusit');
+    btn.disabled = true;
+    const { error } = await _supabase.rpc('zrusit_moj_ucet');
+    if (error) { btn.disabled = false; toast('Účet sa nepodarilo zrušiť.'); return; }
+    await _supabase.auth.signOut({ scope: 'local' });
+    window.location.href = 'prihlasenie.html';
 });
 
 // Zoznamy vykreslíme hneď; výber používateľa doplníme, keď sa prihlásenie potvrdí.
