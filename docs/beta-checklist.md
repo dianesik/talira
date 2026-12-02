@@ -57,7 +57,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 |---|---|---|---|---|
 | ☐ | B1 | **Odložené (rozhodnutie 2. 12.).** Nočný beh nebeží: úlohy boli jednorazové. | 🔴 | M |
 | ☐ | B2 | **Vypredané zľavy nikto nestrháva**, keďže recheck sa nespúšťa. | 🔴 | S (po B1) |
-| ☐ | B3 | Recheck pri Alza kupóne teraz prepočíta cenu po kóde a stiahne zľavu pod 40 % alebo s neplatným kódom. Kód hotový, čaká na zlúčenie. | 🔴 | v PR |
+| ☑ | B3 | Recheck pri Alza kupóne prepočíta cenu po kóde a stiahne zľavu pod 40 % alebo s neplatným kódom. PR #20. | 🔴 | hotovo |
 | ☐ | B4 | Upozornenia e-mailom nefungujú: v `scraper/.env` chýba `SMTP_USER`/`SMTP_PASS`. Alert ostane len ako súbor. | 🔴 | S (heslo aplikácie zadá majiteľka účtu) |
 | ☐ | B5 | Poistka nezachytí, ak nočná úloha vôbec nezačne (vypnutý PC). Chýba kontrola „posledný úspešný beh“. | 🟠 | M |
 | ☐ | B6 | `AUTO_PUBLISH` je **vypnuté** (v `.env` nie je). Nové produkty sa publikujú ručne; 56 Vivantis čaká v stave `new`. Rozhodnúť, či pre betu ostane ručné publikovanie (odporúčam áno). | 🟠 | S |
@@ -66,8 +66,8 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☐ | B9 | 2 dvojice rovnaký e-shop + názov (rôzne URL), skontrolovať ručne. | 🟠 | S |
 | ☐ | B10 | Vivantis počíta zľavu z odporúčanej ceny výrobcu. **Cieľ (2. 12.):** nepoužívať ju, ale porovnávať s priemernou cenou toho istého produktu z viacerých e-shopov. Dovtedy treba rozhodnúť, ako s Vivantis zľavami. | 🔴 | L |
 | ☐ | B11 | Alza: 357 z 456 zliav platí len s kódom `ALZADNI50` do 23. 12. Po tomto dni ostane približne 99 zliav (a menej, ak sa nebude scrapovať). | 🔴 | rozhodnutie |
-| ☐ | B12 | Notino: ukladanie beží bez chyby. Zľavy z 30. 11. sú dnes neaktívne a čakajúce produkty v skeneri zmizli, bez stopy v histórii (admin, sync alebo SQL). **Treba potvrdiť, či išlo o ručný zásah.** | 🟠 | čaká |
-| ☐ | B13 | Sync dostal poistku (nad 30 % nevypne nič) a nezapína neaktívne zľavy. Pôvodne by zapol asi 1750 skončených. Kód hotový, čaká na zlúčenie. Pozn.: ceny po recheck stále prepíše staršou cenou zo skenera. | 🟠 | v PR |
+| ☑ | B12 | Neaktívne Notino zľavy boli ručné upratovanie v admine (potvrdené 2. 12.). Pozn.: schválený produkt, ktorý scraper znova nájde so zľavou od 40 %, sa zapne sám. | 🟠 | vysvetlené |
+| ☑ | B13 | Sync má poistku a nezapína neaktívne zľavy (PR #20). Pozn.: ceny po recheck ešte prepíše staršou cenou zo skenera. | 🟠 | hotovo |
 | ☐ | B14 | 18 zliav Teta má platnosť do 2. 12. a bez behu scrapera sa neobnovia. | 🟠 | vyrieši B1 |
 | ☐ | B15 | Porovnanie s vlastnou históriou cien (30 dní) neexistuje. | ⚪ | L |
 
