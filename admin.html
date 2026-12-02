@@ -1704,6 +1704,8 @@
             <div class="card">
               <div class="card-title">Najčastejšie vo wishlistoch</div>
               <div id="ucty-top-wishlist"><div class="td-muted" style="font-size:13px">Načítavam…</div></div>
+              <div class="card-title" style="margin-top:22px">Spätná väzba</div>
+              <div id="ucty-vazba"><div class="td-muted" style="font-size:13px">Načítavam…</div></div>
             </div>
           </div>
         </section>
@@ -2382,8 +2384,29 @@
     }
   }
 
+  async function nacitajVazbu() {
+    const el = document.getElementById('ucty-vazba');
+    const hlaska = t => { el.innerHTML = '<div class="td-muted" style="font-size:13px">' + escU(t) + '</div>'; };
+    const { data, error } = await _supabase.from('spatna_vazba').select('id, sprava, stranka, vybavene, created_at').order('created_at', { ascending: false }).limit(100);
+    if (error) { hlaska('Nenačítané. Je spustená migrácia 20261202_spatna_vazba.sql?'); return; }
+    if (!data.length) { hlaska('Zatiaľ žiadne správy.'); return; }
+    el.innerHTML = data.map(r => `
+      <div style="border-top:1px solid var(--border);padding:10px 0;${r.vybavene ? 'opacity:.55;' : ''}">
+        <div style="font-size:13px;white-space:pre-wrap;word-break:break-word">${escU(r.sprava)}</div>
+        <div class="td-muted" style="font-size:11px;margin-top:4px">${escU(casU(r.created_at))} · ${escU(r.stranka || '')}</div>
+        <button type="button" class="btn-secondary btn-sm" style="margin-top:6px" data-vazba="${Number(r.id)}" data-vybavene="${r.vybavene ? 1 : 0}">${r.vybavene ? 'Znova otvoriť' : 'Vybavené'}</button>
+      </div>`).join('');
+    el.querySelectorAll('[data-vazba]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      const { error: chyba } = await _supabase.from('spatna_vazba').update({ vybavene: b.dataset.vybavene !== '1' }).eq('id', Number(b.dataset.vazba));
+      if (chyba) { zobrazToast('Chyba: ' + chyba.message, 'danger'); b.disabled = false; return; }
+      nacitajVazbu();
+    }));
+  }
+
   async function nacitajUcty() {
     nacitajNavstevnost();
+    nacitajVazbu();
     const [u, t] = await Promise.all([
       _supabase.rpc('admin_prehlad_uctov'),
       _supabase.rpc('admin_top_wishlist', { limit_pocet: 10 })
