@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin | Talira</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
@@ -2378,7 +2378,7 @@
       if (pod) { pod.textContent = 'GoatCounter · živé'; pod.title = ''; }
     } catch (e) {
       set('nav-dnes', '—'); set('nav-7', '—'); set('nav-30', '—');
-      if (pod) { pod.textContent = 'Nastav GOATCOUNTER_API_TOKEN'; pod.title = String(e.message || ''); }
+      if (pod) { pod.textContent = 'Nenačítané: ' + String(e.message || 'neznáma chyba').slice(0, 160); pod.title = String(e.message || ''); }
     }
   }
 
@@ -3056,7 +3056,7 @@
       '<div class="ak-check" onclick="event.stopPropagation();toggleVyberAkciu(' + a.id + ')">&#10003;</div>' +
       '<div class="ak-hlavicka">' +
         (logoUrl
-          ? '<div class="ak-eshop-logo" style="padding:4px;"><img src="' + _escHtml(logoUrl) + '" style="width:100%;height:100%;object-fit:contain;" alt="" loading="lazy" onerror="this.parentElement.innerHTML=\'' + _escHtml(inicialy) + '\'"></div>'
+          ? '<div class="ak-eshop-logo" style="padding:4px;"><img src="' + _escHtml(logoUrl) + '" style="width:100%;height:100%;object-fit:contain;" alt="" loading="lazy" data-ini="' + _escHtml(inicialy) + '" onerror="this.parentElement.textContent=this.dataset.ini"></div>'
           : '<div class="ak-eshop-logo">' + _escHtml(inicialy) + '</div>') +
         '<div class="ak-eshop-info">' +
           '<div class="ak-eshop-nazov">' + _escHtml(a.eshop || '') + '</div>' +
@@ -3077,7 +3077,7 @@
       '</div>' : '') +
       '<div class="ak-akcie">' +
         '<button class="btn-icon" onclick="event.stopPropagation();upravAkciu(' + a.id + ')" title="Upraviť">&#9998;</button>' +
-        (a.odkaz_url ? '<button class="btn-icon" onclick="event.stopPropagation();window.open(\'' + _escHtml(a.odkaz_url) + '\',\'_blank\')" title="Otvoriť odkaz">&#8599;</button>' : '') +
+        (_bezpecnaUrl(a.odkaz_url) ? '<button class="btn-icon" data-url="' + _escHtml(_bezpecnaUrl(a.odkaz_url)) + '" onclick="event.stopPropagation();window.open(this.dataset.url,\'_blank\',\'noopener\')" title="Otvoriť odkaz">&#8599;</button>' : '') +
         '<button class="btn-icon" onclick="event.stopPropagation();prepniStavAkcie(' + a.id + ',' + akt + ',this)" title="' + (akt ? 'Vypnúť' : 'Aktivovať') + '">' + (akt ? '&#9646;&#9646;' : '&#9654;') + '</button>' +
         '<button class="btn-icon danger" onclick="event.stopPropagation();vymazAkciu(' + a.id + ',this)" title="Zmazať">&#128465;</button>' +
       '</div>';
@@ -3212,7 +3212,13 @@
   }
 
   function _escHtml(s) {
-    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  /* Do odkazov púšťame len http(s) – nie javascript: a podobné */
+  function _bezpecnaUrl(u) {
+    u = String(u || '').trim();
+    return /^https?:\/\//i.test(u) ? u : '';
   }
 
   /* ═══════════ PRODUKTY ═══════════ */
@@ -4014,7 +4020,7 @@
         var foto = r.obrazok
           ? '<img src="' + _escHtml(r.obrazok) + '" loading="lazy" alt="" onerror="this.style.display=\'none\'">' : '';
         var nazov = _escHtml(r.nazov || '');
-        if (r.url) nazov = '<a class="sk-var-link" href="' + _escHtml(r.url) + '" target="_blank" rel="noopener">' + nazov + '</a>';
+        if (_bezpecnaUrl(r.url)) nazov = '<a class="sk-var-link" href="' + _escHtml(_bezpecnaUrl(r.url)) + '" target="_blank" rel="noopener">' + nazov + '</a>';
         return '<div class="sk-var-riadok"><div class="sk-var-foto">' + foto + '</div>' +
           '<div class="sk-var-nazov">' + nazov + '</div>' +
           '<div class="sk-var-cena"><b>' + cena(r.nova) + '</b>' + (r.stara ? '<s>' + cena(r.stara) + '</s>' : '') + '</div></div>';
@@ -4070,7 +4076,7 @@
         '<div class="sk-akcie' + (x.odkaz_url ? ' sk-akcie-4' : '') + '">' +
           pubBtnHtml +
           '<button class="sk-btn sk-btn-rej"' + (mozeZam ? '' : ' disabled') + '>&#10005; Zam.</button>' +
-          (x.odkaz_url ? '<a class="sk-btn sk-btn-link" href="' + _escHtml(x.odkaz_url) + '" target="_blank" rel="noopener" title="Otvoriť produkt">&#8599;</a>' : '') +
+          (_bezpecnaUrl(x.odkaz_url) ? '<a class="sk-btn sk-btn-link" href="' + _escHtml(_bezpecnaUrl(x.odkaz_url)) + '" target="_blank" rel="noopener" title="Otvoriť produkt">&#8599;</a>' : '') +
           '<button class="sk-btn sk-btn-edit" title="Upraviť">&#9998;</button>' +
         '</div>' +
       '</div>' +
