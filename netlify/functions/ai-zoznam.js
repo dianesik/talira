@@ -1,10 +1,11 @@
 // AI nákupný zoznam – serverless proxy pre Gemini.
 // Kľúč je LEN na serveri (Netlify → Site settings → Environment variables):
 //   GEMINI_API_KEY   = kľúč z Google AI Studio (povinné)
-//   GEMINI_MODEL     = model (voliteľné, default gemini-2.0-flash-lite – lacný)
+//   GEMINI_MODEL     = model (voliteľné; skúša sa prvý, potom záložné z MODELY)
 // Frontend pošle POST { text, katalog:[{id,z,n,k,c,p}] } a dostane { polozky:[{hladane,navrhy:[id]}] }.
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash-lite';
+// Google staršie modely vypína, preto prvý je alias „latest“ a ďalšie sú záloha.
+const MODELY = [process.env.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-flash-latest'].filter(Boolean);
 
 const { json, tokenZ, rpc } = require('../lib/supabase');
 
@@ -44,27 +45,32 @@ exports.handler = async function (event) {
     'Ak sa na niečo nič nehodí, nechaj "navrhy" prázdne pole.\n\n' +
     'POUŽÍVATEĽ CHCE:\n' + text + '\n\nKATALÓG:\n' + kat;
 
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + encodeURIComponent(key);
+  const telo = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+  });
 
-  let r;
-  try {
-    r = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-      })
-    });
-  } catch (e) {
-    return json(502, { error: 'Nepodarilo sa spojiť s AI.' });
-  }
-
-  if (!r.ok) {
+  // Model nedostupný (404) alebo preťažený (429/5xx) → skúsi sa ďalší
+  let r = null;
+  for (const model of MODELY) {
+    try {
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: telo
+      });
+    } catch (e) {
+      console.error('Gemini', model, 'spojenie zlyhalo');
+      r = null;
+      continue;
+    }
+    if (r.ok) break;
     const t = await r.text().catch(function () { return ''; });
-    console.error('Gemini', r.status, t.slice(0, 300)); // detail len do logu funkcie
-    return json(502, { error: 'AI odpovedala chybou.' });
+    console.error('Gemini', model, r.status, t.slice(0, 300)); // detail len do logu funkcie
+    if (r.status !== 404 && r.status !== 429 && r.status < 500) break;
   }
+  if (!r) return json(502, { error: 'Nepodarilo sa spojiť s AI.' });
+  if (!r.ok) return json(502, { error: 'AI odpovedala chybou.' });
 
   const data = await r.json().catch(function () { return null; });
   const out = data && data.candidates && data.candidates[0] && data.candidates[0].content

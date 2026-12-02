@@ -33,6 +33,12 @@ const bezAI = () => assert(!volania.some(u => u.includes('generativelanguage')),
   siet(); assert.strictEqual((await ai(poziadavka('t'))).statusCode, 200);
   siet({ gemini: 500 }); const chyba = await ai(poziadavka('t')); assert.strictEqual(chyba.statusCode, 502); assert(!chyba.body.includes('TAJNY'));
 
+  // vypnutý model → skúsi sa ďalší
+  siet(); const zaklad = global.fetch; let pokus = 0;
+  global.fetch = async url => (url.includes('generativelanguage') && ++pokus === 1)
+    ? { ok: false, status: 404, text: async () => 'model is no longer available' } : zaklad(url);
+  assert.strictEqual((await ai(poziadavka('t'))).statusCode, 200); assert.strictEqual(pokus, 2);
+
   siet(); assert.strictEqual((await nav({ headers: {} })).statusCode, 401); assert.strictEqual(volania.length, 0);
   siet({ rpcData: false }); assert.strictEqual((await nav({ headers: { authorization: 'Bearer t' } })).statusCode, 403); assert.strictEqual(volania.length, 1);
   siet(); assert.strictEqual((await nav({ headers: { authorization: 'Bearer t' } })).statusCode, 200);
