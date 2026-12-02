@@ -7,8 +7,9 @@
     <title>Talira | Čo už skončilo</title>
     <link rel="canonical" href="https://talira.sk/archiv.html">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
-    <script src="kategorie.js?v=10"></script>
+    <script src="kategorie.js?v=11"></script>
     <script src="pas.js?v=2"></script>
+    <script src="ceny.js?v=1"></script>
     <script src="ucet.js" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -429,7 +430,7 @@ const maVarianty = z => Array.isArray(z.varianty) && z.varianty.length > 0;
 const sklon = (n, a, b, c) => n === 1 ? a : n > 1 && n < 5 ? b : c;
 // Dátum skončenia poznáme len z platna_do (ak už uplynul)
 const datumKonca = x => x.platna_do && x.platna_do < dnes() ? new Date(x.platna_do).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' }) : '';
-const usetrilo = z => (!maVarianty(z) && z.povodna_cena && z.nova_cena) ? Math.max(0, Number(z.povodna_cena) - Number(z.nova_cena)) : 0;
+const usetrilo = z => (!maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Math.max(0, Number(z.povodna_cena) - Number(z.nova_cena)) : 0;
 
 function rozdelNazov(produkt) {
     const t = String(produkt || '').trim();
@@ -593,6 +594,7 @@ function karta(z, i) {
             <div class="karta-nazov">${esc(z.nazov)}</div>
             <div class="karta-ceny">
                 <div class="ceny-riadok"><span class="cena">${maVarianty(z) ? 'od ' : ''}${eur(z.nova_cena)}</span>${z.povodna_cena ? `<span class="cena-stara">${eur(z.povodna_cena)}</span>` : ''}</div>
+                ${TaliraCeny.popis(z)}
                 ${z._usetrilo >= 1 ? `<span class="usetrit">Dalo sa ušetriť ${eurCele(z._usetrilo)}</span>` : ''}
             </div>
         </div>
@@ -668,6 +670,7 @@ function otvorDetail(id) {
                 <span class="cena">${maVarianty(z) ? 'od ' : ''}${eur(z.nova_cena)}</span>
                 ${z.povodna_cena ? `<span class="cena-stara">${eur(z.povodna_cena)}</span>` : ''}
             </div>
+            ${TaliraCeny.popis(z)}
             <div class="detail-skoncilo">Táto zľava ${koniec ? `skončila <b>${esc(koniec)}</b>` : '<b>už skončila</b>'}.${z._usetrilo >= 1 ? ` Dalo sa na nej ušetriť <b>${eur(z._usetrilo)}</b>.` : ''} Keď sa podobná vráti, nájdeš ju medzi dnešnými zľavami.</div>
             ${z.verdikt ? `<div class="detail-nadpis-maly">Poznámka Taliry</div><div class="detail-info"><p>${esc(z.verdikt)}</p></div>` : ''}
             ${varianty}

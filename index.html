@@ -7,8 +7,9 @@
     <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
     <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
-    <script src="kategorie.js?v=10"></script>
+    <script src="kategorie.js?v=11"></script>
     <script src="pas.js?v=2"></script>
+    <script src="ceny.js?v=1"></script>
     <script src="ucet.js" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -1569,7 +1570,7 @@ function klubText(z) {
 
 function karta(z, i = 0) {
     const od = maVarianty(z) ? 'od ' : '';
-    const usetris = (!maVarianty(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
+    const usetris = (!maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
     const obr = String(z.obrazok_url || '').trim();
     const srdceAkt = wishlist.has(z.id);
     return `
@@ -1594,6 +1595,7 @@ function karta(z, i = 0) {
                 </div>
                 <span class="cena">${od}${cena(z.nova_cena)}</span>
             </div>
+            ${TaliraCeny.popis(z)}
         </div>
     </article>`;
 }
@@ -1732,7 +1734,7 @@ function otvorDetail(id) {
     const z = zlavy.find(x => x.id === id);
     if (!z) return;
     const od = maVarianty(z) ? 'od ' : '';
-    const usetris = (!maVarianty(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
+    const usetris = (!maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
     const srdceAkt = wishlist.has(z.id);
     otvorOkno(`
         <div class="detail-foto">
@@ -1747,6 +1749,7 @@ function otvorDetail(id) {
                 ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
                 ${usetris >= 1 ? `<span class="usetris">Ušetríš ${cena(usetris)}</span>` : ''}
             </div>
+            ${TaliraCeny.popis(z)}
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             ${klubText(z) ? `<div class="detail-kupon">${esc(klubText(z))}</div>` : ''}
             <div class="detail-info">
@@ -1826,6 +1829,7 @@ function aiKarta(z, hladane) {
             ${z.znacka ? `<div class="ai-karta-znacka">${esc(z.znacka)}</div>` : ''}
             <div class="ai-karta-nazov">${esc(z.nazov || z.produkt || '')}</div>
             <div class="ai-karta-cena"><b>${cena(z.nova_cena)}</b>${z.zlavnene_percento ? ` · −${esc(z.zlavnene_percento)} %` : ''}</div>
+            ${TaliraCeny.popis(z)}
         </div>
         <button class="ai-pridaj" title="Pridať do zoznamu" data-id="${Number(z.id)}" data-hladane="${esc(hladane)}">+</button>
     </div>`;

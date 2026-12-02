@@ -64,7 +64,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☑ | B7 | Zaradenie produktov sa kontroluje ručne pred publikovaním (v samostatnom vlákne k scraperom), osobitná vzorka netreba. | 🟠 | netreba |
 | ☐ | B8 | Parfémy sú v DB pod dvoma názvami (`Parfum` 20, `Parfémy` 10). Web ich spája. Zjednotenie je úprava dát, najprv návrh. | ⚪ | S |
 | ☐ | B9 | 2 dvojice rovnaký e-shop + názov (rôzne URL), skontrolovať ručne. | 🟠 | S |
-| ☐ | B10 | Vivantis počíta zľavu z odporúčanej ceny výrobcu. **Cieľ (2. 12.):** nepoužívať ju, ale porovnávať s priemernou cenou toho istého produktu z viacerých e-shopov. Dovtedy treba rozhodnúť, ako s Vivantis zľavami. | 🔴 | L |
+| ☐ | B10 | Dočasne (2. 12.): Vivantis zľavy sa publikujú s popisom „oproti odporúčanej cene“, bez „ušetríte“ (`ceny.js`). **Cieľ:** porovnávať s priemernou cenou z viacerých e-shopov. Bežiaci pás ukazuje percento bez popisu. | 🟠 | L (cieľ) |
 | ☐ | B11 | Alza: 357 z 456 zliav platí len s kódom `ALZADNI50` do 23. 12. Po tomto dni ostane približne 99 zliav (a menej, ak sa nebude scrapovať). | 🔴 | rozhodnutie |
 | ☑ | B12 | Neaktívne Notino zľavy boli ručné upratovanie v admine (potvrdené 2. 12.). Pozn.: schválený produkt, ktorý scraper znova nájde so zľavou od 40 %, sa zapne sám. | 🟠 | vysvetlené |
 | ☑ | B13 | Sync má poistku a nezapína neaktívne zľavy (PR #20). Pozn.: ceny po recheck ešte prepíše staršou cenou zo skenera. | 🟠 | hotovo |
