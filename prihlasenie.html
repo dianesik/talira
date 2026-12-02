@@ -634,33 +634,12 @@
         <p class="modal-podnadpis">Vytvor si účet a už nezmeškáš žiadnu veľkú zľavu.</p>
         <div class="hlaska" id="reg-hlaska"></div>
         <form id="reg-forma" onsubmit="registrovat(event)">
-            <div class="pole-dva">
-                <div class="pole"><label for="reg-meno">Meno</label><input type="text" id="reg-meno" autocomplete="given-name" maxlength="80" required></div>
-                <div class="pole"><label for="reg-priezvisko">Priezvisko</label><input type="text" id="reg-priezvisko" autocomplete="family-name" maxlength="80" required></div>
-            </div>
+            <div class="pole"><label for="reg-meno">Meno</label><input type="text" id="reg-meno" autocomplete="given-name" maxlength="80" required></div>
             <div class="pole"><label for="reg-email">E-mail</label><input type="email" id="reg-email" autocomplete="email" required></div>
-            <div class="pole"><label for="reg-telefon">Telefón <span class="volitelne">(nepovinné)</span></label><input type="tel" id="reg-telefon" autocomplete="tel" inputmode="tel" placeholder="+421 900 000 000" pattern="[+]?[0-9 ]{9,16}" title="Telefónne číslo, napr. +421 900 000 000"></div>
-            <div class="pole-dva">
-                <div class="pole"><label for="reg-pohlavie">Pohlavie</label>
-                    <select id="reg-pohlavie" required>
-                        <option value="" disabled selected>Vyber</option>
-                        <option value="zena">Žena</option>
-                        <option value="muz">Muž</option>
-                        <option value="ine">Iné</option>
-                    </select></div>
-                <div class="pole"><label for="reg-rok">Rok narodenia</label><input type="number" id="reg-rok" inputmode="numeric" min="1920" max="2010" placeholder="napr. 1995" autocomplete="bday-year" required></div>
-            </div>
-            <div class="pole"><label for="reg-budget">Budget na nákup <span class="volitelne">(nepovinné)</span></label>
-                <select id="reg-budget">
-                    <option value="">Radšej nepoviem</option>
-                    <option value="do20">do 20 €</option>
-                    <option value="20_50">20 – 50 €</option>
-                    <option value="50_100">50 – 100 €</option>
-                    <option value="100plus">100 € a viac</option>
-                </select></div>
             <div class="pole"><label for="reg-heslo">Heslo</label><input type="password" id="reg-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
+            <label class="zapamataj"><input type="checkbox" id="reg-suhlas" required> <span>Potvrdzujem, že mám aspoň 16 rokov, a súhlasím s <a href="podmienky.html" target="_blank">podmienkami používania</a>.</span></label>
             <button class="btn btn-tmave" type="submit" id="reg-btn" style="margin-top:6px">Vytvoriť účet</button>
-            <p class="pravne">Vytvorením účtu súhlasíš s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime tvoje údaje, nájdeš v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
+            <p class="pravne">Ako chránime osobné údaje, opisujú <a href="ochrana-udajov.html" target="_blank">zásady ochrany osobných údajov</a>.</p>
         </form>
         <p class="prepinac">Už máš účet? <button onclick="otvorModal('prihlasenie')">Prihlás sa</button></p>
     </div>
@@ -842,12 +821,7 @@ async function registrovat(e) {
             data: {
                 podmienky_prijate_at: new Date().toISOString(), podmienky_verzia: PODMIENKY_VERZIA,
                 // Údaje do profilu (trigger on_auth_user_created ich prepíše do profiles)
-                meno: document.getElementById('reg-meno').value.trim(),
-                priezvisko: document.getElementById('reg-priezvisko').value.trim(),
-                telefon: document.getElementById('reg-telefon').value.trim(),
-                pohlavie: document.getElementById('reg-pohlavie').value,
-                rok_narodenia: document.getElementById('reg-rok').value,
-                budget: document.getElementById('reg-budget').value || null
+                meno: document.getElementById('reg-meno').value.trim()
             }
         }
     });

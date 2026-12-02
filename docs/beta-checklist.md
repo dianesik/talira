@@ -1,4 +1,4 @@
-# Talira – checklist pred uzavretou betou
+| ☐ | C8 | Registrácia: meno, e-mail, heslo + potvrdenie 16+ a podmienok. Hotové vo vetve `feat/registracia-a-ucet`, netestované so skutočnou registráciou. | 🔴 | čaká na merge || ☐ | C5 | Osobné údaje sa v „Môj účet“ dajú upraviť aj zmazať (vetva `feat/registracia-a-ucet`). **Ostáva:** zmena hesla v účte. | 🔴 | čaká na merge |# Talira – checklist pred uzavretou betou
 
 Audit z 2. 12. 2026, `master` = `origin/master` = `7b991a1`. Pri audite sa nemenil kód ani databáza (z DB sa len čítalo). Pribudol iba tento súbor.
 

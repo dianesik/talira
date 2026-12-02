@@ -58,6 +58,13 @@
         .znacky-obal { max-height: 320px; overflow-y: auto; }
         .pref-prazdne { color: var(--farba-textu-jemny); font-size: 0.9em; }
         .nastavenie-info { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); border-radius: 12px; padding: 12px 16px; font-size: 0.88em; color: #2d5a0b; margin-top: 18px; }
+        .udaje { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 620px; }
+        .udaje label { display: flex; flex-direction: column; gap: 5px; font-size: 0.88em; color: var(--farba-textu-jemny); }
+        .udaje input, .udaje select { font: inherit; color: var(--farba-textu); padding: 11px 15px; border: 1.5px solid var(--farba-hairline); border-radius: 12px; background: var(--farba-plocha); width: 100%; }
+        .udaje input:focus, .udaje select:focus { outline: none; border-color: var(--farba-akcent); background: #fff; }
+        .udaje button { grid-column: 1 / -1; justify-self: start; font-family: var(--font-ui); font-size: 0.72em; font-weight: 600; padding: 12px 22px; border-radius: var(--radius-tlacidlo); border: none; background: #000; color: #fff; cursor: pointer; }
+        .udaje button:disabled { opacity: .5; cursor: wait; }
+        @media (max-width: 600px) { .udaje { grid-template-columns: 1fr; } }
         .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 120; background: #000; color: #fff; font-size: 0.88em; padding: 12px 18px; border-radius: 40px; transition: opacity .25s, transform .25s; pointer-events: none; }
         .toast.zobrazeny { opacity: 1; transform: translate(-50%, 0); }
         .pref-chip:focus-visible, .odkaz-ui:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
@@ -110,7 +117,21 @@
         <div class="znacky-obal"><div class="pref-chipy" id="znacky"><span class="pref-prazdne">Načítavam…</span></div></div>
     </section>
 
-    <div class="nastavenie-info">Zmeny sa ukladajú automaticky. Podľa týchto preferencií ti budeme vyberať zľavy a vieme ti dať vedieť, keď zlacnie niečo z tvojich značiek.</div>
+    <section class="sekcia">
+        <h2>Osobné <span class="kurziva">údaje</span></h2>
+        <p class="sekcia-popis">Všetko je nepovinné. Vymazané pole sa po uložení zmaže aj u nás.</p>
+        <form class="udaje" id="udaje-forma">
+            <label>Meno<input type="text" id="u-meno" autocomplete="given-name" maxlength="80"></label>
+            <label>Priezvisko<input type="text" id="u-priezvisko" autocomplete="family-name" maxlength="80"></label>
+            <label>Telefón<input type="tel" id="u-telefon" autocomplete="tel" maxlength="30" pattern="[+]?[0-9 ]{9,16}" title="Telefónne číslo, napr. +421 900 000 000"></label>
+            <label>Rok narodenia<input type="number" id="u-rok" inputmode="numeric" min="1920" max="2010" autocomplete="bday-year"></label>
+            <label>Pohlavie<select id="u-pohlavie"><option value="">Neuvedené</option><option value="zena">Žena</option><option value="muz">Muž</option><option value="ine">Iné</option></select></label>
+            <label>Rozpočet na nákup<select id="u-budget"><option value="">Neuvedený</option><option value="do20">do 20 €</option><option value="20_50">20 – 50 €</option><option value="50_100">50 – 100 €</option><option value="100plus">100 € a viac</option></select></label>
+            <button type="submit" id="u-ulozit" disabled>Uložiť údaje</button>
+        </form>
+    </section>
+
+    <div class="nastavenie-info">Výber kategórií a značiek sa ukladá automaticky. Podľa týchto preferencií ti budeme vyberať zľavy a vieme ti dať vedieť, keď zlacnie niečo z tvojich značiek.</div>
 </main>
 
 <div class="toast" id="toast" role="status"></div>
@@ -125,12 +146,34 @@ let vybraneKategorie = new Set(), vybraneZnacky = new Set(), vsetkyZnacky = [];
 let znackyKat = new Map();   // kľúč hlavnej kategórie -> Set značiek
 let aktivnaKat = null;        // null = Všetky
 
+// ---- OSOBNÉ ÚDAJE ----
+// Databáza dovolí meniť len tieto stĺpce (migrácia 20261202_profil_stlpce).
+const UDAJE = { meno: 'u-meno', priezvisko: 'u-priezvisko', telefon: 'u-telefon', rok_narodenia: 'u-rok', pohlavie: 'u-pohlavie', budget: 'u-budget' };
+async function nacitajUdaje() {
+    const { data, error } = await _supabase.from('profiles').select(Object.keys(UDAJE).join(', ')).eq('id', pouzivatel).maybeSingle();
+    if (error || !data) return;   // bez načítaných údajov neukladáme, aby sa nič neprepísalo prázdnym
+    for (const [stlpec, id] of Object.entries(UDAJE)) document.getElementById(id).value = data[stlpec] ?? '';
+    document.getElementById('u-ulozit').disabled = false;
+}
+document.getElementById('udaje-forma').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('u-ulozit');
+    btn.disabled = true;
+    const zmena = {};
+    for (const [stlpec, id] of Object.entries(UDAJE)) zmena[stlpec] = document.getElementById(id).value.trim() || null;
+    if (zmena.rok_narodenia) zmena.rok_narodenia = Number(zmena.rok_narodenia);
+    const { data, error } = await _supabase.from('profiles').update(zmena).eq('id', pouzivatel).select('id');
+    btn.disabled = false;
+    toast(error || !data || !data.length ? 'Nepodarilo sa uložiť.' : 'Údaje sú uložené.');
+});
+
 // Zoznamy vykreslíme hneď; výber používateľa doplníme, keď sa prihlásenie potvrdí.
 vykresliKategorie();
 nacitajZnacky();
 TaliraUcet.relacia.then(async s => {
     if (!s) return;  // chránená stránka presmeruje neprihlásených
     pouzivatel = s.user.id;
+    nacitajUdaje();
     try {
         const { data: prof } = await _supabase.from('profiles').select('meno').eq('id', pouzivatel).maybeSingle();
         if (prof && prof.meno) document.getElementById('pozdrav').textContent = `${prof.meno}, vyber si značky a kategórie, ktoré ťa bavia, a budeme ti ukazovať hlavne tie.`;
