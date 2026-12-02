@@ -6,12 +6,13 @@
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash-lite';
 
-function json(statusCode, obj) {
-  return { statusCode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) };
-}
+const { json, tokenZ, rpc } = require('../lib/supabase');
 
 exports.handler = async function (event) {
-  if (event.httpMethod !== 'POST') return json(405, { error: 'Použi POST.' });
+  if (event.httpMethod !== 'POST') return json(405, { error: 'Použite POST.' });
+
+  const token = tokenZ(event);
+  if (!token) return json(401, { error: 'Na hľadanie sa musíte prihlásiť.' });
 
   const key = process.env.GEMINI_API_KEY;
   if (!key) return json(500, { error: 'Na serveri chýba GEMINI_API_KEY.' });
@@ -21,6 +22,12 @@ exports.handler = async function (event) {
 
   const text = String(body.text || '').slice(0, 2000).trim();
   if (!text) return json(400, { error: 'Napíšte, čo potrebujete.' });
+
+  // Overenie prihlásenia a denný limit (migrácia 20261202_ai_limit). Bez nej sa AI nevolá.
+  const lim = await rpc('zapocitaj_ai_hladanie', token);
+  if (lim.stav === 401 || lim.stav === 403) return json(401, { error: 'Prihlásenie vypršalo. Prihláste sa znova.' });
+  if (lim.stav !== 200) return json(503, { error: 'Hľadanie teraz nie je dostupné.' });
+  if (lim.data !== true) return json(429, { error: 'Dnešný limit hľadaní je vyčerpaný. Skúste to zajtra.' });
 
   const katalog = Array.isArray(body.katalog) ? body.katalog.slice(0, 1500) : [];
   const kat = katalog.map(function (z) {
@@ -55,7 +62,8 @@ exports.handler = async function (event) {
 
   if (!r.ok) {
     const t = await r.text().catch(function () { return ''; });
-    return json(502, { error: 'AI odpovedala chybou (' + r.status + ').', detail: t.slice(0, 300) });
+    console.error('Gemini', r.status, t.slice(0, 300)); // detail len do logu funkcie
+    return json(502, { error: 'AI odpovedala chybou.' });
   }
 
   const data = await r.json().catch(function () { return null; });

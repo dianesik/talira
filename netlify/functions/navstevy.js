@@ -6,11 +6,15 @@
 
 const CODE = process.env.GOATCOUNTER_SITE || 'talira';
 
-function json(statusCode, obj) {
-  return { statusCode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) };
-}
+const { json, tokenZ, rpc } = require('../lib/supabase');
 
-exports.handler = async function () {
+exports.handler = async function (event) {
+  // Len pre admina
+  const jwt = tokenZ(event);
+  if (!jwt) return json(401, { error: 'Len pre admina.' });
+  const admin = await rpc('is_admin', jwt);
+  if (admin.stav !== 200 || admin.data !== true) return json(403, { error: 'Len pre admina.' });
+
   const token = process.env.GOATCOUNTER_API_TOKEN;
   if (!token) return json(500, { error: 'Na serveri chýba GOATCOUNTER_API_TOKEN.' });
 
