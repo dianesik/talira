@@ -8,7 +8,7 @@ export const SUBORY = [
   'index.html', 'prihlasenie.html', 'archiv.html', 'ucet.html', 'wishlist.html',
   'overene-eshopy.html', 'podmienky.html', 'ochrana-udajov.html', 'admin.html',
   'kategorie.js', 'pas.js', 'ucet.js', 'ceny.js',
-  'logo.png', 'robots.txt', 'sitemap.xml', '_headers', '_redirects',
+  'robots.txt', 'sitemap.xml', '_headers', '_redirects',
 ];
 
 const koren = resolve(dirname(fileURLToPath(import.meta.url)), '..');

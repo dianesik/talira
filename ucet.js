@@ -147,6 +147,57 @@
         }
     }));
 
+    // ---------------- Spätná väzba („Napíš nám“) – len pre prihlásených ----------------
+    function pridajSpatnuVazbu() {
+        if (document.getElementById('vazba-btn') || typeof HTMLDialogElement !== 'function') return;
+        const st = document.createElement('style');
+        st.textContent = `
+        #vazba-btn { position: fixed; right: 16px; bottom: 16px; z-index: 80; font-family: var(--font-ui, 'Unbounded', sans-serif); font-size: 12px; font-weight: 600;
+            background: #000; color: #fff; border: none; border-radius: 40px; padding: 13px 18px; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+        #vazba-okno { box-sizing: border-box; max-width: calc(100vw - 32px); overflow-x: hidden; border: 1px solid #000; border-radius: 18px; padding: 22px; width: min(440px, calc(100vw - 32px)); font-family: var(--font-text, Figtree, sans-serif); color: #1E1E1E; }
+        #vazba-okno::backdrop { background: rgba(0,0,0,.42); }
+        #vazba-okno h2 { margin: 0 0 6px; font-size: 1.35em; font-weight: 400; }
+        #vazba-okno p { margin: 0 0 12px; font-size: .9em; color: #5A5A5A; }
+        #vazba-okno textarea { width: 100%; box-sizing: border-box; min-height: 130px; font: inherit; padding: 12px 14px; border: 1.5px solid rgba(0,0,0,.14); border-radius: 12px; resize: vertical; }
+        #vazba-okno textarea:focus { outline: none; border-color: #E4016F; }
+        .vazba-tlacidla { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+        .vazba-tlacidla button { font-family: var(--font-ui, 'Unbounded', sans-serif); font-size: 12px; font-weight: 600; padding: 12px 20px; border-radius: 40px; border: 1.5px solid #000; background: #fff; cursor: pointer; }
+        .vazba-tlacidla button[type=submit] { background: #000; color: #fff; }
+        .vazba-tlacidla button:disabled { opacity: .5; cursor: wait; }
+        #vazba-stav { min-height: 1.2em; margin: 8px 0 0; }
+        @media print { #vazba-btn { display: none; } }`;
+        document.head.appendChild(st);
+        document.body.insertAdjacentHTML('beforeend', `
+        <button type="button" id="vazba-btn">Napíš nám</button>
+        <dialog id="vazba-okno" aria-labelledby="vazba-nadpis">
+            <form id="vazba-forma">
+                <h2 id="vazba-nadpis">Napíš nám</h2>
+                <p>Niečo nefunguje, chýba alebo sa ti páči? Sme v skúšobnej prevádzke a každá správa pomôže.</p>
+                <textarea id="vazba-text" maxlength="2000" minlength="3" required aria-label="Tvoja správa"></textarea>
+                <p id="vazba-stav" role="status"></p>
+                <div class="vazba-tlacidla"><button type="button" id="vazba-zavri">Zavrieť</button><button type="submit" id="vazba-posli">Odoslať</button></div>
+            </form>
+        </dialog>`);
+        const okno = document.getElementById('vazba-okno');
+        const stav = document.getElementById('vazba-stav');
+        document.getElementById('vazba-btn').addEventListener('click', () => { stav.textContent = ''; okno.showModal(); });
+        document.getElementById('vazba-zavri').addEventListener('click', () => okno.close());
+        document.getElementById('vazba-forma').addEventListener('submit', async e => {
+            e.preventDefault();
+            const pole = document.getElementById('vazba-text');
+            const sprava = pole.value.trim();
+            if (sprava.length < 3) { stav.textContent = 'Napíš aspoň pár slov.'; return; }
+            const btn = document.getElementById('vazba-posli');
+            btn.disabled = true;
+            const { error } = await klient.from('spatna_vazba').insert({ sprava, stranka: location.pathname.slice(0, 120) });
+            btn.disabled = false;
+            if (error) { stav.textContent = 'Nepodarilo sa odoslať. Skús to neskôr.'; return; }
+            pole.value = '';
+            stav.textContent = 'Ďakujeme, správa prišla.';
+        });
+    }
+    relacia.then(s => poDome(() => { if (s) pridajSpatnuVazbu(); }));
+
     window.TaliraUcet = {
         klient: vytvorKlienta,
         relacia,                                   // Promise<session | null>

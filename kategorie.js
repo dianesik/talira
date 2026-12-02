@@ -421,7 +421,7 @@
     function vykresliGraf(kontajner, vsetkyBody, dni) {
         if (vsetkyBody.length < 2) {
             const od = vsetkyBody[0] ? ` od ${den(vsetkyBody[0].datum)} ${vsetkyBody[0].datum.slice(0, 4)}` : '';
-            kontajner.innerHTML = `<div class="graf"><h3 class="graf-nadpis">Vývoj ceny</h3><p class="graf-poznamka">Cenu tohto produktu sledujeme${od}. Graf sa ukáže, keď budeme mať záznamy aspoň z dvoch dní.</p></div>`;
+            kontajner.innerHTML = `<div class="graf"><h3 class="graf-nadpis">Vývoj ceny</h3><p class="graf-poznamka">Záznam o cene máme${od}. Graf sa ukáže, keď budú záznamy aspoň z dvoch dní.</p></div>`;
             return;
         }
         const posledny = Date.parse(vsetkyBody[vsetkyBody.length - 1].datum);

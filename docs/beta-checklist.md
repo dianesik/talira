@@ -1,10 +1,12 @@
-| ☐ | C6 | „Späť“ a logo z Podmienok a Zásad vedú prihlásených na zľavy. Kód hotový. | 🟠 | čaká na merge || ☐ | C5 | Úprava osobných údajov aj zmena hesla v „Môj účet“. Kód hotový (`feat/registracia-a-ucet`). | 🔴 | čaká na merge || ☐ | C4 | Zrušenie účtu v „Môj účet“. Kód hotový, **treba spustiť `20261202_zrusenie_uctu.sql`** a vyskúšať so skúšobným účtom. | 🔴 | čaká || ☐ | C8 | Registrácia: meno, e-mail, heslo + potvrdenie 16+ a podmienok. Hotové vo vetve `feat/registracia-a-ucet`, netestované so skutočnou registráciou. | 🔴 | čaká na merge || ☐ | C5 | Osobné údaje sa v „Môj účet“ dajú upraviť aj zmazať (vetva `feat/registracia-a-ucet`). **Ostáva:** zmena hesla v účte. | 🔴 | čaká na merge |# Talira – checklist pred uzavretou betou
+| ☐ | G2 | GoatCounter účet `talira` existuje a skript je na stránkach. Po nasadení pozrieť v admine, aký dôvod ukáže pri návštevnosti. | 🟠 | po nasadení || ☐ | G1 | Tlačidlo „Napíš nám“ pre prihlásených + zoznam v admine (Účty). Kód hotový, **treba spustiť `20261202_spatna_vazba.sql`**. | 🔴 | čaká || ☑ | F8 | Staré `logo.png` sa už nepublikuje. | 🟠 | čaká na nasadenie || ☐ | F6 | Prejdené: filtre, hľadanie, zoradenie, kupóny „Ako na to“ (opravené „Zrušiť filtre“ pri prázdnom hľadaní). **Ostáva s prihláseným účtom po nasadení:** wishlist, Môj účet, „Pre mňa“, nákupný zoznam, živý web. | 🔴 | po nasadení || ☑ | F3 | Archív ukáže karty po prvej dávke; súhrnné čísla po načítaní všetkého. | 🟠 | čaká na nasadenie || ☑ | F2 | Počet e-shopov ráta len tie s produktmi. | 🟠 | čaká na nasadenie || ☑ | F1 | Kým sa fotka načíta, karta ukazuje sivý podklad so značkou. | 🟠 | čaká na nasadenie || ☑ | E7 | Podmienky zladené so skutočnosťou (kategórie, kontrola pred zverejnením, odporúčaná cena). | 🟠 | čaká na nasadenie || ☑ | E6 | Pri registrácii je políčko 16+ a súhlas; ukladá sa dátum a verzia (1.1). Po zrušení účtu sa záznam zmaže a zásady to tak uvádzajú. | 🟠 | čaká na nasadenie || ☑ | E4 | SMS, upozornenia, predplatné a odstúpenie vypustené; odporúčací kód uvedený ako zatiaľ nepoužívaný. Verzia podmienok 1.1. | 🔴 | čaká na nasadenie || ☑ | E3 | Doplnené Netlify, Resend, Google, GoatCounter, Hostcreators, Supabase. | 🔴 | čaká na nasadenie || ☑ | E2 | Zásady uvádzajú Google Gemini. | 🔴 | čaká na nasadenie || ☑ | E1 | Box „Návrh na kontrolu“, ružové miesta a interné poznámky odstránené z verejných stránok. | 🔴 | čaká na nasadenie || ☑ | D6 | Prepínač „Pre mňa“ na indexe filtruje podľa uložených kategórií a značiek. Rozpočet zatiaľ nevyužitý. | 🟠 | čaká na nasadenie |
 
 Audit z 2. 12. 2026, `master` = `origin/master` = `7b991a1`. Pri audite sa nemenil kód ani databáza (z DB sa len čítalo). Pribudol iba tento súbor.
 
 > Blok A je hotový (PR #18, #19). Odložené: A10 a A11.
 
 **Hosting:** Netlify (`netlify.toml`, `netlify/functions`, DNS `www.talira.sk` → `bohatibezpenazi.netlify.app`).
+
+**Nasadzovanie (od 2. 12.):** commity len lokálne, jedno spoločné zlúčenie na konci (Netlify kredity: 15 za produkčné nasadenie).
 
 **Závažnosť:** 🔴 blokuje betu · 🟠 dôležité · ⚪ neskôr
 **Odhad práce:** S = do 1 h · M = pol dňa · L = 1–2 dni
@@ -81,7 +83,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☐ | C4 | **Zrušenie účtu neexistuje**, hoci ho sľubujú podmienky, zásady aj vstupná stránka („jedným klikom“). | 🔴 | M + funkcia |
 | ☐ | C5 | „Môj účet“ vie len kategórie a značky. Chýba úprava a zmazanie osobných údajov, rozpočet, zmena hesla (zásady to sľubujú). | 🔴 | M |
 | ☐ | C6 | Podmienky a zásady: „Späť“ aj logo vedú natvrdo na `prihlasenie.html`, aj pre prihlásených. | 🟠 | S |
-| ☐ | C7 | Nekonzistentné prihlásenie (z kódu, nereprodukované): prihlásený na vstupnej stránke vidí len lištu; bez „Zapamätať si ma“ platí session len v jednej karte; `overene-eshopy.html` používa iné úložisko session. | 🟠 | M |
+| ☑ | C7 | Prihlásený ide zo vstupnej stránky rovno na zľavy (obnova hesla ostáva na mieste). Hotové lokálne, nasadí sa v spoločnom nasadení. | 🟠 | čaká na nasadenie |
 | ☐ | C8 | Kratšia registrácia: dnes povinné meno, priezvisko, e-mail, pohlavie, rok narodenia, heslo. Zásady pritom tvrdia, že tieto údaje sú dobrovoľné. **Návrh:** e-mail + heslo + potvrdenie 16+ a podmienok; zvyšok dobrovoľne v profile (závisí od C5). | 🔴 | M |
 
 ## D. Texty a pravdivosť sľubov
@@ -103,7 +105,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☐ | E2 | Zásady uvádzajú **Anthropic**, kód posiela text do **Google Gemini**. | 🔴 | S |
 | ☐ | E3 | Chýba Netlify (hosting + funkcie, v texte je Cloudflare), GoatCounter, Google ako poskytovateľ AI. Overiť podmienky použitia údajov v bezplatnej verzii Gemini. | 🔴 | S |
 | ☐ | E4 | Texty opisujú SMS, odporúčací program, upozornenia, predplatné, zrušenie účtu – nič z toho nefunguje (kód odporúčania sa generuje a ukladá, no nikde sa nepoužíva). | 🔴 | M |
-| ☐ | E5 | Prevádzkovateľ nie je identifikovaný. Aj bezplatná beta zbiera osobné údaje: overiť s právnikom, či stačí meno fyzickej osoby a kontaktný e-mail, kým nebude IČO. | 🔴 | rozhodnutie |
+| ☑ | E5 | Uvedené meno prevádzkovateľky a kontakt info@talira.sk (2. 12.). Adresa a IČO po zápise živnosti; potvrdiť s právnikom. | 🔴 | čaká na nasadenie |
 | ☐ | E6 | Súhlas: dátum a verzia sa **ukladajú** (3 z 3 profilov), čas berie server. Chýba zaškrtávacie políčko a potvrdenie veku 16+; po zmene textu zvýšiť `PODMIENKY_VERZIA`. | 🟠 | S |
 | ☐ | E7 | Podmienky hovoria o „najmä kozmetike“ a o overovaní cien, čo treba zladiť s realitou (D5, B3, B10). | 🟠 | S |
 
@@ -113,6 +115,16 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 2. Odseky o veciach, ktoré neexistujú (predplatné, SMS, platobná brána, účtovníctvo, provízie), vybrať z verejnej verzie a odložiť do `docs/pravne/`.
 3. Chýbajúce údaje prevádzkovateľa nahradiť vetou, že ide o skúšobnú verziu, a skutočným kontaktom (po rozhodnutí E5). Interné poznámky nedávať ani do HTML komentárov, sú verejne viditeľné.
 4. Finálny text až po IČO a kontrole právnikom.
+
+### Overiť pred ostrým spustením (s právnikom / po IČO)
+
+- [ ] adresa prevádzkovateľa a IČO (dnes meno a info@talira.sk)
+- [ ] zmluvy o spracúvaní (čl. 28) so Supabase, Netlify, Resend, Google, GoatCounter, Hostcreators
+- [ ] či bezplatná verzia Gemini nepoužíva texty na trénovanie
+- [ ] mechanizmus prenosu mimo EÚ pri jednotlivých poskytovateľoch
+- [ ] región Supabase a lehota záloh
+- [ ] či niektoré kupóny alebo odkazy prinášajú províziu (ak áno, musí to byť uvedené)
+- [ ] predplatné, odstúpenie od zmluvy a platobná brána pred platenou verziou
 
 ### Zástupné miesta na doplnenie
 
@@ -151,6 +163,7 @@ Prejdené: vstupná stránka (mobil, notebook), index a archív (náhľad bez pr
 | ☐ | F5 | Index: sporné akcie bez termínu („Platí do odvolania“) – overiť, že stále platia (Vivantis, Notino, Stylevana). | 🟠 | S |
 | ☐ | F6 | Ešte neprejdené: filtre, kategórie, kupóny „Ako na to“, wishlist, Môj účet, nákupný zoznam (všetko s testovacím účtom), živý web talira.sk (z tohto prostredia nedostupný). | 🔴 | M |
 | ☐ | F7 | `overene-eshopy.html` je skrytá z menu, ale verejná a v `sitemap.xml`; v sitemap sú aj stránky vyžadujúce prihlásenie. | ⚪ | S |
+| ☐ | F8 | `logo.png` na webe je ešte staré logo „Bohatí bez peňazí“. Nahradiť alebo vyradiť z `dist/`. | 🟠 | S |
 
 ## G. Beta
 
