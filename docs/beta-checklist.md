@@ -155,7 +155,7 @@ Prejdené: vstupná stránka (mobil, notebook), index a archív (náhľad bez pr
 | ☑ | F3 | Archív ukáže karty po prvej dávke. | 🟠 | hotovo (nasadené 2. 12.) |
 | ☐ | F4 | Archív tvorí z veľkej väčšiny Šport (1675 z 1812, skončená akcia Sport Vision). | ⚪ | rozhodnutie |
 | ☐ | F5 | Index: sporné akcie bez termínu („Platí do odvolania“) – overiť, že stále platia (Vivantis, Notino, Stylevana). | 🟠 | S |
-| ☐ | F6 | **Vyskúšať s prihláseným účtom na ostrom webe:** wishlist, Môj účet, „Pre mňa“, nákupný zoznam, „Napíš nám“ a správy v admine. | 🔴 | čaká na teba |
+| ☑ | F6 | Vyskúšané s prihláseným účtom na ostrom webe (2. 12.): wishlist, „Pre mňa“, nákupný zoznam, „Napíš nám“, správy v admine. | 🔴 | hotovo |
 | ☐ | F7 | `overene-eshopy.html` je skrytá z menu, ale verejná a v `sitemap.xml`; v sitemap sú aj stránky vyžadujúce prihlásenie. | ⚪ | S |
 | ☑ | F8 | Staré logo sa už nepublikuje (overené: 404). | 🟠 | hotovo (nasadené 2. 12.) |
 
