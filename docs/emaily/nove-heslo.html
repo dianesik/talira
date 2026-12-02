@@ -1,0 +1,22 @@
+<meta charset="utf-8">
+<!-- Talira e-mail. Farby: ružová #FF80BD, magenta #E4016F, limetka #A8FD63 -->
+<div style="margin:0;padding:24px 12px;background:#ffffff;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;border:1px solid #eeeeee;border-radius:16px;overflow:hidden;font-family:Figtree,Helvetica,Arial,sans-serif;color:#1E1E1E;">
+    <tr>
+      <td style="background:#FF80BD;padding:22px 32px;font-family:'Playfair Display',Georgia,serif;font-size:30px;letter-spacing:3px;color:#000000;">Talira</td>
+    </tr>
+    <tr>
+      <td style="padding:34px 32px 8px;">
+        <h1 style="margin:0 0 14px;font-weight:300;font-size:30px;line-height:1.2;">Nové <span style="font-family:'Playfair Display',Georgia,serif;font-style:italic;color:#E4016F;">heslo</span></h1>
+        <p style="margin:0 0 26px;font-size:16px;line-height:1.6;">Dostali sme žiadosť o nastavenie nového hesla k vášmu účtu.</p>
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#000000;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:15px 30px;border-radius:40px;">Nastaviť nové heslo</a>
+        <p style="margin:26px 0 0;font-size:13px;line-height:1.6;color:#5A5A5A;">Ak tlačidlo nefunguje, skopírujte do prehliadača tento odkaz:<br><a href="{{ .ConfirmationURL }}" style="color:#E4016F;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 32px 32px;">
+        <div style="background:#F1FFE5;border:1px solid #A8FD63;border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.5;">Ak ste o to nežiadali, správu ignorujte. Heslo sa nezmení.</div>
+      </td>
+    </tr>
+  </table>
+</div>
