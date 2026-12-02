@@ -105,7 +105,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☐ | E2 | Zásady uvádzajú **Anthropic**, kód posiela text do **Google Gemini**. | 🔴 | S |
 | ☐ | E3 | Chýba Netlify (hosting + funkcie, v texte je Cloudflare), GoatCounter, Google ako poskytovateľ AI. Overiť podmienky použitia údajov v bezplatnej verzii Gemini. | 🔴 | S |
 | ☐ | E4 | Texty opisujú SMS, odporúčací program, upozornenia, predplatné, zrušenie účtu – nič z toho nefunguje (kód odporúčania sa generuje a ukladá, no nikde sa nepoužíva). | 🔴 | M |
-| ☐ | E5 | Prevádzkovateľ nie je identifikovaný. Aj bezplatná beta zbiera osobné údaje: overiť s právnikom, či stačí meno fyzickej osoby a kontaktný e-mail, kým nebude IČO. | 🔴 | rozhodnutie |
+| ☑ | E5 | Uvedené meno prevádzkovateľky a kontakt info@talira.sk (2. 12.). Adresa a IČO po zápise živnosti; potvrdiť s právnikom. | 🔴 | čaká na nasadenie |
 | ☐ | E6 | Súhlas: dátum a verzia sa **ukladajú** (3 z 3 profilov), čas berie server. Chýba zaškrtávacie políčko a potvrdenie veku 16+; po zmene textu zvýšiť `PODMIENKY_VERZIA`. | 🟠 | S |
 | ☐ | E7 | Podmienky hovoria o „najmä kozmetike“ a o overovaní cien, čo treba zladiť s realitou (D5, B3, B10). | 🟠 | S |
 
@@ -118,7 +118,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 
 ### Overiť pred ostrým spustením (s právnikom / po IČO)
 
-- [ ] meno a adresa prevádzkovateľa, IČO (dnes je uvedený len kontakt info@talira.sk)
+- [ ] adresa prevádzkovateľa a IČO (dnes meno a info@talira.sk)
 - [ ] zmluvy o spracúvaní (čl. 28) so Supabase, Netlify, Resend, Google, GoatCounter, Hostcreators
 - [ ] či bezplatná verzia Gemini nepoužíva texty na trénovanie
 - [ ] mechanizmus prenosu mimo EÚ pri jednotlivých poskytovateľoch
