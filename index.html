@@ -354,6 +354,9 @@
         .vyber .nalepka { font-size: 0.9em; padding: 7px 11px; }
 
         /* ============ KARTA PRODUKTU ============ */
+        .pre-mna-riadok { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 14px; }
+        .pre-mna-pomoc { font-size: 0.9em; color: var(--farba-textu-jemny); }
+        .pre-mna-pomoc a { color: var(--farba-akcent); }
         .mriezka { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--min-karta), 1fr)); gap: var(--medzera-mriezky); }
         .karta {
             position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--farba-hairline);
@@ -665,6 +668,10 @@
         <div class="sekcia-hlava"><h2 id="nadpis-produkty">Všetky zľavy</h2><span class="pocet-text" id="produkty-pocet"></span></div>
         <div class="pod-lista" id="pod-lista" aria-label="Podkategórie"></div>
         <div class="vybrane" id="vybrane"></div>
+        <div class="pre-mna-riadok">
+            <button type="button" class="chip" id="pre-mna" aria-pressed="false" onclick="prepniPreMna()">♥ Pre mňa</button>
+            <span class="pre-mna-pomoc" id="pre-mna-pomoc" role="status"></span>
+        </div>
         <button class="filtre-tlacidlo" id="filtre-tlacidlo" onclick="prepniFiltre(true)">Filtre a zoradenie</button>
         <div class="filtre-clona" id="filtre-clona" onclick="prepniFiltre(false)"></div>
         <div class="filter-riadky" id="filter-riadky">
@@ -774,7 +781,7 @@ const tichyPohyb = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const maHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 let zlavy = [], akcie = [], loga = {};
-let stav = { kat: 'všetky', skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, cenaMin: 0, cenaMax: 0, minZlava: 40, maxZlava: 100, eshopFilter: '' };
+let stav = { preMna: false, kat: 'všetky', skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, cenaMin: 0, cenaMax: 0, minZlava: 40, maxZlava: 100, eshopFilter: '' };
 let akcieStav = { eshop: 'všetky', hladat: '', vsetky: false };
 let wishlist = new Set();   // id zliav (zlavy.id, BIGINT) uložených v tabuľke wishlist
 let prihlasena = false;
@@ -1460,6 +1467,7 @@ function vyplnVybrane() {
     document.getElementById('filtre-tlacidlo').innerHTML = `Filtre a zoradenie${n ? ` <span class="pocet-filtrov">${n}</span>` : ''}`;
 }
 function zrusVsetkyFiltre() {
+    nastavPreMna(false);
     Object.assign(stav, { skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', eshopFilter: '', cenaMin: 0, cenaMax: 0, minZlava: ZLAVA_MIN, maxZlava: ZLAVA_MAX, zobrazene: NA_STRANU });
     document.querySelectorAll('[data-eshop]').forEach(x => x.classList.toggle('aktivny', x.dataset.eshop === ''));
     synchronizujSlidery();
@@ -1531,8 +1539,52 @@ document.getElementById('hladat').addEventListener('input', e => {
 // ---------------------------------------------------------------
 // PRODUKTY
 // ---------------------------------------------------------------
+// „Pre mňa“: produkt z niektorej mojej kategórie ALEBO s mojou značkou v názve
+let mojeKategorie = new Set(), mojeZnacky = [];
+const lenSlova = t => ` ${String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+const jeMoje = z => mojeKategorie.has(z._kat) || mojeZnacky.some(zn => lenSlova(z.produkt).includes(zn));
+
+async function nacitajPreferencie() {
+    const [k, b] = await Promise.all([
+        _supabase.from('user_categories').select('kategoria').is('podkategoria', null),
+        _supabase.from('user_brands').select('znacka')
+    ]);
+    if (k.error || b.error) throw (k.error || b.error);
+    mojeKategorie = new Set((k.data || []).map(r => r.kategoria));
+    mojeZnacky = (b.data || []).map(r => lenSlova(r.znacka)).filter(z => z.trim());
+}
+
+function nastavPreMna(zapnute, pomoc = '') {
+    stav.preMna = zapnute;
+    const btn = document.getElementById('pre-mna');
+    btn.classList.toggle('aktivny', zapnute);
+    btn.setAttribute('aria-pressed', zapnute);
+    document.getElementById('pre-mna-pomoc').innerHTML = pomoc;
+}
+
+async function prepniPreMna() {
+    const UCET = '<a href="ucet.html">Môj účet</a>';
+    if (stav.preMna) { nastavPreMna(false); stav.zobrazene = NA_STRANU; vykresli(true); return; }
+    const btn = document.getElementById('pre-mna');
+    btn.disabled = true;
+    try {
+        await nacitajPreferencie();   // vždy čerstvé – mohli sa zmeniť v inej karte
+    } catch (e) {
+        console.error('preferencie', e);
+        nastavPreMna(false, 'Teraz sa to nepodarilo načítať. Skús to znova.');
+        return;
+    } finally {
+        btn.disabled = false;
+    }
+    if (!mojeKategorie.size && !mojeZnacky.length) { nastavPreMna(false, `Najprv si vyber kategórie alebo značky v sekcii ${UCET}.`); return; }
+    nastavPreMna(true, `Podľa výberu v sekcii ${UCET}.`);
+    stav.zobrazene = NA_STRANU;
+    vykresli(true);
+}
+
 function filtrovane() {
     let v = zlavy.filter(z =>
+        (!stav.preMna || jeMoje(z)) &&
         (stav.kat === 'všetky' || z._kat === stav.kat) &&
         (stav.skup === 'všetky' || z._skup === stav.skup) &&
         (stav.pod === 'všetky' || z._pod === stav.pod) &&
@@ -1602,7 +1654,7 @@ function karta(z, i = 0) {
 
 function vykresli(posunNaVrch) {
     const vsetky = filtrovane();
-    const bezFiltra = stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.cenaMin && !stav.cenaMax
+    const bezFiltra = !stav.preMna && stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.cenaMin && !stav.cenaMax
         && stav.minZlava <= ZLAVA_MIN && stav.maxZlava >= ZLAVA_MAX && !stav.eshopFilter;
 
     // Výber dňa: ak admin niektoré zľavy označil (hero_vyber), ukážeme tie v jeho poradí;
