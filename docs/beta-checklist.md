@@ -75,7 +75,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☐ | C1 | **Beta nie je uzavretá:** registrácia je otvorená komukoľvek. Treba pozvánky alebo zoznam povolených e-mailov (zmena v Supabase, najprv návrh). | 🔴 | M + SQL |
+| ☑ | C1 | **Rozhodnutie 2. 12.:** počas bety otvorená registrácia, všetko zadarmo, nutný účet. Pozvánky sa nerobia. | – | netreba |
 | ☐ | C2 | Vlastné SMTP: nastavenie z repa nevidno. Ak je zapnutý predvolený Supabase e-mail, limit na betu nestačí. Overiť v dashboarde; slovenské šablóny e-mailov (vykanie). | 🔴 | M |
 | ☐ | C3 | Registrácia, potvrdenie, prihlásenie, obnova hesla, odhlásenie neboli otestované s reálnou schránkou. Overiť aj povolené Redirect URL. | 🔴 | M |
 | ☐ | C4 | **Zrušenie účtu neexistuje**, hoci ho sľubujú podmienky, zásady aj vstupná stránka („jedným klikom“). | 🔴 | M + funkcia |
@@ -167,3 +167,10 @@ Prejdené: vstupná stránka (mobil, notebook), index a archív (náhľad bez pr
 3. Zameranie: len krása, alebo všetky kategórie (D5).
 4. Vivantis RRP: ponechať s označením, alebo nezobrazovať (B10).
 5. Nočný beh: ktorý počítač (B1).
+
+## Neskôr: predplatné (po bete, zatiaľ neprogramovať)
+
+- Pár blízkych ľudí: prístup vždy zadarmo (účty sa im vytvoria a označia).
+- Ostatní: 1. mesiac zadarmo, potom platené.
+- Za pozvanie nového zákazníka ďalší mesiac zadarmo.
+- Predtým treba živnosť/IČO, platobnú bránu, podmienky a skutočné uzamknutie obsahu (A10).
