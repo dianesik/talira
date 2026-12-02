@@ -1,4 +1,4 @@
-| ☑ | D6 | Prepínač „Pre mňa“ na indexe filtruje podľa uložených kategórií a značiek. Rozpočet zatiaľ nevyužitý. | 🟠 | čaká na nasadenie |
+| ☑ | E7 | Podmienky zladené so skutočnosťou (kategórie, kontrola pred zverejnením, odporúčaná cena). | 🟠 | čaká na nasadenie || ☑ | E6 | Pri registrácii je políčko 16+ a súhlas; ukladá sa dátum a verzia (1.1). Po zrušení účtu sa záznam zmaže a zásady to tak uvádzajú. | 🟠 | čaká na nasadenie || ☑ | E4 | SMS, upozornenia, predplatné a odstúpenie vypustené; odporúčací kód uvedený ako zatiaľ nepoužívaný. Verzia podmienok 1.1. | 🔴 | čaká na nasadenie || ☑ | E3 | Doplnené Netlify, Resend, Google, GoatCounter, Hostcreators, Supabase. | 🔴 | čaká na nasadenie || ☑ | E2 | Zásady uvádzajú Google Gemini. | 🔴 | čaká na nasadenie || ☑ | E1 | Box „Návrh na kontrolu“, ružové miesta a interné poznámky odstránené z verejných stránok. | 🔴 | čaká na nasadenie || ☑ | D6 | Prepínač „Pre mňa“ na indexe filtruje podľa uložených kategórií a značiek. Rozpočet zatiaľ nevyužitý. | 🟠 | čaká na nasadenie |
 
 Audit z 2. 12. 2026, `master` = `origin/master` = `7b991a1`. Pri audite sa nemenil kód ani databáza (z DB sa len čítalo). Pribudol iba tento súbor.
 
@@ -115,6 +115,16 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 2. Odseky o veciach, ktoré neexistujú (predplatné, SMS, platobná brána, účtovníctvo, provízie), vybrať z verejnej verzie a odložiť do `docs/pravne/`.
 3. Chýbajúce údaje prevádzkovateľa nahradiť vetou, že ide o skúšobnú verziu, a skutočným kontaktom (po rozhodnutí E5). Interné poznámky nedávať ani do HTML komentárov, sú verejne viditeľné.
 4. Finálny text až po IČO a kontrole právnikom.
+
+### Overiť pred ostrým spustením (s právnikom / po IČO)
+
+- [ ] meno a adresa prevádzkovateľa, IČO (dnes je uvedený len kontakt info@talira.sk)
+- [ ] zmluvy o spracúvaní (čl. 28) so Supabase, Netlify, Resend, Google, GoatCounter, Hostcreators
+- [ ] či bezplatná verzia Gemini nepoužíva texty na trénovanie
+- [ ] mechanizmus prenosu mimo EÚ pri jednotlivých poskytovateľoch
+- [ ] región Supabase a lehota záloh
+- [ ] či niektoré kupóny alebo odkazy prinášajú províziu (ak áno, musí to byť uvedené)
+- [ ] predplatné, odstúpenie od zmluvy a platobná brána pred platenou verziou
 
 ### Zástupné miesta na doplnenie
 

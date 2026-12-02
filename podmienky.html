@@ -47,9 +47,6 @@
         th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--farba-hairline); }
         th { font-family: var(--font-ui); font-size: 0.72em; letter-spacing: 0.04em; text-transform: uppercase; color: var(--farba-textu-jemny); font-weight: 600; background: var(--farba-plocha); }
         .tabulka-obal { overflow-x: auto; }
-        /* Miesta, ktoré treba doplniť – pred zverejnením odstrániť */
-        .doplnit { background: #FFE6F2; border: 1px dashed var(--farba-akcent); color: #9b0049; padding: 0 5px; border-radius: 4px; font-weight: 600; }
-        .poznamka-navrh { background: #FFE6F2; border-left: 4px solid var(--farba-akcent); padding: 14px 18px; font-size: 0.9em; margin: 32px 0 0; }
         .paticka { background: var(--farba-ruzova); border-top: 1px solid #000; margin-top: 96px; padding: 32px 0; font-family: var(--font-ui); font-size: 0.78em; }
         .paticka .obal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
         .paticka a { text-decoration: none; margin-left: 18px; }
@@ -64,93 +61,74 @@
 </header>
 
 <main class="obal">
-    <div class="poznamka-navrh">
-        <strong>Návrh na kontrolu.</strong> Ružovo označené miesta treba doplniť a celý text dať pred spustením skontrolovať právnikovi, hlavne časť o predplatnom pred spustením platenej verzie. Po doplnení odstráň tento box aj triedu <code>doplnit</code>.
-    </div>
-
     <h1>Podmienky <em>používania</em></h1>
-    <div class="ucinnost">Účinné od <span class="doplnit">[DÁTUM]</span></div>
-
+    <div class="ucinnost">Verzia 1.1 pre skúšobnú (beta) prevádzku</div>
+    
     <section class="zhrnutie">
         <h2>Stručne</h2>
         <ul>
             <li>Talira vyberá zľavy z e-shopov a ukazuje vám ich na jednom mieste. Sami nič nepredávame, kupujete priamo v e-shope.</li>
-            <li>Ceny a dostupnosť overujeme, ale e-shop ich môže kedykoľvek zmeniť. Rozhodujúce sú vždy údaje v e-shope.</li>
-            <li>Teraz je Talira zadarmo. Ak zavedieme predplatné, vopred vám to oznámime a nič sa vám nestrhne bez vášho súhlasu.</li>
+            <li>Zľavy pred zverejnením kontrolujeme, ale e-shop ich môže kedykoľvek zmeniť. Rozhodujúce sú vždy údaje v e-shope.</li>
+            <li>Talira je teraz zadarmo. Nič sa vám nestrhne bez vašej objednávky.</li>
             <li>Účet môžete kedykoľvek zrušiť.</li>
         </ul>
     </section>
-
+    
     <h2>1. Kto sme</h2>
-    <p>Web Talira (<span class="doplnit">[adresa webu, napr. talira.sk]</span>) prevádzkuje:</p>
-    <p>
-        <span class="doplnit">[Meno a priezvisko / obchodné meno]</span><br>
-        <span class="doplnit">[Adresa sídla / miesta podnikania]</span><br>
-        IČO: <span class="doplnit">[IČO]</span>, DIČ: <span class="doplnit">[DIČ]</span> <span class="doplnit">[IČ DPH – ak je platiteľ]</span><br>
-        Zapísaný v: <span class="doplnit">[Živnostenský register OÚ … / Obchodný register OS …, oddiel …, vložka …]</span><br>
-        E-mail: <span class="doplnit">[kontaktný e-mail]</span>
-    </p>
-    <p>Orgán dozoru: Slovenská obchodná inšpekcia, Inšpektorát SOI pre <span class="doplnit">[kraj podľa sídla]</span>, <span class="doplnit">[adresa inšpektorátu]</span>.</p>
-
+    <p>Web talira.sk je v skúšobnej (beta) prevádzke. Údaje prevádzkovateľa doplníme po zápise živnosti.<br>
+    Kontakt: <a href="mailto:info@talira.sk">info@talira.sk</a></p>
+    <p>Orgánom dozoru v oblasti ochrany spotrebiteľa je Slovenská obchodná inšpekcia (<a href="https://www.soi.sk" target="_blank" rel="noopener">soi.sk</a>).</p>
+    
     <h2>2. Čo Talira robí</h2>
-    <p>Talira je služba, ktorá vyhľadáva a vyberá zľavnené produkty a akcie slovenských e-shopov (najmä kozmetika, parfémy a starostlivosť) a zobrazuje ich prehľadne na jednom mieste. Registrovaným používateľom ďalej umožňuje:</p>
+    <p>Talira vyberá zľavnené produkty a akcie e-shopov z rôznych kategórií (napríklad kozmetika, parfémy, móda, technika či domácnosť) a zobrazuje ich prehľadne na jednom mieste. Registrovaným používateľom umožňuje:</p>
     <ul>
-        <li>prispôsobiť si výber podľa značiek, kategórií a rozpočtu,</li>
-        <li>ukladať si produkty do wishlistu a vlastnými slovami opísať, čo hľadajú (nákupný zoznam s AI),</li>
-        <li>dostávať upozornenia, keď produkt z ich zoznamu zlacnie.</li>
+        <li>vybrať si sledované značky a kategórie a filtrovať podľa nich zľavy,</li>
+        <li>ukladať si produkty do wishlistu,</li>
+        <li>vlastnými slovami opísať, čo hľadajú, a nechať si vyhľadať vhodné produkty (nákupný zoznam s AI).</li>
     </ul>
-    <p><strong>Talira nie je predávajúcim.</strong> Kúpna zmluva vzniká výlučne medzi vami a e-shopom, do ktorého z Taliry prejdeš. Za tovar, jeho dodanie, reklamácie a vrátenie zodpovedá daný e-shop podľa svojich obchodných podmienok.</p>
-    <p class="doplnit" style="display:block;padding:8px 12px">[Ak budete používať affiliate (provízne) odkazy, doplniť: „Niektoré odkazy sú partnerské. Ak cez ne nakúpite, môžeme od e-shopu dostať províziu. Cenu pre vás to nemení a nemá to vplyv na to, ktoré zľavy vyberáme." Túto informáciu je povinné uviesť.]</p>
-
+    <p><strong>Talira nie je predávajúcim.</strong> Kúpna zmluva vzniká výlučne medzi vami a e-shopom, do ktorého z Taliry prejdete. Za tovar, jeho dodanie, reklamácie a vrátenie zodpovedá daný e-shop podľa svojich obchodných podmienok.</p>
+    
     <h2>3. Ceny a dostupnosť</h2>
-    <p>Zľavy pravidelne overujeme a do Taliry zaraďujeme len ponuky so zľavou od 40 %. Ceny, zľavy, kupónové kódy a dostupnosť však určuje e-shop a môže ich zmeniť kedykoľvek, aj skôr, než sa údaje na Talire stihnú aktualizovať. <strong>Pred nákupom si preto vždy skontrolujte cenu v e-shope.</strong> Rozhodujúca je cena v košíku e-shopu. Za rozdiely medzi údajmi na Talire a v e-shope nezodpovedáme.</p>
-    <p>Percento zľavy vychádza z pôvodnej ceny, ktorú uvádza e-shop. <span class="doplnit">[Doplniť, ako presne overujete pôvodnú cenu, napr. porovnaním s najnižšou cenou za posledných 30 dní.]</span></p>
-
+    <p>Do Taliry zaraďujeme ponuky so zľavou od 40 %. Ceny, zľavy, kupónové kódy a dostupnosť určuje e-shop a môže ich zmeniť kedykoľvek, aj skôr, než sa údaje na Talire stihnú aktualizovať. <strong>Pred nákupom si preto vždy skontrolujte cenu v e-shope.</strong> Rozhodujúca je cena v košíku e-shopu.</p>
+    <p>Percento zľavy vychádza z pôvodnej ceny, ktorú uvádza e-shop. Pri ponukách označených „oproti odporúčanej cene“ vychádza z ceny odporúčanej výrobcom, za ktorú sa produkt nemusel predávať. Pri ponukách s kódom je uvedená cena po jeho uplatnení.</p>
+    
     <h2>4. Účet</h2>
     <ul>
         <li>Účet si môže založiť osoba od 16 rokov. Na jeden e-mail je možný jeden účet.</li>
-        <li>Pri registrácii uveďte pravdivý e-mail, ku ktorému máte prístup. Heslo si chráňte a nikomu ho neposkytujte.</li>
+        <li>Pri registrácii uveďte e-mail, ku ktorému máte prístup. Heslo si chráňte a nikomu ho neposkytujte.</li>
         <li>Registráciou súhlasíte s týmito podmienkami a vzniká medzi nami zmluva o poskytovaní služby.</li>
-        <li>Účet môžete kedykoľvek zrušiť v nastaveniach alebo e-mailom na <span class="doplnit">[kontaktný e-mail]</span>.</li>
-        <li>Účet môžeme zrušiť alebo pozastaviť, ak ho používate v rozpore s týmito podmienkami (napr. automatizované sťahovanie obsahu, zdieľanie účtu, snaha narušiť fungovanie webu). O zrušení vás budeme informovať e-mailom.</li>
+        <li>Účet môžete kedykoľvek zrušiť v sekcii Môj účet alebo e-mailom na <a href="mailto:info@talira.sk">info@talira.sk</a>.</li>
+        <li>Účet môžeme zrušiť alebo pozastaviť, ak ho používate v rozpore s týmito podmienkami (napr. automatizované sťahovanie obsahu, snaha narušiť fungovanie webu). O zrušení vás budeme informovať e-mailom.</li>
     </ul>
-
+    
     <h2>5. Pravidlá používania</h2>
     <p>Pri používaní Taliry je zakázané najmä:</p>
     <ul>
         <li>hromadne alebo automatizovane sťahovať obsah (scraping, roboty) a ďalej ho šíriť,</li>
-        <li>sprístupňovať obsah určený pre používateľov ďalším osobám (napr. zdieľaním prihlasovacích údajov),</li>
+        <li>sprístupňovať svoj účet ďalším osobám,</li>
         <li>zasahovať do technického fungovania webu alebo obchádzať jeho zabezpečenie,</li>
         <li>vkladať do nákupného zoznamu obsah, ktorý je nezákonný, urážlivý alebo obsahuje osobné údaje iných ľudí.</li>
     </ul>
-
-    <h2>6. AI asistentka</h2>
-    <p>Nákupný zoznam používa umelú inteligenciu, ktorá váš opis premení na vyhľadávanie. AI sa môže pomýliť a nájsť produkt, ktorý celkom nezodpovedá tomu, čo ste chceli, alebo niečo prehliadnuť. Upozornenia sú preto len pomôckou a nemusia zachytiť všetky vhodné ponuky. Ako s textom požiadaviek zaobchádzame, popisujú <a href="ochrana-udajov.html">zásady ochrany osobných údajov</a>.</p>
-
-    <h2>7. Predplatné</h2>
-    <p>Počas spúšťacieho obdobia je Talira <strong>bezplatná</strong>. Ak zavedieme platené predplatné:</p>
-    <ul>
-        <li>vopred vás o tom upozorníme e-mailom a oznámime cenu a podmienky,</li>
-        <li>predplatné začne platiť až potom, keď si ho sami objednáte, nič sa vám automaticky nestrhne,</li>
-        <li>predplatné sa bude obnovovať na ďalšie obdobie <span class="doplnit">[mesačne / ročne]</span>, kým ho nezrušíte. Zrušiť ho budete môcť kedykoľvek, najneskôr <span class="doplnit">[napr. deň]</span> pred koncom obdobia, a prístup vám zostane do konca zaplateného obdobia,</li>
-        <li>cena bude uvedená vrátane DPH <span class="doplnit">[ak je platiteľ DPH]</span>.</li>
-    </ul>
-    <h3>Odstúpenie od zmluvy</h3>
-    <p>Ako spotrebiteľ môžete od zmluvy o predplatnom odstúpiť bez udania dôvodu do 14 dní od jej uzavretia, a to e-mailom na <span class="doplnit">[kontaktný e-mail]</span> alebo cez <span class="doplnit">[formulár na odstúpenie – pripraviť]</span>. Ak výslovne požiadate, aby sme s poskytovaním začali ešte pred uplynutím tejto lehoty, a potom odstúpite, zaplatíte len pomernú časť ceny za obdobie do odstúpenia. Peniaze vrátime do 14 dní od doručenia odstúpenia rovnakým spôsobom, akým ste platili. <span class="doplnit">[Overiť s právnikom podľa zákona č. 108/2024 Z. z. o ochrane spotrebiteľa.]</span></p>
-
+    
+    <h2>6. Nákupný zoznam s umelou inteligenciou</h2>
+    <p>Nákupný zoznam používa umelú inteligenciu, ktorá z vášho opisu vyberie produkty z aktuálnych zliav. AI sa môže pomýliť, ponúknuť produkt, ktorý celkom nezodpovedá tomu, čo ste chceli, alebo niečo prehliadnuť. Počet hľadaní za deň je obmedzený. Ako s textom zaobchádzame, opisujú <a href="ochrana-udajov.html">zásady ochrany osobných údajov</a>.</p>
+    
+    <h2>7. Cena služby</h2>
+    <p>Počas skúšobnej prevádzky je Talira <strong>bezplatná</strong>. Ak zavedieme platené služby, vopred vás o tom budeme informovať vrátane ceny a podmienok. Platiť začnete, až keď si ich sami objednáte.</p>
+    
     <h2>8. Duševné vlastníctvo</h2>
     <p>Dizajn, texty, výber a usporiadanie obsahu Taliry sú chránené autorským právom. Názvy produktov, obrázky a logá patria ich vlastníkom (výrobcom a e-shopom) a zobrazujeme ich len na účel informovania o ponuke.</p>
-
+    
     <h2>9. Zodpovednosť</h2>
-    <p>Snažíme sa, aby Talira fungovala nepretržite a informácie boli správne. Nevieme však zaručiť, že web bude vždy dostupný, že každá zobrazená zľava bude v čase nákupu ešte platná, ani že upozornenie príde vždy okamžite. Nezodpovedáme za tovar, služby ani obsah e-shopov, na ktoré odkazujeme. Tým nie sú dotknuté vaše práva spotrebiteľa, ktoré zo zákona nemožno vylúčiť.</p>
-
+    <p>Talira je v skúšobnej prevádzke a niektoré funkcie sa môžu meniť. Nevieme zaručiť, že web bude vždy dostupný ani že každá zobrazená zľava bude v čase nákupu ešte platná. Nezodpovedáme za tovar, služby ani obsah e-shopov, na ktoré odkazujeme. Tým nie sú dotknuté vaše práva spotrebiteľa, ktoré zo zákona nemožno vylúčiť.</p>
+    
     <h2>10. Zmeny podmienok</h2>
-    <p>Podmienky môžeme meniť, napríklad keď pridáme novú funkciu alebo sa zmení zákon. O podstatnej zmene vám dáme vedieť e-mailom aspoň 14 dní pred jej účinnosťou. Ak so zmenou nesúhlasíte, môžete účet zrušiť. Ak ho budete používať aj po účinnosti zmeny, platia nové podmienky.</p>
-
+    <p>Podmienky môžeme meniť, napríklad keď pridáme novú funkciu alebo sa zmení zákon. O podstatnej zmene vám dáme vedieť e-mailom aspoň 14 dní pred jej účinnosťou. Ak so zmenou nesúhlasíte, môžete účet zrušiť.</p>
+    
     <h2>11. Sťažnosti a riešenie sporov</h2>
-    <p>Ak s niečím nie ste spokojní, napíšte nám na <span class="doplnit">[kontaktný e-mail]</span>. Sťažnosť vybavíme najneskôr do 30 dní.</p>
-    <p>Ak nebudete spokojní s tým, ako sme sťažnosť vybavili, alebo ak máte za to, že sme porušili vaše práva, môžete nás požiadať o nápravu. Ak na žiadosť odpovieme zamietavo alebo do 30 dní neodpovieme, môžete podať návrh na alternatívne riešenie sporu subjektu alternatívneho riešenia sporov, napríklad Slovenskej obchodnej inšpekcii (<a href="https://www.soi.sk" target="_blank" rel="noopener">soi.sk</a>), alebo inej oprávnenej právnickej osobe zapísanej v zozname vedenom Ministerstvom hospodárstva SR. Možnosť obrátiť sa na súd tým nie je dotknutá.</p>
-
+    <p>Ak s niečím nie ste spokojní, napíšte nám na <a href="mailto:info@talira.sk">info@talira.sk</a>. Sťažnosť vybavíme najneskôr do 30 dní.</p>
+    <p>Ak nebudete spokojní s tým, ako sme sťažnosť vybavili, alebo ak máte za to, že sme porušili vaše práva, môžete nás požiadať o nápravu. Ak na žiadosť odpovieme zamietavo alebo do 30 dní neodpovieme, môžete podať návrh na alternatívne riešenie sporu subjektu alternatívneho riešenia sporov, napríklad Slovenskej obchodnej inšpekcii, alebo inej oprávnenej právnickej osobe zapísanej v zozname vedenom Ministerstvom hospodárstva SR. Možnosť obrátiť sa na súd tým nie je dotknutá.</p>
+    
     <h2>12. Záverečné ustanovenia</h2>
     <p>Tieto podmienky sa riadia právom Slovenskej republiky. Ak by sa niektoré ustanovenie ukázalo ako neplatné, ostatné ostávajú v platnosti. Ochranu osobných údajov upravujú samostatné <a href="ochrana-udajov.html">zásady ochrany osobných údajov</a>.</p>
 </main>
