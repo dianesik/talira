@@ -439,7 +439,7 @@
             <div class="graf-hlava"><h3 class="graf-nadpis">Vývoj ceny</h3>
               <div class="graf-obdobia" role="group" aria-label="Obdobie">${OBDOBIA.map(([d, n]) => `<button type="button" data-dni="${d}" aria-pressed="${d === dni}">${n}</button>`).join('')}</div></div>
             ${svgGraf(body)}
-            <div class="graf-legenda"><span class="graf-legenda-cena">Cena v akcii</span>${body.some(b => b.povodna) ? '<span class="graf-legenda-povodna">Pôvodná cena</span>' : ''}</div>
+            <div class="graf-legenda"><span class="graf-legenda-cena">Cena v akcii</span>${body.some(b => b.povodna) ? `<span class="graf-legenda-povodna">${window.TaliraCeny && TaliraCeny.jeOdporucana(z) ? 'Odporúčaná cena' : 'Pôvodná cena'}</span>` : ''}</div>
             <div class="graf-statistiky">
               <div><span>Najnižšia cena</span><b>${eur(najnizsia)}</b></div>
               <div><span>Priemerná cena</span><b>${eur(priemer)}</b></div>

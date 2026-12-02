@@ -7,6 +7,7 @@
     <title>Talira | Zľavy, ktoré by ti inak unikli</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="pas.js?v=2"></script>
+    <script src="ceny.js?v=1"></script>
     <script src="ucet.js"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -633,33 +634,12 @@
         <p class="modal-podnadpis">Vytvor si účet a už nezmeškáš žiadnu veľkú zľavu.</p>
         <div class="hlaska" id="reg-hlaska"></div>
         <form id="reg-forma" onsubmit="registrovat(event)">
-            <div class="pole-dva">
-                <div class="pole"><label for="reg-meno">Meno</label><input type="text" id="reg-meno" autocomplete="given-name" maxlength="80" required></div>
-                <div class="pole"><label for="reg-priezvisko">Priezvisko</label><input type="text" id="reg-priezvisko" autocomplete="family-name" maxlength="80" required></div>
-            </div>
+            <div class="pole"><label for="reg-meno">Meno</label><input type="text" id="reg-meno" autocomplete="given-name" maxlength="80" required></div>
             <div class="pole"><label for="reg-email">E-mail</label><input type="email" id="reg-email" autocomplete="email" required></div>
-            <div class="pole"><label for="reg-telefon">Telefón <span class="volitelne">(nepovinné)</span></label><input type="tel" id="reg-telefon" autocomplete="tel" inputmode="tel" placeholder="+421 900 000 000" pattern="[+]?[0-9 ]{9,16}" title="Telefónne číslo, napr. +421 900 000 000"></div>
-            <div class="pole-dva">
-                <div class="pole"><label for="reg-pohlavie">Pohlavie</label>
-                    <select id="reg-pohlavie" required>
-                        <option value="" disabled selected>Vyber</option>
-                        <option value="zena">Žena</option>
-                        <option value="muz">Muž</option>
-                        <option value="ine">Iné</option>
-                    </select></div>
-                <div class="pole"><label for="reg-rok">Rok narodenia</label><input type="number" id="reg-rok" inputmode="numeric" min="1920" max="2010" placeholder="napr. 1995" autocomplete="bday-year" required></div>
-            </div>
-            <div class="pole"><label for="reg-budget">Budget na nákup <span class="volitelne">(nepovinné)</span></label>
-                <select id="reg-budget">
-                    <option value="">Radšej nepoviem</option>
-                    <option value="do20">do 20 €</option>
-                    <option value="20_50">20 – 50 €</option>
-                    <option value="50_100">50 – 100 €</option>
-                    <option value="100plus">100 € a viac</option>
-                </select></div>
             <div class="pole"><label for="reg-heslo">Heslo</label><input type="password" id="reg-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
+            <label class="zapamataj"><input type="checkbox" id="reg-suhlas" required> <span>Potvrdzujem, že mám aspoň 16 rokov, a súhlasím s <a href="podmienky.html" target="_blank">podmienkami používania</a>.</span></label>
             <button class="btn btn-tmave" type="submit" id="reg-btn" style="margin-top:6px">Vytvoriť účet</button>
-            <p class="pravne">Vytvorením účtu súhlasíš s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime tvoje údaje, nájdeš v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
+            <p class="pravne">Ako chránime osobné údaje, opisujú <a href="ochrana-udajov.html" target="_blank">zásady ochrany osobných údajov</a>.</p>
         </form>
         <p class="prepinac">Už máš účet? <button onclick="otvorModal('prihlasenie')">Prihlás sa</button></p>
     </div>
@@ -791,6 +771,7 @@ function otvorDetailZlavy(id) {
                 ${znacka ? `<div class="detail-znacka">${esc(znacka)}</div>` : ''}
                 <h2 id="detail-nadpis">${esc(nazov || z.produkt)}</h2>
                 <div class="detail-ceny">${z.nova_cena ? `<span class="detail-nova">${cena(z.nova_cena)}</span>` : ''}${z.povodna_cena ? `<span class="detail-stara">${cena(z.povodna_cena)}</span>` : ''}</div>
+                ${TaliraCeny.popis(z)}
                 <p class="detail-skoncilo">Táto zľava už <b>skončila</b>. Zaregistruj sa a o ďalších sa dozvieš medzi prvými.</p>
                 <button class="btn btn-tmave" onclick="otvorModal('registracia')">Chcem vedieť o ďalších</button>
             </div>
@@ -840,12 +821,7 @@ async function registrovat(e) {
             data: {
                 podmienky_prijate_at: new Date().toISOString(), podmienky_verzia: PODMIENKY_VERZIA,
                 // Údaje do profilu (trigger on_auth_user_created ich prepíše do profiles)
-                meno: document.getElementById('reg-meno').value.trim(),
-                priezvisko: document.getElementById('reg-priezvisko').value.trim(),
-                telefon: document.getElementById('reg-telefon').value.trim(),
-                pohlavie: document.getElementById('reg-pohlavie').value,
-                rok_narodenia: document.getElementById('reg-rok').value,
-                budget: document.getElementById('reg-budget').value || null
+                meno: document.getElementById('reg-meno').value.trim()
             }
         }
     });
@@ -991,7 +967,7 @@ function vyplnBalicek(zoznam) {
             ${obrazok(z, 'bk-obrazok')}
             <div class="bk-eshop">${esc(z.eshop)}</div>
             <div class="bk-nazov">${esc(z.produkt)}</div>
-            <div class="bk-ceny"><span class="bk-nova">${cena(z.nova_cena)}</span><span class="bk-stara">${cena(z.povodna_cena)}</span></div>`;
+            <div class="bk-ceny"><span class="bk-nova">${cena(z.nova_cena)}</span><span class="bk-stara">${cena(z.povodna_cena)}</span></div>${TaliraCeny.popis(z)}`;
     });
     const aktualizujNalepku = () => {
         const predna = karty.find(k => k.dataset.poz === '0');
@@ -1043,7 +1019,7 @@ function vyplnArchiv(zoznam) {
     }
     if (vyber.length < 4) { mriezka.style.display = 'none'; return; }
     const zobraz = vyber.slice(0, vyber.length >= 8 ? 8 : 4);
-    const usetrilo = z => Math.max(0, Number(z.povodna_cena || 0) - Number(z.nova_cena || 0));
+    const usetrilo = z => TaliraCeny.jeOdporucana(z) ? 0 : Math.max(0, Number(z.povodna_cena || 0) - Number(z.nova_cena || 0));
     const spolu = Math.round(zobraz.reduce((s, z) => s + usetrilo(z), 0));
     if (spolu > 0) document.getElementById('archiv-uvod').innerHTML =
         `Len na týchto ${zobraz.length} zľavách sa dalo ušetriť <span class="suma-usetrit">${spolu.toLocaleString('sk-SK')} €</span>. Členovia Taliry o nich vedeli v deň, keď začali.`;
@@ -1054,6 +1030,7 @@ function vyplnArchiv(zoznam) {
             <div class="karta-eshop">${esc(z.eshop)}</div>
             <div class="karta-nazov">${esc(z.produkt)}</div>
             <div class="karta-ceny"><span class="karta-nova">${cena(z.nova_cena)}</span><span class="karta-stara">${cena(z.povodna_cena)}</span></div>
+            ${TaliraCeny.popis(z)}
             ${usetrilo(z) >= 1 ? `<span class="usetrit">Dalo sa ušetriť ${Math.round(usetrilo(z))} €</span>` : ''}
         </div>`).join('');
 }
