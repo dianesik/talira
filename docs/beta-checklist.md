@@ -61,7 +61,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☐ | B4 | Upozornenia e-mailom nefungujú: v `scraper/.env` chýba `SMTP_USER`/`SMTP_PASS`. Alert ostane len ako súbor. | 🔴 | S (heslo aplikácie zadá majiteľka účtu) |
 | ☐ | B5 | Poistka nezachytí, ak nočná úloha vôbec nezačne (vypnutý PC). Chýba kontrola „posledný úspešný beh“. | 🟠 | M |
 | ☐ | B6 | `AUTO_PUBLISH` je **vypnuté** (v `.env` nie je). Nové produkty sa publikujú ručne; 56 Vivantis čaká v stave `new`. Rozhodnúť, či pre betu ostane ručné publikovanie (odporúčam áno). | 🟠 | S |
-| ☐ | B7 | Vzorka 100 produktov je v `scraper/output/kontrola-zaradenia-100.csv`, **čaká na ručnú kontrolu**. | 🟠 | čaká |
+| ☑ | B7 | Zaradenie produktov sa kontroluje ručne pred publikovaním (v samostatnom vlákne k scraperom), osobitná vzorka netreba. | 🟠 | netreba |
 | ☐ | B8 | Parfémy sú v DB pod dvoma názvami (`Parfum` 20, `Parfémy` 10). Web ich spája. Zjednotenie je úprava dát, najprv návrh. | ⚪ | S |
 | ☐ | B9 | 2 dvojice rovnaký e-shop + názov (rôzne URL), skontrolovať ručne. | 🟠 | S |
 | ☐ | B10 | Vivantis počíta zľavu z odporúčanej ceny výrobcu. **Cieľ (2. 12.):** nepoužívať ju, ale porovnávať s priemernou cenou toho istého produktu z viacerých e-shopov. Dovtedy treba rozhodnúť, ako s Vivantis zľavami. | 🔴 | L |
