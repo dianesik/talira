@@ -12,6 +12,7 @@
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
+      const OBNOVA_HESLA = /type=recovery/.test(window.location.hash);
       const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
     <style>
@@ -75,14 +76,6 @@
 
         /* Bežiaci pás – štýl je v pas.js (zdieľaný s indexom, archívom a adminom) */
 
-        .lista-prihlasena {
-            display: flex; justify-content: center; align-items: center; gap: 10px 20px; flex-wrap: wrap;
-            background: #000; color: #fff; font-size: 0.86em; padding: 10px 16px; text-align: center;
-        }
-        .lista-prihlasena b { font-weight: 600; }
-        .lista-akcie { display: inline-flex; gap: 16px; align-items: center; }
-        .lista-prihlasena a { color: var(--farba-limetka); font-weight: 600; text-decoration: none; }
-        .lista-prihlasena button { background: none; border: none; color: #fff; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
 
         /* ============ HLAVIČKA ============ */
         .hlavicka {
@@ -878,26 +871,16 @@ async function ulozNoveHeslo(e) {
 }
 
 // Odkaz na obnovu hesla prihlási používateľa – vtedy ho nepresmerujeme, ale necháme nastaviť heslo.
-const obnovaHesla = /type=recovery/.test(window.location.hash);
+let obnovaHesla = OBNOVA_HESLA;
 _supabase.auth.onAuthStateChange(udalost => {
-    if (udalost === 'PASSWORD_RECOVERY') otvorModal('nove-heslo');
+    if (udalost === 'PASSWORD_RECOVERY') { obnovaHesla = true; otvorModal('nove-heslo'); }
 });
 (async () => {
     if (obnovaHesla) return otvorModal('nove-heslo');
     const { data: { session } } = await _supabase.auth.getSession();
-    if (session) zobrazPrihlasenu(session.user.email);
+    // prihlásený úvod pre nových nepotrebuje – ide rovno na zľavy
+    if (session && !obnovaHesla) window.location.replace('index.html');
 })();
-
-// Prihláseného nepresmerujeme naslepo – vchod sa zobrazí a hore dostane cestu ďalej
-function zobrazPrihlasenu(email) {
-    const lista = document.createElement('div');
-    lista.className = 'lista-prihlasena';
-    lista.innerHTML = `<span>Prihlásený účet: <b></b></span>
-        <span class="lista-akcie"><a href="index.html">Pokračovať na zľavy →</a><button type="button">Odhlásiť sa</button></span>`;
-    lista.querySelector('b').textContent = email;
-    lista.querySelector('button').onclick = async () => { await _supabase.auth.signOut(); lista.remove(); };
-    document.body.prepend(lista);
-}
 
 // ---------------------------------------------------------------
 // DÁTA – aktívne aj skončené zľavy

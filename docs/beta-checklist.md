@@ -83,7 +83,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☐ | C4 | **Zrušenie účtu neexistuje**, hoci ho sľubujú podmienky, zásady aj vstupná stránka („jedným klikom“). | 🔴 | M + funkcia |
 | ☐ | C5 | „Môj účet“ vie len kategórie a značky. Chýba úprava a zmazanie osobných údajov, rozpočet, zmena hesla (zásady to sľubujú). | 🔴 | M |
 | ☐ | C6 | Podmienky a zásady: „Späť“ aj logo vedú natvrdo na `prihlasenie.html`, aj pre prihlásených. | 🟠 | S |
-| ☐ | C7 | Nekonzistentné prihlásenie (z kódu, nereprodukované): prihlásený na vstupnej stránke vidí len lištu; bez „Zapamätať si ma“ platí session len v jednej karte; `overene-eshopy.html` používa iné úložisko session. | 🟠 | M |
+| ☑ | C7 | Prihlásený ide zo vstupnej stránky rovno na zľavy (obnova hesla ostáva na mieste). Hotové lokálne, nasadí sa v spoločnom nasadení. | 🟠 | čaká na nasadenie |
 | ☐ | C8 | Kratšia registrácia: dnes povinné meno, priezvisko, e-mail, pohlavie, rok narodenia, heslo. Zásady pritom tvrdia, že tieto údaje sú dobrovoľné. **Návrh:** e-mail + heslo + potvrdenie 16+ a podmienok; zvyšok dobrovoľne v profile (závisí od C5). | 🔴 | M |
 
 ## D. Texty a pravdivosť sľubov
