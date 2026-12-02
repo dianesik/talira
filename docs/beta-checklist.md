@@ -64,7 +64,7 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 | ☐ | B7 | Vzorka 100 produktov je v `scraper/output/kontrola-zaradenia-100.csv`, **čaká na ručnú kontrolu**. | 🟠 | čaká |
 | ☐ | B8 | Parfémy sú v DB pod dvoma názvami (`Parfum` 20, `Parfémy` 10). Web ich spája. Zjednotenie je úprava dát, najprv návrh. | ⚪ | S |
 | ☐ | B9 | 2 dvojice rovnaký e-shop + názov (rôzne URL), skontrolovať ručne. | 🟠 | S |
-| ☐ | B10 | Vivantis počíta zľavu z odporúčanej ceny výrobcu (RRP), nie z predajnej ceny. Riziko zavádzajúcej zľavy, patrí aj právnikovi. | 🔴 | M (rozhodnutie) |
+| ☐ | B10 | Vivantis počíta zľavu z odporúčanej ceny výrobcu. **Cieľ (2. 12.):** nepoužívať ju, ale porovnávať s priemernou cenou toho istého produktu z viacerých e-shopov. Dovtedy treba rozhodnúť, ako s Vivantis zľavami. | 🔴 | L |
 | ☐ | B11 | Alza: 357 z 456 zliav platí len s kódom `ALZADNI50` do 23. 12. Po tomto dni ostane približne 99 zliav (a menej, ak sa nebude scrapovať). | 🔴 | rozhodnutie |
 | ☐ | B12 | Notino: ukladanie beží bez chyby. Zľavy z 30. 11. sú dnes neaktívne a čakajúce produkty v skeneri zmizli, bez stopy v histórii (admin, sync alebo SQL). **Treba potvrdiť, či išlo o ručný zásah.** | 🟠 | čaká |
 | ☐ | B13 | Sync dostal poistku (nad 30 % nevypne nič) a nezapína neaktívne zľavy. Pôvodne by zapol asi 1750 skončených. Kód hotový, čaká na zlúčenie. Pozn.: ceny po recheck stále prepíše staršou cenou zo skenera. | 🟠 | v PR |
