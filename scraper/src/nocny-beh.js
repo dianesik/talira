@@ -17,6 +17,7 @@ import { createWriteStream, mkdirSync, writeFileSync, readFileSync, unlinkSync, 
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { posliEmail } from './notify.js';
+import { nacitajVidene, deaktivujNevidene, zmazSubor } from './deaktivuj-nevidene.js';
 
 const KOREN = resolve(dirname(fileURLToPath(import.meta.url)), '..');   // scraper/
 const REPO = resolve(KOREN, '..');
@@ -30,22 +31,22 @@ const TICHO_MS = Number(process.env.NOC_TICHO_MINUT || 20) * 60 * 1000;   // zas
 // Každý krok = jeden príkaz; `nula` = regex, ktorý v logu znamená "scraper nenašiel nič".
 export const JOBY = {
   teta: {
-    nazov: 'Teta Drogéria',
+    nazov: 'Teta Drogéria', eshop: 'Teta Drogéria',
     kroky: [{ args: ['src/tetadrogeria-scraper.js', '--min-zlava', '40'], nula: /Po filtrácii: \d+ produktov \(z 0 celkom\)/, testArgs: ['--limit', '20'] }],
   },
   notino: {
-    nazov: 'Notino',
+    nazov: 'Notino', eshop: 'Notino',
     kroky: [
       { args: ['src/notino-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
       { args: ['src/notino-scraper.js', '--url', '/parfemy/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
     ],
   },
   alza: {
-    nazov: 'Alza Dni',
+    nazov: 'Alza Dni', eshop: 'Alza',
     kroky: [{ args: ['src/index.js', '--alzadni-odkryt'], nula: /Skenovanych 0 produktov/, testArgs: ['--limit', '20'] }],
   },
   vivantis: {
-    nazov: 'Vivantis',
+    nazov: 'Vivantis', eshop: 'Vivantis',
     kroky: [{ args: ['src/vivantis-scraper.js', '--min-rrp', '40'], nula: /Fáza 1 hotová: 0 produktov/, testArgs: ['--limit', '5'] }],
   },
   recheck: {
@@ -112,10 +113,10 @@ function uvolniZamok() {
 
 // ── Spustenie ────────────────────────────────────────────────────────────────
 
-function spustiProces(args, logStream) {
+function spustiProces(args, logStream, env = process.env) {
   return new Promise(resolvePromise => {
     const riadky = [];
-    const dieta = spawn(process.execPath, args, { cwd: KOREN, env: process.env, windowsHide: false });
+    const dieta = spawn(process.execPath, args, { cwd: KOREN, env, windowsHide: false });
     const zachyt = d => {
       logStream.write(d);
       for (const r of String(d).split(/\r?\n/)) if (r) { riadky.push(r); if (riadky.length > 20000) riadky.shift(); }
@@ -164,6 +165,9 @@ export async function spustiJob(nazovJobu, { test = false } = {}) {
   const zaciatok = Date.now();
   log(`=== ${job.nazov}${test ? ' [TEST: dry-run, limity]' : ''} ===`);
 
+  // Deaktivácia zliav, ktoré scraper už nenašiel: len pri ostrom behu scrapera a len ak prešli VŠETKY kroky bez problému.
+  const videneSubor = (!test && job.eshop) ? join(LOGY, `.videne-${nazovJobu}-${process.pid}.jsonl`) : null;
+  let vsetkoOk = true;
   let maZamok = false;
   try {
     await ziskajZamok(nazovJobu, log);
@@ -175,15 +179,33 @@ export async function spustiJob(nazovJobu, { test = false } = {}) {
     for (const krok of job.kroky) {
       const args = [...krok.args, ...(test ? ['--dry-run', ...krok.testArgs] : [])];
       log(`spúšťam: node ${args.join(' ')}`);
-      const { kod, riadky } = await spustiProces(args, logStream);
-      problemy.push(...vyhodnotKrok({ kod, riadky, nula: krok.nula }));
+      const { kod, riadky } = await spustiProces(args, logStream, { ...process.env, ...(videneSubor ? { TALIRA_VIDENE_SUBOR: videneSubor } : {}) });
+      const pk = vyhodnotKrok({ kod, riadky, nula: krok.nula });
+      problemy.push(...pk);
+      vsetkoOk = vsetkoOk && pk.length === 0;
       sumar.push(...kluceRiadky(riadky));
       log(`krok skončil, kód ${kod}`);
+    }
+    if (videneSubor) {
+      if (vsetkoOk) {
+        try {
+          const { createClient } = await import('@supabase/supabase-js');
+          const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+          const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop));
+          log(`deaktivácia nevidených zliav: ${v.ok ? `deaktivovaných ${v.deaktivovanych} z ${v.aktivnych} aktívnych (videných ${v.videnych})` : `PRESKOČENÁ — ${v.dovod}`}`);
+          if (!v.ok) problemy.push(`upozornenie: deaktivácia nevidených zliav preskočená — ${v.dovod}`);
+        } catch (e) {
+          problemy.push(`upozornenie: deaktivácia nevidených zliav zlyhala: ${e.message}`);
+        }
+      } else {
+        log('deaktivácia nevidených zliav preskočená (beh nebol úplne v poriadku)');
+      }
     }
   } catch (e) {
     problemy.push(`spúšťač zlyhal: ${e.message}`);
   } finally {
     if (maZamok) uvolniZamok();
+    if (videneSubor) zmazSubor(videneSubor);
   }
 
   const trvanie = Math.round((Date.now() - zaciatok) / 60000);

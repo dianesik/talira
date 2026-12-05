@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { appendFileSync } from 'node:fs';
 import { generujMatchKey } from './matching.js';
 import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
@@ -23,6 +24,21 @@ function splnaMinimumZlavy(r) {
 // --bez-review: scraper po sebe nespustí zlučovanie, kategorizáciu, review-auto ani ai-review
 // (na testovanie; záznamy ostanú v čakárni so status = 'new').
 const BEZ_REVIEW = process.argv.includes('--bez-review');
+
+// Nočný spúšťač nastaví TALIRA_VIDENE_SUBOR: store doň zapisuje URL zliav, ktoré scraper v tomto
+// behu našiel (po filtri zľavy). Po úspešnom behu podľa toho nocny-beh.js deaktivuje zvyšok.
+function zaznamenajVidene(rows) {
+  const cesta = process.env.TALIRA_VIDENE_SUBOR;
+  if (!cesta) return;
+  try {
+    const riadky = (rows || [])
+      .filter(r => r && r.eshop && (r.odkaz_url || r.alza_url) && splnaMinimumZlavy(r))
+      .map(r => JSON.stringify({ eshop: r.eshop, odkaz_url: r.odkaz_url || r.alza_url }));
+    if (riadky.length) appendFileSync(cesta, riadky.join('\n') + '\n');
+  } catch (e) {
+    console.warn(`  WARN: zápis videných URL zlyhal: ${e.message}`);
+  }
+}
 
 export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = !BEZ_REVIEW } = {}) {
   const supabase = createClient(
@@ -94,6 +110,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     },
 
     async upsertProdukty(vstupneRows) {
+      zaznamenajVidene(vstupneRows);
       // Zľavy pod MIN_ZLAVA_PERC sa do databázy vôbec neukladajú (chýbajúce % sa ukladá,
       // review-auto ho nechá na ručnú kontrolu).
       const rows = (vstupneRows || []).filter(splnaMinimumZlavy);
@@ -200,6 +217,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
       if (!rows || rows.length === 0) {
         return { staging: 0, snapshots: 0, aktivovane: 0, deaktivovane: 0 };
       }
+      zaznamenajVidene(rows);
 
       const ZLAVA_PRAH = 40;
       const kanonKategorie = await _nacitajKanonicke();
@@ -270,15 +288,17 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           }
           return { error: null };
         };
-        // Notino: rovnako ako predtým store-notino.js — ručne skontrolované riadky
-        // (status ≠ 'new', napr. zamietnuté) neprepisuj späť na 'new'.
-        const notinoUrls = stagingRows.map(r => r.notino_url).filter(Boolean);
-        if (notinoUrls.length > 0) {
-          const { data: ex } = await supabase
-            .from('scraper_produkty').select('notino_url, status').in('notino_url', notinoUrls);
-          const kontrolovane = new Set((ex || []).filter(e => e.status && e.status !== 'new').map(e => e.notino_url));
+        // Ručne skontrolované riadky (status ≠ 'new': publikované, zamietnuté…)
+        // neprepisuj späť na 'new' — platí pre Notino (notino_url) aj ostatné (alza_url).
+        for (const k of ['alza_url', 'notino_url']) {
+          const kluce = stagingRows.map(r => r[k]).filter(Boolean);
+          if (kluce.length === 0) continue;
+          const { data: ex, error: errEx } = await supabase
+            .from('scraper_produkty').select(`${k}, status`).in(k, kluce);
+          if (errEx) throw errEx;
+          const kontrolovane = new Set((ex || []).filter(e => e.status && e.status !== 'new').map(e => e[k]));
           for (let i = stagingRows.length - 1; i >= 0; i--) {
-            if (kontrolovane.has(stagingRows[i].notino_url)) stagingRows.splice(i, 1);
+            if (kontrolovane.has(stagingRows[i][k])) stagingRows.splice(i, 1);
           }
         }
         let { error: errS } = await ulozStaging(stagingRows);
