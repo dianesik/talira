@@ -19,4 +19,21 @@
     document.head.appendChild(st);
 
     window.TaliraCeny = { jeOdporucana, popis };
+
+    // ---------------- Hľadanie a názvy (zdieľané rovnako ako ceny) ----------------
+    const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+    // Bez ohľadu na diakritiku; každé slovo z hľadania musí byť niekde v niektorom z textov.
+    const zhoda = (hladane, ...texty) => {
+        const kde = norm(texty.join(' '));
+        return norm(hladane).split(/\s+/).filter(Boolean).every(s => kde.includes(s));
+    };
+
+    // Zvyšky po spájaní variantov: "(Ag 925/1000, )", "veľ. S –". Rovnaké pravidlá ako scraper/src/odtiene.js.
+    const cistyNazov = n => String(n ?? '')
+        .replace(/\(\s*[,;]\s*/g, '(').replace(/\s*[,;]\s*\)/g, ')').replace(/\s*\(\s*\)/g, '')
+        .replace(/(?:\s+[–\-\/+]|\s*[,;–])\s*$/, '')
+        .replace(/\s{2,}/g, ' ').trim();
+
+    window.TaliraText = { norm, zhoda, cistyNazov };
 })();

@@ -12,7 +12,7 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
-import { zlucPodlaNazvu, zostavVarianty, percentoZlavy } from './odtiene.js';
+import { zlucPodlaNazvu, zostavVarianty, percentoZlavy, cistyNazovProduktu } from './odtiene.js';
 
 const urlRiadku = r => r.odkaz_url || r.alza_url || r.notino_url || null;
 const maVarianty = r => Array.isArray(r.varianty) && r.varianty.length > 0;
@@ -89,7 +89,7 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
     for (const m of zluceneZaznamy) {
       const clenovia = m._clenovia;
       // už existuje zlúčený produkt s rovnakým názvom? → varianty sa pripoja k nemu
-      const existujuci = hostitelia.find(h => h.eshop === e && String(h.produkt).toLowerCase() === m.produkt.toLowerCase());
+      const existujuci = hostitelia.find(h => h.eshop === e && cistyNazovProduktu(h.produkt).toLowerCase() === m.produkt.toLowerCase());
       let cielId = m.id;
       let varianty = m.varianty;
       let cena = { nova: m.nova_cena, stara: m.povodna_cena, perc: m.zlavnene_percento, kupon: m };

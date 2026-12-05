@@ -9,7 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="kategorie.js?v=12"></script>
     <script src="pas.js?v=3"></script>
-    <script src="ceny.js?v=1"></script>
+    <script src="ceny.js?v=2"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -903,7 +903,7 @@ async function nacitaj() {
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
         .sort((a, b) => b.length - a.length);
-    zlavy = zl.map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), ...rozdelNazov(z.produkt) }; });
+    zlavy = zl.map(z => ({ ...z, produkt: TaliraText.cistyNazov(z.produkt) })).map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), ...rozdelNazov(z.produkt) }; });
     CENA_STROP = Math.max(50, Math.ceil(Math.max(0, ...zlavy.map(z => Number(z.nova_cena) || 0)) / 10) * 10);
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
 
@@ -1591,7 +1591,7 @@ function filtrovane() {
         (stav.typ === 'všetky' || z.typ_parfumu === stav.typ) &&
         (!stav.znacka || z.znacka === stav.znacka) &&
         (!stav.kupon || z.kupon_kod) &&
-        (!stav.hladat || `${z.produkt} ${z.eshop} ${z.podkategoria || ''}`.toLowerCase().includes(stav.hladat)) &&
+        (!stav.hladat || TaliraText.zhoda(stav.hladat, z.produkt, z.znacka, z.eshop, z._kat, z.podkategoria, z.typ_parfumu)) &&
         (!stav.eshopFilter || z.eshop === stav.eshopFilter) &&
         (stav.minZlava <= ZLAVA_MIN || Number(z.zlavnene_percento) >= stav.minZlava) &&
         (stav.maxZlava >= ZLAVA_MAX || Number(z.zlavnene_percento) <= stav.maxZlava) &&
