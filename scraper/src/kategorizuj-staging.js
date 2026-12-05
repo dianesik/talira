@@ -16,7 +16,9 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
 import { priradZPravidiel } from './filters.js';
+import { pevnePravidlo, jePevne } from './pevne-pravidla.js';
 import { HLAVNE, ZNAME_PODKATEGORIE } from './taxonomia.js';
 
 const DAVKA_AI = 30;
@@ -44,6 +46,15 @@ export function overNavrh(navrh, taxonomia) {
   return { kategoria: kat, podkategoria: pod && taxonomia[kat].has(pod) ? pod : null };
 }
 
+/** Ručne dopĺňané poznámky z scraper/pravidla-ai.txt. */
+export function poznamkyPreAi() {
+  try {
+    const riadky = readFileSync(new URL('../pravidla-ai.txt', import.meta.url), 'utf8')
+      .split(/\r?\n/).map(r => r.trim()).filter(r => r && !r.startsWith('#'));
+    return riadky.length ? ['Dodržuj tieto pravidlá obchodu:', ...riadky.map(r => `- ${r}`)] : [];
+  } catch { return []; }
+}
+
 function vytvorPrompt(riadky, taxonomia) {
   const zoznam = Object.fromEntries(Object.entries(taxonomia).map(([k, v]) => [k, [...v]]));
   return [
@@ -55,6 +66,7 @@ function vytvorPrompt(riadky, taxonomia) {
     'Podkategóriu vyber len ak produkt skutočne ZODPOVEDÁ jej názvu (televízie = televízory, nie konzoly na TV); inak daj null.',
     'Pole "popis" (ak je) je opis z e-shopu a začína typom produktu — pri výbere sa riaď ním viac než samotným názvom.',
     JSON.stringify(zoznam),
+    ...poznamkyPreAi(),
     'Odpovedz IBA platným JSON poľom v tvare [{"i":0,"kategoria":"vlasy","podkategoria":"šampóny"}], jeden objekt na produkt, kategórie a podkategórie presne ako v zozname (malými písmenami).',
     'Produkty:',
     JSON.stringify(riadky.map((r, i) => (r.popis ? { i, produkt: r.produkt, popis: String(r.popis).slice(0, 160) } : { i, produkt: r.produkt }))),
@@ -117,11 +129,8 @@ export async function kategorizujStaging({
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
 
-  const riadky = (await nacitajNove(supabase, eshop))
-    .filter(r => !String(r.podkategoria || '').trim())
+  const vsetky = (await nacitajNove(supabase, eshop))
     .map(r => ({ ...r, popis: napovedy.get(r.odkaz_url) || r.popis || null }));
-  if (riadky.length === 0) { log('Zaraďovanie do kategórií: nič na zaradenie.'); return { pravidla: 0, ai: 0, bezNavrhu: 0 }; }
-
   const { data: pravidla } = await supabase.from('podkategorie_pravidla')
     .select('kategoria, podkategoria, keywords, poradie').order('poradie');
   const taxonomia = povolenaTaxonomia(pravidla);
@@ -132,6 +141,20 @@ export async function kategorizujStaging({
     zapisy.push({ id: r.id, patch: { kategoria: nazovHlavnej(n.kategoria), podkategoria: pod, potrebuje_kategoriu: false } });
     log(`  [${zdroj}] ${r.produkt} → ${nazovHlavnej(n.kategoria)}${pod ? ' › ' + pod : ''}`);
   };
+
+  // 0. pevné pravidlá (poradie 1–9) majú prednosť — platia aj pre záznamy, ktoré už nejakú podkategóriu majú
+  let pocetPevnych = 0;
+  const vyriesene = new Set();
+  for (const r of vsetky) {
+    const p = pevnePravidlo([r.produkt, r.popis].filter(Boolean).join(' '), pravidla || []);
+    const n = p && overNavrh(p, taxonomia);
+    if (!n?.podkategoria) continue;
+    vyriesene.add(r.id);
+    if (male(r.kategoria) === n.kategoria && male(r.podkategoria) === n.podkategoria) continue;   // už sedí
+    zapis(r, n, 'pevné pravidlo');
+    pocetPevnych++;
+  }
+  const riadky = vsetky.filter(r => !vyriesene.has(r.id) && !String(r.podkategoria || '').trim());
 
   // 1. AI — vyberá len zo zoznamu kategórií a podkategórií Talira
   const bezAi = [];
@@ -157,7 +180,7 @@ export async function kategorizujStaging({
   let pocetPravidla = 0;
   let bezNavrhu = 0;
   for (const r of bezAi) {
-    const p = priradZPravidiel([r.produkt, r.popis].filter(Boolean).join(' '), pravidla || []);
+    const p = priradZPravidiel([r.produkt, r.popis].filter(Boolean).join(' '), (pravidla || []).filter(x => !jePevne(x)));
     const n = overNavrh({ kategoria: p.kategoria, podkategoria: p.podkategoria }, taxonomia);
     if (n && n.podkategoria) { zapis(r, n, 'pravidlo'); pocetPravidla++; } else bezNavrhu++;
   }
@@ -168,8 +191,8 @@ export async function kategorizujStaging({
       if (error) log(`  WARN zápis ${z.id}: ${error.message}`);
     }
   }
-  log(`Zaraďovanie do kategórií${dryRun ? ' (dry-run)' : ''}: AI ${pocetAi}, pravidlá ${pocetPravidla}, bez návrhu ${bezNavrhu}.`);
-  return { pravidla: pocetPravidla, ai: pocetAi, bezNavrhu };
+  log(`Zaraďovanie do kategórií${dryRun ? ' (dry-run)' : ''}: AI ${pocetAi}, pravidlá ${pocetPravidla}, bez návrhu ${bezNavrhu}, pevné pravidlá ${pocetPevnych}.`);
+  return { pravidla: pocetPravidla, ai: pocetAi, bezNavrhu, ...(pocetPevnych ? { pevne: pocetPevnych } : {}) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
