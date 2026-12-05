@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Talira – overené beauty zľavy každé ráno. Len to, čo ťa naozaj zaujíma.">
+    <meta name="description" content="Talira – zľavy od 40 % zo slovenských e-shopov na jednom mieste.">
     <title>Talira | Zľavy, ktoré by ti inak unikli</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="pas.js?v=1"></script>
-    <script src="ucet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+    <script src="pas.js?v=3"></script>
+    <script src="ceny.js?v=1"></script>
+    <script src="ucet.js?v=2"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
+      const OBNOVA_HESLA = /type=recovery/.test(window.location.hash);
       const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
     <style>
@@ -74,14 +76,6 @@
 
         /* Bežiaci pás – štýl je v pas.js (zdieľaný s indexom, archívom a adminom) */
 
-        .lista-prihlasena {
-            display: flex; justify-content: center; align-items: center; gap: 10px 20px; flex-wrap: wrap;
-            background: #000; color: #fff; font-size: 0.86em; padding: 10px 16px; text-align: center;
-        }
-        .lista-prihlasena b { font-weight: 600; }
-        .lista-akcie { display: inline-flex; gap: 16px; align-items: center; }
-        .lista-prihlasena a { color: var(--farba-limetka); font-weight: 600; text-decoration: none; }
-        .lista-prihlasena button { background: none; border: none; color: #fff; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
 
         /* ============ HLAVIČKA ============ */
         .hlavicka {
@@ -189,6 +183,11 @@
             width: 100%; aspect-ratio: 1; object-fit: contain; display: block;
             background: #fff; border: 1px solid var(--farba-hairline); border-radius: 8px; margin-bottom: 14px;
         }
+        .foto-cakanie { position: relative; overflow: hidden; }
+        .bk-obrazok.foto-cakanie, .karta-obrazok.foto-cakanie { display: grid; place-items: center; background: var(--farba-plocha, #F4F4F4); }
+        .foto-cakanie span { font-family: var(--font-logo); font-style: italic; font-size: 1.25em; color: #9a9a9a; padding: 0 12px; text-align: center; }
+        .foto-cakanie img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity .35s; }
+        .foto-cakanie img.hotovo { opacity: 1; }
         .bk-eshop {
             font-family: var(--font-ui); font-size: 0.62em; font-weight: 600; letter-spacing: var(--tracking-stitok);
             text-transform: uppercase; color: var(--farba-textu-jemny);
@@ -489,11 +488,11 @@
     <!-- ===== HERO ===== -->
     <section class="obal hero">
         <div>
-            <div class="nadstitok"><span class="bodka"></span><span id="nadstitok-text">Dnešné zľavy sú pripravené</span></div>
+            <div class="nadstitok"><span class="bodka"></span><span id="nadstitok-text">Zľavy od 40 % na jednom mieste</span></div>
             <h1>Zľavy, ktoré by ti inak <span class="kurziva">unikli.</span></h1>
             <p class="hero-popis sledovat">
-                Kozmetika, parfémy a starostlivosť so zľavou <strong class="zvyraznit">od 40&nbsp;% vyššie</strong>
-                zo slovenských e-shopov. Každý deň nové, vždy overené a vybrané podľa toho, čo ťa baví.
+                Kozmetika, parfémy, móda, technika a ďalšie veci so zľavou <strong class="zvyraznit">od 40&nbsp;% vyššie</strong>
+                zo slovenských e-shopov. Všetko na jednom mieste.
             </p>
             <form class="email-pole" onsubmit="zacniRegistraciu(event, 'hero-email')">
                 <input type="email" id="hero-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">
@@ -501,7 +500,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </button>
             </form>
-            <div class="mikro"><span>Teraz zadarmo</span><span>Bez platobnej karty</span><span>Zrušíš jedným klikom</span></div>
+            <div class="mikro"><span>Teraz zadarmo</span><span>Bez platobnej karty</span><span>Účet môžeš kedykoľvek zrušiť</span></div>
         </div>
 
         <div class="balicek" id="balicek" aria-label="Ukážka zliav">
@@ -523,11 +522,11 @@
         <div class="obal cisla-riadok">
             <div class="cislo-blok">
                 <div class="cislo" data-pocitadlo id="cislo-zlavy">—</div>
-                <div class="cislo-popis">overených zliav práve teraz</div>
+                <div class="cislo-popis">zliav práve teraz</div>
             </div>
             <div class="cislo-blok">
                 <div class="cislo" data-pocitadlo id="cislo-eshopy">—</div>
-                <div class="cislo-popis">e-shopov, ktoré sledujeme za teba</div>
+                <div class="cislo-popis">e-shopov v ponuke</div>
             </div>
             <div class="cislo-blok">
                 <div class="cislo"><span class="cislo-limetka">−40 %</span></div>
@@ -540,23 +539,23 @@
     <section class="obal sekcia">
         <div class="sekcia-hlava">
             <h2>Menej scrollovania.<br><span class="kurziva">Viac výhodných nákupov.</span></h2>
-            <p class="sekcia-uvod">Talira je tvoj osobný výber zliav. Prispôsobí sa tomu, čo naozaj používaš, a zvyšok ťa nebude zdržiavať.</p>
+            <p class="sekcia-uvod">Talira zbiera veľké zľavy z viacerých e-shopov, takže ich netreba hľadať po jednom.</p>
         </div>
 
         <div class="krok sledovat">
             <div class="krok-cislo">01</div>
-            <h3>Povieš nám, čo <span class="zvyraznit">ťa baví</span></h3>
-            <p>Vyberieš si značky, kategórie a rozpočet. Nechceš filtrovať? Nechaj si všetko, je to len na tebe.</p>
+            <h3>Nájdeš si <span class="zvyraznit">to svoje</span></h3>
+            <p>Zľavy si zúžiš podľa kategórie, e-shopu, ceny aj výšky zľavy. Alebo si prezri všetko, je to len na tebe.</p>
         </div>
         <div class="krok sledovat">
             <div class="krok-cislo">02</div>
-            <h3>Každé ráno vyberieme <span class="zvyraznit">to najlepšie</span></h3>
+            <h3>Len zľavy, <span class="zvyraznit">ktoré stoja za to</span></h3>
             <p>Do Taliry sa dostane len zľava od 40 % vyššie, z e-shopov, ktoré poznáme a ktorým dôverujeme.</p>
         </div>
         <div class="krok sledovat">
             <div class="krok-cislo">03</div>
-            <h3>Dostaneš len to, <span class="zvyraznit">čo ťa zaujíma</span></h3>
-            <p>Plus správu, keď niečo z tvojho wishlistu zlacnie ešte viac. Nie newsletter plný vecí, ktoré nechceš.</p>
+            <h3>Odložíš si, <span class="zvyraznit">čo sa ti páči</span></h3>
+            <p>Produkty si uložíš do wishlistu a máš ich pokope. Bez newslettera plného vecí, ktoré nechceš.</p>
         </div>
     </section>
 
@@ -565,8 +564,8 @@
         <div class="obal sekcia">
             <div>
                 <div class="nadstitok">Nákupný zoznam</div>
-                <h2>Napíš to vlastnými slovami. <span class="kurziva">My to postrážime.</span></h2>
-                <p class="sekcia-uvod">Nevieš presný názov? Nevadí. Opíš, čo hľadáš, a Talira z toho spraví hľadanie. Keď sa to objaví vo výhodnej cene, ozveme sa ti e-mailom.</p>
+                <h2>Napíš to vlastnými slovami. <span class="kurziva">My to nájdeme.</span></h2>
+                <p class="sekcia-uvod">Nevieš presný názov? Nevadí. Opíš, čo hľadáš, a Talira vyhľadá vhodné produkty v aktuálnych zľavách.</p>
             </div>
             <div class="demo" id="demo" aria-label="Ukážka AI nákupného zoznamu">
                 <div class="demo-label">Môj nákupný zoznam</div>
@@ -574,7 +573,7 @@
                 <div class="demo-stitky" id="demo-stitky"></div>
                 <div class="notifikacia" id="demo-notif">
                     <div class="notif-ikona">T</div>
-                    <div class="notif-text"><span id="demo-notif-text"></span><span class="notif-cas">Talira · práve teraz</span></div>
+                    <div class="notif-text"><span id="demo-notif-text"></span><span class="notif-cas">Ukážka</span></div>
                 </div>
             </div>
         </div>
@@ -584,7 +583,7 @@
     <section class="obal sekcia" id="archiv-sekcia">
         <div class="sekcia-hlava">
             <h2>Tieto už <span class="kurziva">skončili.</span></h2>
-            <p class="sekcia-uvod" id="archiv-uvod">Veľké zľavy často vydržia len pár dní. Členovia Taliry o nich vedeli v deň, keď začali.</p>
+            <p class="sekcia-uvod" id="archiv-uvod">Veľké zľavy často vydržia len pár dní. Preto sa oplatí pozrieť včas.</p>
         </div>
         <div class="mriezka" id="archiv-mriezka">
             <div class="karta"><div class="skeleton" style="aspect-ratio:1"></div></div>
@@ -593,7 +592,7 @@
             <div class="karta"><div class="skeleton" style="aspect-ratio:1"></div></div>
         </div>
         <div class="archiv-pata">
-            <p>Ďalšie pribudnú zajtra ráno. <span class="kurziva">Buď pri tom.</span></p>
+            <p>Ďalšie pribúdajú priebežne. <span class="kurziva">Buď pri tom.</span></p>
             <button class="btn btn-tmave" onclick="otvorModal('registracia')">Pridať sa zadarmo</button>
         </div>
     </section>
@@ -601,7 +600,7 @@
     <!-- ===== ZÁVER ===== -->
     <section class="obal zaver">
         <div class="zaver-logo">Talira</div>
-        <p>Jeden e-mail a zajtra ráno máš svoje zľavy pripravené.</p>
+        <p>Stačí účet zadarmo a zľavy máš pred sebou.</p>
         <form class="email-pole" onsubmit="zacniRegistraciu(event, 'zaver-email')">
             <input type="email" id="zaver-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">
             <button class="sipka" type="submit" aria-label="Pokračovať">
@@ -615,7 +614,7 @@
     <div class="obal paticka-vnutro">
         <div>
             <h4>Talira</h4>
-            <p>Kurátorsky vybrané zľavy prémiových značiek. Overené každé ráno.</p>
+            <p>Vybrané zľavy od 40 % na jednom mieste.</p>
         </div>
         <nav>
             <a href="ochrana-udajov.html">Ochrana osobných údajov</a>
@@ -633,33 +632,12 @@
         <p class="modal-podnadpis">Vytvor si účet a už nezmeškáš žiadnu veľkú zľavu.</p>
         <div class="hlaska" id="reg-hlaska"></div>
         <form id="reg-forma" onsubmit="registrovat(event)">
-            <div class="pole-dva">
-                <div class="pole"><label for="reg-meno">Meno</label><input type="text" id="reg-meno" autocomplete="given-name" maxlength="80" required></div>
-                <div class="pole"><label for="reg-priezvisko">Priezvisko</label><input type="text" id="reg-priezvisko" autocomplete="family-name" maxlength="80" required></div>
-            </div>
+            <div class="pole"><label for="reg-meno">Meno</label><input type="text" id="reg-meno" autocomplete="given-name" maxlength="80" required></div>
             <div class="pole"><label for="reg-email">E-mail</label><input type="email" id="reg-email" autocomplete="email" required></div>
-            <div class="pole"><label for="reg-telefon">Telefón <span class="volitelne">(nepovinné)</span></label><input type="tel" id="reg-telefon" autocomplete="tel" inputmode="tel" placeholder="+421 900 000 000" pattern="[+]?[0-9 ]{9,16}" title="Telefónne číslo, napr. +421 900 000 000"></div>
-            <div class="pole-dva">
-                <div class="pole"><label for="reg-pohlavie">Pohlavie</label>
-                    <select id="reg-pohlavie" required>
-                        <option value="" disabled selected>Vyber</option>
-                        <option value="zena">Žena</option>
-                        <option value="muz">Muž</option>
-                        <option value="ine">Iné</option>
-                    </select></div>
-                <div class="pole"><label for="reg-rok">Rok narodenia</label><input type="number" id="reg-rok" inputmode="numeric" min="1920" max="2010" placeholder="napr. 1995" autocomplete="bday-year" required></div>
-            </div>
-            <div class="pole"><label for="reg-budget">Budget na nákup <span class="volitelne">(nepovinné)</span></label>
-                <select id="reg-budget">
-                    <option value="">Radšej nepoviem</option>
-                    <option value="do20">do 20 €</option>
-                    <option value="20_50">20 – 50 €</option>
-                    <option value="50_100">50 – 100 €</option>
-                    <option value="100plus">100 € a viac</option>
-                </select></div>
             <div class="pole"><label for="reg-heslo">Heslo</label><input type="password" id="reg-heslo" autocomplete="new-password" minlength="8" placeholder="aspoň 8 znakov" required></div>
+            <label class="zapamataj"><input type="checkbox" id="reg-suhlas" required> <span>Potvrdzujem, že mám aspoň 16 rokov, a súhlasím s <a href="podmienky.html" target="_blank">podmienkami používania</a>.</span></label>
             <button class="btn btn-tmave" type="submit" id="reg-btn" style="margin-top:6px">Vytvoriť účet</button>
-            <p class="pravne">Vytvorením účtu súhlasíš s <a href="podmienky.html" target="_blank">podmienkami používania</a>. Ako chránime tvoje údaje, nájdeš v <a href="ochrana-udajov.html" target="_blank">zásadách ochrany osobných údajov</a>.</p>
+            <p class="pravne">Ako chránime osobné údaje, opisujú <a href="ochrana-udajov.html" target="_blank">zásady ochrany osobných údajov</a>.</p>
         </form>
         <p class="prepinac">Už máš účet? <button onclick="otvorModal('prihlasenie')">Prihlás sa</button></p>
     </div>
@@ -739,8 +717,12 @@ function dnes() {
 }
 function obrazok(z, trieda) {
     const url = String(z.obrazok_url || '').trim();
-    if (!url) return `<div class="${trieda}"></div>`;
-    return `<img class="${trieda}" src="${esc(url)}" alt="${esc(z.produkt)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;${trieda}&quot;></div>'">`;
+    const produkt = String(z.produkt || '');
+    const pred = produkt.split(' - ')[0].trim();
+    const znacka = z.znacka || (pred && pred !== produkt.trim() ? pred : produkt.trim().split(/\s+/)[0]) || 'Talira';
+    // karty v balíčku sú hneď na obrazovke, preto sa nenačítavajú „lenivo“
+    const img = url ? `<img src="${esc(url)}" alt="${esc(z.produkt)}" loading="${trieda === 'bk-obrazok' ? 'eager' : 'lazy'}" onload="this.classList.add('hotovo')" onerror="this.remove()">` : '';
+    return `<div class="${trieda} foto-cakanie"><span aria-hidden="true">${esc(znacka)}</span>${img}</div>`;
 }
 function hlaska(id, text, typ = 'chyba') {
     const el = document.getElementById(id);
@@ -791,6 +773,7 @@ function otvorDetailZlavy(id) {
                 ${znacka ? `<div class="detail-znacka">${esc(znacka)}</div>` : ''}
                 <h2 id="detail-nadpis">${esc(nazov || z.produkt)}</h2>
                 <div class="detail-ceny">${z.nova_cena ? `<span class="detail-nova">${cena(z.nova_cena)}</span>` : ''}${z.povodna_cena ? `<span class="detail-stara">${cena(z.povodna_cena)}</span>` : ''}</div>
+                ${TaliraCeny.popis(z)}
                 <p class="detail-skoncilo">Táto zľava už <b>skončila</b>. Zaregistruj sa a o ďalších sa dozvieš medzi prvými.</p>
                 <button class="btn btn-tmave" onclick="otvorModal('registracia')">Chcem vedieť o ďalších</button>
             </div>
@@ -822,7 +805,7 @@ function prekladChyby(msg) {
 }
 const adresa = subor => new URL(subor, window.location.href).href;
 // Verzia podmienok používania – pri zmene podmienky.html zvýš (napr. '1.1')
-const PODMIENKY_VERZIA = '1.0';
+const PODMIENKY_VERZIA = '1.1';
 
 async function registrovat(e) {
     e.preventDefault();
@@ -840,12 +823,7 @@ async function registrovat(e) {
             data: {
                 podmienky_prijate_at: new Date().toISOString(), podmienky_verzia: PODMIENKY_VERZIA,
                 // Údaje do profilu (trigger on_auth_user_created ich prepíše do profiles)
-                meno: document.getElementById('reg-meno').value.trim(),
-                priezvisko: document.getElementById('reg-priezvisko').value.trim(),
-                telefon: document.getElementById('reg-telefon').value.trim(),
-                pohlavie: document.getElementById('reg-pohlavie').value,
-                rok_narodenia: document.getElementById('reg-rok').value,
-                budget: document.getElementById('reg-budget').value || null
+                meno: document.getElementById('reg-meno').value.trim()
             }
         }
     });
@@ -902,26 +880,16 @@ async function ulozNoveHeslo(e) {
 }
 
 // Odkaz na obnovu hesla prihlási používateľa – vtedy ho nepresmerujeme, ale necháme nastaviť heslo.
-const obnovaHesla = /type=recovery/.test(window.location.hash);
+let obnovaHesla = OBNOVA_HESLA;
 _supabase.auth.onAuthStateChange(udalost => {
-    if (udalost === 'PASSWORD_RECOVERY') otvorModal('nove-heslo');
+    if (udalost === 'PASSWORD_RECOVERY') { obnovaHesla = true; otvorModal('nove-heslo'); }
 });
 (async () => {
     if (obnovaHesla) return otvorModal('nove-heslo');
     const { data: { session } } = await _supabase.auth.getSession();
-    if (session) zobrazPrihlasenu(session.user.email);
+    // prihlásený úvod pre nových nepotrebuje – ide rovno na zľavy
+    if (session && !obnovaHesla) window.location.replace('index.html');
 })();
-
-// Prihláseného nepresmerujeme naslepo – vchod sa zobrazí a hore dostane cestu ďalej
-function zobrazPrihlasenu(email) {
-    const lista = document.createElement('div');
-    lista.className = 'lista-prihlasena';
-    lista.innerHTML = `<span>Prihlásený účet: <b></b></span>
-        <span class="lista-akcie"><a href="index.html">Pokračovať na zľavy →</a><button type="button">Odhlásiť sa</button></span>`;
-    lista.querySelector('b').textContent = email;
-    lista.querySelector('button').onclick = async () => { await _supabase.auth.signOut(); lista.remove(); };
-    document.body.prepend(lista);
-}
 
 // ---------------------------------------------------------------
 // DÁTA – aktívne aj skončené zľavy
@@ -957,7 +925,7 @@ async function nacitajData() {
         _supabase.from('eshop_akcie').select('eshop').or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true'),
         _supabase.rpc('get_public_settings')
     ]);
-    const pocetEshopov = new Set([...(eshopyZliav.data || []), ...(akcieEshopy.data || [])].map(r => String(r.eshop || '').trim().toLowerCase()).filter(Boolean)).size;
+    const pocetEshopov = new Set((eshopyZliav.data || []).map(r => String(r.eshop || '').trim().toLowerCase()).filter(Boolean)).size;
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
 
     const akt = (aktivne.data || []).filter(z => z.produkt && z.nova_cena && !jePanske(z));
@@ -970,7 +938,7 @@ async function nacitajData() {
     vyplnArchiv(arch);
     if (pocetZliav.count) pocitadlo('cislo-zlavy', pocetZliav.count);
     if (pocetEshopov) pocitadlo('cislo-eshopy', pocetEshopov);
-    if (pocetZliav.count) document.getElementById('nadstitok-text').textContent = `Dnes ${pocetZliav.count} overených zliav`;
+    if (pocetZliav.count) document.getElementById('nadstitok-text').textContent = `Práve teraz ${pocetZliav.count} zliav`;
 }
 
 // Balíček kariet v hero – vyberie 3 rôzne e-shopy, karty sa striedajú
@@ -991,7 +959,7 @@ function vyplnBalicek(zoznam) {
             ${obrazok(z, 'bk-obrazok')}
             <div class="bk-eshop">${esc(z.eshop)}</div>
             <div class="bk-nazov">${esc(z.produkt)}</div>
-            <div class="bk-ceny"><span class="bk-nova">${cena(z.nova_cena)}</span><span class="bk-stara">${cena(z.povodna_cena)}</span></div>`;
+            <div class="bk-ceny"><span class="bk-nova">${cena(z.nova_cena)}</span><span class="bk-stara">${cena(z.povodna_cena)}</span></div>${TaliraCeny.popis(z)}`;
     });
     const aktualizujNalepku = () => {
         const predna = karty.find(k => k.dataset.poz === '0');
@@ -1043,10 +1011,10 @@ function vyplnArchiv(zoznam) {
     }
     if (vyber.length < 4) { mriezka.style.display = 'none'; return; }
     const zobraz = vyber.slice(0, vyber.length >= 8 ? 8 : 4);
-    const usetrilo = z => Math.max(0, Number(z.povodna_cena || 0) - Number(z.nova_cena || 0));
+    const usetrilo = z => TaliraCeny.jeOdporucana(z) ? 0 : Math.max(0, Number(z.povodna_cena || 0) - Number(z.nova_cena || 0));
     const spolu = Math.round(zobraz.reduce((s, z) => s + usetrilo(z), 0));
     if (spolu > 0) document.getElementById('archiv-uvod').innerHTML =
-        `Len na týchto ${zobraz.length} zľavách sa dalo ušetriť <span class="suma-usetrit">${spolu.toLocaleString('sk-SK')} €</span>. Členovia Taliry o nich vedeli v deň, keď začali.`;
+        `Len na týchto ${zobraz.length} zľavách sa dalo ušetriť <span class="suma-usetrit">${spolu.toLocaleString('sk-SK')} €</span>. Také zľavy často vydržia len pár dní.`;
     mriezka.innerHTML = zobraz.map(z => `
         <div class="karta">
             ${obrazok(z, 'karta-obrazok')}
@@ -1054,6 +1022,7 @@ function vyplnArchiv(zoznam) {
             <div class="karta-eshop">${esc(z.eshop)}</div>
             <div class="karta-nazov">${esc(z.produkt)}</div>
             <div class="karta-ceny"><span class="karta-nova">${cena(z.nova_cena)}</span><span class="karta-stara">${cena(z.povodna_cena)}</span></div>
+            ${TaliraCeny.popis(z)}
             ${usetrilo(z) >= 1 ? `<span class="usetrit">Dalo sa ušetriť ${Math.round(usetrilo(z))} €</span>` : ''}
         </div>`).join('');
 }
@@ -1088,9 +1057,9 @@ document.querySelectorAll('.sledovat').forEach(el => pozorovatel.observe(el));
 // DEMO AI NÁKUPNÉHO ZOZNAMU
 // ---------------------------------------------------------------
 const scenare = [
-    { text: 'ľahký krém s SPF na každý deň, nie mastný, do 25 €', stitky: ['Pleť', 'Denný krém', 'SPF', 'Do 25 €'], notif: '<b>La Roche-Posay Anthelios</b> je teraz o 42 % lacnejší. 16,60 € namiesto 28,70 €.' },
-    { text: 'nejaký sladký parfém na jeseň, niečo ako vanilka', stitky: ['Parfémy', 'Dámske', 'Vanilka', 'Sladké'], notif: '<b>Prada Paradoxe</b> zlacnel o 45 %. Zmestí sa do tvojho rozpočtu.' },
-    { text: 'šampón na suché vlasy, ideálne bez sulfátov', stitky: ['Vlasy', 'Šampón', 'Suché vlasy', 'Bez sulfátov'], notif: '<b>Olaplex No.4</b> je na Notino o 48 % lacnejší.' }
+    { text: 'ľahký krém s SPF na každý deň, nie mastný, do 25 €', stitky: ['Pleť', 'Denný krém', 'SPF', 'Do 25 €'], notif: 'Talira prehľadá aktuálne zľavy a ukáže vhodné <b>denné krémy s SPF</b>.' },
+    { text: 'nejaký sladký parfém na jeseň, niečo ako vanilka', stitky: ['Parfémy', 'Dámske', 'Vanilka', 'Sladké'], notif: 'Talira prehľadá aktuálne zľavy a ukáže vhodné <b>parfémy</b>.' },
+    { text: 'šampón na suché vlasy, ideálne bez sulfátov', stitky: ['Vlasy', 'Šampón', 'Suché vlasy', 'Bez sulfátov'], notif: 'Talira prehľadá aktuálne zľavy a ukáže vhodné <b>šampóny</b>.' }
 ];
 const caka = ms => new Promise(r => setTimeout(r, ms));
 async function spustDemo() {

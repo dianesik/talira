@@ -18,6 +18,7 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { existsSync } from 'fs';
 import { createClient } from '@supabase/supabase-js';
+import { naDeaktivaciu, smieAktualizovat } from './sync-pravidla.js';
 
 // Načítaj .env: hľadaj súbor a načítaj prvý nájdený
 const __dir = dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,8 @@ const ESHOP_FILTER = (() => {
   const idx = process.argv.indexOf('--eshop');
   return idx !== -1 ? process.argv[idx + 1] || '' : '';
 })();
+const POVOL_HROMADNE = process.argv.includes('--povol-hromadne');
+const OBNOV = process.argv.includes('--obnov');   // zapne aj zľavy, ktoré sú teraz neaktívne
 const BATCH = 500;
 
 const supabase = createClient(
@@ -67,6 +70,9 @@ function toZlavaRow(sp) {
     platna_do:         sp.platna_do || sp.platne_do || null,
   };
   if (Array.isArray(sp.varianty) && sp.varianty.length) row.varianty = sp.varianty;
+  if (sp.klubova_cena != null) row.klubova_cena = sp.klubova_cena;
+  if (sp.akcia_typ)            row.akcia_typ = sp.akcia_typ;
+  if (sp.akcia_poznamka)       row.akcia_poznamka = sp.akcia_poznamka;
   return row;
 }
 
@@ -127,12 +133,10 @@ async function main() {
   for (const [eshop, batch] of Object.entries(produktyPodlaEshopu)) {
     const batchUrls = new Set(batch.map(sp => sp.odkaz_url));
 
-    // Deaktivácia: aktívne zlavy pre tento eshop nie v novej dávke → archív
-    for (const r of (zlavyPodlaEshopu[eshop] || [])) {
-      if (r.je_aktivna && !batchUrls.has(r.odkaz_url)) {
-        deaktivuj.push(r.id);
-      }
-    }
+    // Deaktivácia: aktívne zlavy pre tento eshop nie v novej dávke → archív (s poistkou)
+    const d = naDeaktivaciu(zlavyPodlaEshopu[eshop] || [], batchUrls, { povolHromadne: POVOL_HROMADNE });
+    if (d.stop) { console.error(`STOP: ${eshop}: ${d.stop}`); process.exitCode = 2; }
+    deaktivuj.push(...d.ids);
 
     // INSERT / UPDATE + história cien
     for (const sp of batch) {
@@ -140,7 +144,7 @@ async function main() {
       const row = toZlavaRow(sp);
       if (!existuje) {
         inserts.push(row);
-      } else {
+      } else if (smieAktualizovat(existuje, { obnov: OBNOV })) {
         // Zaznamenaj históriu ak sa cena zmenila
         if (Number(existuje.nova_cena) !== Number(row.nova_cena)) {
           historia.push({

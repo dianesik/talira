@@ -55,6 +55,19 @@ export function parseAlzaDetail(html) {
 }
 
 /**
+ * Alza: kupóny platné na produkt z viditeľného textu („Získajte zľavu 50 % s kódom ALZADNI50“).
+ * JSON-LD cena je cena PRED kupónom.
+ */
+export function parseAlzaKupony(html) {
+  const text = String(html || '').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;| /g, ' ').replace(/\s+/g, ' ');
+  const kupony = new Map();
+  for (const m of text.matchAll(/z[ľl]avu\s+(\d{1,2})\s*%\s+s\s+k[óo]dom\s+([A-Z0-9]{3,20})/gi)) {
+    kupony.set(m[2].toUpperCase(), Number(m[1]));
+  }
+  return [...kupony].map(([kod, percento]) => ({ kod, percento }));
+}
+
+/**
  * Všeobecný Product JSON-LD (Teta, Vivantis): dostupné = aspoň jedna ponuka InStock,
  * cena = najnižšia cena dostupných ponúk. Stránka bez Product JSON-LD → { dostupne: null, cena: null }.
  */
@@ -95,20 +108,31 @@ export function vyhodnotZmenu(z, aktualne, minZlava = MIN_ZLAVA_PERC) {
   if (aktualne.dostupne === false) return { akcia: 'stiahni', dovod: 'nedostupne' };
   if (aktualne.cena == null) return { akcia: 'neznamy', dovod: 'cena_necitatelna' };
 
-  // kupón alebo odtiene: cenu zo stránky nevieme spoľahlivo porovnať → kontroluje sa len dostupnosť
+  // odtiene: cenu zo stránky nevieme spoľahlivo porovnať → kontroluje sa len dostupnosť
   const maOdtiene = Array.isArray(z.varianty) && z.varianty.length > 0;
   // aktualne.lenDostupnost: stránka má viac variantov (veľkostí) s rôznymi cenami (Vivantis) → cena sa nedá porovnať
-  if (z.kupon_kod || maOdtiene || aktualne.lenDostupnost) return { akcia: 'bez_zmeny', dovod: 'len_dostupnost' };
+  if (maOdtiene || aktualne.lenDostupnost) return { akcia: 'bez_zmeny', dovod: 'len_dostupnost' };
+
+  // Kupón: cena sa dá porovnať len ak kontrolór prečítal zo stránky, ktoré kupóny na produkt platia (Alza)
+  let cena = aktualne.cena;
+  if (z.kupon_kod) {
+    if (!aktualne.kupony) return { akcia: 'bez_zmeny', dovod: 'len_dostupnost' };
+    const kupon = aktualne.kupony.find(k => k.kod === String(z.kupon_kod).toUpperCase());
+    if (!kupon) return { akcia: 'stiahni', dovod: 'kupon_neplati' };
+    cena = Math.round(aktualne.cena * (100 - kupon.percento)) / 100;
+  }
 
   const povodna = Number(z.povodna_cena);
   if (!(povodna > 0)) return { akcia: 'bez_zmeny', dovod: 'chyba_povodna_cena' };
   // podozrivo nízka cena (chyba čítania) radšej neriešime
   if (aktualne.cena < povodna * 0.05) return { akcia: 'neznamy', dovod: 'podozriva_cena' };
 
-  const zlava = Math.round((1 - aktualne.cena / povodna) * 100);
-  if (zlava < minZlava) return { akcia: 'stiahni', dovod: 'zlava_pod_minimum', patch: { nova_cena: aktualne.cena, zlavnene_percento: zlava } };
-  if (Math.abs(aktualne.cena - Number(z.nova_cena)) > 0.005) {
-    return { akcia: 'aktualizuj', dovod: 'zmena_ceny', patch: { nova_cena: aktualne.cena, zlavnene_percento: zlava } };
+  const zlava = Math.round((1 - cena / povodna) * 100);
+  if (zlava < minZlava) return { akcia: 'stiahni', dovod: 'zlava_pod_minimum', patch: { nova_cena: cena, zlavnene_percento: zlava } };
+  // pri kupóne ignorujeme centové rozdiely zaokrúhlenia e-shopu
+  const tolerancia = z.kupon_kod ? 0.02 : 0.005;
+  if (Math.abs(cena - Number(z.nova_cena)) > tolerancia) {
+    return { akcia: 'aktualizuj', dovod: 'zmena_ceny', patch: { nova_cena: cena, zlavnene_percento: zlava } };
   }
   return { akcia: 'bez_zmeny', dovod: 'ok' };
 }
@@ -160,7 +184,8 @@ async function kontrolujAlza(zlavy, log) {
   try {
     for (const z of zlavy) {
       try {
-        vysledky.set(z.id, parseAlzaDetail(await f.get(z.odkaz_url)));
+        const html = await f.get(z.odkaz_url);
+        vysledky.set(z.id, { ...parseAlzaDetail(html), kupony: parseAlzaKupony(html) });
       } catch (e) {
         log(`    chyba ${z.odkaz_url}: ${e.message}`);
         vysledky.set(z.id, { dostupne: null, cena: null });

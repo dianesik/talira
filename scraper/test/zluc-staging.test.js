@@ -14,6 +14,7 @@ function falosnaDb(riadky) {
       range(a, z) { od = a; doIdx = z; return b; },
       eq(k, v) { filtre.push(r => r[k] === v); return b; },
       in(k, vs) { filtre.push(r => vs.includes(r[k])); return b; },
+      not(k, op, v) { filtre.push(r => op === 'is' ? r[k] !== v : true); return b; },
       then(ok, ko) {
         const zhoda = rows.filter(r => filtre.every(f => f(r)));
         let res;
@@ -88,4 +89,35 @@ test('zlucStaging: vône Lenor v Teta-štýle sa zlúčia aj cez čakáreň', as
   await zlucStaging({ supabase: db, log: ticho });
   assert.equal(db.rows.length, 1);
   assert.equal(db.rows[0].produkt, 'Lenor vonné perličky do prania 195 g');
+});
+
+test('zlucStaging: všetky vône Lenor (aj "Fresh" + "Cotton Fresh" a limitka) sú JEDEN produkt, platnosť = najskôr končiaci', async () => {
+  const lenor = (id, nazov, platna) => r(id, nazov, 4.19, 6.99, { eshop: 'Teta Drogéria', kategoria: 'Drogéria', platna_do: platna });
+  const db = falosnaDb([
+    lenor(1, 'Lenor vonné perličky do prania Spring Awakening 195 g', '2026-12-31'),
+    lenor(2, 'Lenor vonné perličky do prania Gold Orchid 195 g', '2026-12-31'),
+    lenor(3, 'Lenor vonné perličky do prania Fresh 195 g', '2026-12-31'),
+    lenor(4, 'Lenor vonné perličky do prania Ruby Jasmine 195 g', '2026-12-31'),
+    lenor(5, 'Lenor vonné perličky do prania Cotton Fresh 195 g', '2026-12-06'),
+    lenor(6, 'Lenor vonné perličky do prania Floral Bouquet 195 g', '2026-12-31'),
+    lenor(7, 'Lenor vonné perličky do prania Winter Dream 195 g Limitovaná edícia', '2026-12-31'),
+  ]);
+  await zlucStaging({ supabase: db, log: ticho });
+  assert.equal(db.rows.length, 1);
+  assert.equal(db.rows[0].produkt, 'Lenor vonné perličky do prania 195 g');
+  assert.equal(db.rows[0].varianty.length, 7);
+  assert.equal(db.rows[0].platna_do, '2026-12-06');
+});
+
+test('zlucStaging: variant už schváleného zlúčeného produktu sa nevytvorí znova ako duplicita', async () => {
+  const db = falosnaDb([
+    r(1, 'Lenor vonné perličky do prania 195 g', 4.19, 6.99, {
+      eshop: 'Teta Drogéria', status: 'approved', kategoria: 'Drogéria',
+      varianty: [{ nazov: 'Gold Orchid', nova: 4.19, stara: 6.99, url: 'https://v/10' }, { nazov: 'Fresh', nova: 4.19, stara: 6.99, url: 'https://v/11' }],
+    }),
+    r(10, 'Lenor vonné perličky do prania Gold Orchid 195 g', 4.19, 6.99, { eshop: 'Teta Drogéria', kategoria: 'Drogéria' }),
+    r(11, 'Lenor vonné perličky do prania Fresh 195 g', 4.19, 6.99, { eshop: 'Teta Drogéria', kategoria: 'Drogéria' }),
+  ]);
+  await zlucStaging({ supabase: db, log: ticho });
+  assert.deepEqual(db.rows.map(x => x.id), [1]);
 });

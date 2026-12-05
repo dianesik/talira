@@ -23,6 +23,7 @@
         ['domácnosť', 'Domácnosť'],
         ['technika', 'Technika'],
         ['jedlo', 'Jedlo'],
+        ['zábava', 'Zábava'],
     ];
 
     /* kategória zo scrapera / databázy -> hlavná kategória */
@@ -81,14 +82,15 @@
         'vlasy': ['kondicionéry', 'masky a kúry', 'séra a oleje', 'styling', 'šampóny'],
         'parfémy': ['dámske', 'pánske', 'unisex'],
         'telo': ['peelingy', 'telové mlieka a krémy'],
-        'hygiena': [],
+        'hygiena': ['dámska hygiena', 'deodoranty', 'mydlá a sprchovanie', 'zubná starostlivosť'],
         'zdravie': ['doplnky stravy'],
         'deti': ['hračky', 'prebaľovanie'],
-        'móda': [],
+        'móda': ['hodinky', 'okuliare', 'šperky', 'tašky a kufre'],
         'šport': ['fitness a posilňovanie'],
-        'domácnosť': [],
-        'technika': ['foto a gadgety', 'kancelária a ergonómia', 'myši a klávesnice', 'slúchadlá a audio'],
-        'jedlo': [],
+        'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'náradie a dielňa', 'papiernictvo'],
+        'technika': ['foto a gadgety', 'káble a adaptéry', 'kancelária a ergonómia', 'myši a klávesnice', 'obaly a ochranné sklá', 'slúchadlá a audio', 'tv a video príslušenstvo'],
+        'jedlo': ['detská výživa', 'káva a čaj', 'nápoje', 'orechy a sušené plody', 'sladkosti a snacky'],
+        'zábava': ['stolné hry'],
     };
 
     /* SKUPINY PODKATEGÓRIÍ – kategórie s veľa podkategóriami (Šport ich má 60+)
@@ -419,7 +421,7 @@
     function vykresliGraf(kontajner, vsetkyBody, dni) {
         if (vsetkyBody.length < 2) {
             const od = vsetkyBody[0] ? ` od ${den(vsetkyBody[0].datum)} ${vsetkyBody[0].datum.slice(0, 4)}` : '';
-            kontajner.innerHTML = `<div class="graf"><h3 class="graf-nadpis">Vývoj ceny</h3><p class="graf-poznamka">Cenu tohto produktu sledujeme${od}. Graf sa ukáže, keď budeme mať záznamy aspoň z dvoch dní.</p></div>`;
+            kontajner.innerHTML = `<div class="graf"><h3 class="graf-nadpis">Vývoj ceny</h3><p class="graf-poznamka">Záznam o cene máme${od}. Graf sa ukáže, keď budú záznamy aspoň z dvoch dní.</p></div>`;
             return;
         }
         const posledny = Date.parse(vsetkyBody[vsetkyBody.length - 1].datum);
@@ -437,7 +439,7 @@
             <div class="graf-hlava"><h3 class="graf-nadpis">Vývoj ceny</h3>
               <div class="graf-obdobia" role="group" aria-label="Obdobie">${OBDOBIA.map(([d, n]) => `<button type="button" data-dni="${d}" aria-pressed="${d === dni}">${n}</button>`).join('')}</div></div>
             ${svgGraf(body)}
-            <div class="graf-legenda"><span class="graf-legenda-cena">Cena v akcii</span>${body.some(b => b.povodna) ? '<span class="graf-legenda-povodna">Pôvodná cena</span>' : ''}</div>
+            <div class="graf-legenda"><span class="graf-legenda-cena">Cena v akcii</span>${body.some(b => b.povodna) ? `<span class="graf-legenda-povodna">${window.TaliraCeny && TaliraCeny.jeOdporucana(z) ? 'Odporúčaná cena' : 'Pôvodná cena'}</span>` : ''}</div>
             <div class="graf-statistiky">
               <div><span>Najnižšia cena</span><b>${eur(najnizsia)}</b></div>
               <div><span>Priemerná cena</span><b>${eur(priemer)}</b></div>

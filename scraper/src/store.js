@@ -46,6 +46,9 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     process.env.SUPABASE_SERVICE_ROLE_KEY
   );
 
+  // true, ak scraper_produkty nemá stĺpec popis (migrácia 20261201) — doplnPopisy sa potom preskočí
+  let popisStlpecChyba = false;
+
   // Lazy-loaded canonical category names
   let _kanonKategorie = null;
   // Lazy-loaded brand blocklist (eshop_vylucene_znacky): eshop → normalizované značky.
@@ -156,6 +159,9 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         if (row.nova_cena        != null) upd.nova_cena        = row.nova_cena;
         if (row.povodna_cena     != null) upd.povodna_cena     = row.povodna_cena;
         if (row.zlavnene_percento != null) upd.zlavnene_percento = row.zlavnene_percento;
+        if (row.klubova_cena     != null) upd.klubova_cena     = row.klubova_cena;
+        if (row.akcia_typ)                upd.akcia_typ        = row.akcia_typ;
+        if (row.akcia_poznamka)           upd.akcia_poznamka   = row.akcia_poznamka;
         const { error: errUpd } = await supabase
           .from('scraper_produkty').update(upd).eq('alza_url', row.alza_url);
         if (errUpd) console.warn(`  WARN: obnova zlyhala pre ${row.alza_url}: ${errUpd.message}`);
@@ -168,6 +174,29 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         .select('id, produkt, alza_url');
       if (error) throw error;
       return data || [];
+    },
+
+    /**
+     * Doplní popis (typ produktu z e-shopu) už uloženým riadkom, ktoré ho ešte nemajú.
+     * Beží pri každom scrapovaní, takže sa postupne doplnia aj staré záznamy. Bez stĺpca `popis` nerobí nič.
+     * @returns {number} počet doplnených riadkov
+     */
+    async doplnPopisy(rows) {
+      if (popisStlpecChyba) return 0;
+      let doplnene = 0;
+      for (const r of rows || []) {
+        const url = r && (r.odkaz_url || r.alza_url);
+        if (!r || !r.popis || !url) continue;
+        const { data, error } = await supabase.from('scraper_produkty')
+          .update({ popis: r.popis }).eq('odkaz_url', url).is('popis', null).select('id');
+        if (error) {
+          if (/popis/i.test(error.message || '')) { popisStlpecChyba = true; return doplnene; }
+          console.warn(`  WARN doplnenie popisu: ${error.message}`);
+          continue;
+        }
+        doplnene += (data || []).length;
+      }
+      return doplnene;
     },
 
     /**
@@ -247,6 +276,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           status:            'new',
           // odtiene kozmetiky (rúže, make-upy…) — admin ich pri publikovaní prenesie do zlavy
           ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
+          // popis z e-shopu (typ produktu) — pre AI zaradenie a kontrolu; stĺpec pridáva migrácia 20261201
+          ...(r.popis ? { popis: r.popis } : {}),
         }));
         const ulozStaging = async rows => {
           for (const k of ['alza_url', 'notino_url']) {
@@ -275,6 +306,10 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           // stĺpec scraper_produkty.varianty ešte neexistuje (migrácia 20261119) → ulož bez neho
           console.warn('  WARN: scraper_produkty nemá stĺpec varianty — spusti migráciu 20261119_scraper_produkty_varianty.sql');
           ({ error: errS } = await ulozStaging(stagingRows.map(({ varianty, ...rest }) => rest)));
+        }
+        if (errS && /popis/i.test(errS.message || '')) {
+          console.warn('  WARN: scraper_produkty nemá stĺpec popis — spusti migráciu 20261201_scraper_produkty_popis.sql');
+          ({ error: errS } = await ulozStaging(stagingRows.map(({ popis, ...rest }) => rest)));
         }
         if (errS) console.warn(`  WARN staging upsert: ${errS.message}`);
         else staging = stagingRows.length;
@@ -403,10 +438,15 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
   // Vypnutie jednotlivých krokov: createStore({ zlucitNaKonci: false, kontrolovatNaKonci: false }).
   if (zlucitNaKonci || kontrolovatNaKonci) {
     const dotknute = new Set();
+    // popis produktu z e-shopu (napr. Alza) -> napoveda pre AI zaradenie do kategorie; v DB sa neuklada
+    const napovedy = new Map();
     for (const metoda of ['upsertProdukty', 'upsertDoKatalogu']) {
       const povodna = store[metoda];
       store[metoda] = async (rows, ...ostatne) => {
-        for (const r of rows || []) if (r && r.eshop) dotknute.add(r.eshop);
+        for (const r of rows || []) {
+          if (r && r.eshop) dotknute.add(r.eshop);
+          if (r && r.popis) napovedy.set(r.odkaz_url || r.alza_url, r.popis);
+        }
         return povodna(rows, ...ostatne);
       };
     }
@@ -426,7 +466,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         for (const eshop of dotknute) {
           try { await zlucStaging({ supabase, eshop }); }
           catch (e) { console.warn(`  WARN zlučovanie variantov (${eshop}): ${e.message}`); }
-          try { await kategorizujStaging({ supabase, eshop }); }
+          try { await kategorizujStaging({ supabase, eshop, napovedy }); }
           catch (e) { console.warn(`  WARN zaraďovanie do kategórií (${eshop}): ${e.message}`); }
         }
       }

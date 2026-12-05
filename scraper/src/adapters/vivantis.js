@@ -5,7 +5,13 @@ export function extrahujUrlZListingu(html, categoryUrl) {
   const path = categoryUrl.replace(/^https?:\/\/[^/]+/, '').replace(/[?#].*/, '');
   const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // [^"?#]+ allows slashes so nested paths like /parfumy/subcat/product.html are matched
-  const regex = new RegExp(`href="(${escapedPath}[^"?#]+\\.html)"`, 'g');
+  // Niektoré kategórie (Líčenie) majú produkty priamo v nadradenom adresári: /kozmetika/<nazov>.html
+  const rodic = path.replace(/[^/]+\/$/, '');
+  const escapedRodic = rodic.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const vzor = rodic.length > 1 && rodic !== path
+    ? `(?:${escapedPath}[^"?#]+|${escapedRodic}[^/"?#]+)`
+    : `${escapedPath}[^"?#]+`;
+  const regex = new RegExp(`href="(${vzor}\\.html)"`, 'g');
   const urls = [...html.matchAll(regex)].map(m => `https://www.vivantis.sk${m[1]}`);
   return [...new Set(urls)];
 }
@@ -84,7 +90,7 @@ export function extrahujDetail(html, url) {
     );
     const cena_po_kupone  = saleSpec ? Math.round(parseFloat(saleSpec.price) * 100) / 100 : null;
     const kupon_zlava_perc = cena_po_kupone
-      ? Math.floor(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
+      ? Math.round(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
 
     if (!bestDeal || zlavnenePercento > bestDeal.zlavnenePercento) {
       bestDeal = { rrp: variantaRrp, nova_cena, zlavnenePercento, cena_po_kupone, kupon_zlava_perc };
@@ -118,7 +124,7 @@ export function extrahujDetail(html, url) {
           );
           cena_po_kupone  = saleSpec ? Math.round(parseFloat(saleSpec.price) * 100) / 100 : null;
           kupon_zlava_perc = cena_po_kupone
-            ? Math.floor(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
+            ? Math.round(((nova_cena - cena_po_kupone) / nova_cena) * 100) : null;
         }
 
         bestDeal = {
@@ -185,4 +191,13 @@ export function kuponoveCenyZJsonLd(html) {
     } catch { /* ďalší blok */ }
   }
   return mapa;
+}
+
+/** Efektívna zľava (%) voči RRP: väčšia z priamej zľavy a zľavy po kupóne (napr. extra 10 % s kódom 10VIVA). */
+export function efektivnaZlavaVivantis(detail) {
+  const priama = Number(detail.zlavnene_percento) || 0;
+  const rrp = Number(detail.povodna_cena);
+  const poKupone = detail.cena_po_kupone && rrp > 0 && detail.cena_po_kupone < rrp
+    ? Math.floor(((rrp - detail.cena_po_kupone) / rrp) * 100) : 0;
+  return Math.max(priama, poKupone);
 }

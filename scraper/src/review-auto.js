@@ -23,6 +23,10 @@ import { HLAVNE } from './taxonomia.js';
 // Minimálna zľava (%) pre schválenie — univerzálne pre všetky e-shopy.
 export const MIN_ZLAVA_PERC = 40;
 
+// Zľava nad týmto percentom je takmer iste chyba v cene (napr. scraper vzal zlé číslo z karty) → neschváli sa,
+// ostane „Nové" na ručnú kontrolu.
+export const MAX_ZLAVA_PERC = 90;
+
 // Platné Talirové kategórie (lowercase kľúče z HLAVNE)
 const PLATNE_KATEGORIE = new Set(HLAVNE.map(([kluc, nazov]) => [kluc, nazov.toLowerCase()]). flatMap(([k, n]) => [k, n]));
 
@@ -152,6 +156,11 @@ function skontrolujProdukt(r, blocklist = new Map()) {
   //     Chýbajúce % = nedá sa overiť → ostane 'new' na ručnú kontrolu.
   if (r.zlavnene_percento == null || Number(r.zlavnene_percento) < MIN_ZLAVA_PERC) {
     return { akcia: 'skip', patch: {}, dovod: 'zlava_pod_minimum' };
+  }
+
+  // 2c. Poistka: zľava nad MAX_ZLAVA_PERC % je takmer iste chyba v cene → ručná kontrola.
+  if (Number(r.zlavnene_percento) > MAX_ZLAVA_PERC) {
+    return { akcia: 'skip', patch: {}, dovod: 'zlava_nad_maximum' };
   }
 
   // 3. Musí mať kategóriu a musí byť z Talirovej taxonomie

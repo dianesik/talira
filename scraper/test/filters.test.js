@@ -20,3 +20,22 @@ test('bežná drogéria sa nevylúči', () => {
     'Gillette Mach3 holiaci strojček 1 ks',
   ]) assert.equal(jeProduktPreZvierata(n), false, n);
 });
+
+test('jeVyluceny: digitálne hry a DLC sa vylučujú, herné príslušenstvo nie', () => {
+  for (const n of ['Arma 3 Creator DLC – PC Digital', 'Assassins Creed Shadows – Xbox Series X', 'DayZ: Frostline - PC Digital', 'Nejaká hra – PS5']) {
+    assert.equal(jeVyluceny({ produkt: n }), true, n);
+  }
+  for (const n of ['Logitech G502 myš pre PC', 'PlayStation 5 DualSense ovládač', 'Rosefield JSSHEG-J169, pozlátené']) {
+    assert.equal(jeVyluceny({ produkt: n }), false, n);
+  }
+});
+
+test('jeVyluceny: produkty pre zvieratá (Bogaprotect), detské školské batohy a stolárske zvierky sa vylučujú', () => {
+  for (const n of ['Bogaprotect Spot-On M, 3× 2,2 ml', 'OXYBAG Školský batoh PREMIUM', 'BAAGL Školský batoh Skate Wednesday Nevermore',
+    'OXYBAG Školská sada OXY 4 ks', 'CONNEX Zvierka stolárska 400 × 120 – 2K rukoväť, pozink']) {
+    assert.equal(jeVyluceny({ produkt: n }), true, n);
+  }
+  for (const n of ['GymBeam BeastPink Batoh Bliss Black', 'AlzaGuard Traveler Suitcase', 'Kesper Univerzálny nôž']) {
+    assert.equal(jeVyluceny({ produkt: n }), false, n);
+  }
+});

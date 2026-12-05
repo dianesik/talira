@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>Môj wishlist | Talira</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="ucet.js" data-chranena></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+    <script src="ceny.js?v=1"></script>
+    <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -218,7 +219,7 @@ function karta(p, i) {
     const { znacka, nazov } = rozdelNazov(z.produkt || p.nazov);
     const aktivna = !!p.zlavy && jeAktivna(z);
     const od = maVarianty(z) ? 'od ' : '';
-    const usetris = (aktivna && !maVarianty(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
+    const usetris = (aktivna && !maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
     const obr = bezpecnaUrl(z.obrazok_url);
     const odkaz = bezpecnaUrl(z.odkaz_url || p.url);
     const nalepka = !aktivna ? `<span class="nalepka skoncena">Skončila</span>`
@@ -242,6 +243,7 @@ function karta(p, i) {
                     <span class="cena">${od}${cena(z.nova_cena)}</span>`
                     : `<span class="karta-stav">Zľava už skončila${p.cena_pri_pridani ? ` · pri uložení ${cena(p.cena_pri_pridani)}` : ''}</span>`}
                 </div>
+                ${aktivna ? TaliraCeny.popis(z) : ''}
             </div>`;
     return `
     <article class="karta zjav${aktivna ? '' : ' skoncena'}" style="--i:${i % 12}" data-id="${Number(p.id)}">

@@ -95,18 +95,20 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     .trim();
 
   // Ceny v karte zoradene vzostupne. Vyradime:
-  //  - usetrenu sumu ("Ušetríte 101,99 €") — nie je to cena produktu
   //  - splatkove sumy ("Od 2,06 € mesačne")
   //  - ceny za jednotku ("7,38 €/1 kg", "19,80 €/kg", "4,20 €/l") — za € nasleduje /
   // Regex zachytava aj ceny bez desatiny (napr. "89 €", "2 469 €")
   // ktore BF listing pouziva na rozdiel od AlzaDni.
-  const ceny = [...new Set(
-    (text.replace(/Ušetríte\s+\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€/gi, ' ')
-      .match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
+  //  - sumy usetrene ("Ušetríte 2 €", "Ušetrite 20,90 €") — nie su to ceny produktu
+  //  - cislo v kode kuponu ("ALZADNI50 581,90 €" by sa inak citalo ako "50 581,90")
+  const textBezUspor = text
+    .replace(/U[šs]etr[ií]te\s+\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€/gi, ' ')
+    .replace(/ALZADNI\d+/gi, ' ');
+  const vsetkyCeny = [...new Set(
+    (textBezUspor.match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
       .map(parsePrice)
-  )]
-    .filter(p => p !== null && p >= 2)
-    .sort((a, b) => a - b);
+  )].filter(p => p !== null && p > 0).sort((a, b) => a - b);
+  const ceny = vsetkyCeny.filter(p => p >= 2);
 
   if (!produkt || ceny.length === 0) return null;
 
@@ -116,19 +118,33 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   let nova_cena = ceny[0];
   let povodna_cena = ceny[ceny.length - 1];
 
-  // Alza ma pre cenu po kupone a beznu cenu vlastne prvky. Maju prednost pred
+  // Alza ma pre cenu po kupone a aktualnu cenu vlastne prvky. Maju prednost pred
   // hadanim zo vsetkych sum v karte, kde byva aj hodnota darceka ci doplnkovej sluzby.
   const cenaZPrvku = sel => parsePrice($(sel).first().text().trim());
   const cenaSKuponom = kupon_kod ? cenaZPrvku('.coupon-block__price') : null;
-  const beznaCena = kupon_kod ? cenaZPrvku('.js-price-box__primary-price__value') : null;
+  const aktualnaCena = kupon_kod ? cenaZPrvku('.js-price-box__primary-price__value') : null;
+  const zPrvkov = cenaSKuponom && aktualnaCena && cenaSKuponom < aktualnaCena
+    ? { aktualna: aktualnaCena, poKupone: cenaSKuponom } : null;
 
-  if (cenaSKuponom && beznaCena && cenaSKuponom < beznaCena) {
-    nova_cena = cenaSKuponom;
-    povodna_cena = beznaCena;
-  } else if (kupon_kod && kupon_zlava_perc) {
-    const zaklad = Math.round((nova_cena * 100 / (100 - kupon_zlava_perc)) * 100) / 100;
-    const presny = ceny.find(p => Math.abs(p - zaklad) < 0.015);
-    if (presny) povodna_cena = presny;
+  if (kupon_kod && (zPrvkov || kupon_zlava_perc)) {
+    // Kupon pocita zlavu z AKTUALNEJ ceny (nie z preskrtnutej povodnej): hladame dvojicu
+    // (aktualna cena, cena po kupone) so vztahom cena_po_kupone = aktualna * (1 - perc/100).
+    // Vyberie sa dvojica s najvyssou aktualnou cenou; drobne cisla v karte (usetrena suma, kusy…) tak
+    // nemozu byt omylom vzaté ako cena po kupone. Ceny pod 2 € sa pripustaju len v takejto dvojici.
+    const faktor = 1 - kupon_zlava_perc / 100;
+    let dvojica = zPrvkov;
+    for (const aktualna of dvojica ? [] : [...vsetkyCeny].reverse()) {
+      const poKupone = vsetkyCeny.find(p => p < aktualna && Math.abs(p - aktualna * faktor) <= 0.02);
+      if (poKupone !== undefined) { dvojica = { aktualna, poKupone }; break; }
+    }
+    if (dvojica) {
+      nova_cena = dvojica.poKupone;
+      povodna_cena = vsetkyCeny[vsetkyCeny.length - 1] > dvojica.aktualna ? vsetkyCeny[vsetkyCeny.length - 1] : dvojica.aktualna;
+    } else {
+      const zaklad = Math.round((nova_cena * 100 / (100 - kupon_zlava_perc)) * 100) / 100;
+      const presny = ceny.find(p => Math.abs(p - zaklad) < 0.015);
+      if (presny) povodna_cena = presny;
+    }
   } else if (ceny.length >= 2) {
     // BF/event stranky: badge "BLACK FRIDAY -38 %" urcuje skutocnu zlavu.
     // Vyberieme kandidata najblizieho k ocakavanej cene (tolerancia 20 %).
@@ -153,6 +169,10 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     }
   }
 
+  // Popis pod nazvom (napr. "Bezdrotove sluchadla, Bluetooth 5.3, ..."): zacina typom produktu,
+  // preto sluzi ako napoveda pri zaradovani do kategorie (nazov sam casto nehovori, co to je).
+  const popis = ($('.Description').first().text() || '').replace(/\s+/g, ' ').trim().slice(0, 220) || null;
+
   const dostupnost = /Na sklade/i.test(text);
   const objednavaciKod = (text.match(/Objedn\u00e1vac\u00ed k\u00f3d:\s*(\S+)/i) || [])[1] || null;
 
@@ -167,6 +187,7 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     cena_po_kupone: kupon_kod ? nova_cena : null,
     kupon_kod,
     kupon_zlava_perc,
+    popis,
     pocet_kusov: parsiPocetKusov(text),
     dostupnost,
     objednavaciKod

@@ -6,6 +6,18 @@ export const VYLUCENE_SLOVA = [
   'audiokniha', 'komiks', 'manga',
 ];
 
+// ─── Digitálne hry a herné licencie (Alza ich dáva ako "Názov – PC Digital", "Názov – Xbox Series X") ───
+// Talira ich nechce. Vzory sa porovnávajú s názvom produktu.
+export const VYLUCENE_VZORY_NAZVU = [
+  /(?<![\p{L}])pc digital(?![\p{L}])/iu,
+  /(?<![\p{L}])dlc(?![\p{L}])/iu,
+  // detské školské batohy a sady (OXYBAG, "Školský batoh …", "Školská sada …") a stolárske zvierky
+  /(?<![\p{L}])oxybag(?![\p{L}])/iu,
+  /(?<![\p{L}])(?:školsk\p{L}*|detsk\p{L}*)\s+(?:batoh|batohy|sada|sady|taška|aktovka)/iu,
+  /(?<![\p{L}])(?:zvierka|svorka)\s+stolárska|stolárska\s+(?:zvierka|svorka)/iu,
+  /\s[–-]\s*(?:pc|xbox series x\|?s?|xbox one|ps[45]|playstation [45]|nintendo switch(?: 2)?)\s*$/iu,
+];
+
 // ─── Potreby pre zvieratá (krmivo, pamlsky, stelivo…) — Talira ich nechce ───────
 // Platí pre všetky e-shopy. Kontroluje sa názov produktu (case-insensitive, bez diakritiky).
 // Vzory sú regulárne výrazy; pridaj ďalšie podľa potreby.
@@ -13,7 +25,7 @@ export const VYLUCENE_ZVIERATA = [
   /(?<![\p{L}])(?:pre (?:psov|psa|mačky|macky|mačku|mačiatka|šteňatá|stenata|zvieratá|zvierata|domáce zvieratá|hlodavce|vtáky|ryby))(?![\p{L}])/u,
   /(?<![\p{L}])(?:psov|psí|psia|psie|mačiek|mačací|mačacie|zvierat|zvieratá)(?![\p{L}])/u,
   /(?<![\p{L}])(?:krmivo|granule|kapsičky|kapsicky|pamlsky|stelivo|obojok|vodítko)(?![\p{L}])/u,
-  /(?<![\p{L}])(?:whiskas|pedigree|felix|sheba|purina|brit care|perfect fit|dreamies|kitekat|chappi|cesar|friskies|gourmet|gourmer|dentastix|hill'?s|royal canin|acana|orijen|josera|eukanuba|catsan)(?![\p{L}])/u,
+  /(?<![\p{L}])(?:whiskas|pedigree|felix|sheba|purina|brit care|bogaprotect|spot-on|perfect fit|dreamies|kitekat|chappi|cesar|friskies|gourmet|gourmer|dentastix|hill'?s|royal canin|acana|orijen|josera|eukanuba|catsan)(?![\p{L}])/u,
 ];
 
 // ─── Predpony názvu (Alza formátuje ako "Kategória: Produkt") ────────────────
@@ -143,6 +155,7 @@ export function jeVyluceny({ produkt = '', kategoria = '', znacka = '' } = {}) {
   for (const slovo of VYLUCENE_SLOVA) {
     if (n.includes(slovo.toLowerCase())) return true;
   }
+  if (VYLUCENE_VZORY_NAZVU.some(re => re.test(produkt))) return true;
   if (jeProduktPreZvierata(produkt)) return true;
   for (const predpona of VYLUCENE_PREDPONY) {
     if (produkt.startsWith(predpona)) return true;

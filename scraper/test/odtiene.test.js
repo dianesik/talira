@@ -264,3 +264,17 @@ test('zlucPodlaNazvu: podobné názvy s rôznou veľkosťou (Garnier Cryo Jelly)
   assert.match(r[0].produkt, /^Garnier Cryo Jelly/);
   assert.ok(r[0].varianty.every(v => /g$/.test(v.nazov)));
 });
+
+test('zlucPodlaNazvu: Ajax vône (Floral Fiesta / Boost / Ultra …) sú JEDEN produkt', () => {
+  const r = zlucPodlaNazvu([
+    tp('Ajax univerzálny čistiaci prostriedok Floral Fiesta Red Flowers červený 1000 ml', 1.69, 2.99),
+    tp('Ajax univerzálny čistiaci prostriedok Floral Fiesta Lagoon Flowers modrý 1000 ml', 1.69, 2.99),
+    tp('Ajax univerzálny čistiaci prostriedok Boost Vinegar & Levander 1000 ml', 1.69, 2.99),
+    tp('Ajax univerzálny čistiaci prostriedok Boost Baking Soda & Lemon 1000 ml', 1.69, 2.99),
+    tp('Ajax univerzálny čistiaci prostriedok Uplifting 1000 ml', 1.69, 2.99),
+    tp('Ajax univerzálny čistiaci prostriedok Ultra Lavender 1000 ml', 1.69, 2.99),
+  ]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].produkt, 'Ajax univerzálny čistiaci prostriedok 1000 ml');
+  assert.equal(r[0].varianty.length, 6);
+});

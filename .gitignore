@@ -14,3 +14,6 @@ Desktop.ini
 !.env.example
 *.log
 node_modules/
+
+# Vystup buildu pre Netlify
+dist/

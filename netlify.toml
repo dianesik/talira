@@ -1,6 +1,8 @@
 # Statická stránka + serverless funkcie (AI nákupný zoznam)
+# Na web ide len dist/ - subory vymenovane v scripts/build-web.mjs
 [build]
-  publish = "."
+  command = "node scripts/build-web.mjs"
+  publish = "dist"
   functions = "netlify/functions"
 
 [functions]

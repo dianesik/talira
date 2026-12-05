@@ -7,6 +7,7 @@
   "scripts": {
     "scrape": "node src/index.js",
     "scrape:alzadni": "node src/index.js --alzadni-odkryt",
+    "overit:cakajuce": "node src/overit-cakajuce.js --eshop Alza",
     "scrape:dry": "node src/index.js --alzadni-odkryt --dry-run",
     "cleanup": "node src/cleanup.js",
     "cleanup:dry": "node src/cleanup.js --dry-run",

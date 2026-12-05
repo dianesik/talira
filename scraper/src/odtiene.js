@@ -189,7 +189,11 @@ function najdiSkupiny(polozky, minZaklad) {
     let cluster = [it];
     // Spoločný základ sa pridávaním členov nesmie výrazne zmenšiť (jeden názov s preklepom
     // nerozbije celú skupinu), ale o pár slov (napr. spoločné "Brown" na konci) ustúpiť môže.
-    const dolnaHranica = Math.ceil(kandidati[0].zaklad * 0.85);
+    // Pri dlhom základe (≥ 5 slov) smie ustúpiť až na 4 slová — inak by sa "…do prania Fresh 195 g"
+    // a "…do prania Cotton Fresh 195 g" zlúčili len spolu a ostatné vône by ostali bokom
+    // (podobne Ajax "Floral Fiesta …" / "Boost …" / "Ultra …" = jeden produkt s rôznymi vôňami).
+    const z = kandidati[0].zaklad;
+    const dolnaHranica = z >= 5 ? Math.min(Math.ceil(z * 0.85), Math.max(4, z - 2)) : Math.ceil(z * 0.85);
     for (const { j } of kandidati) {
       const r = rozloz([...cluster, j].map(c => c.slova), minZaklad);
       if (r && r.lcp + r.lcs >= dolnaHranica) cluster = [...cluster, j];
@@ -230,6 +234,9 @@ function zlucClenov(clenovia, { produkt, nazvyVariantov }) {
     kupon_kod: clenN.p.kupon_kod ?? null,
     kupon_zlava_perc: clenN.p.kupon_zlava_perc ?? null,
     cena_po_kupone: clenN.p.cena_po_kupone ?? null,
+    // zľava platí len dovtedy, kým platí najskôr končiaci variant
+    ...(clenovia.some(c => c.p.platna_do)
+      ? { platna_do: clenovia.map(c => c.p.platna_do).filter(Boolean).sort()[0] } : {}),
     varianty: res.varianty,
     _clenovia: clenovia.map(c => c.p),
   };
