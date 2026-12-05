@@ -1,9 +1,9 @@
 export const CONFIG = {
   baseUrl: 'https://www.alza.sk',
 
-  // Filtrovanie: iba produkty s PRESNE tymto kuponom (50% zlava).
+  // Filtrovanie: iba produkty s PRESNE tymito kuponmi (50 % a 40 % zlava).
   // Ostatne AlzaDni kupony (ALZADNI10, ALZADNI20...) su automaticky vylucene.
-  coupons: ['ALZADNI50'],
+  coupons: ['ALZADNI50', 'ALZADNI40'],
   minZlavaPercento: 50,
 
   // Kategorie sa prechadzaju pri --alzadni-odkryt automaticky z event stranky.

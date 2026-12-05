@@ -118,14 +118,22 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   let nova_cena = ceny[0];
   let povodna_cena = ceny[ceny.length - 1];
 
-  if (kupon_kod && kupon_zlava_perc) {
+  // Alza ma pre cenu po kupone a aktualnu cenu vlastne prvky. Maju prednost pred
+  // hadanim zo vsetkych sum v karte, kde byva aj hodnota darceka ci doplnkovej sluzby.
+  const cenaZPrvku = sel => parsePrice($(sel).first().text().trim());
+  const cenaSKuponom = kupon_kod ? cenaZPrvku('.coupon-block__price') : null;
+  const aktualnaCena = kupon_kod ? cenaZPrvku('.js-price-box__primary-price__value') : null;
+  const zPrvkov = cenaSKuponom && aktualnaCena && cenaSKuponom < aktualnaCena
+    ? { aktualna: aktualnaCena, poKupone: cenaSKuponom } : null;
+
+  if (kupon_kod && (zPrvkov || kupon_zlava_perc)) {
     // Kupon pocita zlavu z AKTUALNEJ ceny (nie z preskrtnutej povodnej): hladame dvojicu
     // (aktualna cena, cena po kupone) so vztahom cena_po_kupone = aktualna * (1 - perc/100).
     // Vyberie sa dvojica s najvyssou aktualnou cenou; drobne cisla v karte (usetrena suma, kusy…) tak
     // nemozu byt omylom vzaté ako cena po kupone. Ceny pod 2 € sa pripustaju len v takejto dvojici.
     const faktor = 1 - kupon_zlava_perc / 100;
-    let dvojica = null;
-    for (const aktualna of [...vsetkyCeny].reverse()) {
+    let dvojica = zPrvkov;
+    for (const aktualna of dvojica ? [] : [...vsetkyCeny].reverse()) {
       const poKupone = vsetkyCeny.find(p => p < aktualna && Math.abs(p - aktualna * faktor) <= 0.02);
       if (poKupone !== undefined) { dvojica = { aktualna, poKupone }; break; }
     }
@@ -201,4 +209,18 @@ export function extrahujZoStranky(html, eshop = 'Alza') {
   return rozdelKarty(html)
     .map(s => extrahujProdukt(s, eshop))
     .filter(Boolean);
+}
+// Vyhodnoti produkt z karty podla detailu produktu (JSON-LD: { dostupne, cena }).
+// Zoznam casto neukazuje "Momentalne nedostupne" ani cenu konkretneho variantu,
+// preto sa pred ulozenim overuje na detaile.
+//  - dostupne === false          -> 'vyrad'
+//  - cena z detailu != cena karty -> 'oprav' (len bez kuponu; pri kupone je cena po kupone, nie z JSON-LD)
+//  - inak (aj dostupne === null, t.j. detail sa nepodarilo precitat) -> 'ponechaj'
+export function vyhodnotDetailAlza(p, detail) {
+  if (!detail) return { akcia: 'ponechaj' };
+  if (detail.dostupne === false) return { akcia: 'vyrad', dovod: 'nedostupne' };
+  if (!p.kupon_kod && detail.cena && Math.abs(detail.cena - p.nova_cena) > 0.01) {
+    return { akcia: 'oprav', nova_cena: detail.cena };
+  }
+  return { akcia: 'ponechaj' };
 }
