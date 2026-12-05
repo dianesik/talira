@@ -9,7 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="kategorie.js?v=12"></script>
     <script src="pas.js?v=3"></script>
-    <script src="ceny.js?v=1"></script>
+    <script src="ceny.js?v=2"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -500,7 +500,7 @@ async function skoncene(tabulka, priPrvej) {
 
 async function nacitaj() {
     urlDoStav();
-    const naZlavy = zl => zl.filter(z => z.produkt).map(z => ({ ...z, _kat: KAT.hlavna(z.kategoria) || 'ostatné', _pod: KAT.podkat(z.podkategoria), _usetrilo: usetrilo(z), ...rozdelNazov(z.produkt) }));
+    const naZlavy = zl => zl.filter(z => z.produkt).map(z => ({ ...z, produkt: TaliraText.cistyNazov(z.produkt) })).map(z => ({ ...z, _kat: KAT.hlavna(z.kategoria) || 'ostatné', _pod: KAT.podkat(z.podkategoria), _usetrilo: usetrilo(z), ...rozdelNazov(z.produkt) }));
     // karty ukážeme už po prvej dávke; súhrnné čísla až keď je načítané všetko
     const prvaDavka = zl => { zlavy = naZlavy(zl); vykresli(); };
     const [lg, zl, ak, nast] = await Promise.all([
@@ -550,9 +550,9 @@ function stavDoURL() {
 // ---------------------------------------------------------------
 // VYKRESLENIE
 // ---------------------------------------------------------------
-function zhodaTextu(x, ...polia) { return !stav.hladat || polia.map(k => x[k] || '').join(' ').toLowerCase().includes(stav.hladat); }
+function zhodaTextu(x, ...polia) { return !stav.hladat || TaliraText.zhoda(stav.hladat, ...polia.map(k => x[k] || '')); }
 function filtrovaneZlavy() {
-    let v = zlavy.filter(z => (stav.kat === 'všetky' || z._kat === stav.kat) && (stav.pod === 'všetky' || z._pod === stav.pod) && zhodaTextu(z, 'produkt', 'eshop', 'podkategoria'));
+    let v = zlavy.filter(z => (stav.kat === 'všetky' || z._kat === stav.kat) && (stav.pod === 'všetky' || z._pod === stav.pod) && zhodaTextu(z, 'produkt', 'znacka', 'eshop', '_kat', 'podkategoria', 'typ_parfumu'));
     const datum = z => new Date(z.platna_do || z.created_at || 0);
     const zorad = {
         najnovsie: (a, b) => datum(b) - datum(a),
