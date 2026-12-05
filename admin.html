@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
   <script src="pas.js?v=2"></script>
   <script src="kategorie.js?v=13"></script>
+  <script src="parovanie.js?v=1"></script>
   <script>
     const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
     const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -4052,6 +4053,37 @@
       }).join('') + '</div>';
   }
 
+  /* Doplní do kariet skenera ponuky toho istého produktu z druhého športového e-shopu */
+  async function _doplnParovanie() {
+    var miesta = [].slice.call(document.querySelectorAll('.sk-par:not([data-hotovo])'));
+    if (!miesta.length) return;
+    miesta.forEach(function(m) { m.setAttribute('data-hotovo', '1'); });
+    var kody = miesta.map(function(m) { return m.dataset.kod; }).filter(function(k, i, a) { return /^[A-Z0-9._-]+$/.test(k) && a.indexOf(k) === i; });
+    var najdene = [];
+    for (var i = 0; i < kody.length; i += 40) {
+      var filtre = kody.slice(i, i + 40).map(function(k) { return 'obrazok_url.ilike.%/' + k + '/images/%'; }).join(',');
+      var res = await _supabase.from('scraper_produkty')
+        .select('id, eshop, obrazok_url, nova_cena, cena_po_kupone, kupon_kod, akcia_typ, akcia_poznamka, status')
+        .in('eshop', TaliraParovanie.ESHOPY).neq('status', 'rejected').or(filtre);
+      if (res.error) { console.warn('párovanie', res.error.message); return; }
+      najdene = najdene.concat(res.data || []);
+    }
+    miesta.forEach(function(m) {
+      var ine = najdene.filter(function(r) { return r.eshop !== m.dataset.eshop && TaliraParovanie.kod(r) === m.dataset.kod; })
+        .map(function(r) {
+          var jeden = Object.assign({}, r, { nova_cena: (r.kupon_kod && r.cena_po_kupone != null) ? r.cena_po_kupone : r.nova_cena });
+          var dva = TaliraParovanie.zaDva(jeden);
+          return r.eshop + ' ' + Number(jeden.nova_cena).toFixed(2) + ' €' + (dva < Number(jeden.nova_cena) ? ' (pri 2 ks ' + dva.toFixed(2) + ' €/ks)' : '');
+        });
+      m.textContent = ine.length ? '⇄ Spárované: ' + ine.join(' · ') : '';
+    });
+  }
+  new MutationObserver(function() {
+    if (!document.querySelector('.sk-par:not([data-hotovo])')) return;
+    clearTimeout(_doplnParovanie.casovac);
+    _doplnParovanie.casovac = setTimeout(_doplnParovanie, 150);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
   function _skenerKarta(x) {
     var stat = x.status || 'new';
     var zst = stat === 'published' ? _skenerZstav(x) : '';   // 'idx' | 'arch' | ''
@@ -4085,6 +4117,7 @@
         '<div class="sk-eshop">' + eshopHtml + '</div>' +
         '<div class="sk-nazov">' + _escHtml(x.produkt || '') + '</div>' +
         _skenerVariantyHtml(x) +
+        (window.TaliraParovanie && TaliraParovanie.kod(x) ? '<div class="sk-par" data-kod="' + _escHtml(TaliraParovanie.kod(x)) + '" data-eshop="' + _escHtml(x.eshop) + '" style="font-size:11px;font-weight:600;margin:4px 0;"></div>' : '') +
         '<div class="sk-meta">' +
           '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span>' +
           (x.zlavnene_percento ? '<span class="badge badge-pink">&minus;' + x.zlavnene_percento + '%</span>' : '') +

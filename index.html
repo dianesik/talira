@@ -10,6 +10,7 @@
     <script src="kategorie.js?v=13"></script>
     <script src="pas.js?v=3"></script>
     <script src="ceny.js?v=1"></script>
+    <script src="parovanie.js?v=1"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -386,6 +387,12 @@
         .karta-eshop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .karta-znacka { font-family: var(--font-ui); font-size: 0.66em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .karta-nazov { font-size: 0.95em; line-height: 1.32; color: #2a2a2a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .karta-par { font-family: var(--font-ui); font-size: 0.62em; line-height: 1.35; font-weight: 700; color: var(--farba-akcent); margin-bottom: 4px; }
+        .par-porovnanie { margin: 14px 0; }
+        .par-tabulka { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        .par-tabulka th, .par-tabulka td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(0,0,0,.12); vertical-align: top; }
+        .par-tabulka small { display: block; opacity: .7; }
+        .par-pozn { font-size: 0.75em; opacity: .75; margin-top: 6px; }
         .karta-kupon { font-family: var(--font-ui); font-size: 0.62em; font-weight: 700; color: var(--farba-limetka-tmava); margin-top: 4px; }
         .karta-klub { font-family: var(--font-ui); font-size: 0.62em; font-weight: 700; color: var(--farba-limetka-tmava); margin-top: 4px; }
         /* Ceny: pôvodná a úspora v malom riadku nad novou cenou – nič sa nezalamuje */
@@ -781,6 +788,7 @@ const tichyPohyb = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const maHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 let zlavy = [], akcie = [], loga = {};
+let parovane = new Map();   // kód výrobcu -> ponuky z viacerých e-shopov (parovanie.js)
 let stav = { preMna: false, kat: 'všetky', skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, cenaMin: 0, cenaMax: 0, minZlava: 40, maxZlava: 100, eshopFilter: '' };
 let akcieStav = { eshop: 'všetky', hladat: '', vsetky: false };
 let wishlist = new Set();   // id zliav (zlavy.id, BIGINT) uložených v tabuľke wishlist
@@ -904,6 +912,7 @@ async function nacitaj() {
     znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
         .sort((a, b) => b.length - a.length);
     zlavy = zl.map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), ...rozdelNazov(z.produkt) }; });
+    parovane = TaliraParovanie.mapa(zlavy);
     CENA_STROP = Math.max(50, Math.ceil(Math.max(0, ...zlavy.map(z => Number(z.nova_cena) || 0)) / 10) * 10);
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
 
@@ -1601,6 +1610,7 @@ function filtrovane() {
         (stav.maxZlava >= ZLAVA_MAX || Number(z.zlavnene_percento) <= stav.maxZlava) &&
         (!stav.cenaMin || Number(z.nova_cena) >= stav.cenaMin) &&
         (!stav.cenaMax || Number(z.nova_cena) <= stav.cenaMax));
+    v = TaliraParovanie.zluc(v);   // rovnaký produkt z dvoch e-shopov = jedna karta
     if (stav.zorad === 'dna') v = premiesajDna(v);
     if (stav.zorad === 'zlava') v.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
     if (stav.zorad === 'nove') v.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -1625,6 +1635,33 @@ function klubText(z) {
     return '';
 }
 
+// Ponuky toho istého produktu z iných e-shopov (null = len jeden e-shop)
+const ponukyPre = z => parovane.get(TaliraParovanie.kod(z)) || null;
+function parText(z) {
+    const p = ponukyPre(z);
+    if (!p) return '';
+    const dva = TaliraParovanie.vyhodnaZaDva(p);
+    const dalsie = p.filter(x => x.id !== z.id).map(x => `${x.eshop} ${cena(x.nova_cena)}`).join(' · ');
+    return `Aj v: ${dalsie}${dva ? ` · pri 2 ks od ${cena(dva.cena)}/ks (${dva.eshop})` : ''}`;
+}
+function parTabulka(z) {
+    const p = ponukyPre(z);
+    if (!p) return '';
+    return `<div class="par-porovnanie">
+        <div class="detail-nadpis-maly">Porovnanie e-shopov</div>
+        <table class="par-tabulka">
+            <thead><tr><th>E-shop</th><th>1 kus</th><th>Pri 2 kusoch</th><th></th></tr></thead>
+            <tbody>${p.map((x, i) => `<tr>
+                <td>${esc(x.eshop)}${x.kupon_kod ? `<small>s kódom ${esc(x.kupon_kod)}</small>` : ''}</td>
+                <td>${i === 0 ? `<b>${cena(x.nova_cena)}</b>` : cena(x.nova_cena)}</td>
+                <td>${cena(TaliraParovanie.zaDva(x))} / ks</td>
+                <td><a href="${esc(x.odkaz_url || '#')}" target="_blank" rel="noopener">Do e-shopu ↗</a></td>
+            </tr>`).join('')}</tbody>
+        </table>
+        ${p.some(x => TaliraParovanie.zaDva(x) < Number(x.nova_cena)) ? '<p class="par-pozn">Druhý, lacnejší kus je za polovicu. Cena za kus pri 2 kusoch platí pre dva rovnako drahé produkty.</p>' : ''}
+    </div>`;
+}
+
 function karta(z, i = 0) {
     const od = maVarianty(z) ? 'od ' : '';
     const usetris = (!maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
@@ -1641,6 +1678,7 @@ function karta(z, i = 0) {
         </div>
         <div class="karta-info">
             <div class="karta-eshop">${logo(z.eshop)}<span>${esc(z.eshop)}</span></div>
+            ${parText(z) ? `<div class="karta-par">${esc(parText(z))}</div>` : ''}
             ${z.znacka ? `<div class="karta-znacka">${esc(z.znacka)}</div>` : ''}
             <div class="karta-nazov">${esc(z.nazov)}</div>
             ${z.kupon_kod ? `<div class="karta-kupon">+ kód ${esc(z.kupon_kod)}</div>` : ''}
@@ -1809,6 +1847,7 @@ function otvorDetail(id) {
             ${TaliraCeny.popis(z)}
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             ${klubText(z) ? `<div class="detail-kupon">${esc(klubText(z))}</div>` : ''}
+            ${parTabulka(z)}
             <div class="detail-info">
                 ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
                 ${maVarianty(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}

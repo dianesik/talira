@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { extrahujProdukty, rozoberStitky, vyhodnotPonuku, jeDetsky, urlStrany, OBCHODY } from '../src/adapters/sportshop.js';
-import { zmenaZaznamu, navratilce, obsadeneNazvy } from '../src/sportshop-scraper.js';
+import { zmenaZaznamu, navratilce, obsadeneNazvy, vyberNove } from '../src/sportshop-scraper.js';
 
 const karta = ({ nazov = 'adidas RETROPY F2 ', cena = '59,99', povodna = '90,99', stitok = 'DRUHÝ KUS -50%' } = {}) => `
 <div class="wrapper-grid-view item product-item ease"
@@ -82,6 +82,14 @@ test('vypnutá stará akcia sa vráti na ručné zverejnenie a neblokuje inú fa
   assert.equal(obsadene.has('model a'), true);
   assert.equal(obsadene.has('model b'), false);
   assert.equal(obsadene.has('model c'), true);
+});
+
+test('z farieb sa vyberie tá, ktorú má druhý obchod', () => {
+  const v = (kod, konecna) => ({ o: { konecna, zlava: 50 }, p: { produkt: 'Model A', url: kod,
+    obrazok_url: `/files/images/slike_proizvoda/media/AB/${kod}/images/${kod}.jpg` } });
+  const farby = [v('AB-1', 40), v('AB-2', 45)];
+  assert.equal(vyberNove(farby)[0].p.url, 'AB-1');
+  assert.equal(vyberNove(farby, { kodyInde: new Set(['AB-2']) })[0].p.url, 'AB-2');
 });
 
 test('už uložený produkt pod prahom skončí, nad prahom sa predĺži', () => {

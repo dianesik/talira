@@ -140,6 +140,30 @@ export function obsadeneNazvy({ zlavy, skener, videne }) {
 
 const klucNazvu = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
 
+/** Kód výrobcu z adresy obrázka (rovnaký v oboch obchodoch, podľa neho sa produkty párujú). */
+export const kodZObrazka = url =>
+  String(url || '').match(/\/slike_proizvoda\/media\/[^/]+\/([^/]+)\/images\//i)?.[1]?.toUpperCase() || '';
+
+/**
+ * Z farieb s rovnakým názvom vyberie jednu: najprv takú, ktorú už má druhý obchod
+ * (aby sa dali spárovať), potom najlacnejšiu, pri zhode podľa kódu (v oboch obchodoch rovnako).
+ */
+export function vyberNove(vyhovujuce, { znameUrl = new Set(), znameNazvy = new Set(), kodyInde = new Set() } = {}) {
+  const poradie = v => [kodyInde.has(kodZObrazka(v.p.obrazok_url)) ? 0 : 1, v.o.konecna, kodZObrazka(v.p.obrazok_url)];
+  const lepsi = (a, b) => {
+    const [x, y] = [poradie(a), poradie(b)];
+    return (x[0] - y[0]) || (x[1] - y[1]) || x[2].localeCompare(y[2]);
+  };
+  const nove = new Map();
+  for (const v of vyhovujuce) {
+    const k = klucNazvu(v.p.produkt);
+    if (znameUrl.has(v.p.url) || znameNazvy.has(k)) continue;
+    const doteraz = nove.get(k);
+    if (!doteraz || lepsi(v, doteraz) < 0) nove.set(k, v);
+  }
+  return [...nove.values()].sort((a, b) => b.o.zlava - a.o.zlava);
+}
+
 /** Obnoví ceny, kupón a platnosť už uložených záznamov (skener aj zverejnené zľavy). */
 async function obnovUlozene({ supabase, zlavy, skener, videne, platnaDo, vcera }) {
   let obnovene = 0, skoncene = 0, vratene = 0, chyby = 0;
@@ -262,14 +286,17 @@ async function main() {
   const znameUrl = new Set([...zlavy, ...skener].map(r => r.odkaz_url));
   const znameNazvy = obsadeneNazvy({ zlavy, skener, videne });
   console.log(`Kedysi zverejnené, dnes znova spĺňajú: ${navratilce({ zlavy, skener, videne }).size}`);
-  const nove = new Map();
-  for (const v of vyhovujuce) {
-    const k = klucNazvu(v.p.produkt);
-    if (znameUrl.has(v.p.url) || znameNazvy.has(k)) continue;
-    const doteraz = nove.get(k);
-    if (!doteraz || v.o.konecna < doteraz.o.konecna) nove.set(k, v);
+  const kodyInde = new Set();
+  if (supabase) {
+    for (const iny of Object.values(OBCHODY).filter(o => o.eshop !== obchod.eshop)) {
+      for (const r of await nacitajUlozene(supabase, 'scraper_produkty', 'id, obrazok_url', iny.eshop)) {
+        const k = kodZObrazka(r.obrazok_url);
+        if (k) kodyInde.add(k);
+      }
+    }
   }
-  const zoradene = [...nove.values()].sort((a, b) => b.o.zlava - a.o.zlava);
+  const zoradene = vyberNove(vyhovujuce, { znameUrl, znameNazvy, kodyInde });
+  console.log(`Z nových sa spáruje s druhým obchodom: ${zoradene.filter(v => kodyInde.has(kodZObrazka(v.p.obrazok_url))).length}`);
   console.log(`Z toho nových (po zlúčení farieb): ${zoradene.length}`);
 
   for (const { p, o } of zoradene.slice(0, args.vypis)) {
