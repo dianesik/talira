@@ -421,6 +421,23 @@
         .archiv-pas-text .kurziva { color: var(--farba-akcent); }
         .archiv-pas .odkaz-ui { flex-shrink: 0; }
 
+        /* ============ AKO INAK UŠETRIŤ ============ */
+        .usetri { margin-top: 64px; }
+        .usetri-popis { margin: -8px 0 20px; color: var(--farba-textu-jemny); }
+        .tipy { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--medzera-mriezky); }
+        .tip { display: flex; flex-direction: column; gap: 8px; padding: 20px 20px 18px; border: 1px solid var(--farba-hairline); border-radius: var(--radius-karta); text-decoration: none; background: #fff; transition: border-color .2s, box-shadow .2s, transform .2s; }
+        .tip:hover { border-color: #000; box-shadow: 0 10px 26px rgba(0,0,0,.06); transform: translateY(-2px); }
+        .tip-stitok { font-family: var(--font-ui); font-size: 0.6em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); }
+        .tip-nazov { font-family: var(--font-ui); font-weight: 600; font-size: 1.02em; letter-spacing: -0.01em; }
+        .tip-text { font-size: 0.92em; line-height: 1.5; color: var(--farba-textu); flex: 1; }
+        .tip-odkaz { font-family: var(--font-ui); font-size: 0.66em; font-weight: 700; margin-top: 4px; }
+        .tip:hover .tip-odkaz { color: var(--farba-akcent); }
+        @media (max-width: 600px) {
+            .tipy { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--odsadenie)); padding: 0 var(--odsadenie) 4px; scroll-padding: 0 var(--odsadenie); }
+            .tipy::-webkit-scrollbar { display: none; }
+            .tip { scroll-snap-align: start; }
+        }
+
         /* ============ PÄTIČKA ============ */
         .paticka { background: var(--farba-ruzova); color: #000; border-top: 1px solid #000; margin-top: 90px; }
         .paticka-vnutro { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 40px; font-family: var(--font-ui); font-size: 0.8em; }
@@ -455,6 +472,15 @@
         .detail-info p { margin: 0; white-space: pre-line; color: var(--farba-textu); line-height: 1.6; }
         .detail-kupon { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--farba-limetka-jemna); border: 1px dashed #6fc22b; border-radius: 12px; padding: 12px 14px; font-size: 0.9em; }
         .detail-kupon .kod { font-size: 0.82em; }
+        .detail-cashback { width: 100%; justify-content: space-between; text-align: left; cursor: pointer; font: inherit; font-size: 0.9em; color: inherit; line-height: 1.45; }
+        .detail-cashback:hover { border-style: solid; }
+        .detail-cashback .ako-na-to { font-family: var(--font-ui); font-size: 0.72em; font-weight: 700; white-space: nowrap; }
+        .listok-cashback { margin-left: 2px; padding: 3px 6px; border-radius: 5px; background: var(--farba-limetka); color: #000; letter-spacing: .04em; }
+        .cashback-produkty { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--farba-hairline); }
+        .cashback-produkty li { border-bottom: 1px solid var(--farba-hairline); }
+        .cashback-produkty button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; background: none; border: none; cursor: pointer; text-align: left; font: inherit; font-size: 0.9em; color: inherit; }
+        .cashback-produkty button:hover span { color: var(--farba-akcent); }
+        .cashback-produkty b { font-weight: 600; white-space: nowrap; }
         .detail .btn-tmave { width: 100%; padding: 16px; margin-top: auto; }
         .detail-akcie { display: flex; gap: 10px; }
         .detail-akcie .srdce { position: static; width: 52px; height: 52px; border: 1.5px solid var(--farba-hairline); flex-shrink: 0; }
@@ -750,6 +776,43 @@
             </div>
         </div></section>
 
+    <section class="obal usetri" id="usetri-sekcia">
+        <div class="sekcia-hlava"><h2>Ako inak <span class="kurziva">ušetriť</span></h2></div>
+        <p class="usetri-popis">Tipy mimo e-shopov, ktoré sa oplatí poznať.</p>
+        <div class="tipy">
+            <a class="tip" href="https://apps.apple.com/app/id6504561628" target="_blank" rel="noopener">
+                <span class="tip-stitok">Jedlo a káva</span>
+                <strong class="tip-nazov">TasteTown</strong>
+                <span class="tip-text">Aplikácia so zľavami v kaviarňach, reštauráciách a baroch, napríklad 1+1 alebo −50 %. Platí sa mesačné predplatné, zatiaľ najmä v Bratislave.</span>
+                <span class="tip-odkaz">Otvoriť v App Store ↗︎</span>
+            </a>
+            <a class="tip" href="https://www.toogoodtogo.com/sk" target="_blank" rel="noopener">
+                <span class="tip-stitok">Jedlo</span>
+                <strong class="tip-nazov">Too Good To Go</strong>
+                <span class="tip-text">Jedlo z pekární, reštaurácií a obchodov, ktoré by inak skončilo v koši, za zlomok ceny. Vyzdvihneš si ho v určenom čase.</span>
+                <span class="tip-odkaz">Na stránku ↗︎</span>
+            </a>
+            <a class="tip" href="https://www.vinted.sk" target="_blank" rel="noopener">
+                <span class="tip-stitok">Oblečenie</span>
+                <strong class="tip-nazov">Vinted</strong>
+                <span class="tip-text">Oblečenie, topánky a doplnky z druhej ruky, často aj nové s visačkou. Čo nenosíš, môžeš tam predať.</span>
+                <span class="tip-odkaz">Na stránku ↗︎</span>
+            </a>
+            <a class="tip" href="https://www.telekom.sk" target="_blank" rel="noopener">
+                <span class="tip-stitok">Pre zákazníkov Telekomu</span>
+                <strong class="tip-nazov">Magenta Moments</strong>
+                <span class="tip-text">Vernostný program v aplikácii Telekom: zľavy u partnerov, darčeky, súťaže a dáta navyše. Stačí byť zákazníkom Telekomu.</span>
+                <span class="tip-odkaz">Na stránku ↗︎</span>
+            </a>
+            <a class="tip" href="https://www.refundo.sk" target="_blank" rel="noopener">
+                <span class="tip-stitok">Pri každom nákupe</span>
+                <strong class="tip-nazov">Cashbackové portály</strong>
+                <span class="tip-text">Refundo alebo Tipli ti vrátia pár percent z nákupu v e-shope, keď doň prejdeš cez ne. Dá sa to kombinovať so zľavami z Taliry.</span>
+                <span class="tip-odkaz">Refundo ↗︎</span>
+            </a>
+        </div>
+    </section>
+
     <section class="obal">
         <a class="archiv-pas" href="archiv.html">
             <span class="archiv-pas-peciatka" aria-hidden="true">Skončilo</span>
@@ -876,6 +939,52 @@ function premiesajDna(pole) {
 }
 
 // ---------------------------------------------------------------
+// CASHBACKY VÝROBCOV – peniaze späť za nákup kdekoľvek (nie kód e-shopu)
+// Overené 5. 12. 2026 na stránkach výrobcov. Po dátume "do" sa samy skryjú.
+// znacky: podľa čoho sa cashback priradí k produktom (názov produktu)
+// ---------------------------------------------------------------
+const CASHBACKY = [
+    { id: -1, eshop: 'Philips', nazov_akcie: 'Cashback na vybrané produkty Philips', hodnota: 'Až 160 €',
+      zlava_text: 'Peniaze späť až 160 €', od: '2026-10-01', do: '2027-01-31', kategorie: ['telo', 'hygiena', 'deti'],
+      odkaz_url: 'https://www.philips.sk/c-w/akcie/cashback-philips-2026',
+      info: 'Platí na vybrané produkty Philips od 45 €: epilátory Lumea, holiace strojčeky a zastrihávače, zubné kefky Sonicare a vybrané Avent. Zoznam modelov je na stránke akcie.\nKaždý nákup (jeden doklad) sa registruje zvlášť, doklady sa nedajú spájať.',
+      znacky: /\bphilips\b|sonicare|\blumea\b|\bavent\b/i, minCena: 45,
+      kroky: ['Kúp vybraný produkt Philips v hodnote od 45 € (napríklad v Alze, Notine, dm alebo Dr.Max) do 31. 1. 2027.',
+              'Do 14 dní od nákupu zaregistruj produkt v MyPhilips a vyplň cashbackový formulár. Priprav si doklad o kúpe.',
+              'Peniaze ti prídu na účet do 60 dní od schválenia.'] },
+    { id: -2, eshop: 'P&G', nazov_akcie: 'Cashback na Ariel, Jar, Lenor, Ambi Pur a Swiffer', hodnota: 'Až 25 €',
+      zlava_text: 'Peniaze späť až 25 €', od: '2026-10-15', do: '2026-12-18', kategorie: ['domácnosť'],
+      odkaz_url: 'https://www.alza.sk/usetrite-pri-nakupe-drogerie-a-ziskajte-cashback',
+      info: 'Výška cashbacku závisí od sumy nákupu. Akcia môže skončiť skôr, ak sa minie jej rozpočet.',
+      znacky: /\b(ariel|lenor|ambi ?pur|swiffer|jar)\b/i, len: z => z._kat === 'domácnosť',
+      kroky: ['Kúp produkty Ariel, Jar, Lenor, Lenor Unstoppables, Ambi Pur alebo Swiffer do 18. 12. 2026.',
+              'Odfoť doklad – musí byť na ňom dátum, predajca, názvy a ceny produktov.',
+              'Nahraj ho na stránke P&G Cashback. Peniaze prídu na bankový účet.'] },
+    { id: -3, eshop: 'Oral-B a Braun', nazov_akcie: 'Cashback na Oral-B a Braun', hodnota: 'Až 180 €',
+      zlava_text: 'Peniaze späť až 180 €', od: '2026-11-01', do: '2027-01-31', kategorie: ['hygiena', 'telo'],
+      odkaz_url: 'https://pg-cashback.com/sk/oralb-braun',
+      info: 'Výška cashbacku závisí od sumy nákupu, začína na 10 € pri nákupe za 70 až 100 €. Organizuje Procter & Gamble.',
+      znacky: /oral-?b|\bbraun\b/i,
+      kroky: ['Kúp produkty Oral-B alebo Braun do 31. 1. 2027.',
+              'Odfoť doklad o kúpe.',
+              'Zaregistruj nákup na stránke P&G Cashback. Peniaze prídu na bankový účet.'] },
+    { id: -4, eshop: 'Samsung', nazov_akcie: 'Cashback za recenziu televízora Samsung', hodnota: 'Až 4 000 €',
+      zlava_text: 'Peniaze späť až 4 000 €', od: '2026-11-01', do: '2026-12-31', kategorie: ['technika'],
+      odkaz_url: 'https://www.samsung.com/sk/offer/tv-cashback/',
+      info: 'Platí pri nákupe vybraného televízora Samsung na samsung.sk. Výška závisí od modelu (80 € až 4 000 €). Registrácia do 31. 1. 2027.',
+      znacky: /\bsamsung\b/i, len: z => /televízor|televizor|\btv\b|qled|oled|crystal uhd/i.test(z.produkt || ''),
+      kroky: ['Kúp vybraný televízor Samsung na samsung.sk do 31. 12. 2026.',
+              'Napíš k nemu recenziu a odfoť ju. Meno pri recenzii sa musí zhodovať s menom pri registrácii.',
+              'Zaregistruj nákup aj s fotkou recenzie do 31. 1. 2027. Peniaze prídu na bankový účet.'] },
+];
+const aktivneCashbacky = () => CASHBACKY.filter(c => c.od <= dnes() && c.do >= dnes())
+    .map(c => ({ ...c, platna_do: c.do, kod: '', cashback: true }));
+function cashbackPre(z) {
+    const n = `${z.znacka || ''} ${z.produkt || ''}`;
+    return akcie.find(a => a.cashback && a.znacky.test(n) && (!a.len || a.len(z)) && (!a.minCena || Number(z.nova_cena) >= a.minCena));
+}
+
+// ---------------------------------------------------------------
 // NAČÍTANIE
 // ---------------------------------------------------------------
 async function aktivne(tabulka) {
@@ -909,7 +1018,7 @@ async function nacitaj() {
         .sort((a, b) => b.length - a.length);
     zlavy = zl.map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), ...rozdelNazov(z.produkt) }; });
     CENA_STROP = Math.max(50, Math.ceil(Math.max(0, ...zlavy.map(z => Number(z.nova_cena) || 0)) / 10) * 10);
-    akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
+    akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) })).concat(aktivneCashbacky());
 
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
     vyplnPas(nastavenia);
@@ -1000,14 +1109,14 @@ function listok(a) {
     return `
     <article class="listok">
         <button class="listok-telo" onclick="otvorAkciu(${Number(a.id)})" aria-label="Ako získať zľavu: ${esc(a.nazov_akcie)}">
-            <span class="listok-eshop">${logo(a.eshop)}<span>${esc(a.eshop)}</span></span>
+            <span class="listok-eshop">${logo(a.eshop)}<span>${esc(a.eshop)}</span>${a.cashback ? '<span class="listok-cashback">Cashback</span>' : ''}</span>
             <span class="listok-nazov">${esc(a.nazov_akcie)}</span>
             <span class="listok-spodok"><span>${platnost}</span><span class="ako-na-to">Ako na to →</span></span>
         </button>
         <div class="listok-ustrizok">
             ${a.hodnota ? `<div class="listok-zlava ${a.hodnota.length > 7 ? 'dlhe' : ''}">${esc(a.hodnota)}</div>` : ''}
             ${a.kod ? `<span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)" title="Skopírovať kód">${esc(a.kod)}</span>` : ''}
-            <a class="do-eshopu" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">Do e-shopu ↗︎</a>
+            <a class="do-eshopu" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky' : 'Do e-shopu'} ↗︎</a>
         </div>
     </article>`;
 }
@@ -1016,7 +1125,7 @@ function listok(a) {
 function otvorAkciu(id) {
     const a = akcie.find(x => x.id === id);
     if (!a) return;
-    const kroky = a.kod
+    const kroky = a.cashback ? a.kroky : a.kod
         ? [`Skopíruj kód <span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(a.kod)}</span>`,
            `Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož produkty do košíka.`,
            'V košíku vlož kód do poľa pre zľavový kód alebo kupón. Zľava sa odpočíta pred zaplatením.']
@@ -1036,8 +1145,16 @@ function otvorAkciu(id) {
                 <span>${a.platna_do ? `Platí do <b>${new Date(a.platna_do).toLocaleDateString('sk-SK')}</b>` : '<b>Platí do odvolania</b>'}${a.platna_od ? ` · od ${new Date(a.platna_od).toLocaleDateString('sk-SK')}` : ''}</span>
                 ${a.rytmus_obmeny ? `<span>${esc(a.rytmus_obmeny)}</span>` : ''}
             </div>
-            <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">Prejsť do e-shopu ${esc(a.eshop)} ↗︎</a>
+            ${a.cashback ? cashbackProdukty(a) : ''}
+            <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky a registrácia' : `Prejsť do e-shopu ${esc(a.eshop)}`} ↗︎</a>
         </div>`, true);
+}
+// Produkty v Talire, na ktoré sa cashback vzťahuje
+function cashbackProdukty(a) {
+    const p = zlavy.filter(z => cashbackPre(z) === a);
+    if (!p.length) return '';
+    return `<div class="detail-nadpis-maly">V zľavách na Talire (${p.length})</div>
+        <ul class="cashback-produkty">${p.slice(0, 6).map(z => `<li><button type="button" onclick="otvorDetail(${Number(z.id)})"><span>${esc(z.znacka ? z.znacka + ' ' : '')}${esc(z.nazov)}</span><b>${cena(z.nova_cena)}</b></button></li>`).join('')}</ul>`;
 }
 
 // ---------------------------------------------------------------
@@ -1645,6 +1762,7 @@ function karta(z, i = 0) {
             ${z.znacka ? `<div class="karta-znacka">${esc(z.znacka)}</div>` : ''}
             <div class="karta-nazov">${esc(z.nazov)}</div>
             ${z.kupon_kod ? `<div class="karta-kupon">+ kód ${esc(z.kupon_kod)}</div>` : ''}
+            ${cashbackPre(z) ? `<div class="karta-kupon">+ cashback ${esc(cashbackPre(z).hodnota.toLowerCase())}</div>` : ''}
             ${klubText(z) ? `<div class="karta-klub">${esc(klubText(z))}</div>` : ''}
             <div class="karta-ceny">
                 <div class="ceny-maly">
@@ -1810,6 +1928,7 @@ function otvorDetail(id) {
             ${TaliraCeny.popis(z)}
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             ${klubText(z) ? `<div class="detail-kupon">${esc(klubText(z))}</div>` : ''}
+            ${(cb => cb ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${cb.id})"><span><b>Cashback od výrobcu: ${esc(cb.hodnota.toLowerCase())} späť</b><br>${esc(cb.eshop)} vráti časť ceny, nákup do ${new Date(cb.do).toLocaleDateString('sk-SK')}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(cashbackPre(z))}
             <div class="detail-info">
                 ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
                 ${maVarianty(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
