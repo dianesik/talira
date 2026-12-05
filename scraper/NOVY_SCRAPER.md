@@ -11,7 +11,7 @@ Vychádzaj z existujúceho scrapera:
 
 | Typ webu | Vzor |
 |---|---|
-| SSR / čisté HTML (stačí HTTPS fetch) | `tetadrogeria-scraper.js`, `sportvision-scraper.js` |
+| SSR / čisté HTML (stačí HTTPS fetch) | `tetadrogeria-scraper.js`, `sportshop-scraper.js` |
 | Cloudflare / JS rendering (Playwright, headed) | `notino-scraper.js`, `vivantis-scraper.js` |
 
 Povinné:

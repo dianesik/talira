@@ -1,6 +1,6 @@
 // Spúšťač nočných úloh (volá ho Plánovač úloh Windows).
 //
-//   node src/nocny-beh.js teta|notino|alza|vivantis|recheck   ostrý beh
+//   node src/nocny-beh.js teta|notino|alza|vivantis|sportvision|a3sport|recheck   ostrý beh
 //   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
 //
 // Čo robí:
@@ -49,6 +49,14 @@ export const JOBY = {
   vivantis: {
     nazov: 'Vivantis', eshop: 'Vivantis',
     kroky: [{ args: ['src/vivantis-scraper.js', '--min-rrp', '40'], nula: /Fáza 1 hotová: 0 produktov/, testArgs: ['--limit', '5'] }],
+  },
+  sportvision: {
+    nazov: 'Sport Vision',
+    kroky: [{ args: ['src/sportshop-scraper.js', '--eshop', 'sportvision', '--min-zlava', '40'], nula: /Nájdených 0 produktov/, testArgs: ['--max-strani', '2'] }],
+  },
+  a3sport: {
+    nazov: 'A3 Sport',
+    kroky: [{ args: ['src/sportshop-scraper.js', '--eshop', 'a3sport', '--min-zlava', '40'], nula: /Nájdených 0 produktov/, testArgs: ['--max-strani', '2'] }],
   },
   recheck: {
     nazov: 'Recheck zliav',
