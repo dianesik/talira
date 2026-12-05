@@ -95,12 +95,14 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     .trim();
 
   // Ceny v karte zoradene vzostupne. Vyradime:
+  //  - usetrenu sumu ("Ušetríte 101,99 €") — nie je to cena produktu
   //  - splatkove sumy ("Od 2,06 € mesačne")
   //  - ceny za jednotku ("7,38 €/1 kg", "19,80 €/kg", "4,20 €/l") — za € nasleduje /
   // Regex zachytava aj ceny bez desatiny (napr. "89 €", "2 469 €")
   // ktore BF listing pouziva na rozdiel od AlzaDni.
   const ceny = [...new Set(
-    (text.match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
+    (text.replace(/Ušetríte\s+\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€/gi, ' ')
+      .match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
       .map(parsePrice)
   )]
     .filter(p => p !== null && p >= 2)
@@ -114,7 +116,16 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   let nova_cena = ceny[0];
   let povodna_cena = ceny[ceny.length - 1];
 
-  if (kupon_kod && kupon_zlava_perc) {
+  // Alza ma pre cenu po kupone a beznu cenu vlastne prvky. Maju prednost pred
+  // hadanim zo vsetkych sum v karte, kde byva aj hodnota darceka ci doplnkovej sluzby.
+  const cenaZPrvku = sel => parsePrice($(sel).first().text().trim());
+  const cenaSKuponom = kupon_kod ? cenaZPrvku('.coupon-block__price') : null;
+  const beznaCena = kupon_kod ? cenaZPrvku('.js-price-box__primary-price__value') : null;
+
+  if (cenaSKuponom && beznaCena && cenaSKuponom < beznaCena) {
+    nova_cena = cenaSKuponom;
+    povodna_cena = beznaCena;
+  } else if (kupon_kod && kupon_zlava_perc) {
     const zaklad = Math.round((nova_cena * 100 / (100 - kupon_zlava_perc)) * 100) / 100;
     const presny = ceny.find(p => Math.abs(p - zaklad) < 0.015);
     if (presny) povodna_cena = presny;
@@ -177,4 +188,18 @@ export function extrahujZoStranky(html, eshop = 'Alza') {
   return rozdelKarty(html)
     .map(s => extrahujProdukt(s, eshop))
     .filter(Boolean);
+}
+// Vyhodnoti produkt z karty podla detailu produktu (JSON-LD: { dostupne, cena }).
+// Zoznam casto neukazuje "Momentalne nedostupne" ani cenu konkretneho variantu,
+// preto sa pred ulozenim overuje na detaile.
+//  - dostupne === false          -> 'vyrad'
+//  - cena z detailu != cena karty -> 'oprav' (len bez kuponu; pri kupone je cena po kupone, nie z JSON-LD)
+//  - inak (aj dostupne === null, t.j. detail sa nepodarilo precitat) -> 'ponechaj'
+export function vyhodnotDetailAlza(p, detail) {
+  if (!detail) return { akcia: 'ponechaj' };
+  if (detail.dostupne === false) return { akcia: 'vyrad', dovod: 'nedostupne' };
+  if (!p.kupon_kod && detail.cena && Math.abs(detail.cena - p.nova_cena) > 0.01) {
+    return { akcia: 'oprav', nova_cena: detail.cena };
+  }
+  return { akcia: 'ponechaj' };
 }
