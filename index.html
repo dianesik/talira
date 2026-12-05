@@ -8,7 +8,8 @@
     <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="kategorie.js?v=12"></script>
-    <script src="pas.js?v=3"></script>
+    <script src="pas.js?v=4"></script>
+    <script src="posuv.js?v=1"></script>
     <script src="ceny.js?v=1"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
@@ -175,6 +176,7 @@
         .kat-clona { display: none; position: fixed; inset: 0; z-index: 115; background: rgba(20, 8, 14, .45); touch-action: none; }
 
         /* Rýchle podkategórie pod nadpisom (ako Zalando / About You) */
+        #produkty-sekcia { position: relative; }
         .pod-lista { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; margin-bottom: 6px; }
         .pod-lista::-webkit-scrollbar { display: none; }
         .pod-lista:empty { display: none; }
@@ -411,9 +413,9 @@
         /* Odkaz do archívu – „pečiatka" ako v archíve */
         .archiv-pas { display: flex; align-items: center; gap: 22px 28px; flex-wrap: wrap; margin: 56px 0 0; padding: 26px 30px; border-radius: var(--radius-karta); border: 1px solid var(--farba-hairline); text-decoration: none; transition: border-color .2s, box-shadow .2s; }
         .archiv-pas:hover { border-color: #000; box-shadow: 0 10px 26px rgba(0,0,0,.06); }
-        .archiv-pas-peciatka { flex-shrink: 0; transform: rotate(-10deg); font-family: var(--font-ui); font-weight: 800; font-size: 0.82em; letter-spacing: .08em; text-transform: uppercase; color: var(--farba-akcent);
-            border: 3px solid var(--farba-akcent); border-radius: 10px; padding: 9px 14px 8px; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px var(--farba-akcent); transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
-        .archiv-pas:hover .archiv-pas-peciatka { transform: rotate(-6deg) scale(1.06); }
+        .archiv-pas-peciatka { flex-shrink: 0; font-family: var(--font-ui); font-weight: 800; font-size: 1.05em; letter-spacing: .01em; line-height: 1; text-transform: uppercase; color: #000;
+            background: var(--farba-akcent); border-radius: 10px; padding: 14px 18px 13px; transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+        .archiv-pas:hover .archiv-pas-peciatka { transform: rotate(-3deg) scale(1.04); }
         .archiv-pas-text { flex: 1 1 280px; margin: 0; font-size: 1.05em; }
         .archiv-pas-text strong { font-weight: 600; }
         .archiv-pas-text .kurziva { color: var(--farba-akcent); }
@@ -435,8 +437,8 @@
         .detail { background: #fff; width: 100%; max-width: 900px; max-height: calc(100vh - 40px); overflow-y: auto; border-radius: 18px; display: grid; grid-template-columns: 1fr 1fr; position: relative; animation: vyjdi .3s cubic-bezier(.2,.8,.2,1); }
         .detail.uzky { max-width: 620px; grid-template-columns: 1fr; }
         @keyframes vyjdi { from { transform: translateY(24px); opacity: 0; } }
-        .detail-foto { background: #fff; border-right: 1px solid var(--farba-hairline); display: grid; place-items: center; padding: 40px; position: relative; min-height: 380px; }
-        .detail-foto img { width: 100%; max-height: 420px; object-fit: contain; }
+        .detail-foto { background: #fff; border-right: 1px solid var(--farba-hairline); display: grid; place-items: center; padding: 40px; position: relative; min-height: 360px; }
+        .detail-foto img { display: block; width: auto; height: auto; max-width: min(100%, 300px); max-height: 320px; object-fit: contain; }
         .detail-foto .nalepka { font-size: 1em; left: 20px; top: 20px; padding: 8px 12px; }
         .detail-telo { padding: 40px 36px 32px; display: flex; flex-direction: column; gap: 14px; }
         .detail-zavri { position: absolute; top: 14px; right: 14px; z-index: 5; width: 42px; height: 42px; border-radius: 50%; border: none; background: #fff; color: #000; cursor: pointer; font-size: 1.4em; line-height: 1; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
@@ -578,8 +580,10 @@
             .detail-rama, .detail-rama.uzky { max-width: none; }
             .detail, .detail.uzky { grid-template-columns: 1fr; max-height: 92vh; max-height: 92dvh; border-radius: 22px 22px 0 0; animation: zospodu .35s cubic-bezier(.2,.8,.2,1); }
             @keyframes zospodu { from { transform: translateY(100%); } }
-            .detail-foto { min-height: 0; padding: 30px; border-right: none; border-bottom: 1px solid var(--farba-hairline); }
-            .detail-foto img { max-height: 260px; }
+            .detail, .detail.uzky { display: flex; flex-direction: column; }
+            .detail > * { flex-shrink: 0; }
+            .detail-foto { display: flex; align-items: center; justify-content: center; height: 210px; min-height: 0; padding: 20px; border-right: none; border-bottom: 1px solid var(--farba-hairline); }
+            .detail-foto img { max-width: 70%; max-height: 100%; }
             .detail-telo { padding: 28px 20px 28px; }
             .detail-zavri { width: 44px; height: 44px; }
         }
@@ -669,7 +673,7 @@
         <div class="pod-lista" id="pod-lista" aria-label="Podkategórie"></div>
         <div class="vybrane" id="vybrane"></div>
         <div class="pre-mna-riadok">
-            <button type="button" class="chip" id="pre-mna" aria-pressed="false" onclick="prepniPreMna()">♥ Pre mňa</button>
+            <button type="button" class="chip" id="pre-mna" aria-pressed="false" onclick="prepniPreMna()">♥︎ Pre mňa</button>
             <span class="pre-mna-pomoc" id="pre-mna-pomoc" role="status"></span>
         </div>
         <button class="filtre-tlacidlo" id="filtre-tlacidlo" onclick="prepniFiltre(true)">Filtre a zoradenie</button>
@@ -1003,7 +1007,7 @@ function listok(a) {
         <div class="listok-ustrizok">
             ${a.hodnota ? `<div class="listok-zlava ${a.hodnota.length > 7 ? 'dlhe' : ''}">${esc(a.hodnota)}</div>` : ''}
             ${a.kod ? `<span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)" title="Skopírovať kód">${esc(a.kod)}</span>` : ''}
-            <a class="do-eshopu" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">Do e-shopu ↗</a>
+            <a class="do-eshopu" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">Do e-shopu ↗︎</a>
         </div>
     </article>`;
 }
@@ -1032,7 +1036,7 @@ function otvorAkciu(id) {
                 <span>${a.platna_do ? `Platí do <b>${new Date(a.platna_do).toLocaleDateString('sk-SK')}</b>` : '<b>Platí do odvolania</b>'}${a.platna_od ? ` · od ${new Date(a.platna_od).toLocaleDateString('sk-SK')}` : ''}</span>
                 ${a.rytmus_obmeny ? `<span>${esc(a.rytmus_obmeny)}</span>` : ''}
             </div>
-            <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">Prejsť do e-shopu ${esc(a.eshop)} ↗</a>
+            <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">Prejsť do e-shopu ${esc(a.eshop)} ↗︎</a>
         </div>`, true);
 }
 
@@ -1194,6 +1198,8 @@ function vyberKategoriu(kat, doplnok = {}) {
 // Myš: panel sa otvorí pri prejdení. Dotyk: ťuknutie vyberie kategóriu a otvorí spodný panel.
 const katNav = document.getElementById('kat-nav');
 document.getElementById('kat-lista').addEventListener('scroll', katFadeOkraje, { passive: true });
+TaliraPosuv.pripoj(document.getElementById('kat-lista'), katNav);
+TaliraPosuv.pripoj(document.getElementById('pod-lista'), document.getElementById('produkty-sekcia'));
 window.addEventListener('resize', katFadeOkraje);
 let jeMys = maHover.matches;
 document.addEventListener('pointerdown', e => { jeMys = e.pointerType === 'mouse'; }, true);

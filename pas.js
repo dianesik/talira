@@ -53,7 +53,7 @@
     }
 
     /* Hviezdička medzi položkami – SVG, aby vyzerala všade rovnako (nie ako emoji) */
-    const HVIEZDA = '<span class="pas-hviezda" aria-hidden="true">✳</span>';
+    const HVIEZDA = '<span class="pas-hviezda" aria-hidden="true"><svg viewBox="0 0 12 12" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 1v10M1 6h10M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></span>';
 
     /* zdroje: { kupony: [{id, text}], zlavy: [{id, text}] } – stránka ich dodá už zoradené */
     function polozky(k, zdroje) {
@@ -108,7 +108,7 @@
         .pas-polozka span { cursor: default; }
         .pas-polozka a:hover, .pas-polozka button:hover { border-bottom-color: currentColor; }
         .pas-polozka a:focus-visible, .pas-polozka button:focus-visible { outline: 2px solid #000; outline-offset: 3px; border-radius: 2px; }
-        .pas-hviezda { font-size: 12px; line-height: 1; flex-shrink: 0; }
+        .pas-hviezda { font-size: 12px; line-height: 1; flex-shrink: 0; display: inline-flex; }
         @keyframes pas-beh { to { transform: translateX(-50%); } }
         @keyframes pas-tocenie { to { transform: rotate(360deg); } }
         @media (max-width: 600px) { .pas { font-size: 0.68rem; } .pas-polozka { gap: 20px; padding-left: 20px; } .pas-hviezda { font-size: 10.5px; } }

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 export const SUBORY = [
   'index.html', 'prihlasenie.html', 'archiv.html', 'ucet.html', 'wishlist.html',
   'overene-eshopy.html', 'podmienky.html', 'ochrana-udajov.html', 'admin.html',
-  'kategorie.js', 'pas.js', 'ucet.js', 'ceny.js',
+  'kategorie.js', 'pas.js', 'posuv.js', 'ucet.js', 'ceny.js',
   'robots.txt', 'sitemap.xml', '_headers', '_redirects',
 ];
 
