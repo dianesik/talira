@@ -13,6 +13,7 @@ import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 import { zlucPodlaNazvu, zostavVarianty, percentoZlavy, cistyNazovProduktu } from './odtiene.js';
+import { nazovPokazeny, opravNazov, podozriveVarianty } from './kontrola-kvality.js';
 
 const urlRiadku = r => r.odkaz_url || r.alza_url || r.notino_url || null;
 const maVarianty = r => Array.isArray(r.varianty) && r.varianty.length > 0;
@@ -88,6 +89,12 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
     const zluceneZaznamy = zlucPodlaNazvu(zoznam).filter(p => p._clenovia);
     for (const m of zluceneZaznamy) {
       const clenovia = m._clenovia;
+      // rôzne produkty sa nezlučujú: useknutý názov alebo veľmi rozdielne ceny (mimo veľkostí)
+      if (nazovPokazeny(m.produkt) || podozriveVarianty(m.varianty)) {
+        log(`  [${e}] nezlučujem (asi rôzne produkty): ${clenovia.map(c => c.produkt).join(' | ').slice(0, 160)}`);
+        continue;
+      }
+      m.produkt = opravNazov(m.produkt);
       // už existuje zlúčený produkt s rovnakým názvom? → varianty sa pripoja k nemu
       const existujuci = hostitelia.find(h => h.eshop === e && cistyNazovProduktu(h.produkt).toLowerCase() === m.produkt.toLowerCase());
       let cielId = m.id;

@@ -5,6 +5,7 @@ import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
 import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
+import { kontrolaKvality } from './kontrola-kvality.js';
 import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
@@ -438,6 +439,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
   // Vypnutie jednotlivých krokov: createStore({ zlucitNaKonci: false, kontrolovatNaKonci: false }).
   if (zlucitNaKonci || kontrolovatNaKonci) {
     const dotknute = new Set();
+    const zaciatokBehu = new Date().toISOString();
     // popis produktu z e-shopu (napr. Alza) -> napoveda pre AI zaradenie do kategorie; v DB sa neuklada
     const napovedy = new Map();
     for (const metoda of ['upsertProdukty', 'upsertDoKatalogu']) {
@@ -480,6 +482,11 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         for (const eshop of dotknute) {
           try { await aiReview({ supabase, eshop }); }
           catch (e) { console.warn(`  WARN ai-review (${eshop}): ${e.message}`); }
+        }
+        // kontrola kvality: opraví jasné chyby, sporné vráti medzi „nové“ a pošle zoznam
+        for (const eshop of dotknute) {
+          try { await kontrolaKvality({ supabase, eshop, od: zaciatokBehu }); }
+          catch (e) { console.warn(`  WARN kontrola kvality (${eshop}): ${e.message}`); }
         }
         // publikuj-auto: AI kontrola kategórií a publikovanie na web (predvolene vypnuté, zapnutie: AUTO_PUBLISH=1)
         for (const eshop of dotknute) {
