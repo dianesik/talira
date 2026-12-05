@@ -4033,7 +4033,9 @@
     var v = Array.isArray(x.varianty) ? x.varianty : [];
     if (!v.length) return '';
     var cena = function(n) { return n != null && n !== '' ? Number(n).toFixed(2) + ' €' : ''; };
-    var typLabel = v.some(function(r) { return r.velikost; }) ? 'veľkosti' : 'vône, odtiene';
+    // "vône, odtiene" len pri kozmetike (rozpozná sa podľa ml/odtieňov v názve variantu); inak všeobecne "varianty"
+    var kozmetika = v.some(function(r) { return /\bml\b|odtie|shade|nude|rose/i.test(r.nazov || ''); });
+    var typLabel = v.some(function(r) { return r.velikost; }) ? 'veľkosti' : (kozmetika ? 'vône, odtiene' : 'varianty');
     return '<button type="button" class="sk-var-prepinac" aria-expanded="false">' +
         '<span>' + v.length + ' ' + typLabel + '</span><span class="sk-var-sipka">&#9662;</span></button>' +
       '<div class="sk-var-zoznam">' + v.map(function(r) {
