@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex">
     <title>Môj wishlist | Talira</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
-    <script src="ceny.js?v=1"></script>
+    <script src="ceny.js?v=2"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -216,7 +216,7 @@ const jeAktivna = z => z && z.je_aktivna !== false && (!z.platna_do || z.platna_
 
 function karta(p, i) {
     const z = p.zlavy || {};           // zľava môže byť zmazaná → máme aspoň uložený názov a odkaz
-    const { znacka, nazov } = rozdelNazov(z.produkt || p.nazov);
+    const { znacka, nazov } = rozdelNazov(TaliraText.cistyNazov(z.produkt || p.nazov));
     const aktivna = !!p.zlavy && jeAktivna(z);
     const od = maVarianty(z) ? 'od ' : '';
     const usetris = (aktivna && !maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
