@@ -1012,7 +1012,11 @@ function listok(a) {
 function otvorAkciu(id) {
     const a = akcie.find(x => x.id === id);
     if (!a) return;
-    const kroky = a.kod
+    const kroky = /druh(ý|y)\s+(kus|produkt)/i.test(a.zlava_text || '')
+        ? [`Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož do košíka aspoň dva produkty.`,
+           'Zľava na druhý, lacnejší kus sa odpočíta v košíku automaticky.',
+           'Pred zaplatením si skontroluj cenu v košíku.']
+        : a.kod
         ? [`Skopíruj kód <span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(a.kod)}</span>`,
            `Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož produkty do košíka.`,
            'V košíku vlož kód do poľa pre zľavový kód alebo kupón. Zľava sa odpočíta pred zaplatením.']
