@@ -1613,8 +1613,9 @@ function _cenyFilter(c, rozsah) {
     return true;
 }
 
-// Teta klub cena (samostatne od bežnej ceny) a akcia 1+1 — text pod názvom produktu
+// Teta klub cena (samostatne od bežnej ceny), akcia 1+1 a bonus s podmienkou (druhý kus −50 %) — text pod názvom produktu
 function klubText(z) {
+    if (z.akcia_typ === 'bonus') return z.akcia_poznamka || '';
     if (z.akcia_typ === '1+1') return '1+1 · cena za kus pri kúpe 2 ks · Teta klub';
     if (z.klubova_cena) return `Teta klub ${cena(z.klubova_cena)}${z.akcia_poznamka ? ' ' + String(z.akcia_poznamka).replace(/^\*/, '').trim() : ''}`;
     return '';

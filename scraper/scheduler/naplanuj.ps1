@@ -64,6 +64,8 @@ if ($Automatika) {
   # Den = $null znamená každý deň. Zmeškaná úloha (vypnutý PC) sa spustí po zapnutí.
   $plan = @(
     @{ E = 'recheck';  Den = $null;       Cas = '09:00' }
+    @{ E = 'sportvision'; Den = $null;    Cas = '09:15' }
+    @{ E = 'a3sport';  Den = $null;       Cas = '09:30' }
     @{ E = 'teta';     Den = 'Monday';    Cas = '12:00' }
     @{ E = 'notino';   Den = 'Monday';    Cas = '12:30' }
     @{ E = 'vivantis'; Den = 'Monday';    Cas = '13:00' }
@@ -87,7 +89,7 @@ if ($Automatika) {
   return
 }
 
-$povolene = 'teta', 'notino', 'vivantis', 'alza', 'recheck'
+$povolene = 'teta', 'notino', 'vivantis', 'alza', 'recheck', 'sportvision', 'a3sport'
 foreach ($e in $Eshopy) { if ($e -notin $povolene) { throw "Neznámy e-shop '$e'. Povolené: $($povolene -join ', ')" } }
 
 if ($Datum) { $zaciatok = [datetime]::ParseExact("$Datum $Cas", 'yyyy-MM-dd HH:mm', $null) }
