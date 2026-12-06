@@ -125,7 +125,7 @@
             <label>Meno<input type="text" id="u-meno" autocomplete="given-name" maxlength="80"></label>
             <label>Priezvisko<input type="text" id="u-priezvisko" autocomplete="family-name" maxlength="80"></label>
             <label>Telefón<input type="tel" id="u-telefon" autocomplete="tel" maxlength="30" pattern="[+]?[0-9 ]{9,16}" title="Telefónne číslo, napr. +421 900 000 000"></label>
-            <label>Rok narodenia<input type="number" id="u-rok" inputmode="numeric" min="1920" max="2010" autocomplete="bday-year"></label>
+            <label>Dátum narodenia<input type="date" id="u-datum" min="1920-01-01" max="2010-12-31" autocomplete="bday"></label>
             <label>Pohlavie<select id="u-pohlavie"><option value="">Neuvedené</option><option value="zena">Žena</option><option value="muz">Muž</option><option value="ine">Iné</option></select></label>
             <label>Rozpočet na nákup<select id="u-budget"><option value="">Neuvedený</option><option value="do20">do 20 €</option><option value="20_50">20 – 50 €</option><option value="50_100">50 – 100 €</option><option value="100plus">100 € a viac</option></select></label>
             <button type="submit" id="u-ulozit" disabled>Uložiť údaje</button>
@@ -167,7 +167,7 @@ let aktivnaKat = null;        // null = Všetky
 
 // ---- OSOBNÉ ÚDAJE ----
 // Databáza dovolí meniť len tieto stĺpce (migrácia 20261202_profil_stlpce).
-const UDAJE = { meno: 'u-meno', priezvisko: 'u-priezvisko', telefon: 'u-telefon', rok_narodenia: 'u-rok', pohlavie: 'u-pohlavie', budget: 'u-budget' };
+const UDAJE = { meno: 'u-meno', priezvisko: 'u-priezvisko', telefon: 'u-telefon', datum_narodenia: 'u-datum', pohlavie: 'u-pohlavie', budget: 'u-budget' };
 async function nacitajUdaje() {
     const { data, error } = await _supabase.from('profiles').select(Object.keys(UDAJE).join(', ')).eq('id', pouzivatel).maybeSingle();
     if (error || !data) return;   // bez načítaných údajov neukladáme, aby sa nič neprepísalo prázdnym
@@ -180,7 +180,8 @@ document.getElementById('udaje-forma').addEventListener('submit', async e => {
     btn.disabled = true;
     const zmena = {};
     for (const [stlpec, id] of Object.entries(UDAJE)) zmena[stlpec] = document.getElementById(id).value.trim() || null;
-    if (zmena.rok_narodenia) zmena.rok_narodenia = Number(zmena.rok_narodenia);
+    // Rok sa ukladá aj zvlášť (používajú ho staršie štatistiky)
+    zmena.rok_narodenia = zmena.datum_narodenia ? Number(zmena.datum_narodenia.slice(0, 4)) : null;
     const { data, error } = await _supabase.from('profiles').update(zmena).eq('id', pouzivatel).select('id');
     btn.disabled = false;
     toast(error || !data || !data.length ? 'Nepodarilo sa uložiť.' : 'Údaje sú uložené.');
@@ -270,8 +271,13 @@ async function nacitajZnacky() {
     const vsetky = new Set();
 
     const H = window.TaliraKategorie;
+    // Značka = pole brand, inak text pred " - ". Keď ani jedno nie je, produkt sa preskočí
+    // (inak by sa medzi značky dostal celý názov, napr. „AlzaErgo Chair Dune 2 čierna“).
+    const jeZnacka = s => s.length <= 28 && s.split(/\s+/).length <= 4 && !/\d/.test(s);
     (katalog || []).forEach(p => {
-        const znacka = (p.brand || (p.nazov || '').split(' - ')[0] || '').trim();
+        const nazov = String(p.nazov || '');
+        const znacka = String(p.brand || (nazov.includes(' - ') ? nazov.split(' - ')[0] : '')).trim();
+        if (!jeZnacka(znacka)) return;
         const kat = H ? H.hlavna(p.kategoria) : null;
         if (!znacka || znacka.length < 2) return;
         vsetky.add(znacka);
