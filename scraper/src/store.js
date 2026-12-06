@@ -281,6 +281,26 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             if (kontrolovane.has(stagingRows[i].notino_url)) stagingRows.splice(i, 1);
           }
         }
+        // Alza a ostatné (kľúč alza_url): už skontrolované riadky (schválené, zamietnuté, publikované)
+        // nevracaj na 'new' – len im obnov ceny a platnosť. (2026-12-07: beh Alza Dni vrátil 42 publikovaných na 'new'.)
+        const alzaUrls = stagingRows.map(r => r.alza_url).filter(Boolean);
+        for (let i = 0; i < alzaUrls.length; i += 200) {
+          const { data: ex, error: errEx } = await supabase
+            .from('scraper_produkty').select('alza_url, status').in('alza_url', alzaUrls.slice(i, i + 200));
+          if (errEx) throw errEx;   // radšej nič neuložiť, než prepísať skontrolované
+          const kontrolovane = new Set((ex || []).filter(e => e.status && e.status !== 'new').map(e => e.alza_url));
+          for (let j = stagingRows.length - 1; j >= 0; j--) {
+            const r = stagingRows[j];
+            if (!r.alza_url || !kontrolovane.has(r.alza_url)) continue;
+            stagingRows.splice(j, 1);
+            const upd = { platna_do: r.platna_do };
+            for (const k of ['nova_cena', 'povodna_cena', 'zlavnene_percento', 'kupon_kod', 'kupon_zlava_perc', 'cena_po_kupone']) {
+              if (r[k] != null) upd[k] = r[k];
+            }
+            const { error: errU } = await supabase.from('scraper_produkty').update(upd).eq('alza_url', r.alza_url);
+            if (errU) console.warn(`  WARN obnova cien ${r.alza_url}: ${errU.message}`);
+          }
+        }
         let { error: errS } = await ulozStaging(stagingRows);
         if (errS && /varianty/i.test(errS.message || '')) {
           // stĺpec scraper_produkty.varianty ešte neexistuje (migrácia 20261119) → ulož bez neho
