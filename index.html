@@ -1048,23 +1048,63 @@ async function nacitaj() {
 // BANNER – každá položka niekam vedie
 // ---------------------------------------------------------------
 // Obsah pásu nastavuje admin (Nastavenia → Bežiaci pás → Index), vykresľuje pas.js
+// Značky, pri ktorých je veľká zľava „wow“ – v páse idú dopredu
+const WOW_ZNACKY = new Set(['apple', 'samsung', 'sony', 'dyson', 'bose', 'jbl', 'marshall', 'sennheiser', 'garmin', 'dji', 'gopro', 'lego', 'nintendo',
+    'playstation', 'xbox', 'philips hue', 'delonghi', "de'longhi", 'kitchenaid', 'smeg', 'nespresso', 'braun', 'oral-b', 'rowenta', 'babyliss', 'ghd',
+    'the north face', 'nike', 'jordan', 'adidas', 'new balance', 'salomon', 'hoka', 'asics', 'columbia', 'helly hansen', 'timberland', 'ugg', 'converse',
+    'vans', 'puma', 'under armour', 'lacoste', 'tommy hilfiger', 'calvin klein', 'michael kors', 'guess', 'hugo boss', 'boss', 'ralph lauren', 'levi\'s',
+    'daniel wellington', 'casio', 'tissot', 'fossil', 'swarovski', 'pandora',
+    'dior', 'chanel', 'guerlain', 'yves saint laurent', 'giorgio armani', 'armani', 'prada', 'gucci', 'versace', 'dolce & gabbana', 'hermes', 'hermès',
+    'tom ford', 'jo malone', 'lancome', 'lancôme', 'estee lauder', 'estée lauder', 'clinique', 'shiseido', 'clarins', 'sisley', 'kerastase', 'kérastase',
+    'olaplex', 'la roche-posay', 'vichy', 'bioderma', 'cerave', 'the ordinary', 'charlotte tilbury', 'huda beauty', 'benefit', 'mac', 'mac cosmetics',
+    'narciso rodriguez', 'viktor & rolf', 'paco rabanne', 'rabanne', 'carolina herrera', 'jean paul gaultier', 'givenchy', 'valentino', 'bvlgari',
+    'burberry', 'chloe', 'chloé', 'montblanc', 'davidoff', 'kenzo', 'mugler', 'azzaro', 'diesel', 'moschino', 'marc jacobs', 'ariana grande']);
+
+// Bežiaci pás: „−50 % Nike“ po značkách (nie názvy produktov). Poradie:
+// 1. značky, ktoré si vybrala, a značky z jej kategórií, 2. značky produktov, ktoré admin označil hviezdičkou,
+// 3. ostatné. V každej skupine idú dopredu „wow“ značky a drahšie produkty, potom väčšia zľava.
+function znackyDoPasu() {
+    const skupiny = new Map();
+    for (const z of zlavy) {
+        const zn = String(z.znacka || '').trim();
+        if (!zn || !(z.zlavnene_percento > 0)) continue;
+        const k = zn.toLowerCase();
+        if (!skupiny.has(k)) skupiny.set(k, { znacka: zn, perc: [], ceny: [], moje: 0, hviezda: false });
+        const s = skupiny.get(k);
+        s.perc.push(Number(z.zlavnene_percento));
+        s.ceny.push(Number(z.povodna_cena) || 0);
+        if (z.banner_index) s.hviezda = true;
+        // 2 = značku si vybrala výslovne, 1 = zľava z jej kategórií
+        if (maPreferencie() && jeMoje(z)) s.moje = Math.max(s.moje, mojeZnacky.includes(lenSlova(zn)) ? 2 : 1);
+    }
+    const skore = s => (WOW_ZNACKY.has(s.znacka.toLowerCase()) ? 1000 : 0)
+        + Math.min(300, s.ceny.reduce((a, b) => a + b, 0) / s.ceny.length) + Math.max(...s.perc) / 2;
+    return [...skupiny.values()]
+        .sort((a, b) => (b.moje - a.moje) || (b.hviezda - a.hviezda) || (skore(b) - skore(a)))
+        .map(s => {
+            const max = Math.max(...s.perc), min = Math.min(...s.perc);
+            return { id: 'zn:' + s.znacka, text: `${max !== min ? 'až ' : ''}−${max} % ${s.znacka}` };
+        });
+}
+
 function vyplnPas(nastavenia) {
     const kupony = akcie.filter(a => a.kod).map(a => ({ id: a.id, text: `${a.eshop}: kód ${a.kod}${a.hodnota ? ' ' + a.hodnota : ''}` }));
-    // Zľavy: podľa jej výberu (kategórie a značky); inak tie, ktoré admin označil hviezdičkou (banner_index);
-    // inak najväčšie beauty zľavy
-    const oznacene = zlavy.filter(z => z.banner_index);
-    const osobne = maPreferencie() ? zlavy.filter(jeMoje) : [];
-    const doPasu = (osobne.length >= 3 ? osobne : oznacene.length ? oznacene : zlavy.filter(z => BEAUTY.includes(z._kat) && !jePanske(z)))
-        .slice().sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
-    const zl = doPasu.map(z => ({ id: z.id, text: `−${z.zlavnene_percento} % ${z.znacka || z.nazov.split(' ').slice(0, 3).join(' ')}` }));
+    const k = TaliraPas.konfig(nastavenia, 'index');
+    // Zľavy v páse idú vždy automaticky, aj keď ich admin v nastavení pásu nemá
+    if (k.zapnuty !== false && !k.polozky.some(p => p && p.typ === 'zlavy' && p.zap !== false)) k.polozky.push({ typ: 'zlavy', zap: true, pocet: 8 });
     const pas = document.getElementById('pas');
-    TaliraPas.vykresli(pas, TaliraPas.polozky(TaliraPas.konfig(nastavenia, 'index'), { kupony, zlavy: zl }));
+    TaliraPas.vykresli(pas, TaliraPas.polozky(k, { kupony, zlavy: znackyDoPasu() }));
     TaliraPas.pripojDotyk(pas);
 }
 document.getElementById('pas-stopa').addEventListener('click', e => {
     const b = e.target.closest('[data-pas-typ]');
     if (!b) return;
-    if (b.dataset.pasTyp === 'zlavy') otvorDetail(Number(b.dataset.id));
+    if (b.dataset.pasTyp === 'zlavy' && String(b.dataset.id).startsWith('zn:')) {
+        vyberKategoriu('všetky', { znacka: b.dataset.id.slice(3) });
+        const ciel = document.getElementById('vybrane') || document.getElementById('mriezka');
+        const hlava = document.querySelector('.hlavicka');
+        window.scrollTo({ top: ciel.getBoundingClientRect().top + scrollY - (hlava ? hlava.offsetHeight : 0) - 16, behavior: tichyPohyb ? 'auto' : 'smooth' });
+    } else if (b.dataset.pasTyp === 'zlavy') otvorDetail(Number(b.dataset.id));
     if (b.dataset.pasTyp === 'kupony') otvorAkciu(Number(b.dataset.id));
 });
 

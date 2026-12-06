@@ -1001,12 +1001,19 @@ window.addEventListener('resize', prisposobNalepku);
 // Bežiaci pás – obsah nastavuje admin (Bežiaci pás → Vchod). Zľavy = skončené, len značka, klik → detail.
 function vyplnPas(zoznam, nastavenia) {
     const pocty = {};
-    const vyber = zoznam.filter(z => z.zlavnene_percento && (pocty[z.eshop] = (pocty[z.eshop] || 0) + 1) <= 3);
+    // Len „−X % Značka“ (názov produktu v páse mätie), každá značka raz, najviac 3 z jedného e-shopu
+    const znackaZ = z => { const i = String(z.produkt || '').indexOf(' - '); return i > 0 ? z.produkt.slice(0, i).trim() : ''; };
+    const videne = new Set();
+    const vyber = zoznam.slice().sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0)).filter(z => {
+        const zn = znackaZ(z).toLowerCase();
+        if (!z.zlavnene_percento || !zn || videne.has(zn)) return false;
+        if ((pocty[z.eshop] = (pocty[z.eshop] || 0) + 1) > 3) return false;
+        videne.add(zn); return true;
+    });
     pasZlavy = {};
     const zl = vyber.map(z => {
-        const pred = z.produkt.split(' - ')[0].trim();
         pasZlavy[z.id] = z;
-        return { id: z.id, text: `−${z.zlavnene_percento} % ${z.znacka || (pred && pred !== z.produkt ? pred : z.produkt.split(' ').slice(0, 3).join(' '))}` };
+        return { id: z.id, text: `−${z.zlavnene_percento} % ${znackaZ(z)}` };
     });
     TaliraPas.vykresli(document.getElementById('pas'), TaliraPas.polozky(TaliraPas.konfig(nastavenia, 'vchod'), { zlavy: zl }));
 }
