@@ -67,6 +67,9 @@
         // technika
         'myši': 'myši a klávesnice',
         'klávesnice': 'myši a klávesnice',
+        // šport – plavky
+        'dvojdielne plavky': 'bikiny',
+        'vrchný diel plaviek': 'horný diel plaviek',
         // deti
         'bábiky': 'hračky',
         'technológia': 'hračky',
@@ -85,7 +88,7 @@
         'hygiena': ['dámska hygiena', 'deodoranty', 'mydlá a sprchovanie', 'zubná starostlivosť'],
         'zdravie': ['doplnky stravy'],
         'deti': ['hračky', 'prebaľovanie'],
-        'móda': ['hodinky', 'okuliare', 'šperky', 'tašky a kufre'],
+        'móda': ['hodinky', 'okuliare', 'peňaženky', 'šperky', 'tašky a kufre'],
         'šport': ['fitness a posilňovanie'],
         'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'náradie a dielňa', 'papiernictvo'],
         'technika': ['foto a gadgety', 'káble a adaptéry', 'kancelária a ergonómia', 'myši a klávesnice', 'obaly a ochranné sklá', 'slúchadlá a audio', 'tv a video príslušenstvo'],
@@ -104,10 +107,10 @@
                 'mikiny', 'sveter', 'bundy', 'vetrovky', 'vesty', 'tepláky', 'nohavice', 'legíny', 'šortky', 'bermudy',
                 'cyklistické šortky', 'šaty', 'sukne', 'súpravy', 'body', 'dresy']],
             ['Prádlo a ponožky', ['podprsenky', 'spodné prádlo', 'spodné kompresné prádlo', 'horné kompresné prádlo', 'ponožky', 'štulpne']],
-            ['Plávanie', ['jednodielne plavky', 'dvojdielne plavky', 'vrchný diel plaviek', 'plavecké šortky', 'plavecké okuliare',
-                'plavecká čiapka', 'plavecké štuple do uší']],
+            ['Plavky', ['bikiny', 'jednodielne plavky', 'horný diel plaviek', 'spodný diel plaviek', 'plavecké šortky']],
+            ['Plávanie', ['plavecké okuliare', 'plavecká čiapka', 'plavecké štuple do uší']],
             ['Tašky a doplnky', ['batoh', 'taška', 'malá taška', 'tréningová taška', 'šiltovka', 'čiapka', 'kukla', 'šatka',
-                'rukavice', 'potítka', 'fľaše']],
+                'rukavice', 'potítka', 'fľaše', 'peňaženky']],
             ['Vybavenie', ['lopty', 'chrániče', 'chrániče kolena', 'brankárske rukavice', 'fitness a posilňovanie',
                 'podpery na kľuky', 'podložky', 'rukáv', 'ostatné vybavenie', 'dekorácia']],
         ],
