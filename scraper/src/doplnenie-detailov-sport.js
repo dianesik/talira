@@ -6,33 +6,14 @@
 // node src/doplnenie-detailov-sport.js --vsetky   – všetky produkty A3 Sport a Sport Vision
 // Píše do scraper_produkty a zlavy (podľa odkaz_url). Stĺpce pohlavie/ucel/vek vyžadujú
 // migráciu 20261206_pohlavie_ucel.sql; bez nej doplní len veľkosti.
-import * as cheerio from 'cheerio';
 import { createClient } from '@supabase/supabase-js';
-import { extrahujVelkostiZDetailu } from './adapters/sportvision.js';
+import { extrahujVelkostiZDetailu, specifikacia } from './adapters/sportvision.js';
 
 process.loadEnvFile('.env');
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const VSETKY = process.argv.includes('--vsetky');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-
-// Pohlavie z e-shopu -> jednotná hodnota Taliry
-const POHLAVIE = { 'muži': 'muži', 'ženy': 'ženy', 'unisex': 'unisex', 'chlapci': 'deti', 'dievčatá': 'deti', 'deti': 'deti', 'bábätká': 'deti' };
-
-export function specifikacia(html) {
-  const $ = cheerio.load(html);
-  const s = {};
-  $('tr').each((_, tr) => {
-    const td = $(tr).find('td,th');
-    if (td.length >= 2) s[$(td[0]).text().trim().toLowerCase()] = $(td[1]).text().replace(/\s+/g, ' ').trim();
-  });
-  const p = (s['pohlavie'] || '').toLowerCase();
-  return {
-    pohlavie: POHLAVIE[p] || (p ? p : null),
-    ucel: s['účel'] || null,
-    vek: s['vek'] || null,
-  };
-}
 
 async function stiahni(url) {
   for (let pokus = 1; pokus <= 4; pokus++) {
@@ -70,7 +51,7 @@ for (const [i, p] of naSpracovanie.entries()) {
   if (!html) { bezDat++; continue; }
   const patch = {};
   const velkosti = extrahujVelkostiZDetailu(html);
-  if (velkosti.length && !(Array.isArray(p.varianty) && p.varianty.length)) patch.varianty = velkosti.map(v => ({ velikost: /^\d/.test(v) ? `EU ${v}` : v }));
+  if (velkosti.length && !(Array.isArray(p.varianty) && p.varianty.length)) patch.varianty = velkosti.map(v => ({ velikost: /^\d+(?:[.,]\d+)?(?: \d\/\d)?(?:-\d+(?:[.,]\d+)?)?$/.test(v) ? `EU ${v}` : v }));
   if (maStlpce) Object.assign(patch, specifikacia(html));
   if (Object.keys(patch).length) {
     const { error: e1 } = await supabase.from('scraper_produkty').update(patch).eq('id', p.id);

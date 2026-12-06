@@ -137,7 +137,36 @@ export function extrahujPocetStran(html) {
   return m ? parseInt(m[1], 10) : 1;
 }
 
+/**
+ * Tabuľka „Špecifikácia“ v detaile produktu (A3 Sport aj Sport Vision – rovnaká platforma).
+ * Vracia { pohlavie: 'muži'|'ženy'|'unisex'|'deti'|iný text|null, ucel, vek }.
+ */
+export function specifikacia(html) {
+  const s = {};
+  for (const [, riadok] of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const bunky = [...riadok.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(b => _text(b[1]));
+    if (bunky.length >= 2 && bunky[0]) s[bunky[0].toLowerCase()] = bunky[1];
+  }
+  return { pohlavie: jednotnePohlavie(s['pohlavie']), ucel: s['účel'] || null, vek: s['vek'] || null };
+}
+
+// Pohlavie z e-shopu -> jednotná hodnota Taliry („Deti - chlapci“, „Bábätká“… -> deti)
+export function jednotnePohlavie(text) {
+  const p = (text || '').toLowerCase().trim();
+  if (!p) return null;
+  if (/^(deti|chlapci|dievčatá|bábätká|mládež|dojčatá)/.test(p)) return 'deti';
+  if (p.startsWith('muži') || p.startsWith('pánsk')) return 'muži';
+  if (p.startsWith('ženy') || p.startsWith('dámsk')) return 'ženy';
+  if (p.startsWith('unisex')) return 'unisex';
+  return p;
+}
+
 // ─── Helpers ───────────────────────────────────────────────────────────────
+
+function _text(html) {
+  return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/\s+/g, ' ').trim();
+}
 
 function _attr(html, name) {
   // Vráti hodnotu data atribútu (bez entít)

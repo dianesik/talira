@@ -628,6 +628,26 @@
     /* Hviezdička „do bannera" – zvýraznená keď je zľava vybraná */
     .btn-icon.hviezda-on { color: #D9A400; border-color: #D9A400; }
     .btn-icon.hviezda-on:hover { color: #B88900; border-color: #B88900; }
+    /* Vybrané zľavy (pás ★, Výber dňa ◆) v Nastaveniach */
+    .vyb-blok { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .vyb-hlava { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+    .vyb-pocet { color: var(--text-2); font-size: 12px; flex: 1; }
+    .vyb-zoznam { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .vyb-riadok { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .vyb-riadok.vyb-mimo { border-color: var(--warning-border, #fcd34d); background: var(--warning-bg, #fffbeb); }
+    .vyb-riadok img, .vyb-vysledky img, .vyb-bezfoto { width: 34px; height: 34px; flex: 0 0 34px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+    .vyb-cislo { width: 18px; text-align: center; font-weight: 700; color: var(--text-2); }
+    .vyb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .vyb-nazov { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vyb-info { font-size: 11px; color: var(--text-2); }
+    .vyb-riadok .btn-icon { width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; color: var(--text-2); }
+    .vyb-riadok .btn-icon:disabled { opacity: .35; cursor: default; }
+    .vyb-riadok .btn-icon.danger:hover { border-color: var(--danger); color: var(--danger); }
+    .vyb-pridat input { width: 100%; }
+    .vyb-vysledky { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .vyb-vysledky button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: inherit; }
+    .vyb-vysledky button:hover { border-color: var(--accent); border-style: solid; }
+    .vyb-plus { font-size: 12px; font-weight: 600; color: var(--accent); }
     /* Diamant „do Výberu dňa" (hero) */
     .btn-icon.hero-on { color: var(--accent); border-color: var(--accent); }
 
@@ -1546,6 +1566,11 @@
               <option value="drahe">Cena ↓</option>
               <option value="nazov">Názov ↑</option>
             </select>
+            <select id="prd-filter-vyber" onchange="filtrovatProdukty()" aria-label="Označené">
+              <option value="">Všetko</option>
+              <option value="pas">★ V páse</option>
+              <option value="hero">◆ Vo Výbere dňa</option>
+            </select>
             <select id="prd-filter-minzlava" onchange="filtrovatProdukty()">
               <option value="0">Všetky zľavy</option>
               <option value="40">40 %+</option>
@@ -1845,6 +1870,7 @@
                 <span class="bp2-neulozene" id="bp2-neulozene" hidden>Neuložené zmeny</span>
               </div>
               <div class="nas-hint">Poradie meníš potiahnutím za ⋮⋮ alebo šípkami. Na web sa zmeny dostanú po spustení migrácie <code>20261129_banner_stranky.sql</code> v Supabase (stačí raz).</div>
+              <div class="vyb-blok" id="bp2-vybrane"></div>
             </div>
           </div>
 
@@ -1852,13 +1878,10 @@
           <div class="tab-panel" id="nas-tab-vyber-dna">
             <div style="max-width:640px; display:flex; flex-direction:column; gap:16px;">
               <div class="nas-hint" style="font-size:13px; color:var(--text-2);">
-                Zľavy zobrazené v sekcii <strong>Výber dňa</strong> na indexe (veľké karty).
-                Pridávaš ich diamantom (&#9670;) pri produkte v záložke <strong>Produkty</strong>.
-                Tu nastavíš ich poradie (max. 4 sa zobrazia). Ak nič nevyberieš, index zobrazí automatický výber.
+                Veľké karty <strong>Výber dňa</strong> na indexe. Zľavu pridáš vyhľadaním nižšie (alebo diamantom &#9670; v Produktoch),
+                odoberieš krížikom, poradie meníš šípkami. Na webe sa ukážu prvé 4. Ak nič nevyberieš, index ukáže automatický výber.
               </div>
-              <div id="vd-zoznam" style="display:flex; flex-direction:column; gap:8px;">
-                <div class="nas-hint">Načítavam…</div>
-              </div>
+              <div class="vyb-blok" id="vd-zoznam"></div>
             </div>
           </div>
 
@@ -3262,8 +3285,8 @@
     const _zlavyData = [];
     let _zp = 0;
     // banner_index/banner_entry pribudnú až migráciou 20261128 – ak ešte nie sú, načítame bez nich
-    const STLPCE_PLNE = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, obrazok_url, je_aktivna, platna_do, banner_index, banner_entry, hero_vyber, hero_poradie, skupina_id, created_at';
-    const STLPCE_ZAKLAD = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, obrazok_url, je_aktivna, platna_do, skupina_id, created_at';
+    const STLPCE_PLNE = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, banner_index, banner_entry, hero_vyber, hero_poradie, skupina_id, created_at';
+    const STLPCE_ZAKLAD = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, skupina_id, created_at';
     let _stlpce = _bannerStlpceChybaju ? STLPCE_ZAKLAD : STLPCE_PLNE;
     while (true) {
       let { data, error } = await _supabase.from('zlavy')
@@ -3318,6 +3341,7 @@
     const eshop    = document.getElementById('prd-filter-eshop')?.value || '';
     const zorad    = document.getElementById('prd-filter-zorad')?.value || 'datum';
     const minZlava = Number(document.getElementById('prd-filter-minzlava')?.value || '0');
+    const vyber    = document.getElementById('prd-filter-vyber')?.value || '';
 
     let vysl = _vsetkyProdukty.filter(function(z) {
       if (q && !(z.produkt||'').toLowerCase().includes(q) && !(z.eshop||'').toLowerCase().includes(q)) return false;
@@ -3326,6 +3350,8 @@
       if (kat && (z.kategoria||'') !== kat) return false;
       if (eshop && (z.eshop||'') !== eshop) return false;
       if (minZlava > 0 && Number(z.zlavnene_percento || 0) < minZlava) return false;
+      if (vyber === 'pas' && !z.banner_index && !z.banner_entry) return false;
+      if (vyber === 'hero' && !z.hero_vyber) return false;
       return true;
     });
 
@@ -5506,66 +5532,111 @@
     }
   }
 
-  // ===== Výber dňa (hero) – zoznam a poradie =====
-  let _vdData = [];
-  async function nacitajVyberDna() {
-    const el = document.getElementById('vd-zoznam');
-    if (!el) return;
-    el.innerHTML = '<div class="nas-hint">Načítavam…</div>';
-    const { data, error } = await _supabase.from('zlavy')
-      .select('id, produkt, eshop, obrazok_url, hero_poradie')
-      .eq('hero_vyber', true)
-      .order('hero_poradie', { ascending: true });
-    if (error) {
-      el.innerHTML = '<div class="nas-hint" style="color:var(--danger,#ef4444);">Stĺpce Výberu dňa ešte neexistujú — spusti v Supabase migráciu <strong>20261128_zlavy_hero_vyber.sql</strong>.</div>';
-      return;
-    }
-    _vdData = data || [];
-    vykresliVyberDna();
+  // ===== Ručne vybrané zľavy: pás (★) a Výber dňa (◆) – všetko na jednom mieste =====
+  // Pridávanie vyhľadaním priamo v Nastaveniach, odoberanie krížikom, upozornenie na skončené zľavy.
+  var VYB = {
+    banner_index: { skoncene: false, nazov: 'Zľavy v páse', znak: '★', auto: 'Nič nie je vybrané – pás ukazuje automaticky najväčšie beauty zľavy.' },
+    banner_entry: { skoncene: true, nazov: 'Zľavy v páse na vchode', znak: '★', auto: 'Nič nie je vybrané – pás ukazuje posledné skončené zľavy.' },
+    hero_vyber:   { skoncene: false, nazov: 'Výber dňa', znak: '◆', auto: 'Nič nie je vybrané – index ukazuje automatický výber.', limit: 4, foto: true }
+  };
+  var _vybHladaj = {};
+  async function vybPriprav() {
+    if (!_nacitane.has('produkty')) { _nacitane.add('produkty'); await nacitajProdukty(); }
   }
-  function vykresliVyberDna() {
-    const el = document.getElementById('vd-zoznam');
-    if (!el) return;
-    if (!_vdData.length) {
-      el.innerHTML = '<div class="nas-hint">Zatiaľ nič nevybrané. V záložke <strong>Produkty</strong> klikni na diamant &#9671; pri aktívnej zľave.</div>';
-      return;
-    }
-    el.innerHTML = _vdData.map(function(z, i) {
-      var prvy = i === 0, posledny = i === _vdData.length - 1, naIndexe = i < 4;
-      return '<div style="display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--surface-1,#fff); border:1px solid ' + (naIndexe ? 'var(--border,#e5e7eb)' : 'var(--warning-border,#fcd34d)') + '; border-radius:8px;">' +
-        '<span style="width:20px; text-align:center; font-weight:700; color:var(--text-2);">' + (i + 1) + '</span>' +
-        (z.obrazok_url ? '<img src="' + _escHtml(z.obrazok_url) + '" alt="" style="width:34px; height:34px; object-fit:contain; background:#fff; border:1px solid var(--border,#eee); border-radius:6px;" onerror="this.style.visibility=\'hidden\'">' : '<span style="width:34px;"></span>') +
-        '<div style="flex:1; min-width:0;"><div style="font-weight:600; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + _escHtml(z.produkt || '—') + '</div><div style="font-size:11px; color:var(--text-2);">' + _escHtml(z.eshop || '') + (naIndexe ? '' : ' · nad limitom (ukážu sa prvé 4)') + '</div></div>' +
-        '<button class="btn-icon" ' + (prvy ? 'disabled' : '') + ' onclick="vdPosun(' + i + ',-1)" title="Vyššie">&#9650;</button>' +
-        '<button class="btn-icon" ' + (posledny ? 'disabled' : '') + ' onclick="vdPosun(' + i + ',1)" title="Nižšie">&#9660;</button>' +
-        '<button class="btn-icon danger" onclick="vdOdober(' + z.id + ')" title="Odobrať z Výberu dňa">&#10005;</button>' +
-      '</div>';
-    }).join('');
+  function vybZoznam(pole) {
+    var z = _vsetkyProdukty.filter(function(x) { return x[pole]; });
+    return pole === 'hero_vyber'
+      ? z.sort(function(a, b) { return (a.hero_poradie || 0) - (b.hero_poradie || 0); })
+      : z.sort(function(a, b) { return (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0); });
   }
-  async function vdPosun(i, smer) {
-    var j = i + smer;
-    if (j < 0 || j >= _vdData.length) return;
-    var arr = _vdData.slice();
-    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  // Zľava, ktorá sa na danom mieste už (alebo ešte) neukazuje – napr. aktívna zľava v páse medzitým skončila
+  function vybNesedi(pole, z) { return VYB[pole].skoncene !== _jeSkoncena(z); }
+  function vybInfo(z) {
+    return [z.eshop, z.zlavnene_percento ? '−' + z.zlavnene_percento + ' %' : '', z.nova_cena ? z.nova_cena + ' €' : ''].filter(Boolean).join(' · ');
+  }
+  function vybRiadok(pole, z, i, n) {
+    var hero = pole === 'hero_vyber', nesedi = vybNesedi(pole, z), mimo = hero && !nesedi && i >= VYB[pole].limit;
+    var pozn = nesedi ? (VYB[pole].skoncene ? 'ešte je aktívna – na vchode sa zatiaľ neukazuje' : 'skončila – na webe sa už neukazuje')
+      : (mimo ? 'nad limitom – na webe sa ukážu prvé 4' : '');
+    return '<li class="vyb-riadok' + (nesedi || mimo ? ' vyb-mimo' : '') + '">' +
+      (hero ? '<span class="vyb-cislo">' + (i + 1) + '</span>' : '') +
+      (z.obrazok_url ? '<img src="' + _escHtml(z.obrazok_url) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span class="vyb-bezfoto"></span>') +
+      '<div class="vyb-text"><div class="vyb-nazov">' + _escHtml(z.produkt || '—') + '</div><div class="vyb-info">' + _escHtml(vybInfo(z)) +
+      (pozn ? ' · <strong>' + pozn + '</strong>' : '') + '</div></div>' +
+      (hero ? '<button type="button" class="btn-icon" title="Vyššie" aria-label="Posunúť vyššie"' + (i === 0 ? ' disabled' : '') + ' onclick="vybPosun(' + i + ',-1)">↑</button>' +
+              '<button type="button" class="btn-icon" title="Nižšie" aria-label="Posunúť nižšie"' + (i === n - 1 ? ' disabled' : '') + ' onclick="vybPosun(' + i + ',1)">↓</button>' : '') +
+      '<button type="button" class="btn-icon danger" title="Odobrať" aria-label="Odobrať" onclick="vybNastav(\'' + pole + '\',' + z.id + ',false)">✕</button></li>';
+  }
+  async function vybVykresli(elId, pole) {
+    var el = document.getElementById(elId); if (!el) return;
+    el.dataset.pole = pole;
+    if (_bannerStlpceChybaju) { el.innerHTML = ''; return; }
+    if (!_nacitane.has('produkty')) { el.innerHTML = '<div class="nas-hint">Načítavam zľavy…</div>'; await vybPriprav(); }
+    var c = VYB[pole], zoz = vybZoznam(pole), stare = zoz.filter(function(z) { return vybNesedi(pole, z); });
+    el.innerHTML = '<div class="vyb-hlava"><strong>' + c.znak + ' ' + c.nazov + '</strong><span class="vyb-pocet">' + (zoz.length ? zoz.length + ' vybraných' : '') + '</span>' +
+      (stare.length ? '<button type="button" class="btn-secondary btn-sm" onclick="vybUprac(\'' + pole + '\')">Odobrať neplatné (' + stare.length + ')</button>' : '') + '</div>' +
+      (zoz.length ? '<ol class="vyb-zoznam">' + zoz.map(function(z, i) { return vybRiadok(pole, z, i, zoz.length); }).join('') + '</ol>' : '<div class="nas-hint">' + c.auto + '</div>') +
+      '<div class="vyb-pridat"><input type="search" placeholder="+ Pridať: napíš názov produktu alebo e-shop…" aria-label="Pridať zľavu" value="' + escAttr(_vybHladaj[pole] || '') + '" oninput="vybHladaj(\'' + pole + '\',this.value)"><ul class="vyb-vysledky"></ul></div>';
+    if (_vybHladaj[pole]) vybHladaj(pole, _vybHladaj[pole]);
+  }
+  function vybHladaj(pole, q) {
+    _vybHladaj[pole] = q;
+    var ul = document.querySelector('.vyb-blok[data-pole="' + pole + '"] .vyb-vysledky'); if (!ul) return;
+    q = String(q || '').toLowerCase().trim();
+    if (q.length < 2) { ul.innerHTML = ''; return; }
+    var c = VYB[pole];
+    var vys = _vsetkyProdukty.filter(function(z) {
+      return !z[pole] && _jeSkoncena(z) === c.skoncene && (!c.foto || z.obrazok_url) &&
+        ((z.produkt || '').toLowerCase().includes(q) || (z.eshop || '').toLowerCase().includes(q));
+    }).sort(function(a, b) { return (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0); }).slice(0, 8);
+    ul.innerHTML = vys.length ? vys.map(function(z) {
+      return '<li><button type="button" onclick="vybNastav(\'' + pole + '\',' + z.id + ',true)">' +
+        (z.obrazok_url ? '<img src="' + _escHtml(z.obrazok_url) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span class="vyb-bezfoto"></span>') +
+        '<span class="vyb-text"><span class="vyb-nazov">' + _escHtml(z.produkt || '—') + '</span><span class="vyb-info">' + _escHtml(vybInfo(z)) + '</span></span>' +
+        '<span class="vyb-plus">Pridať</span></button></li>';
+    }).join('') : '<li class="nas-hint">Nič sa nenašlo medzi ' + (c.skoncene ? 'skončenými' : 'aktívnymi') + ' zľavami' + (c.foto ? ' s fotkou' : '') + '.</li>';
+  }
+  async function vybNastav(pole, id, zap) {
+    var z = _vsetkyProdukty.find(function(x) { return x.id === id; }); if (!z) return;
+    var zmena = {}; zmena[pole] = zap;
+    if (pole === 'hero_vyber' && zap) zmena.hero_poradie = vybZoznam(pole).reduce(function(m, x) { return Math.max(m, x.hero_poradie || 0); }, 0) + 1;
+    var res = await _supabase.from('zlavy').update(zmena).eq('id', id);
+    if (res.error) { zobrazToast('Chyba: ' + res.error.message, 'danger'); return; }
+    Object.assign(z, zmena);
+    if (zap) _vybHladaj[pole] = '';
+    zobrazToast((zap ? 'Pridané – ' : 'Odobraté – ') + VYB[pole].nazov, 'success');
+    vybObnov();
+  }
+  async function vybUprac(pole) {
+    var ids = vybZoznam(pole).filter(function(z) { return vybNesedi(pole, z); }).map(function(z) { return z.id; });
+    if (!ids.length) return;
+    var zmena = {}; zmena[pole] = false;
+    var res = await _supabase.from('zlavy').update(zmena).in('id', ids);
+    if (res.error) { zobrazToast('Chyba: ' + res.error.message, 'danger'); return; }
+    _vsetkyProdukty.forEach(function(z) { if (ids.indexOf(z.id) >= 0) z[pole] = false; });
+    zobrazToast('Odobraté: ' + ids.length, 'success');
+    vybObnov();
+  }
+  async function vybPosun(i, smer) {
+    var arr = vybZoznam('hero_vyber'), j = i + smer;
+    if (j < 0 || j >= arr.length) return;
+    var x = arr.splice(i, 1)[0]; arr.splice(j, 0, x);
     for (var k = 0; k < arr.length; k++) {
+      if (arr[k].hero_poradie === k + 1) continue;
       var res = await _supabase.from('zlavy').update({ hero_poradie: k + 1 }).eq('id', arr[k].id);
       if (res.error) { zobrazToast('Chyba pri zmene poradia: ' + res.error.message, 'danger'); return; }
       arr[k].hero_poradie = k + 1;
-      var p = _vsetkyProdukty.find(function(x){ return x.id === arr[k].id; });
-      if (p) p.hero_poradie = k + 1;
     }
-    _vdData = arr;
-    vykresliVyberDna();
+    vybObnov();
   }
-  async function vdOdober(id) {
-    var res = await _supabase.from('zlavy').update({ hero_vyber: false }).eq('id', id);
-    if (res.error) { zobrazToast('Chyba: ' + res.error.message, 'danger'); return; }
-    _vdData = _vdData.filter(function(z){ return z.id !== id; });
-    var p = _vsetkyProdukty.find(function(x){ return x.id === id; });
-    if (p) p.hero_vyber = false;
-    zobrazToast('Odobraté z Výberu dňa', 'success');
-    vykresliVyberDna();
+  function vybObnov() {
+    document.querySelectorAll('.vyb-blok[data-pole]').forEach(function(el) { vybVykresli(el.id, el.dataset.pole); });
+    if (typeof bp2Nahlad === 'function') bp2Nahlad();
+    if (_vsetkyProdukty.length) filtrovatProdukty();
   }
+  // staré názvy (volá ich Produkty – diamant ◆)
+  function nacitajVyberDna() { vybVykresli('vd-zoznam', 'hero_vyber'); }
+  function vykresliVyberDna() { nacitajVyberDna(); }
 
   async function nacitajNastavenia() {
     const { data } = await _supabase.from('nastavenia').select('kluc, hodnota');
@@ -5638,8 +5709,8 @@
     if (!k) { zoz.innerHTML = '<li class="nas-hint">Načítavam…</li>'; return; }
     document.getElementById('bp2-zapnuty').checked = k.zapnuty !== false;
     document.getElementById('bp2-popis').textContent = _bp2Stranka === 'index'
-      ? 'Pás hore na indexe a v archíve (prihlásení). Zľavy = aktívne zľavy označené hviezdičkou ☆ v Produktoch, inak najväčšie beauty zľavy. Kupóny = kódy z aktívnych akcií.'
-      : 'Pás hore na vstupnej stránke (neprihlásení). Zľavy = skončené zľavy označené hviezdičkou ☆, inak posledné skončené. Klik otvorí detail bez prihlásenia.';
+      ? 'Pás hore na indexe a v archíve (prihlásení). Zľavy = tie, ktoré vyberieš nižšie (★), inak najväčšie beauty zľavy. Kupóny = kódy z aktívnych akcií.'
+      : 'Pás hore na vstupnej stránke (neprihlásení). Zľavy = skončené zľavy, ktoré vyberieš nižšie (★), inak posledné skončené. Klik otvorí detail bez prihlásenia.';
     document.getElementById('bp2-pridaj-kupony').style.display = (_bp2Stranka === 'vchod' || k.polozky.some(function(p) { return p.typ === 'kupony'; })) ? 'none' : '';
     document.getElementById('bp2-pridaj-zlavy').style.display = k.polozky.some(function(p) { return p.typ === 'zlavy'; }) ? 'none' : '';
     var n = k.polozky.length;
@@ -5657,6 +5728,7 @@
         '<button type="button" class="bp2-zmaz" title="Odstrániť" aria-label="Odstrániť položku" onclick="bp2Zmaz(' + i + ')">✕</button></li>';
     }).join('') : '<li class="nas-hint">Žiadne položky. Pridaj text alebo automatické zľavy.</li>';
     bp2Nahlad(); bp2Stav();
+    vybVykresli('bp2-vybrane', _bp2Stranka === 'index' ? 'banner_index' : 'banner_entry');
   }
   function bp2Pole(i, kluc, hodnota) {
     var p = bp2K().polozky[i]; if (!p) return;
