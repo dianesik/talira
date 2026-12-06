@@ -45,6 +45,7 @@ const maxStran = parseInt(arg('--max-stran', MAX_STRAN), 10);
 const vybrany = arg('--eshop', null);
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+const NEEXISTUJE = Symbol('404');   // e-shop produkt vo výpise ukazuje, ale jeho stránka hlási 404
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
@@ -52,7 +53,7 @@ async function stiahni(url) {
   for (let pokus = 1; pokus <= 4; pokus++) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'sk-SK,sk;q=0.9' } });
-      if (r.status === 404) return null;
+      if (r.status === 404) return NEEXISTUJE;
       if (r.status === 429 || r.status >= 500 || r.status === 403) throw new Error('HTTP ' + r.status);
       return await r.text();
     } catch (e) {
@@ -157,7 +158,8 @@ async function spracuj(eshop) {
   let bezDetailu = 0;
   for (const [i, k] of naDetail.entries()) {
     const html = await stiahni(k.url);
-    if (html) {
+    if (html === NEEXISTUJE) { k.neexistuje = true; bezDetailu++; }
+    else if (html) {
       const v = extrahujVelkostiZDetailu(html);
       k.varianty = v.length ? v.map(x => ({ velikost: CISELNA_VELKOST.test(x) ? `EU ${x}` : x })) : null;
       Object.assign(k, specifikacia(html));
@@ -165,6 +167,10 @@ async function spracuj(eshop) {
     if ((i + 1) % 50 === 0) console.log(`  detail ${i + 1}/${naDetail.length} (nenačítaných ${bezDetailu})`);
     await sleep(700 + Math.random() * 600);
   }
+
+  // Nefunkčný odkaz (404) na Taliru nedávame – v databáze sa zmaže ako zmiznutý
+  const nefunkcne = produkty.filter(k => k.neexistuje).length;
+  if (nefunkcne) { produkty = produkty.filter(k => !k.neexistuje); console.log(`Nefunkčná stránka produktu (404): ${nefunkcne} (vynechané)`); }
 
   // Detské podľa špecifikácie (zistí sa až z detailu)
   const pred = produkty.length;
