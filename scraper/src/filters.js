@@ -25,7 +25,7 @@ export const VYLUCENE_ZVIERATA = [
   /(?<![\p{L}])(?:pre (?:psov|psa|mačky|macky|mačku|mačiatka|šteňatá|stenata|zvieratá|zvierata|domáce zvieratá|hlodavce|vtáky|ryby))(?![\p{L}])/u,
   /(?<![\p{L}])(?:psov|psí|psia|psie|mačiek|mačací|mačacie|zvierat|zvieratá)(?![\p{L}])/u,
   /(?<![\p{L}])(?:krmivo|granule|kapsičky|kapsicky|pamlsky|stelivo|obojok|vodítko)(?![\p{L}])/u,
-  /(?<![\p{L}])(?:whiskas|pedigree|felix|sheba|purina|brit care|bogaprotect|spot-on|perfect fit|dreamies|kitekat|chappi|cesar|friskies|gourmet|gourmer|dentastix|hill'?s|royal canin|acana|orijen|josera|eukanuba|catsan)(?![\p{L}])/u,
+  /(?<![\p{L}])(?:whiskas|pedigree|felix|sheba|purina|brit care|bogaprotect|spot-on|perfect fit|dreamies|kitekat|chappi|cesar|friskies|gourmet|gourmer|dentastix|hill's|hills science|royal canin|acana|orijen|josera|eukanuba|catsan)(?![\p{L}])/u,
 ];
 
 // ─── Predpony názvu (Alza formátuje ako "Kategória: Produkt") ────────────────

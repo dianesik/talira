@@ -4161,7 +4161,28 @@
     if (sp.pohlavie)             row.pohlavie = sp.pohlavie;
     if (sp.ucel)                 row.ucel = sp.ucel;
     if (sp.vek)                  row.vek = sp.vek;
+    // kód výrobcu → rovnaký produkt v inom e-shope sa prepojí (skupina_id), na webe jedna karta
+    if (sp.kod_vyrobcu)          row.kod_vyrobcu = sp.kod_vyrobcu;
     return row;
+  }
+
+  // Prepojí zľavy s rovnakým kódom výrobcu z rôznych e-shopov (napr. A3 Sport + Sport Vision) cez skupina_id.
+  async function _prepojPodlaKodu(rows) {
+    var kody = Array.from(new Set(rows.map(function(r) { return r.kod_vyrobcu; }).filter(function(k) { return k && String(k).length >= 4; })));
+    var chunky = _chunkArr(kody, 40);
+    for (var i = 0; i < chunky.length; i++) {
+      var { data, error } = await _supabase.from('zlavy').select('id, eshop, kod_vyrobcu, skupina_id').in('kod_vyrobcu', chunky[i]);
+      if (error || !data) continue;
+      var sk = {};
+      data.forEach(function(z) { var k = String(z.kod_vyrobcu).trim().toUpperCase(); (sk[k] = sk[k] || []).push(z); });
+      for (var k in sk) {
+        var cl = sk[k];
+        if (new Set(cl.map(function(c) { return c.eshop; })).size < 2) continue;
+        var s = (cl.find(function(c) { return c.skupina_id; }) || {}).skupina_id || crypto.randomUUID();
+        var bez = cl.filter(function(c) { return !c.skupina_id; }).map(function(c) { return c.id; });
+        if (bez.length) await _supabase.from('zlavy').update({ skupina_id: s }).in('id', bez);
+      }
+    }
   }
 
   /* Zapíše produkty zo skenera do `zlavy`: nová URL → INSERT, existujúca URL → UPDATE.
@@ -4200,6 +4221,7 @@
         var { error: vypErr } = await _supabase.from('zlavy').update({ je_aktivna: false }).in('id', chunksVyp[v]);
         if (vypErr) return { error: vypErr };
       }
+      await _prepojPodlaKodu(rows);
       return { error: null };
     }
     var chunksUpd = _chunkArr(stare, 20);
@@ -4213,6 +4235,7 @@
       var chybny = vysl.find(function(v) { return v.error; });
       if (chybny) return { error: chybny.error };
     }
+    await _prepojPodlaKodu(rows);
     return { error: null };
   }
 

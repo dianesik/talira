@@ -39,9 +39,12 @@ function obsahujeSlovo(text, znacka) {
  */
 export function jeVylucenaZnacka({ znacka = '', produkt = '' } = {}, vylucene = []) {
   if (!vylucene || vylucene.length === 0) return false;
-  const z = normZnacka(znacka);
+  // Značka: z poľa znacka, inak z názvu „Značka - …“. Bez nej sa hľadá len na ZAČIATKU názvu –
+  // inak by krátka značka „On“ vylúčila „Vans Slip-On“ alebo „Puma Always On“.
+  const i = String(produkt || '').indexOf(' - ');
+  const z = normZnacka(znacka || (i > 0 ? produkt.slice(0, i) : ''));
   const n = normZnacka(produkt);
-  return vylucene.some(v => (z ? (z === v || obsahujeSlovo(z, v)) : obsahujeSlovo(n, v)));
+  return vylucene.some(v => (z ? (z === v || obsahujeSlovo(z, v)) : (n === v || n.startsWith(v + ' '))));
 }
 
 function _klient(supabase) {
