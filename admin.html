@@ -3740,7 +3740,7 @@
       _nacitajZlavyStav(),
       _supabase.from('scraper_produkty').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
       _supabase.from('scraper_produkty')
-        .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at', { count: 'exact' })
+        .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at, kod_vyrobcu', { count: 'exact' })
         .eq('status', 'new')   // po otvorení skenera je aktívny čip „Nové" → zobraz len nové (bez toho sa zobrazili všetky stavy)
         .order('created_at', { ascending: false })
         .range(0, _skenerPageSize - 1),
@@ -3835,7 +3835,7 @@
 
     /* „V indexe" / „V archíve": stav sa odvodzuje zo `zlavy`, preto filtrujeme a stránkujeme na klientovi */
     if (stat === 'idx' || stat === 'arch') {
-      var rv = await _skenerPublikovane('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at',
+      var rv = await _skenerPublikovane('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at, kod_vyrobcu',
         { q: q, eshop: eshop, kat: kat, datum: datum, minZlava: minZlava }, stat);
       if (rv.error) { zobrazToast('Chyba: ' + rv.error.message, 'danger'); return; }
       var radky = rv.data.slice().sort(function(a, b) {
@@ -3851,7 +3851,7 @@
     }
 
     var query = _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at', { count: 'exact' })
+      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at, kod_vyrobcu', { count: 'exact' })
       .order(orderCol, { ascending: orderAsc });
 
     if (q)         query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
@@ -4020,7 +4020,27 @@
     filtrovatSkener();
   }
 
-  function _vykresliSkener(zoznam) {
+  // Rovnaký produkt (kód výrobcu) už na webe v INOM e-shope → štítok „Prepojí sa s …“
+  var _prepojMapa = {};
+  async function _nacitajPrepojenia(zoznam) {
+    var kody = Array.from(new Set(zoznam.map(function(x) { return x.kod_vyrobcu; }).filter(function(k) { return k && String(k).length >= 4; })));
+    _prepojMapa = {};
+    var chunky = _chunkArr(kody, 40);
+    for (var i = 0; i < chunky.length; i++) {
+      var { data } = await _supabase.from('zlavy').select('eshop, kod_vyrobcu, nova_cena, je_aktivna').in('kod_vyrobcu', chunky[i]);
+      (data || []).forEach(function(z) { var k = String(z.kod_vyrobcu).trim().toUpperCase(); (_prepojMapa[k] = _prepojMapa[k] || []).push(z); });
+    }
+  }
+  function _prepojStitok(x) {
+    if (!x.kod_vyrobcu || x.status === 'published') return '';
+    var ine = (_prepojMapa[String(x.kod_vyrobcu).trim().toUpperCase()] || []).filter(function(z) { return z.eshop !== x.eshop; });
+    if (!ine.length) return '';
+    return '<span class="badge badge-green" title="Tento produkt už je na webe v inom e-shope. Po publikovaní sa automaticky prepojí do jednej karty.">&#128279; Prepojí sa: ' +
+      ine.map(function(z) { return _escHtml(z.eshop) + (z.nova_cena != null ? ' ' + z.nova_cena + ' €' : ''); }).join(', ') + '</span>';
+  }
+
+  async function _vykresliSkener(zoznam) {
+    await _nacitajPrepojenia(zoznam);
     var el = document.getElementById('sk-kontajner');
     if (zoznam.length === 0) {
       el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">&#128270;</div><div class="empty-state-text">Žiadne produkty nenašli.</div></div>';
@@ -4110,7 +4130,7 @@
         '<div class="sk-nazov">' + _escHtml(x.produkt || '') + '</div>' +
         _skenerVariantyHtml(x) +
         '<div class="sk-meta">' +
-          '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span>' +
+          '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span>' + _prepojStitok(x) +
           (x.zlavnene_percento ? '<span class="badge badge-pink">&minus;' + x.zlavnene_percento + '%</span>' : '') +
           (x.kategoria ? '<span class="badge ' + ((x.potrebuje_kategoriu === true && x.podkategoria) ? 'badge-navrh' : 'badge-gray') + '"' +
             ((x.potrebuje_kategoriu === true && x.podkategoria) ? ' title="Návrh od systému (AI / pravidlá) — skontroluj a potvrď"' : '') + '>' +
