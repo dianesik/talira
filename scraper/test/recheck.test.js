@@ -103,3 +103,11 @@ test('sync: poistka proti hromadnému vypnutiu a bez samovoľného zapínania', 
   assert.equal(smieAktualizovat({ je_aktivna: false }, { obnov: true }), true);
   assert.equal(smieAktualizovat({ je_aktivna: true }), true);
 });
+
+test('Alza: denne sa kontroluje len piatina zliav a v priebehu piatich dní prídu na rad všetky', async () => {
+  const { castDna, ROTACIA_ALZA } = await import('../src/recheck.js');
+  const zlavy = Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }));
+  const dni = Array.from({ length: ROTACIA_ALZA }, (_, d) => castDna(zlavy, { den: 20000 + d }));
+  assert.ok(dni.every(d => d.length === 20));
+  assert.equal(new Set(dni.flat().map(z => z.id)).size, 100);
+});

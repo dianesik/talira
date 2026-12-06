@@ -182,7 +182,10 @@ async function kontrolujAlza(zlavy, log) {
   await f.start();
   const vysledky = new Map();
   try {
+    let hotovo = 0;
     for (const z of zlavy) {
+      // priebežný výpis: nočný spúšťač ukončí proces, ktorý 20 minút nič nevypíše
+      if (++hotovo % 10 === 0) log(`  … Alza: skontrolovaných ${hotovo} z ${zlavy.length}`);
       try {
         const html = await f.get(z.odkaz_url);
         vysledky.set(z.id, { ...parseAlzaDetail(html), kupony: parseAlzaKupony(html) });
@@ -198,6 +201,14 @@ async function kontrolujAlza(zlavy, log) {
 }
 
 const spi = ms => new Promise(r => setTimeout(r, ms));
+
+// Alza čaká 10–20 s medzi stránkami, takže všetky zľavy naraz sa nestihnú.
+// Každý deň sa kontroluje len 1/ROTACIA_ALZA zliav (podľa id a dňa), každá príde na rad raz za ROTACIA_ALZA dní.
+export const ROTACIA_ALZA = 5;
+export function castDna(zlavy, { den = Math.floor(Date.now() / 86400000), pocet = ROTACIA_ALZA } = {}) {
+  const cislo = z => { const n = Number(z.id); return Number.isFinite(n) ? n : [...String(z.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7); };
+  return zlavy.filter(z => cislo(z) % pocet === den % pocet);
+}
 
 // Teta: server-side HTML, stačí obyčajný HTTPS fetch. 404/410 = produkt zmizol (stiahnuť).
 async function kontrolujTeta(zlavy, log) {
@@ -257,7 +268,8 @@ async function kontrolujVivantis(zlavy, log) {
   return vysledky;
 }
 
-const KONTROLORI = { Notino: kontrolujNotino, Alza: kontrolujAlza, 'Teta Drogéria': kontrolujTeta, Vivantis: kontrolujVivantis };
+// Alza je posledná: je najpomalšia, ostatné e-shopy sa tak vždy stihnú skontrolovať.
+const KONTROLORI = { Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, Vivantis: kontrolujVivantis, Alza: kontrolujAlza };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
@@ -289,7 +301,7 @@ async function nacitajAktivne(supabase, eshop, limit, znovuOverit = false) {
   return limit ? vsetky.slice(0, limit) : vsetky;
 }
 
-export async function recheck({ supabase, eshop, dryRun = false, limit = null, povolHromadne = false, znovuOverit = false, log = console.log, kontrolor = null } = {}) {
+export async function recheck({ supabase, eshop, dryRun = false, limit = null, povolHromadne = false, znovuOverit = false, cele = false, log = console.log, kontrolor = null } = {}) {
   const vysl = { eshop, spolu: 0, stiahnute: 0, aktualizovane: 0, obnovene: 0, bezZmeny: 0, neznamy: 0, zastavene: null };
   if (!supabase) {
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -298,7 +310,12 @@ export async function recheck({ supabase, eshop, dryRun = false, limit = null, p
   if (!kontroluj) throw new Error(`recheck: nepodporovaný e-shop "${eshop}" (podporované: ${Object.keys(KONTROLORI).join(', ')})`);
 
   // znovuOverit: skontroluje zľavy stiahnuté za posledných 24 h; ak sú podľa stránky v poriadku → obnoví ich
-  const zlavy = await nacitajAktivne(supabase, eshop, limit, znovuOverit);
+  let zlavy = await nacitajAktivne(supabase, eshop, limit, znovuOverit);
+  if (eshop === 'Alza' && !limit && !znovuOverit && !cele && zlavy.length > 0) {
+    const vsetkych = zlavy.length;
+    zlavy = castDna(zlavy);
+    log(`recheck Alza: dnes ${zlavy.length} z ${vsetkych} aktívnych zliav (každá raz za ${ROTACIA_ALZA} dní; všetky naraz: --cele)`);
+  }
   vysl.spolu = zlavy.length;
   if (zlavy.length === 0) { log(`recheck ${eshop}: žiadne aktívne zľavy.`); return vysl; }
 
@@ -371,7 +388,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let kod = 0;
   for (const e of eshopy) {
     try {
-      const v = await recheck({ eshop: e, dryRun: a.includes('--dry-run'), povolHromadne: a.includes('--povol-hromadne'), znovuOverit: a.includes('--znovu-overit'), limit: l >= 0 ? Number(a[l + 1]) : null });
+      const v = await recheck({ eshop: e, dryRun: a.includes('--dry-run'), povolHromadne: a.includes('--povol-hromadne'), znovuOverit: a.includes('--znovu-overit'), cele: a.includes('--cele'), limit: l >= 0 ? Number(a[l + 1]) : null });
       if (v.zastavene) kod = 2;
     } catch (err) {
       console.error(`recheck ${e} zlyhal:`, err);
