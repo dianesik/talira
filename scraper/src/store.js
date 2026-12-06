@@ -6,6 +6,7 @@ import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
 import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
+import { sBrandom, nacitajSlovnik } from './znacka.js';
 
 // Efektívna zľava (%) = väčšia z priamej zľavy a zľavy po kupóne (cena_po_kupone vs povodna_cena).
 export function efektivnaZlava(r) {
@@ -55,6 +56,16 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     return ponechane;
   }
 
+  // Značka oddelená od názvu („Značka - zvyšok“) – rovnako pre všetky e-shopy (znacka.js).
+  // Notino a Vivantis ju majú v názve od e-shopu.
+  let _slovnikPromise = null;
+  async function _doplnZnacky(rows) {
+    if (!_slovnikPromise) _slovnikPromise = nacitajSlovnik(supabase);
+    const slovnik = await _slovnikPromise;
+    return rows.map(r => (!r.produkt || ['Notino', 'Vivantis'].includes(r.eshop)) ? r
+      : { ...r, produkt: sBrandom(r.produkt, { znacka: r.znacka || '', slovnik, hadaj: true }) });
+  }
+
   async function _nacitajKanonicke() {
     if (_kanonKategorie) return _kanonKategorie;
     const { data } = await supabase
@@ -96,7 +107,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     async upsertProdukty(vstupneRows) {
       // Zľavy pod MIN_ZLAVA_PERC sa do databázy vôbec neukladajú (chýbajúce % sa ukladá,
       // review-auto ho nechá na ručnú kontrolu).
-      const rows = (vstupneRows || []).filter(splnaMinimumZlavy);
+      const rows = await _doplnZnacky((vstupneRows || []).filter(splnaMinimumZlavy));
       if (vstupneRows && rows.length < vstupneRows.length) {
         console.log(`  (neuložené: ${vstupneRows.length - rows.length} produktov so zľavou pod ${MIN_ZLAVA_PERC} %)`);
       }
@@ -207,7 +218,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
       const defaultPlatna = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
         .toISOString().split('T')[0];
 
-      const normalized = (await _filtrujBlocklist(rows)).map(r => ({
+      const normalized = (await _doplnZnacky(await _filtrujBlocklist(rows))).map(r => ({
         ...r,
         odkaz_url: r.odkaz_url || r.alza_url,
         kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),

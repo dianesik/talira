@@ -22,6 +22,7 @@ import { extrahujVelkostiZDetailu, specifikacia } from './adapters/sportvision.j
 import { podkatPodlaUrl } from './kategoria-z-url.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
+import { sBrandom } from './znacka.js';
 
 process.loadEnvFile('.env');
 
@@ -205,7 +206,7 @@ async function spracuj(eshop) {
       noveNepridane++;
     } else {
       noveRiadky.push({
-        ...zmena, eshop, produkt: k.nazov, alza_url: k.url, odkaz_url: k.url,
+        ...zmena, eshop, produkt: sBrandom(k.nazov, { znacka: k.znacka }), alza_url: k.url, odkaz_url: k.url,
         kategoria: 'Šport', potrebuje_kategoriu: false, status: 'new',
       });
     }
