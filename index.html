@@ -979,6 +979,9 @@ const CASHBACKY = [
 ];
 const aktivneCashbacky = () => CASHBACKY.filter(c => c.od <= dnes() && c.do >= dnes())
     .map(c => ({ ...c, platna_do: c.do, kod: '', cashback: true }));
+function akciaPre(z) {
+    return z.eshop_akcia_id ? akcie.find(a => a.id === z.eshop_akcia_id && !a.kod && !a.cashback && a.id !== undefined) : null;
+}
 function cashbackPre(z) {
     const n = `${z.znacka || ''} ${z.produkt || ''}`;
     return akcie.find(a => a.cashback && a.znacky.test(n) && (!a.len || a.len(z)) && (!a.minCena || Number(z.nova_cena) >= a.minCena));
@@ -1762,6 +1765,7 @@ function karta(z, i = 0) {
             ${z.znacka ? `<div class="karta-znacka">${esc(z.znacka)}</div>` : ''}
             <div class="karta-nazov">${esc(z.nazov)}</div>
             ${z.kupon_kod ? `<div class="karta-kupon">+ kód ${esc(z.kupon_kod)}</div>` : ''}
+            ${akciaPre(z) && !z.kupon_kod ? `<div class="karta-kupon">+ ${esc(akciaPre(z).zlava_text)}</div>` : ''}
             ${cashbackPre(z) ? `<div class="karta-kupon">+ cashback ${esc(cashbackPre(z).hodnota.toLowerCase())}</div>` : ''}
             ${klubText(z) ? `<div class="karta-klub">${esc(klubText(z))}</div>` : ''}
             <div class="karta-ceny">
@@ -1928,6 +1932,7 @@ function otvorDetail(id) {
             ${TaliraCeny.popis(z)}
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             ${klubText(z) ? `<div class="detail-kupon">${esc(klubText(z))}</div>` : ''}
+            ${(a => a && !z.kupon_kod ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${a.id})"><span><b>Akcia e-shopu: ${esc(a.zlava_text)}</b><br>${esc(a.nazov_akcie)}${a.platna_do ? `, platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : ''}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(akciaPre(z))}
             ${(cb => cb ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${cb.id})"><span><b>Cashback od výrobcu: ${esc(cb.hodnota.toLowerCase())} späť</b><br>${esc(cb.eshop)} vráti časť ceny, nákup do ${new Date(cb.do).toLocaleDateString('sk-SK')}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(cashbackPre(z))}
             <div class="detail-info">
                 ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
