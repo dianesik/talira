@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { podkatPodlaUrl } from './kategoria-z-url.js';
 import https from 'https';
 import http from 'http';
 import { createStore } from './store.js';
@@ -112,7 +113,7 @@ function toRow(p, varianty) {
     alza_kategoria:     p.kategoria_sv || 'Black Friday',
     alza_podkategoria:  null,
     kategoria:          KATEGORIA,
-    podkategoria:       p.kategoria_sv || null,
+    podkategoria:       podkatPodlaUrl(p.url, p.kategoria_sv) || p.kategoria_sv || null,
     potrebuje_kategoriu: false,
     povodna_cena:       p.povodna_cena,
     nova_cena:          p.cena_po_kupone,
