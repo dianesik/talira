@@ -798,7 +798,7 @@
             <button type="button" class="tip" onclick="otvorTip('munch')">
                 <span class="tip-stitok">Jedlo</span>
                 <strong class="tip-nazov">Munch</strong>
-                <span class="tip-text">Jedlo, ktoré reštaurácie, pekárne a obchody nestihli predať, za zlomok ceny. Vyzdvihuje sa väčšinou na konci dňa.</span>
+                <span class="tip-text">Nepredané jedlo z pekární a reštaurácií za polovicu, vyzdvihuje sa väčšinou večer. A s predplatným aj zľavy ako 1+1 počas dňa.</span>
                 <span class="tip-odkaz">Ako na to →</span>
             </button>
             <button type="button" class="tip" onclick="otvorTip('vinted')">
@@ -1155,15 +1155,16 @@ const TIPY = {
     },
     munch: {
         stitok: 'Jedlo', nazov: 'Munch',
-        uvod: 'Munch zachraňuje jedlo, ktoré reštaurácie, pekárne, cukrárne a obchody nestihli predať. Kúpiš ho zvyčajne o 50 až 70 % lacnejšie. Funguje najmä v Bratislave a okolí.',
+        uvod: 'Munch má dve veci. <b>Balíčky</b>: jedlo, ktoré pekárne, reštaurácie a obchody nestihli predať, kúpiš zvyčajne za polovicu, napríklad pečivo v hodnote 6 € za 3 €. Na balíčky netreba predplatné, platíš len za balíček. A <b>Munch predplatné</b> s ďalšími zľavami podobne ako TasteTown, napríklad 1+1, ktoré sa dajú využiť počas celého dňa. Funguje najmä v Bratislave a okolí.',
+        nadpisKrokov: 'Ako kúpiť balíček',
         kroky: ['Stiahni si aplikáciu Munch z App Store alebo Google Play a zaregistruj sa.',
-                'Na mape alebo v zozname si nájdi podnik vo svojom okolí. Pri každom vidíš cenu, čo približne dostaneš a v akom čase si to vyzdvihneš.',
-                'Balíček si rezervuj a zaplať priamo v aplikácii.',
+                'Na mape alebo v zozname si nájdi podnik vo svojom okolí. Pri každom balíčku vidíš cenu, čo približne dostaneš a v akom čase si ho vyzdvihneš, napríklad od 17:00 do 18:00.',
+                'Balíček si <b>kúp vopred v aplikácii</b>. Bez toho ti ho v podniku nevydajú.',
                 'Príď v uvedenom čase, ukáž objednávku v aplikácii a balíček si zober.'],
-        dobre: ['Väčšina balíčkov sa vyzdvihuje ku koncu dňa, keď podnik zatvára. Nie je to teda na rýchly obed cez deň, skôr na večeru alebo raňajky na druhý deň.',
+        dobre: ['Balíčky sa vyzdvihujú väčšinou večer, keď podnik zatvára. Nie sú teda na obed cez deň, skôr na večeru alebo raňajky na druhý deň.',
                 'Čo presne v balíčku bude, je často prekvapenie. Závisí od toho, čo podniku ostalo.',
                 'Balíčkov býva málo. Obľúbené podniky si ulož a aplikácia ti dá vedieť, keď niečo pribudne.',
-                'V aplikácii sú aj ďalšie ponuky (deals). Tie sú platené, cenu a podmienky vždy uvidíš ešte pred kúpou.',
+                'Zľavy z predplatného (napríklad 1+1) sú niečo iné ako balíčky: platia počas dňa, ale treba mať zaplatené predplatné. Podmienky a cenu uvidíš v aplikácii.',
                 'Zober si vlastnú tašku alebo krabičku.'],
         odkazy: [['Stránka Munch', 'https://munch.eco']],
     },
