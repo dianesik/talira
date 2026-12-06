@@ -210,6 +210,7 @@ document.getElementById('zrusit-forma').addEventListener('submit', async e => {
     btn.disabled = true;
     const { error } = await _supabase.rpc('zrusit_moj_ucet');
     if (error) { btn.disabled = false; toast('Účet sa nepodarilo zrušiť.'); return; }
+    try { localStorage.removeItem('talira_pref'); } catch (e) {}
     await _supabase.auth.signOut({ scope: 'local' });
     window.location.href = 'prihlasenie.html';
 });

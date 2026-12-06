@@ -10,6 +10,7 @@
     <script src="kategorie.js?v=13"></script>
     <script src="pas.js?v=4"></script>
     <script src="posuv.js?v=1"></script>
+    <script src="uvod.js?v=1"></script>
     <script src="ceny.js?v=1"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
@@ -1025,6 +1026,7 @@ async function nacitaj() {
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) })).concat(aktivneCashbacky());
 
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
+    nastaveniaWebu = nastavenia;
     vyplnPas(nastavenia);
     vyplnPozdrav();
     vyplnAkcie();
@@ -1041,9 +1043,11 @@ async function nacitaj() {
 // Obsah pásu nastavuje admin (Nastavenia → Bežiaci pás → Index), vykresľuje pas.js
 function vyplnPas(nastavenia) {
     const kupony = akcie.filter(a => a.kod).map(a => ({ id: a.id, text: `${a.eshop}: kód ${a.kod}${a.hodnota ? ' ' + a.hodnota : ''}` }));
-    // Zľavy: ak admin niektoré označil hviezdičkou (banner_index), ukážeme tie; inak najväčšie beauty zľavy
+    // Zľavy: podľa jej výberu (kategórie a značky); inak tie, ktoré admin označil hviezdičkou (banner_index);
+    // inak najväčšie beauty zľavy
     const oznacene = zlavy.filter(z => z.banner_index);
-    const doPasu = (oznacene.length ? oznacene : zlavy.filter(z => BEAUTY.includes(z._kat) && !jePanske(z)))
+    const osobne = maPreferencie() ? zlavy.filter(jeMoje) : [];
+    const doPasu = (osobne.length >= 3 ? osobne : oznacene.length ? oznacene : zlavy.filter(z => BEAUTY.includes(z._kat) && !jePanske(z)))
         .slice().sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
     const zl = doPasu.map(z => ({ id: z.id, text: `−${z.zlavnene_percento} % ${z.znacka || z.nazov.split(' ').slice(0, 3).join(' ')}` }));
     const pas = document.getElementById('pas');
@@ -1692,6 +1696,32 @@ async function nacitajPreferencie() {
     mojeZnacky = (b.data || []).map(r => lenSlova(r.znacka)).filter(z => z.trim());
 }
 
+const maPreferencie = () => mojeKategorie.size > 0 || mojeZnacky.length > 0;
+let nastaveniaWebu = {};
+
+// Výber si zapamätá aj prehliadač – vstupná stránka (odhlásená) podľa neho ukáže zľavy
+function ulozPrefLokalne() {
+    try { localStorage.setItem('talira_pref', JSON.stringify({ k: [...mojeKategorie], z: mojeZnacky.map(x => x.trim()) })); } catch (e) {}
+}
+
+// Po prihlásení: načítaj jej výber; ak ešte nič nevybrala a úvod nevidela, ukáž okno s výberom
+async function personalizuj(s) {
+    try { await nacitajPreferencie(); } catch (e) { return; }
+    ulozPrefLokalne();
+    if (maPreferencie()) { vyplnPas(nastaveniaWebu); vykresli(); return; }
+    const { data, error } = await _supabase.from('profiles').select('uvod_hotovy').eq('id', s.user.id).maybeSingle();
+    if (error || !data || data.uvod_hotovy || !window.TaliraUvod) return;   // bez migrácie 20261207 sa okno neukáže
+    TaliraUvod.spusti({ supabase: _supabase, pouzivatel: s.user.id, zlavy, kat: KAT, znameZnacky, poUlozeni: async vybrala => {
+        if (!vybrala) return;
+        try { await nacitajPreferencie(); } catch (e) { return; }
+        ulozPrefLokalne();
+        vyplnPas(nastaveniaWebu);
+        stav.zobrazene = NA_STRANU;
+        vykresli(true);
+        toast('Hotovo, zľavy pre teba sú navrchu');
+    } });
+}
+
 function nastavPreMna(zapnute, pomoc = '') {
     stav.preMna = zapnute;
     const btn = document.getElementById('pre-mna');
@@ -1784,6 +1814,7 @@ function filtrovane() {
         (!stav.cenaMin || Number(z.nova_cena) >= stav.cenaMin) &&
         (!stav.cenaMax || Number(z.nova_cena) <= stav.cenaMax));
     if (stav.zorad === 'dna') v = premiesajDna(v);
+    if (stav.zorad === 'dna' && !stav.preMna && maPreferencie()) v = v.filter(jeMoje).concat(v.filter(z => !jeMoje(z)));
     if (stav.zorad === 'zlava') v.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
     if (stav.zorad === 'nove') v.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     if (stav.zorad === 'lacne') v.sort((a, b) => (a.nova_cena || 0) - (b.nova_cena || 0));
@@ -1846,13 +1877,26 @@ function vykresli(posunNaVrch) {
     const bezFiltra = !stav.preMna && stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.cenaMin && !stav.cenaMax
         && stav.minZlava <= ZLAVA_MIN && stav.maxZlava >= ZLAVA_MAX && !stav.eshopFilter && !stav.pohlavie && !stav.velkost && !stav.ucel;
 
-    // Výber dňa: ak admin niektoré zľavy označil (hero_vyber), ukážeme tie v jeho poradí;
+    // Výber dňa: ak má vybrané kategórie/značky, 4 zľavy z jej výberu (z rôznych e-shopov);
+    // inak zľavy, ktoré označil admin (hero_vyber), v jeho poradí;
     // inak automaticky 4 dámske beauty produkty s veľkou zľavou z rôznych e-shopov.
     let vyber = [], heroPouzite = false;
     if (bezFiltra) {
         const hero = zlavy.filter(z => z.hero_vyber && z.obrazok_url)
             .sort((a, b) => (a.hero_poradie || 0) - (b.hero_poradie || 0)).slice(0, 4);
-        if (hero.length) {
+        const osobne = [];
+        if (maPreferencie()) {
+            const pocty = {};
+            for (const z of premiesajDna(zlavy.filter(z => jeMoje(z) && z.obrazok_url && (z.zlavnene_percento || 0) >= 40))) {
+                if ((pocty[z.eshop] || 0) >= 2) continue;
+                pocty[z.eshop] = (pocty[z.eshop] || 0) + 1;
+                osobne.push(z);
+                if (osobne.length === 4) break;
+            }
+        }
+        if (osobne.length === 4) {
+            vyber = osobne;
+        } else if (hero.length) {
             vyber = hero;
             heroPouzite = true;
         } else {
@@ -2119,7 +2163,7 @@ document.getElementById('ai-ulozene-zoznam').addEventListener('click', async e =
 
 // Srdiečka ukážeme len prihlásenej (body.prihlasena), wishlist načítame až keď sú zľavy aj session
 TaliraUcet.relacia.then(s => { prihlasena = !!s; document.body.classList.toggle('prihlasena', prihlasena); });
-Promise.all([nacitaj(), TaliraUcet.relacia]).then(([, s]) => { if (s) { nacitajWishlist(); nacitajAiZoznam(); } });
+Promise.all([nacitaj(), TaliraUcet.relacia]).then(([, s]) => { if (s) { nacitajWishlist(); nacitajAiZoznam(); personalizuj(s); } });
 </script>
 </body>
 </html>

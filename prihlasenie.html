@@ -6,6 +6,7 @@
     <meta name="description" content="Talira – zľavy od 40 % zo slovenských e-shopov na jednom mieste.">
     <title>Talira | Zľavy, ktoré by ti inak unikli</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+    <script src="kategorie.js?v=13"></script>
     <script src="pas.js?v=4"></script>
     <script src="ceny.js?v=1"></script>
     <script src="ucet.js?v=2"></script>
@@ -931,14 +932,26 @@ async function nacitajData() {
     const akt = (aktivne.data || []).filter(z => z.produkt && z.nova_cena && !jePanske(z));
     const arch = (archiv.data || []).filter(z => z.produkt && z.nova_cena && z.zlavnene_percento && !jePanske(z));
 
-    vyplnBalicek(akt.length >= 3 ? akt : arch);
-    // Vstupný pás = skončené zľavy (bod 1). Ak admin niektoré označil hviezdičkou, ukážeme tie.
+    // Ak sa už na tomto zariadení prihlásila a vybrala si kategórie/značky, ukážeme najprv tie
+    const moje = pole => { const m = mojeZlavy(pole); return m.length >= 3 ? m : null; };
+    vyplnBalicek(akt.length >= 3 ? (moje(akt) || akt) : (moje(arch) || arch));
+    // Vstupný pás = skončené zľavy (bod 1). Podľa jej výberu; inak tie, ktoré admin označil hviezdičkou.
     const oznacene = arch.filter(z => z.banner_entry);
-    vyplnPas(oznacene.length ? oznacene : arch, nastavenia);
+    vyplnPas(moje(arch) || (oznacene.length ? oznacene : arch), nastavenia);
     vyplnArchiv(arch);
     if (pocetZliav.count) pocitadlo('cislo-zlavy', pocetZliav.count);
     if (pocetEshopov) pocitadlo('cislo-eshopy', pocetEshopov);
     if (pocetZliav.count) document.getElementById('nadstitok-text').textContent = `Práve teraz ${pocetZliav.count} zliav`;
+}
+
+// Výber kategórií a značiek, ktorý si prehliadač zapamätal pri poslednom prihlásení (index.html)
+function mojeZlavy(zoznam) {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem('talira_pref') || 'null'); } catch (e) {}
+    if (!p || !window.TaliraKategorie || (!(p.k || []).length && !(p.z || []).length)) return [];
+    const kat = new Set(p.k || []), znacky = (p.z || []).filter(Boolean);
+    const slova = s => ` ${String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+    return zoznam.filter(z => kat.has(TaliraKategorie.hlavna(z.kategoria)) || znacky.some(zn => slova(z.produkt).includes(` ${zn} `)));
 }
 
 // Balíček kariet v hero – vyberie 3 rôzne e-shopy, karty sa striedajú
