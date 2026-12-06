@@ -428,6 +428,20 @@
         .tipy { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--medzera-mriezky); }
         .tip { display: flex; flex-direction: column; gap: 8px; padding: 20px 20px 18px; border: 1px solid var(--farba-hairline); border-radius: var(--radius-karta); text-decoration: none; background: #fff; transition: border-color .2s, box-shadow .2s, transform .2s;
                font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+        /* Hlavička karty vo farbe služby s jej logom */
+        .tip { padding-top: 0; overflow: hidden; }
+        .tip-hlava { display: flex; align-items: center; justify-content: center; height: 84px; margin: 0 -20px 12px; overflow: hidden; background: var(--hlava, #000); }
+        .tip-hlava img { display: block; height: 100%; width: auto; max-width: none; }
+        .tip-hlava--tt { background: url(tip-tastetown-bg.png) center / 100% 100% no-repeat; }
+        .tip-hlava--tt img { height: 68%; }
+        .tip-hlava--mu { --hlava: #1DB954; }
+        .tip-hlava--mu img { height: 150%; }
+        .tip-hlava--vi { --hlava: #037883; }
+        .tip-hlava--vi img { height: 95%; }
+        .tip-hlava--ma { --hlava: #D80978; }
+        .tip-hlava--ma img { height: 92%; -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
+        .tip-hlava--cb { --hlava: #182B4B; }
+        .tip-hlava--cb img { height: 130%; }
         .tip-uvod { margin: 0 0 18px; line-height: 1.55; }
         .tip-body { margin: 0 0 18px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.93em; line-height: 1.5; }
         .detail .kroky { margin-bottom: 18px; }
@@ -790,30 +804,35 @@
         <p class="usetri-popis">Tipy mimo e-shopov, ktoré sa oplatí poznať.</p>
         <div class="tipy">
             <button type="button" class="tip" onclick="otvorTip('tastetown')">
+                <span class="tip-hlava tip-hlava--tt" aria-hidden="true"><img src="tip-tastetown-pin.png" alt="" loading="lazy"></span>
                 <span class="tip-stitok">Jedlo a káva</span>
                 <strong class="tip-nazov">TasteTown</strong>
                 <span class="tip-text">Zľavy v kaviarňach, reštauráciách a baroch, napríklad 1+1 alebo −50 %. Zatiaľ v Bratislave, Česku a Poľsku. S naším kódom máš prvý mesiac zadarmo.</span>
                 <span class="tip-odkaz">Ako na to →</span>
             </button>
             <button type="button" class="tip" onclick="otvorTip('munch')">
+                <span class="tip-hlava tip-hlava--mu" aria-hidden="true"><img src="tip-munch.png" alt="" loading="lazy"></span>
                 <span class="tip-stitok">Jedlo</span>
                 <strong class="tip-nazov">Munch</strong>
                 <span class="tip-text">Nepredané jedlo z pekární a reštaurácií za polovicu, vyzdvihuje sa väčšinou večer. A s predplatným aj zľavy ako 1+1 počas dňa.</span>
                 <span class="tip-odkaz">Ako na to →</span>
             </button>
             <button type="button" class="tip" onclick="otvorTip('vinted')">
+                <span class="tip-hlava tip-hlava--vi" aria-hidden="true"><img src="tip-vinted.webp" alt="" loading="lazy"></span>
                 <span class="tip-stitok">Oblečenie</span>
                 <strong class="tip-nazov">Vinted</strong>
                 <span class="tip-text">Oblečenie, topánky a doplnky z druhej ruky, často aj nové s visačkou. A čo nenosíš, predáš. Poštovné platí kupujúci.</span>
                 <span class="tip-odkaz">Ako na to →</span>
             </button>
             <button type="button" class="tip" onclick="otvorTip('magenta')">
+                <span class="tip-hlava tip-hlava--ma" aria-hidden="true"><img src="tip-magenta.webp" alt="" loading="lazy"></span>
                 <span class="tip-stitok">Pre zákazníkov Telekomu</span>
                 <strong class="tip-nazov">Magenta Moments</strong>
                 <span class="tip-text">V aplikácii Telekom rozdávajú kupóny za 5 € a 10 €, zľavy u partnerov aj darčeky zadarmo. Stačí byť zákazníkom Telekomu.</span>
                 <span class="tip-odkaz">Ako na to →</span>
             </button>
             <button type="button" class="tip" onclick="otvorTip('cashback')">
+                <span class="tip-hlava tip-hlava--cb" aria-hidden="true"><img src="tip-tipli.png" alt="" loading="lazy"></span>
                 <span class="tip-stitok">Pri každom nákupe</span>
                 <strong class="tip-nazov">Cashbackové portály</strong>
                 <span class="tip-text">Refundo alebo Tipli ti vrátia pár percent z nákupu v e-shope, keď doň prejdeš cez ne. Dá sa to kombinovať so zľavami z Taliry.</span>
