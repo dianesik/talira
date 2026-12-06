@@ -314,9 +314,9 @@
         /* Pečiatka „Skončilo" – rovnaká ako v archíve */
         .peciatka {
             position: absolute; left: 50%; top: 42%; z-index: 3; transform: translate(-50%, -50%) rotate(-12deg);
-            font-family: var(--font-ui); font-weight: 800; text-transform: uppercase; color: var(--farba-akcent); text-align: center;
-            border: 3px solid var(--farba-akcent); border-radius: 10px; padding: 8px 14px 7px; background: rgba(255,255,255,.86);
-            box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px var(--farba-akcent); letter-spacing: .08em; line-height: 1; white-space: nowrap; font-size: 0.9rem;
+            font-family: var(--font-ui); font-weight: 800; text-transform: uppercase; color: #fff; text-align: center;
+            border-radius: 0; padding: 9px 15px 8px; background: #000;
+            box-shadow: 0 6px 18px rgba(0,0,0,.14); letter-spacing: .08em; line-height: 1; white-space: nowrap; font-size: 0.9rem;
         }
         .peciatka b { display: block; font-weight: 800; }
         .peciatka small { display: block; font-size: 0.58em; font-weight: 600; letter-spacing: .16em; margin-top: 5px; }
@@ -1031,7 +1031,7 @@ function vyplnArchiv(zoznam) {
     mriezka.innerHTML = zobraz.map(z => `
         <div class="karta">
             ${obrazok(z, 'karta-obrazok')}
-            <span class="peciatka"><b>Skončilo</b><small>−${esc(z.zlavnene_percento)} %</small></span>
+            <span class="peciatka"><b>Skončilo</b></span>
             <div class="karta-eshop">${esc(z.eshop)}</div>
             <div class="karta-nazov">${esc(z.produkt)}</div>
             <div class="karta-ceny"><span class="karta-nova">${cena(z.nova_cena)}</span><span class="karta-stara">${cena(z.povodna_cena)}</span></div>

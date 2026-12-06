@@ -128,7 +128,7 @@
         .peciatka {
             position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%) rotate(-12deg);
             font-family: var(--font-ui); font-weight: 800; text-transform: uppercase; color: #000; text-align: center;
-            border-radius: 10px; padding: 10px 15px 9px; background: var(--farba-akcent);
+            border-radius: 0; padding: 10px 16px 9px; background: #000; color: #fff;
             box-shadow: 0 6px 18px rgba(0,0,0,.14); letter-spacing: .01em; line-height: 1; white-space: nowrap;
             pointer-events: none;
         }
@@ -466,9 +466,8 @@ function logo(eshop) {
     const url = loga[String(eshop || '').toLowerCase()];
     return url ? `<img class="eshop-logo" src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
 }
-function peciatka(percento, datum) {
-    const riadok = [percento ? `−${percento} %` : '', datum].filter(Boolean).join(' · ');
-    return `<span class="peciatka"><b>Skončilo</b>${riadok ? `<small>${esc(riadok)}</small>` : ''}</span>`;
+function peciatka() {
+    return '<span class="peciatka"><b>Skončilo</b></span>';
 }
 function pocitadlo(id, cielove, format = n => String(n)) {
     const el = document.getElementById(id);
@@ -613,7 +612,7 @@ function listok(a) {
             <span class="listok-nazov">${esc(a.nazov_akcie)}</span>
             <span class="listok-spodok">${a.kod ? `Kód ${esc(a.kod)} už neplatí` : 'Akcia už neplatí'}</span>
         </span>
-        <span class="listok-ustrizok"><span class="peciatka"><b>${esc(a.hodnota || 'Skončilo')}</b><small>${esc([a.hodnota ? 'skončilo' : '', datumKonca(a)].filter(Boolean).join(' · ') || 'už neplatí')}</small></span></span>
+        <span class="listok-ustrizok"><span class="peciatka"><b>Skončilo</b></span></span>
     </button>`;
 }
 
@@ -665,7 +664,6 @@ function otvorDetail(id) {
     const koniec = datumKonca(z);
     otvorOkno(`
         <div class="detail-foto">
-            ${peciatka(z.zlavnene_percento, koniec)}
             ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" alt="${esc(z.produkt)}" onerror="this.remove()">` : ''}
         </div>
         <div class="detail-telo">

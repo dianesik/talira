@@ -414,8 +414,8 @@
         /* Odkaz do archívu – „pečiatka" ako v archíve */
         .archiv-pas { display: flex; align-items: center; gap: 22px 28px; flex-wrap: wrap; margin: 56px 0 0; padding: 26px 30px; border-radius: var(--radius-karta); border: 1px solid var(--farba-hairline); text-decoration: none; transition: border-color .2s, box-shadow .2s; }
         .archiv-pas:hover { border-color: #000; box-shadow: 0 10px 26px rgba(0,0,0,.06); }
-        .archiv-pas-peciatka { flex-shrink: 0; font-family: var(--font-ui); font-weight: 800; font-size: 1.05em; letter-spacing: .01em; line-height: 1; text-transform: uppercase; color: #000;
-            background: var(--farba-akcent); border-radius: 10px; padding: 14px 18px 13px; transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+        .archiv-pas-peciatka { flex-shrink: 0; font-family: var(--font-ui); font-weight: 800; font-size: 1.05em; letter-spacing: .01em; line-height: 1; text-transform: uppercase; color: #fff;
+            background: #000; border-radius: 0; padding: 14px 18px 13px; transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
         .archiv-pas:hover .archiv-pas-peciatka { transform: rotate(-3deg) scale(1.04); }
         .archiv-pas-text { flex: 1 1 280px; margin: 0; font-size: 1.05em; }
         .archiv-pas-text strong { font-weight: 600; }
@@ -426,7 +426,14 @@
         .usetri { margin-top: 64px; }
         .usetri-popis { margin: -8px 0 20px; color: var(--farba-textu-jemny); }
         .tipy { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--medzera-mriezky); }
-        .tip { display: flex; flex-direction: column; gap: 8px; padding: 20px 20px 18px; border: 1px solid var(--farba-hairline); border-radius: var(--radius-karta); text-decoration: none; background: #fff; transition: border-color .2s, box-shadow .2s, transform .2s; }
+        .tip { display: flex; flex-direction: column; gap: 8px; padding: 20px 20px 18px; border: 1px solid var(--farba-hairline); border-radius: var(--radius-karta); text-decoration: none; background: #fff; transition: border-color .2s, box-shadow .2s, transform .2s;
+               font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+        .tip-uvod { margin: 0 0 18px; line-height: 1.55; }
+        .tip-body { margin: 0 0 18px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.93em; line-height: 1.5; }
+        .detail .kroky { margin-bottom: 18px; }
+        .detail .detail-kupon { margin-bottom: 18px; }
+        .tip-tlacidla { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+        .detail .tip-tlacidla .btn-tmave { flex: 1 1 160px; width: auto; }
         .tip:hover { border-color: #000; box-shadow: 0 10px 26px rgba(0,0,0,.06); transform: translateY(-2px); }
         .tip-stitok { font-family: var(--font-ui); font-size: 0.6em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); }
         .tip-nazov { font-family: var(--font-ui); font-weight: 600; font-size: 1.02em; letter-spacing: -0.01em; }
@@ -782,36 +789,36 @@
         <div class="sekcia-hlava"><h2>Ako inak <span class="kurziva">ušetriť</span></h2></div>
         <p class="usetri-popis">Tipy mimo e-shopov, ktoré sa oplatí poznať.</p>
         <div class="tipy">
-            <a class="tip" href="https://apps.apple.com/app/id6504561628" target="_blank" rel="noopener">
+            <button type="button" class="tip" onclick="otvorTip('tastetown')">
                 <span class="tip-stitok">Jedlo a káva</span>
                 <strong class="tip-nazov">TasteTown</strong>
-                <span class="tip-text">Aplikácia so zľavami v kaviarňach, reštauráciách a baroch, napríklad 1+1 alebo −50 %. Platí sa mesačné predplatné, zatiaľ najmä v Bratislave.</span>
-                <span class="tip-odkaz">Otvoriť v App Store ↗︎</span>
-            </a>
-            <a class="tip" href="https://www.toogoodtogo.com/sk" target="_blank" rel="noopener">
+                <span class="tip-text">Zľavy v kaviarňach, reštauráciách a baroch, napríklad 1+1 alebo −50 %. Zatiaľ v Bratislave, Česku a Poľsku. S naším kódom máš prvý mesiac zadarmo.</span>
+                <span class="tip-odkaz">Ako na to →</span>
+            </button>
+            <button type="button" class="tip" onclick="otvorTip('munch')">
                 <span class="tip-stitok">Jedlo</span>
-                <strong class="tip-nazov">Too Good To Go</strong>
-                <span class="tip-text">Jedlo z pekární, reštaurácií a obchodov, ktoré by inak skončilo v koši, za zlomok ceny. Vyzdvihneš si ho v určenom čase.</span>
-                <span class="tip-odkaz">Na stránku ↗︎</span>
-            </a>
-            <a class="tip" href="https://www.vinted.sk" target="_blank" rel="noopener">
+                <strong class="tip-nazov">Munch</strong>
+                <span class="tip-text">Jedlo, ktoré reštaurácie, pekárne a obchody nestihli predať, za zlomok ceny. Vyzdvihuje sa väčšinou na konci dňa.</span>
+                <span class="tip-odkaz">Ako na to →</span>
+            </button>
+            <button type="button" class="tip" onclick="otvorTip('vinted')">
                 <span class="tip-stitok">Oblečenie</span>
                 <strong class="tip-nazov">Vinted</strong>
-                <span class="tip-text">Oblečenie, topánky a doplnky z druhej ruky, často aj nové s visačkou. Čo nenosíš, môžeš tam predať.</span>
-                <span class="tip-odkaz">Na stránku ↗︎</span>
-            </a>
-            <a class="tip" href="https://www.telekom.sk" target="_blank" rel="noopener">
+                <span class="tip-text">Oblečenie, topánky a doplnky z druhej ruky, často aj nové s visačkou. A čo nenosíš, predáš. Poštovné platí kupujúci.</span>
+                <span class="tip-odkaz">Ako na to →</span>
+            </button>
+            <button type="button" class="tip" onclick="otvorTip('magenta')">
                 <span class="tip-stitok">Pre zákazníkov Telekomu</span>
                 <strong class="tip-nazov">Magenta Moments</strong>
-                <span class="tip-text">Vernostný program v aplikácii Telekom: zľavy u partnerov, darčeky, súťaže a dáta navyše. Stačí byť zákazníkom Telekomu.</span>
-                <span class="tip-odkaz">Na stránku ↗︎</span>
-            </a>
-            <a class="tip" href="https://www.refundo.sk" target="_blank" rel="noopener">
+                <span class="tip-text">V aplikácii Telekom rozdávajú kupóny za 5 € a 10 €, zľavy u partnerov aj darčeky zadarmo. Stačí byť zákazníkom Telekomu.</span>
+                <span class="tip-odkaz">Ako na to →</span>
+            </button>
+            <button type="button" class="tip" onclick="otvorTip('cashback')">
                 <span class="tip-stitok">Pri každom nákupe</span>
                 <strong class="tip-nazov">Cashbackové portály</strong>
                 <span class="tip-text">Refundo alebo Tipli ti vrátia pár percent z nákupu v e-shope, keď doň prejdeš cez ne. Dá sa to kombinovať so zľavami z Taliry.</span>
-                <span class="tip-odkaz">Refundo ↗︎</span>
-            </a>
+                <span class="tip-odkaz">Ako na to →</span>
+            </button>
         </div>
     </section>
 
@@ -1130,6 +1137,98 @@ function listok(a) {
 }
 
 // Návod k akcii – kroky podľa toho, či je to kód, a poznámky z adminu (stĺpec info)
+// ============ AKO INAK UŠETRIŤ – návody v okne ============
+const TIPY = {
+    tastetown: {
+        stitok: 'Jedlo a káva', nazov: 'TasteTown',
+        uvod: 'TasteTown je aplikácia, v ktorej kaviarne, reštaurácie a bary dávajú zľavy (v aplikácii sa volajú „deals“). Napríklad druhá káva zadarmo, jedlo za polovicu alebo drink k obedu. Na Slovensku zatiaľ funguje len v Bratislave, ďalej v Česku (Praha, Brno, Ostrava) a v Poľsku (Varšava, Krakov). Oplatí sa, ak bývaš v Bratislave alebo keď cestuješ.',
+        kod: '5WN9ET', kodText: 'Zadaj ho pri registrácii a prvý mesiac máš zadarmo.',
+        kroky: ['Stiahni si aplikáciu TasteTown z App Store alebo Google Play.',
+                'Zaregistruj sa. Keď sa aplikácia opýta na kód, zadaj <b>5WN9ET</b>. Prvý mesiac máš zadarmo.',
+                'Na mapke si nájdi podnik, kam chceš ísť, a pozri si jeho zľavu. Pri každej je napísané, v aké dni a hodiny platí.',
+                'Príď do podniku v čase, keď zľava platí. Pri objednávaní povedz, že máš TasteTown, a ukáž zľavu v aplikácii. Obsluha ti vysvetlí, čo si v rámci nej môžeš objednať.',
+                'Po využití zľavu v aplikácii potvrď (odškrtni), aby sa zaznamenala.'],
+        dobre: ['Po bezplatnom mesiaci sa platí predplatné, približne 6 € mesačne (ročné vychádza lacnejšie). Presnú cenu uvidíš v aplikácii.',
+                'Ak nechceš pokračovať, zruš predplatné ešte pred koncom bezplatného mesiaca.',
+                'Zliav na jeden deň býva v podniku obmedzený počet, preto sa oplatí ísť skôr.'],
+        odkazy: [['App Store', 'https://apps.apple.com/sk/app/tastetown/id6504561628'], ['Google Play', 'https://play.google.com/store/search?q=TasteTown&c=apps']],
+    },
+    munch: {
+        stitok: 'Jedlo', nazov: 'Munch',
+        uvod: 'Munch zachraňuje jedlo, ktoré reštaurácie, pekárne, cukrárne a obchody nestihli predať. Kúpiš ho zvyčajne o 50 až 70 % lacnejšie. Funguje najmä v Bratislave a okolí.',
+        kroky: ['Stiahni si aplikáciu Munch z App Store alebo Google Play a zaregistruj sa.',
+                'Na mape alebo v zozname si nájdi podnik vo svojom okolí. Pri každom vidíš cenu, čo približne dostaneš a v akom čase si to vyzdvihneš.',
+                'Balíček si rezervuj a zaplať priamo v aplikácii.',
+                'Príď v uvedenom čase, ukáž objednávku v aplikácii a balíček si zober.'],
+        dobre: ['Väčšina balíčkov sa vyzdvihuje ku koncu dňa, keď podnik zatvára. Nie je to teda na rýchly obed cez deň, skôr na večeru alebo raňajky na druhý deň.',
+                'Čo presne v balíčku bude, je často prekvapenie. Závisí od toho, čo podniku ostalo.',
+                'Balíčkov býva málo. Obľúbené podniky si ulož a aplikácia ti dá vedieť, keď niečo pribudne.',
+                'V aplikácii sú aj ďalšie ponuky (deals). Tie sú platené, cenu a podmienky vždy uvidíš ešte pred kúpou.',
+                'Zober si vlastnú tašku alebo krabičku.'],
+        odkazy: [['Stránka Munch', 'https://munch.eco']],
+    },
+    vinted: {
+        stitok: 'Oblečenie', nazov: 'Vinted',
+        uvod: 'Vinted je bazár na oblečenie, topánky, doplnky aj kozmetiku. Kupovať aj predávať sa dá z mobilu, a ten, kto predáva, neplatí žiadne poplatky.',
+        nadpisKrokov: 'Ako predať vec, ktorú nenosíš',
+        kroky: ['Stiahni si aplikáciu Vinted (alebo otvor vinted.sk) a vytvor si účet.',
+                'Vec odfoť pri dennom svetle na jednoduchom pozadí, z viacerých strán. Odfoť aj visačku a prípadné chybičky, ušetrí ti to otázky.',
+                'Klikni na Predať, pridaj fotky a vyplň názov, značku, veľkosť, stav a cenu. Pomôže pozrieť, za koľko sa predávajú podobné veci.',
+                'Keď niekto vec kúpi, Vinted ti pošle štítok alebo kód na odoslanie. Balík zabaľ a odnes na výdajné miesto prepravcu, ktorého si vybral kupujúci.',
+                'Keď kupujúci balík prevezme a potvrdí, že je v poriadku, peniaze prídu do tvojej peňaženky vo Vinted. Odtiaľ si ich pošleš na bankový účet.'],
+        dobre: ['<b>Poštovné platí kupujúci, nie ty.</b> Pripočíta sa mu pri kúpe spolu s malým poplatkom za ochranu kupujúceho.',
+                'Keď kupuješ, plať vždy cez tlačidlo Kúpiť priamo vo Vinted. Pri platbe mimo aplikácie (napríklad prevodom) nie si chránená.',
+                'Ak ti príde niečo iné, než bolo v inzeráte, nahlás to do 2 dní. Kým to nepotvrdíš, peniaze predávajúci nedostane.',
+                'Keď predávaš, balík si pred odoslaním odfoť.'],
+        odkazy: [['Vinted.sk', 'https://www.vinted.sk']],
+    },
+    magenta: {
+        stitok: 'Pre zákazníkov Telekomu', nazov: 'Magenta Moments',
+        uvod: 'Magenta Moments je vernostný program Telekomu. Ak máš od Telekomu paušál, internet alebo televíziu, je pre teba zadarmo. Stačí si občas otvoriť aplikáciu Telekom.',
+        nadpisVyhod: 'Čo tam rozdávajú',
+        vyhody: ['Zľavové kupóny v hodnote 5 € alebo 10 € do obchodov partnerov.',
+                 'Veci zadarmo, ktoré si vyzdvihneš na predajni Telekomu. Naposledy to boli napríklad vykrajovačky na pečenie alebo čiapky.',
+                 'Zľavy u partnerov, súťaže o elektroniku a v aplikácii aj darčekové karty.'],
+        kroky: ['Stiahni si aplikáciu Telekom a prihlás sa svojím Telekom účtom.',
+                'Otvor sekciu Magenta Moments a pozri si aktuálne ponuky. Pri každej je napísané, čo dostaneš a dokedy platí.',
+                'Ponuku, ktorá sa ti páči, aktivuj. Kupón potom použiješ u partnera, darček si vyzdvihneš na predajni Telekomu (ukážeš ho v aplikácii).',
+                'Do súťaží sa zapojíš cez ikonku srdiečka.'],
+        dobre: ['Ponuky sa menia často a darčekov býva obmedzený počet. Oplatí sa pozrieť do aplikácie aspoň raz za týždeň.',
+                'Najviac darčekov býva pred Vianocami.'],
+        odkazy: [['Stránka Telekomu', 'https://www.telekom.sk']],
+    },
+    cashback: {
+        stitok: 'Pri každom nákupe', nazov: 'Cashbackové portály',
+        uvod: 'Cashbackový portál ti vráti časť peňazí z nákupu v e-shope, zvyčajne 1 až 10 %. Funguje to tak, že do e-shopu prejdeš cez odkaz portálu. Peniaze sa ti zbierajú na účte portálu a keď ich máš dosť, pošleš si ich do banky.',
+        kroky: ['Zaregistruj sa na Refundo alebo Tipli. Je to zadarmo.',
+                'Pred nákupom si e-shop nájdi na portáli a klikni na odkaz do e-shopu. Pohodlnejšie je nainštalovať si ich doplnok do prehliadača, ktorý ti to pripomenie sám.',
+                'Nakúp ako zvyčajne. Môžeš použiť aj zľavu alebo kód z Taliry.',
+                'Cashback sa ti o pár dní ukáže ako čakajúci. Potvrdí sa, keď uplynie lehota na vrátenie tovaru, čo môže trvať aj niekoľko týždňov.',
+                'Keď nazbieraš minimálnu sumu, pošleš si peniaze na účet.'],
+        dobre: ['Ak tovar vrátiš, cashback za neho prepadne.',
+                'Niektoré zľavové kódy z iných stránok môžu cashback zrušiť. Podmienky sú pri každom e-shope na portáli.'],
+        odkazy: [['Refundo', 'https://www.refundo.sk'], ['Tipli', 'https://www.tipli.sk']],
+    },
+};
+function otvorTip(id) {
+    const t = TIPY[id];
+    if (!t) return;
+    const zoznam = p => `<ul class="tip-body">${p.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    otvorOkno(`
+        <div class="detail-telo">
+            <div class="detail-cesta">${esc(t.stitok)}</div>
+            <h2>${esc(t.nazov)}</h2>
+            <p class="tip-uvod">${t.uvod}</p>
+            ${t.kod ? `<div class="detail-kupon"><span>Kód od Taliry</span><span class="kod" role="button" tabindex="0" data-kod="${esc(t.kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(t.kod)}</span><span>${esc(t.kodText)}</span></div>` : ''}
+            ${t.vyhody ? `<div class="detail-nadpis-maly">${esc(t.nadpisVyhod)}</div>${zoznam(t.vyhody)}` : ''}
+            <div class="detail-nadpis-maly">${esc(t.nadpisKrokov || 'Ako na to')}</div>
+            <ol class="kroky">${t.kroky.map(k => `<li><span>${k}</span></li>`).join('')}</ol>
+            <div class="detail-nadpis-maly">Dobré vedieť</div>
+            ${zoznam(t.dobre)}
+            <div class="tip-tlacidla">${t.odkazy.map(([n, u]) => `<a class="btn-tmave" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗︎</a>`).join('')}</div>
+        </div>`, true);
+}
+
 function otvorAkciu(id) {
     const a = akcie.find(x => x.id === id);
     if (!a) return;
