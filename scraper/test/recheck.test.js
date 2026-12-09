@@ -103,3 +103,17 @@ test('sync: poistka proti hromadnému vypnutiu a bez samovoľného zapínania', 
   assert.equal(smieAktualizovat({ je_aktivna: false }, { obnov: true }), true);
   assert.equal(smieAktualizovat({ je_aktivna: true }), true);
 });
+
+test('parseProduktJsonLd: Sport Vision / A3 Sport — všetky veľkosti vypredané = nedostupné, jedna skladom = dostupné', async () => {
+  const { parseProduktJsonLd } = await import('../src/recheck.js');
+  const vsetkoVypredane = parseProduktJsonLd(ld({ '@type': 'Product', offers: [
+    { availability: 'https://schema.org/OutOfStock', price: '119' },
+    { availability: 'https://schema.org/OutOfStock', price: '119' },
+  ] }));
+  assert.deepEqual(vsetkoVypredane, { dostupne: false, cena: 119 });
+  const jednaSkladom = parseProduktJsonLd(ld({ '@type': 'Product', offers: [
+    { availability: 'https://schema.org/OutOfStock', price: '119' },
+    { availability: 'https://schema.org/InStock', price: '119' },
+  ] }));
+  assert.equal(jednaSkladom.dostupne, true);
+});

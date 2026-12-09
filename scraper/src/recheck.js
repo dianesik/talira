@@ -6,7 +6,7 @@
 //   cena sa zmenila, zľava stále ≥ MIN_ZLAVA_PERC     → aktualizuje cenu a percento
 //   inak                                              → bez zmeny
 //
-// Spustenie:  node src/recheck.js --eshop Notino|Alza|vsetky [--dry-run] [--limit 20]
+// Spustenie:  node src/recheck.js --eshop Notino|Alza|Teta Drogéria|A3 Sport|Sport Vision|Vivantis|vsetky [--dry-run] [--limit 20]
 //             npm run recheck / npm run recheck:dry
 //
 // Poistka: ak sa nepodarí prečítať viac ako 30 % stránok (výpadok webu, zmena vzhľadu) alebo by sa
@@ -200,7 +200,7 @@ async function kontrolujAlza(zlavy, log) {
 const spi = ms => new Promise(r => setTimeout(r, ms));
 
 // Teta: server-side HTML, stačí obyčajný HTTPS fetch. 404/410 = produkt zmizol (stiahnuť).
-async function kontrolujTeta(zlavy, log) {
+async function kontrolujHttpJsonLd(zlavy, log, pauzaMs = 1000) {
   const vysledky = new Map();
   for (const z of zlavy) {
     try {
@@ -212,10 +212,14 @@ async function kontrolujTeta(zlavy, log) {
       log(`    chyba ${z.odkaz_url}: ${e.message}`);
       vysledky.set(z.id, { dostupne: null, cena: null });
     }
-    await spi(1000);
+    await spi(pauzaMs);
   }
   return vysledky;
 }
+
+const kontrolujTeta = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
+// A3 Sport a Sport Vision: rovnaký Product JSON-LD (ponuka na každú veľkosť; dostupné = aspoň jedna veľkosť skladom)
+const kontrolujSport = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1200);
 
 // Vivantis: Playwright (headless), JSON-LD ponuky variantov. Zľavy s kupónom/odtieňmi sa kontrolujú len na dostupnosť.
 async function kontrolujVivantis(zlavy, log) {
@@ -257,7 +261,7 @@ async function kontrolujVivantis(zlavy, log) {
   return vysledky;
 }
 
-const KONTROLORI = { Notino: kontrolujNotino, Alza: kontrolujAlza, 'Teta Drogéria': kontrolujTeta, Vivantis: kontrolujVivantis };
+const KONTROLORI = { Notino: kontrolujNotino, Alza: kontrolujAlza, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
