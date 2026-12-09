@@ -505,6 +505,16 @@
         .detail-cashback:hover { border-style: solid; }
         .detail-cashback .ako-na-to { font-family: var(--font-ui); font-size: 0.72em; font-weight: 700; white-space: nowrap; }
         .listok-cashback { margin-left: 2px; padding: 3px 6px; border-radius: 5px; background: var(--farba-limetka); color: #000; letter-spacing: .04em; }
+        .bazar-kategorie { border-top: 1px solid var(--farba-hairline); margin-bottom: 18px; }
+        .bazar-kategorie details { border-bottom: 1px solid var(--farba-hairline); }
+        .bazar-kategorie summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; font-size: 0.92em; }
+        .bazar-kategorie summary::-webkit-details-marker { display: none; }
+        .bazar-kategorie summary .pocet { font-family: var(--font-ui); font-size: 0.72em; color: var(--farba-textu-jemny); }
+        .bazar-kategorie summary .pocet::after { content: '+'; display: inline-block; width: 14px; margin-left: 8px; text-align: center; font-size: 1.3em; color: var(--farba-textu); }
+        .bazar-kategorie details[open] summary .pocet::after { content: '–'; }
+        .bazar-kategorie summary:hover span:first-child { color: var(--farba-akcent); }
+        .bazar-odkazy { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 14px; }
+        .bazar-odkazy .chip { text-decoration: none; color: inherit; font-size: 0.66em; padding: 6px 11px; white-space: normal; }
         .cashback-produkty { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--farba-hairline); }
         .cashback-produkty li { border-bottom: 1px solid var(--farba-hairline); }
         .cashback-produkty button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; background: none; border: none; cursor: pointer; text-align: left; font: inherit; font-size: 0.9em; color: inherit; }
@@ -1013,6 +1023,22 @@ const CASHBACKY = [
               'Napíš k nemu recenziu a odfoť ju. Meno pri recenzii sa musí zhodovať s menom pri registrácii.',
               'Zaregistruj nákup aj s fotkou recenzie do 31. 1. 2027. Peniaze prídu na bankový účet.'] },
 ];
+// ---------------------------------------------------------------
+// NAY BAZÁR – podkategórie NAY, v ktorých sú bazárové kusy (rozbalené, zánovné, s kozmetickou chybou,
+// s miernym poškodením). Odkaz otvorí výpis rovno s filtrom stavu tovaru: /<podkategoria>/filter/v:-7:4:3:5:6
+// (na hlavných kategóriách NAY filter nefunguje). Zoznam overený na nay.sk 10. 12. 2026, zobrazí sa v akcii NAY Bazár.
+// ---------------------------------------------------------------
+const NAY_BAZAR_FILTER = '/filter/v:-7:4:3:5:6';
+const NAY_BAZAR = [["Veľké spotrebiče",[["Práčky","pracky"],["Sušičky","susicky"],["Umývačky riadu","umyvacky-riadu"],["Chladničky","chladnicky"],["Mrazničky","mraznicky"],["Vitríny a vínotéky","vitriny-a-vinoteky"],["Sporáky","sporaky"],["Digestory","digestory"],["Mikrovlnné rúry","mikrovlnne-rury"],["Varné dosky","varne-dosky"],["Vstavané rúry","vstavane-rury"],["Zostavy veľkých spotrebičov","zostavy-velkych-spotrebicov"],["Klimatizácie","klimatizacie"],["Bojlery","bojlery"],["Gastro vybavenie","gastro-vybavenie"],["Vstavané práčky","vstavane-pracky"],["Vstavané umývačky riadu","vstavane-umyvacky"],["Vstavané chladničky","vstavane-chladnicky"],["Vstavané mrazničky","vstavane-mraznicky"],["Vstavané vitríny a vínotéky","vstavane-vitriny-a-vinoteky"],["Vstavané digestory","vstavane-digestory"],["Vstavané mikrovlnné rúry","vstavane-mikrovlnne-rury"],["Vstavané a ohrevné zásuvky","vstavane-a-ohrevne-zasuvky"]]],["Malé spotrebiče",[["Varenie na cestách","varenie-na-cestach"],["Automatické kávovary","automaticke-kavovary"],["Pákové kávovary","pakove-kavovary"],["Prekvapkávače","kavovary-na-prekvapkavanu-kavu"],["Cestovné kávovary","cestovne-kavovary"],["Mlynčeky na kávu","mlynceky-na-kavu"],["Peniče mlieka","napenovace-mlieka"],["Tyčové vysávače","tycove-vysavace"],["Robotické vysávače a čističe","roboticke-vysavace-a-cistice"],["Podlahové vysávače vreckové","podlahove-vysavace-vreckove"],["Podlahové vysávače bezvreckové","podlahove-vysavace-bezvreckove"],["Ručné vysávače a čističe","rucne-vysavace"],["Viacúčelové vysávače","viacucelove-vysavace"],["Priemyselné vysávače","priemyselne-vysavace"],["Tepovače","tepovace"],["Vysávače na popol","vysavace-na-popol"],["Čističe okien","cistice-okien"],["Parné mopy, vysávače a čističe","parne-mopy-vysavace-a-cistice"],["Mopy","mopy"],["Podlahové umývačky","podlahove-umyvacky"],["AKU vysávače a čističe","aku-vysavace-a-cistice"],["Čističky vzduchu","cisticky-vzduchu"],["Zvlhčovače vzduchu","zvlhcovace-vzduchu"],["Odvlhčovače vzduchu","odvlhcovace-vzduchu"],["Aróma difuzéry","aroma-difuzery"],["Vône do bytu","vone-do-bytu"],["Mobilné klimatizácie","mobilne-klimatizacie"],["Ochladzovače vzduchu","ochladzovace-vzduchu"],["Ventilátory","ventilatory-a-vetraky"],["Inteligentná úprava vzduchu","inteligentna-uprava-vzduchu"],["Odšťavovače","odstavovace"],["Lisy na citrusy","lisy-na-citrusy"],["Sušičky ovocia a húb","susicky-ovocia-a-hub"],["Rýchlovarné kanvice","rychlovarne-kanvice"],["Sodastream, výrobníky sody","sodastream-vyrobniky-sody"],["Dávkovače a ohrievače vody","ponorne-a-prietokove-ohrievace-vody"],["Žehličky","zehlicky"],["Parné generátory","parne-generatory"],["Naparovače odevov","naparovace-odevov"],["Odžmolkovače","odzmolkovace"],["Šijacie stroje","sijacie-stroje"],["Žehliace dosky","zehliace-dosky"],["Sušiaky na bielizeň","susiaky-na-bielizen"],["Kuchynské váhy","kuchynske-vahy"],["Elektrické krájače","elektricke-krajace"],["Fritézy","fritovacie-hrnce"],["Parné hrnce","parne-hrnce"],["Elektrické a špeciálne hrnce","elektricke-a-specialne-hrnce"],["Variče","varice"],["Minirúry","minirury"],["Domáce pekárne","domace-pekarne"],["Ryžovary","elektricke-hrnce-na-ryzu"],["Kuchynské roboty","kuchynske-roboty"],["Mlynčeky na mäso","mlynceky-na-maso"],["Sekáčiky a strúhače potravín","elektricke-sekaciky-a-struhace-potravin"],["Vykurovanie a ohrievače","vykurovanie-ohrievace-priamotopy-krby"],["Grily","grily"],["Hriankovače","hriankovace"],["Sendvičovače","sendvicovace"],["Vaflovače","vaflovace"],["Palacinkovače","palacinkovace"]]],["TV, foto, audio video",[["Televízory","televizory"],["Projektory","projektory"],["Soundbary","soundbary"],["Slúchadlá","sluchadla"],["Rádiá","radia"],["Drony","drony"],["Set-top boxy","set-top-boxy"],["DVD prehrávače","dvd-prehravace"],["Prenosné DVD prehrávače","prenosne-dvd-prehravace"],["Bezdrôtové reproduktory","bezdrotove-reproduktory"],["Party reproduktory","party-reproduktory"],["PC reproduktory","pc-reproduktory"],["Subwoofery","subwoofery"],["Reprosústavy","reprosustavy"],["Reproduktory do auta","reproduktory-do-auta"],["Mikro a Mini systémy","mikro-a-mini-systemy"],["Gramofóny","gramofony"],["Retro audio","retro-audiotechnika"],["Budíky","budiky"],["Audio pre deti","audiotechnika-pre-deti"],["Hlasové prekladače","hlasove-prekladace"],["Diktafóny","diktafony"],["MP3/MP4 prehrávače","mp3-mp4-prehravace"],["Discmany","discmany"],["Mikrofóny","mikrofony"],["Bezzrkadlovky","bezzrkadlovky"],["Kompaktné fotoaparáty","kompakty"],["Instantné fotoaparáty","instantne-fotoaparaty"],["Detské fotoaparáty","detske-fotoaparaty"],["Outdoorové fotoaparáty","outdoorove-fotoaparaty"],["Vodotesné fotoaparáty","vodotesne-fotoaparaty"],["Vlogovanie a natáčanie","vlogovacie-kamery-a-fotoaparaty"],["Streamovacie zariadenia","streamovacie-zariadenia"],["Fotopasce","fotopasce"],["Fototlačiarne","fototlaciarne"],["Fotorámčeky","fotoramceky"],["Videokamery","videokamery"],["Autokamery","autokamery"],["Webkamery","webkamery"],["Outdoorové kamery","outdoorove-kamery"],["Kamery na streamovanie","kamery-na-streamovanie"],["IP kamery","ip-kamery"],["Ďalekohľady","dalekohlady"],["Vonkajšie IP kamery","vonkajsie-ip-kamery"],["Outdoorové hodinky","sporttestery-pre-outdoor"],["Odolné telefóny","odolne-mobilne-telefony"],["Powerbanky","powerbanky-externe-baterie"],["Outdoorové termosky","outdoorove-termosky"],["GPS navigácie","gps-navigacie"],["Autorádiá","autoradia"],["FM transmittery","fm-transmittery"],["Multimediálne displeje","multimedialne-displeje-do-auta-s-android-auto-a-apple-carplay"],["Obrazovky do auta","obrazovky-do-auta"]]],["Telefóny",[["Mobilné telefóny","mobilne-telefony"],["Nositeľná elektronika","nositelna-elektronika"],["Inteligentné prstene","inteligentne-prstene"],["Vysielačky","vysielacky"],["Domáce telefóny","telefony-pre-pevnu-linku"]]],["Notebooky a IT Technika",[["Monitory","monitory"],["Notebooky","notebooky"],["Stolné počítače","stolne-pocitace"],["Počítače All in One","all-in-one"],["Tablety","tablety"],["Čítačky kníh","citacky-elektronickych-knih"],["Grafické tablety","graficke-tablety"],["Grafické karty","graficke-karty"],["Základné dosky","zakladne-dosky"],["Procesory","procesory"],["Pamäte RAM","pamate-ram"],["SSD disky","interne-ssd-disky"],["Počítačové skrine","pocitacove-skrine"],["Zdroje","pocitacove-zdroje"],["Optické mechaniky","opticke-mechaniky"],["Chladiče a ventilátory","chladice-a-ventilatory-pre-pocitac-a-notebooky"],["MacBook","macbooky"],["Mac mini","apple-mac-mini"],["Tlačiarne","tlaciarne"],["Tlačiarne s faxom","tlaciarne-s-faxem"],["3D tlačiarne","3d-tlaciarne"],["Platobné terminály","platobne-terminaly"],["Pokladničné systémy","pokladnicne-systemy"],["IP kamery a kamerové systémy","ip-kamery-a-kamerove-systemy"],["Wi-Fi routery","wi-fi-routery"],["ADSL, VDSL modemy","adsl-vdsl-modemy"],["4G/LTE modemy","4g-lte-modemy"],["Wi-Fi extender","wi-fi-extender"],["Powerline","powerline"],["Switche","switche"],["Prístupový bod (AP)","pristupovy-bod-ap"],["Sieťové karty","sietove-karty"]]],["Herná zóna",[["Herné konzoly","herne-konzoly"],["PlayStation 5","playstation-5"],["Nintendo Switch","nintendo-switch"],["Handheld konzoly","herne-konzoly-do-ruky"],["LEGO® stavebnice","lego-stavebnice"],["Herné počítače","herne-pocitace"],["Herné notebooky","herne-notebooky"],["Herné monitory","herne-monitory"],["Hry pre konzoly a PC","hry-pre-konzoly-a-pc"],["Herný nábytok","herny-nabytok"],["Virtuálna realita","virtualna-realita"],["Ovladáče na Xbox Series","gamepady-pre-xbox-series"],["Príslušenstvo pre PC hráčov","prislusenstvo-pre-pc-hracov"],["Príslušenstvo pre konzoly","prislusenstvo-pre-konzoly"],["Herné sety","herne-sety-klavesnice-s-mysou"],["Herné slúchadlá","herne-sluchadla"],["Herné klávesnice","herne-klavesnice"],["Herné myši","herne-mysi"],["Herné mikrofóny","herne-mikrofony"],["Herné Wi-Fi routery","herne-wi-fi-routery"]]],["Inteligentné produkty",[["Inteligentné zabezpečenia","inteligentne-zabezpecenia"],["Inteligentné vykurovanie a chladenie","inteligentne-vykurovanie-a-chladenie"],["Inteligentné spotrebiče","inteligentne-spotrebice"],["Smart pre domáce zvieratá","smart-starostlivost-o-domace-zvierata"],["Inteligentná záhrada a dielňa","inteligentna-zahrada-a-dielna"]]],["Starostlivosť o telo a zdravie",[["Zastrihávače","zastrihavace"],["Dámske holenie","damske-holenie"],["Pánske holenie","panske-holenie"],["Starostlivosť o ruky a nohy","starostlivost-o-ruky-a-nohy"],["Starostlivosť o pleť","starostlivost-o-plet"],["Osobné váhy","osobne-vahy"],["Inteligentné zdravie","inteligentne-zdravie"],["Fény","feny-na-vlasy"],["Kulmofény","kulmofeny"],["Kulmy","kulmy-na-vlasy"],["Trojkulmy","trojkulmy"],["Žehličky na vlasy","zehlicky-na-vlasy"],["Žehliace kefy","zehliace-kefy"],["Elektrické natáčky","elektricke-natacky"],["Zastrihávače vlasov","zastrihavace-vlasov"],["Ústne sprchy","ustne-sprchy"],["Zubné centrá","zubne-centra"],["Teplomery","lekarske-teplomery"],["Tlakomery","lekarske-tlakomery"],["Inhalátory","inhalatory"],["Pulzné oxymetre","pulzne-oxymetre"],["Svetelná terapia","infralampy-simulatory-usvitu"],["Inteligentné zdravotné hodinky","inteligentne-zdravotne-hodinky"],["Nosné odsávačky","nosne-odsavacky"],["Monitory dychu","monitory-dychu"],["Vyhrievacie prikrývky a bandáže","elektricke-vyhrievacie-prikryvky-a-bandaze"],["Masážne prístroje","masazne-pristroje"],["Okuliare proti modrému svetlu","herne-okuliare-k-pc"],["Alkoholové testery","alkoholove-testery"],["Ďalšie zdravotné pomôcky","dalsie-zdravotne-pomocky"]]],["Elektromobilita",[["Elektrokolobežky","elektrokolobezky"],["Hoverboardy","hoverboardy"],["Elektrobicykle","elektrobicykle"],["Elektrické vozítka pre deti","vozitka-pre-deti"],["Prilby","prilby"],["Príslušenstvo pre elektromobilitu","prislusenstvo-pre-elektromobilitu"]]],["Dom, dielňa, záhrada, auto",[["Grilovanie a voľný čas","grilovanie-a-volny-cas-na-zahrade"],["Elektronika pre domácich miláčikov","elektronika-a-doplnky-pre-domacich-milacikov"],["AKU náradie","aku-naradie"],["Pneumatické náradie","pneumaticke-naradie"],["Ručné náradie","rucne-naradie"],["Meracia technika","meracia-technika"],["Aplikačné pištole a lisy","aplikacne-pistole-a-lisy"],["Sady ručného náradia","sady-rucneho-naradia"],["Vŕtačky","vrtacky"],["Kladivá","kladiva"],["Rázové uťahováky","razove-utahovaky"],["Brúsky","brusky"],["Píly do dielne","pily-do-dielne"],["Horné frézky","horne-frezky"],["Drevoobrábacie stroje","drevoobrabacie-stroje"],["Kompresorová technika","kompresory"],["Miešadlá stavebných zmesí","miesadla"],["Klincovačky a sponkovačky","klincovacky-a-sponkovacky"],["Rezačky a nožnice","rezacky-a-noznice"],["Vysávače do dielne","vysavace-a-odsavace-do-dielne"],["Úložné systémy","ulozne-systemy"],["AKU záhradná technika","aku-zahradna-technika"],["Elektrická záhradná technika","elektricka-zahradna-technika"],["Benzínová záhradná technika","benzinova-zahradna-technika"],["Ručné záhradné náradie","rucne-zahradne-naradie"],["Kosačky","kosacky"],["Strunové kosačky","strunove-kosacky"],["Vysokotlakové čističe","vysokotlakove-cistice-wapky"],["Píly do záhrady","pily-do-zahrady"],["Záhradné nožnice - plotostrihy","zahradne-noznice-plotostrihy"],["Drviče konárov","drvice-a-stiepkovace-konarov"],["Čerpadlá","cerpadla"],["Krovinorezy","krovinorezy"],["Vysávače listov","vysavace-listov"],["Vodárne","vodarne"],["Manipulačná technika","zahradna-manipulacna-technika"],["Zavlažovanie","zavlazovanie"],["Štiepačky dreva","stiepacky-dreva"],["Snehové frézy a lopaty","snehove-frezy-a-lopaty"],["Hygienické systémy","hygienicke-systemy"],["Čistenie a leštenie auta","cistenie-a-lestenie-auta"],["Čistenie bazénov a víriviek","cistenie-bazenov-a-viriviek"],["Vybavenie na upratovanie Kärcher","vybavenie-na-upratovanie-karcher"],["Batohy a batožina","tasky-brasne-batohy-puzdra"],["Cestovná hygiena","cestovna-hygiena"],["Nabíjanie na cestách","nabijanie-na-cestach"],["Prenosné reproduktory","prenosne-reproduktory"],["Cestovné žehličky","cestovne-zehlicky"]]],["Žiarovky a osvetlenie",[["Žiarovky","ziarovky"],["Vnútorné osvetlenie","vnutorne-osvetlenie"],["Vonkajšie osvetlenie","vonkajsie-osvetlenie"],["LED osvetlenie","led-osvetlenie"],["LED pásiky","led-pasiky"],["Svietidlá a čelovky","svietidla-a-celovky"],["Inteligentné osvetlenie","inteligentne-osvetlenie"],["Osvetlenie podľa miestnosti","osvetlenie-podla-miestnosti"],["Štúdiové svetlá","studiove-svetla"],["Dekoratívne osvetlenie","dekorativne-osvetlenie"],["Príslušenstvo pre osvetlenie","prislusenstvo-pre-osvetlenie"]]]];
+const jeNayBazar = a => a.eshop === 'NAY' && /bazár/i.test(a.nazov_akcie || '');
+function nayBazarKategorie() {
+    return `<div class="detail-nadpis-maly">Vyber kategóriu</div>
+        <div class="bazar-kategorie">${NAY_BAZAR.map(([hlavna, pod]) => `
+            <details><summary><span>${esc(hlavna)}</span><span class="pocet">${pod.length}</span></summary>
+                <div class="bazar-odkazy">${pod.map(([nazov, slug]) =>
+                    `<a class="chip" href="https://www.nay.sk/${esc(slug)}${NAY_BAZAR_FILTER}" target="_blank" rel="noopener">${esc(nazov)}</a>`).join('')}</div>
+            </details>`).join('')}</div>`;
+}
 const aktivneCashbacky = () => CASHBACKY.filter(c => c.od <= dnes() && c.do >= dnes())
     .map(c => ({ ...c, platna_do: c.do, kod: '', cashback: true }));
 function akciaPre(z) {
@@ -1300,7 +1326,11 @@ function otvorTip(id) {
 function otvorAkciu(id) {
     const a = akcie.find(x => x.id === id);
     if (!a) return;
-    const kroky = a.cashback ? a.kroky : a.kod
+    const kroky = a.cashback ? a.kroky : jeNayBazar(a)
+        ? ['Nižšie vyber kategóriu. Odkaz otvorí NAY rovno s bazárovými kusmi.',
+           'Pri kuse pozri stav a popis vady. Ktorý stav sa ti hodí, je v časti Dobré vedieť.',
+           'Cenu nového kusu NAY ukazuje priamo na karte („Nové …“), takže hneď vidíš, koľko ušetríš.']
+        : a.kod
         ? [`Skopíruj kód <span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(a.kod)}</span>`,
            `Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož produkty do košíka.`,
            'V košíku vlož kód do poľa pre zľavový kód alebo kupón. Zľava sa odpočíta pred zaplatením.']
@@ -1321,6 +1351,7 @@ function otvorAkciu(id) {
                 ${a.rytmus_obmeny ? `<span>${esc(a.rytmus_obmeny)}</span>` : ''}
             </div>
             ${a.cashback ? cashbackProdukty(a) : ''}
+            ${jeNayBazar(a) ? nayBazarKategorie() : ''}
             <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky a registrácia' : `Prejsť do e-shopu ${esc(a.eshop)}`} ↗︎</a>
         </div>`, true);
 }
@@ -1894,7 +1925,7 @@ function ulozPrefLokalne() {
 async function personalizuj(s) {
     try { await nacitajPreferencie(); } catch (e) { return; }
     ulozPrefLokalne();
-    if (maPreferencie()) { vyplnPas(nastaveniaWebu); vykresli(); return; }
+    if (maPreferencie()) { vyplnPas(nastaveniaWebu); zapniPreMna(); vykresli(); return; }
     const { data, error } = await _supabase.from('profiles').select('uvod_hotovy').eq('id', s.user.id).maybeSingle();
     if (error || !data || data.uvod_hotovy || !window.TaliraUvod) return;   // bez migrácie 20261207 sa okno neukáže
     TaliraUvod.spusti({ supabase: _supabase, pouzivatel: s.user.id, zlavy, kat: KAT, znameZnacky, poUlozeni: async vybrala => {
@@ -1902,6 +1933,7 @@ async function personalizuj(s) {
         try { await nacitajPreferencie(); } catch (e) { return; }
         ulozPrefLokalne();
         vyplnPas(nastaveniaWebu);
+        zapniPreMna();
         stav.zobrazene = NA_STRANU;
         vykresli(true);
         toast('Hotovo, zľavy pre teba sú navrchu');
@@ -1916,8 +1948,12 @@ function nastavPreMna(zapnute, pomoc = '') {
     document.getElementById('pre-mna-pomoc').innerHTML = pomoc;
 }
 
+// Po prihlásení (a po výbere v úvodnom okne) je hlavná stránka o jej zľavách – ostatné jedným klikom
+const UCET = '<a href="ucet.html">Môj účet</a>';
+const POMOC_PRE_MNA = `Podľa výberu v sekcii ${UCET}. <button type="button" class="odkaz-ui" onclick="prepniPreMna()">Ukázať všetky zľavy</button>`;
+function zapniPreMna() { if (maPreferencie()) nastavPreMna(true, POMOC_PRE_MNA); }
+
 async function prepniPreMna() {
-    const UCET = '<a href="ucet.html">Môj účet</a>';
     if (stav.preMna) { nastavPreMna(false); stav.zobrazene = NA_STRANU; vykresli(true); return; }
     const btn = document.getElementById('pre-mna');
     btn.disabled = true;
@@ -1931,7 +1967,7 @@ async function prepniPreMna() {
         btn.disabled = false;
     }
     if (!mojeKategorie.size && !mojeZnacky.length) { nastavPreMna(false, `Najprv si vyber kategórie alebo značky v sekcii ${UCET}.`); return; }
-    nastavPreMna(true, `Podľa výberu v sekcii ${UCET}.`);
+    nastavPreMna(true, POMOC_PRE_MNA);
     stav.zobrazene = NA_STRANU;
     vykresli(true);
 }
@@ -2060,7 +2096,7 @@ function karta(z, i = 0) {
 function vykresli(posunNaVrch) {
     const vsetky = filtrovane();
     vyplnDetailneFiltre();
-    const bezFiltra = !stav.preMna && stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.cenaMin && !stav.cenaMax
+    const bezFiltra = stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.cenaMin && !stav.cenaMax
         && stav.minZlava <= ZLAVA_MIN && stav.maxZlava >= ZLAVA_MAX && !stav.eshopFilter && !stav.pohlavie && !stav.velkost && !stav.ucel;
 
     // Výber dňa: ak má vybrané kategórie/značky, 4 zľavy z jej výberu (z rôznych e-shopov);
@@ -2082,6 +2118,8 @@ function vykresli(posunNaVrch) {
         }
         if (osobne.length === 4) {
             vyber = osobne;
+        } else if (stav.preMna) {
+            // v režime Pre mňa neukazujeme výber, ktorý nie je z jej kategórií a značiek
         } else if (hero.length) {
             vyber = hero;
             heroPouzite = true;
@@ -2101,7 +2139,7 @@ function vykresli(posunNaVrch) {
 
     const zoznam = maVyber ? vsetky.filter(z => !vyber.includes(z)) : vsetky;
     const nadpis = stav.hladat ? `Výsledky pre „${esc(stav.hladat)}“`
-        : stav.kat === 'všetky' ? 'Všetky <span class="kurziva">zľavy</span>'
+        : stav.kat === 'všetky' ? (stav.preMna ? 'Zľavy <span class="kurziva">pre teba</span>' : 'Všetky <span class="kurziva">zľavy</span>')
         : `${esc(KAT.nazov(stav.kat))}${stav.pod !== 'všetky' ? ` <span class="kurziva">› ${esc(velke(stav.pod))}</span>` : stav.skup !== 'všetky' ? ` <span class="kurziva">› ${esc(stav.skup)}</span>` : ''}`;
     document.getElementById('nadpis-produkty').innerHTML = nadpis;
     const sklon = n => n === 1 ? 'zľava' : n > 1 && n < 5 ? 'zľavy' : 'zliav';
@@ -2351,7 +2389,16 @@ document.getElementById('ai-ulozene-zoznam').addEventListener('click', async e =
 
 // Srdiečka ukážeme len prihlásenej (body.prihlasena), wishlist načítame až keď sú zľavy aj session
 TaliraUcet.relacia.then(s => { prihlasena = !!s; document.body.classList.toggle('prihlasena', prihlasena); });
-Promise.all([nacitaj(), TaliraUcet.relacia]).then(([, s]) => { if (s) { nacitajWishlist(); nacitajAiZoznam(); personalizuj(s); } });
+// index.html?uvod=1 – náhľad úvodného okna pre prihlásenú (aj keď ho už videla), nič neuloží.
+// Čítame hneď, kým stavDoURL adresu neprepíše.
+const NAHLAD_UVODU = new URLSearchParams(location.search).has('uvod');
+Promise.all([nacitaj(), TaliraUcet.relacia]).then(([, s]) => {
+    if (NAHLAD_UVODU && window.TaliraUvod) {
+        TaliraUvod.spusti({ supabase: _supabase, pouzivatel: null, zlavy, kat: KAT, znameZnacky, nahlad: true });
+        return;
+    }
+    if (s) { nacitajWishlist(); nacitajAiZoznam(); personalizuj(s); }
+});
 </script>
 </body>
 </html>

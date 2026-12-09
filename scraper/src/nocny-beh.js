@@ -37,7 +37,7 @@ export const JOBY = {
     nazov: 'Notino',
     kroky: [
       { args: ['src/notino-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
-      { args: ['src/notino-scraper.js', '--url', '/parfemy/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
+      { args: ['src/notino-scraper.js', '--url', '/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
     ],
   },
   alza: {
