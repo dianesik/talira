@@ -15,17 +15,17 @@ import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 // Zacni s parfumami a licenim, dalsie kategorie mozno pridat sem.
 const KATEGORIE_DEFAULT = [
-  { url: 'https://www.vivantis.sk/parfumy/', nazov: 'Parfumy', kategoria: 'Parfum' },
-  { url: 'https://www.vivantis.sk/kozmetika/dekorativna-kozmetika/', nazov: 'Líčenie', kategoria: 'Dekoratívna kozmetika' },
+  { url: 'https://www.vivantis.sk/parfumy/', nazov: 'Parfumy', kategoria: 'Parfémy' },
+  { url: 'https://www.vivantis.sk/kozmetika/dekorativna-kozmetika/', nazov: 'Líčenie', kategoria: 'Líčenie' },
 ];
 
 // Ostatne kategorie (pridaj cez --kategoria alebo odkomentuj)
 const VSETKY_KATEGORIE = [
   ...KATEGORIE_DEFAULT,
-  { url: 'https://www.vivantis.sk/kozmetika/kozmetika-pre-starostlivost-o-plet/', nazov: 'Pleť', kategoria: 'Pleťová kozmetika' },
-  { url: 'https://www.vivantis.sk/kozmetika/telova-kozmetika/', nazov: 'Telo', kategoria: 'Telová kozmetika' },
-  { url: 'https://www.vivantis.sk/kozmetika/vlasova-kozmetika/', nazov: 'Vlasy', kategoria: 'Vlasová kozmetika' },
-  { url: 'https://www.vivantis.sk/kozmetika/dentalna-starostlivost/', nazov: 'Zuby', kategoria: 'Dentálna starostlivosť' },
+  { url: 'https://www.vivantis.sk/kozmetika/kozmetika-pre-starostlivost-o-plet/', nazov: 'Pleť', kategoria: 'Pleť' },
+  { url: 'https://www.vivantis.sk/kozmetika/telova-kozmetika/', nazov: 'Telo', kategoria: 'Telo' },
+  { url: 'https://www.vivantis.sk/kozmetika/vlasova-kozmetika/', nazov: 'Vlasy', kategoria: 'Vlasy' },
+  { url: 'https://www.vivantis.sk/kozmetika/dentalna-starostlivost/', nazov: 'Zuby', kategoria: 'Hygiena' },
 ];
 
 function parseArgs(argv) {

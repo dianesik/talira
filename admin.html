@@ -4084,7 +4084,7 @@
     var v = Array.isArray(x.varianty) ? x.varianty : [];
     if (!v.length) return '';
     var cena = function(n) { return n != null && n !== '' ? Number(n).toFixed(2) + ' €' : ''; };
-    var typLabel = v.some(function(r) { return r.velikost; }) ? 'veľkosti' : 'vône, odtiene';
+    var typLabel = v.some(function(r) { return r.velikost; }) ? 'veľkosti' : v.some(function(r) { return r.stav; }) ? 'stavy bazáru' : 'vône, odtiene';
     return '<button type="button" class="sk-var-prepinac" aria-expanded="false">' +
         '<span>' + v.length + ' ' + typLabel + '</span><span class="sk-var-sipka">&#9662;</span></button>' +
       '<div class="sk-var-zoznam">' + v.map(function(r) {
@@ -4164,7 +4164,7 @@
       produkt:           sp.produkt,
       eshop:             sp.eshop,
       kategoria:         sp.kategoria         || null,
-      podkategoria:      sp.podkategoria      || null,
+      podkategoria:      _velkeP(sp.podkategoria) || null,
       nova_cena:         (sp.kupon_kod && sp.cena_po_kupone != null) ? sp.cena_po_kupone : (sp.nova_cena != null ? sp.nova_cena : null),
       povodna_cena:      sp.povodna_cena      != null ? sp.povodna_cena : null,
       obrazok_url:       sp.obrazok_url       || null,

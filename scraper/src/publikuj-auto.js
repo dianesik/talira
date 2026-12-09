@@ -83,7 +83,7 @@ export function vyhodnotKontrolu(r, odpoved, taxonomia) {
         ? { akcia: 'publikuj', patch: potvrd, dovod: 'ok' }
         : { akcia: 'nejasne', dovod: 'ai_bez_podkategorie' };
     }
-    const novaPod = kat === 'parfémy' ? velkePismeno(n.podkategoria) : n.podkategoria;
+    const novaPod = velkePismeno(n.podkategoria); // vždy s veľkým písmenom, nech nevznikajú duplicity
     return {
       akcia: 'publikuj',
       patch: { podkategoria: novaPod, potrebuje_kategoriu: false },
@@ -102,7 +102,7 @@ export function zostavZlavaRow(sp) {
     produkt:           sp.produkt,
     eshop:             sp.eshop,
     kategoria:         sp.kategoria         || null,
-    podkategoria:      sp.podkategoria      || null,
+    podkategoria:      velkePismeno(sp.podkategoria) || null,
     nova_cena:         novaCena,
     povodna_cena:      sp.povodna_cena      != null ? sp.povodna_cena : null,
     obrazok_url:       sp.obrazok_url       || null,

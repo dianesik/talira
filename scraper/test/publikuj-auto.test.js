@@ -39,7 +39,7 @@ test('vyhodnotenie AI odpovede', () => {
   // chýbajúca podkategória: AI ju dopĺňa (potvrdzuje sa 2. kolom)
   const d = vyhodnotKontrolu({ ...zaklad, podkategoria: null }, { verdikt: 'oprav', kategoria: 'vlasy', podkategoria: 'šampóny' }, tax);
   assert.equal(d.dovod, 'doplnena');
-  assert.deepEqual(d.patch, { podkategoria: 'šampóny', potrebuje_kategoriu: false });
+  assert.deepEqual(d.patch, { podkategoria: 'Šampóny', potrebuje_kategoriu: false });
   // žiadna podkategória nehodí sa (napr. obočie v Líčení) → publikuje sa len s kategóriou
   const bez = { ...zaklad, kategoria: 'Líčenie', podkategoria: null };
   assert.equal(vyhodnotKontrolu(bez, { verdikt: 'ok', ziadna_podkategoria: true }, tax).akcia, 'publikuj');

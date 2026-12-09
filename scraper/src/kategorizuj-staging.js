@@ -118,7 +118,8 @@ export async function kategorizujStaging({
   }
 
   const riadky = (await nacitajNove(supabase, eshop))
-    .filter(r => !String(r.podkategoria || '').trim())
+    // „Kozmetika" je priveľmi všeobecná a v Talire neexistuje → zaradí sa nanovo, aj keď už má podkategóriu
+    .filter(r => !String(r.podkategoria || '').trim() || String(r.kategoria || '').toLowerCase() === 'kozmetika')
     .map(r => ({ ...r, popis: napovedy.get(r.odkaz_url) || r.popis || null }));
   if (riadky.length === 0) { log('Zaraďovanie do kategórií: nič na zaradenie.'); return { pravidla: 0, ai: 0, bezNavrhu: 0 }; }
 

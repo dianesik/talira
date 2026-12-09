@@ -260,21 +260,14 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
   return [...allUrls];
 }
 
-// Naviguje na detail stranku a extrahuje ceny + meta z Apollo cache (SSR script).
-async function detailData(page, url) {
-  let html;
-  try {
-    html = await fetchHtml(page, BASE + url, { nazev: url, maxRetries: 2 });
-  } catch (e) {
-    return { err: e.message };
-  }
-  if (!html) return { err: 'HTTP 404 (preskočené)' };
+// Zľava len podľa toho, čo ukazuje stránka. Bez nej null (produkt sa neuloží).
+export function zlavaPodlaStranky(cena, { orig = null, pct = null } = {}) {
+  const bolo = orig && orig > cena ? orig : null;
+  return { orig: bolo, pct: pct ?? (bolo ? Math.round((1 - cena / bolo) * 100) : null) };
+}
 
-  // DOM extrakcia — najspolahlivejsia: priamo ta cena a percento ktore vidi pouzivatel.
-  // Apollo cache uklada "originalPrice" ako RRP (odporucana malo. cena), ktora sa LISI
-  // od "bolo X€" zobrazeneho na stranke. DOM extrakcia tu ma prednost pred Apollo cache.
-  let domOrig = null;
-  let domPct = null;
+// "Bolo X €" a "Ušetríte X %" presne tak, ako ich vidí zákazník na otvorenej stránke.
+async function zlavaZoStranky(page) {
   try {
     const dom = await page.evaluate(() => {
       const parsePrice = s => {
@@ -301,19 +294,34 @@ async function detailData(page, url) {
       }
       return { orig, pct: dm ? parseInt(dm[1], 10) : null };
     });
-    domOrig = dom.orig;
-    domPct = dom.pct;
-  } catch {}
+    return dom;
+  } catch {
+    return { orig: null, pct: null };
+  }
+}
+
+// Naviguje na detail stranku a extrahuje ceny + meta z Apollo cache (SSR script).
+async function detailData(page, url) {
+  let html;
+  try {
+    html = await fetchHtml(page, BASE + url, { nazev: url, maxRetries: 2 });
+  } catch (e) {
+    return { err: e.message };
+  }
+  if (!html) return { err: 'HTTP 404 (preskočené)' };
+
+  // DOM extrakcia — najspolahlivejsia: priamo ta cena a percento ktore vidi pouzivatel.
+  // Apollo cache uklada "originalPrice" ako RRP (odporucana malo. cena), ktora sa LISI
+  // od "bolo X€" zobrazeneho na stranke. DOM extrakcia tu ma prednost pred Apollo cache.
+  const { orig: domOrig, pct: domPct } = await zlavaZoStranky(page);
 
   const ceny = extrahujCenyZDetailu(html, url);
   if (!ceny || !ceny.price) return { err: 'žiadne cenové údaje' };
   const meta = extrahujMetaZDetailu(html, url) || {};
 
   // DOM ma prednost: ukazuje "bolo" cenu a "Ušetríte X%" ktore vidi pouzivatel
-  const finalOrig = (domOrig && domOrig > ceny.price) ? domOrig : ceny.originalPrice;
-  const pct = domPct ?? (finalOrig && finalOrig > ceny.price
-    ? Math.round((1 - ceny.price / finalOrig) * 100)
-    : null);
+  // Apollo "originalPrice" (odporúčaná cena výrobcu) sa nepoužíva: nafukovala zľavu.
+  const { orig: finalOrig, pct } = zlavaPodlaStranky(ceny.price, { orig: domOrig, pct: domPct });
 
   if (domPct !== null) {
     console.log(`    DOM: Ušetríte ${domPct}% (bolo ${domOrig ?? '?'}€) | Apollo orig: ${ceny.originalPrice ?? 'null'}€`);
@@ -331,12 +339,23 @@ async function detailData(page, url) {
   const odtiene = odtieneZNotina(html, BASE, url);
   if (odtiene) {
     const n = odtiene.najlacnejsi;
-    console.log(`    odtiene: ${odtiene.varianty.length} (s farbou ${odtiene.varianty.filter(v => v.farba).length}), najlacnejší ${n.nazov} ${n.nova} € (bolo ${n.stara ?? '?'} €)`);
+    // Pôvodná cena odtieňa v Apollo je odporúčaná cena výrobcu → číta sa zo stránky najlacnejšieho odtieňa.
+    let zlava = { orig: finalOrig, pct };
+    if (n.url && n.url !== BASE + url) {
+      try {
+        const htmlOdtiena = await fetchHtml(page, n.url, { nazev: n.url, maxRetries: 2 });
+        zlava = zlavaPodlaStranky(n.nova, htmlOdtiena ? await zlavaZoStranky(page) : {});
+      } catch {
+        zlava = { orig: null, pct: null };
+      }
+    }
+    for (const v of odtiene.varianty) v.stara = v.url === n.url ? zlava.orig : null;
+    console.log(`    odtiene: ${odtiene.varianty.length} (s farbou ${odtiene.varianty.filter(v => v.farba).length}), najlacnejší ${n.nazov} ${n.nova} € (bolo ${zlava.orig ?? '?'} €)`);
     return {
       url,
       price: n.nova,
-      orig: n.stara,
-      pct: percentoZlavy(n.stara, n.nova) || null,
+      orig: zlava.orig,
+      pct: zlava.pct,
       brand: meta.brandName || '',
       name: meta.name || '',
       img: meta.imageUrl || '',
@@ -445,8 +464,9 @@ async function main() {
         notino_url: BASE + d.url,
         obrazok_url: d.img,
         odkaz_url: BASE + d.url,
-        kategoria:   prirad.kategoria   || kategoriaZUrl_,
-        podkategoria: prirad.podkategoria || priradPodkategoriu(d.name),
+        // „Kozmetika" v Talire neexistuje: bez pravidla ostane prázdne a zaradí to kategorizuj-staging.
+        kategoria:   prirad.kategoria || (kategoriaZUrl_ === 'Kozmetika' ? null : kategoriaZUrl_),
+        podkategoria: prirad.podkategoria || (kategoriaZUrl_ === 'Kozmetika' ? null : priradPodkategoriu(d.name)),
         povodna_cena: d.orig,
         nova_cena: d.price,
         zlavnene_percento: d.pct,

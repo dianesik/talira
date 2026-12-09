@@ -32,6 +32,8 @@
     "tetadrogeria:50": "node src/tetadrogeria-scraper.js --min-zlava 50",
     "tetadrogeria:detail": "node src/tetadrogeria-scraper.js --min-zlava 40 --detail",
     "tetadrogeria:detail-dry": "node src/tetadrogeria-scraper.js --min-zlava 40 --detail --dry-run",
+    "nay-bazar": "node src/nay-bazar-scraper.js",
+    "nay-bazar:dry": "node src/nay-bazar-scraper.js --dry-run",
     "sport": "node src/sport-scraper.js",
     "sport:dry": "node src/sport-scraper.js --dry-run --max-stran 3",
     "sportvision": "node src/sportvision-scraper.js --min-zlava 50 --len-dospeli",

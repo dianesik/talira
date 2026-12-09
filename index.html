@@ -898,6 +898,7 @@ const dnes = () => { const d = new Date(); return `${d.getFullYear()}-${String(d
 const datum = d => new Date(d).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' });
 const velke = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 const maVarianty = z => Array.isArray(z.varianty) && z.varianty.length > 0;
+const maStavy = z => maVarianty(z) && z.varianty.some(v => v && v.stav);   // bazár: varianty = kusy v rôznom stave a cene
 const jePanske = z => /^pánsk/i.test(String(z.podkategoria || '').trim()) ||
     /\b(homme|uomo|for men|pour lui|pánsk\w*|men)\b/i.test(z.produkt || '');
 
@@ -2225,9 +2226,10 @@ function otvorDetail(id) {
             ${(a => a && !z.kupon_kod ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${a.id})"><span><b>Akcia e-shopu: ${esc(a.zlava_text)}</b><br>${esc(a.nazov_akcie)}${a.platna_do ? `, platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : ''}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(akciaPre(z))}
             ${(cb => cb ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${cb.id})"><span><b>Cashback od výrobcu: ${esc(cb.hodnota.toLowerCase())} späť</b><br>${esc(cb.eshop)} vráti časť ceny, nákup do ${new Date(cb.do).toLocaleDateString('sk-SK')}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(cashbackPre(z))}
             ${z._ine ? `<div class="detail-ine"><span class="detail-ine-nadpis">Ten istý produkt aj v iných e-shopoch</span>${z._ine.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${logo(o.eshop)}<span>${esc(o.eshop)}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
+            ${maStavy(z) ? `<div class="detail-ine"><span class="detail-ine-nadpis">Bazárové kusy – vyber si stav</span>${z.varianty.map(v => `<a href="${esc(v.url || z.odkaz_url || '#')}" target="_blank" rel="noopener"><span>${esc(v.nazov)}${v.poznamka ? `<br><small>${esc(v.poznamka)}</small>` : ''}</span><b>${cena(v.nova)}</b><em>→</em></a>`).join('')}</div>` : ''}
             <div class="detail-info">
                 ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
-                ${maVarianty(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
+                ${maVarianty(z) && !maStavy(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
                 <span>Cenu si pred nákupom skontroluj v košíku e-shopu.</span>
             </div>
             <div class="detail-akcie">

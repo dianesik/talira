@@ -301,6 +301,7 @@ async function main() {
 
     const filtrovane = finalneProdukty
       .filter(p => p.zlavnene_percento >= args.minZlava)
+      .filter(p => !/\/produkty\/(Pes|Kocka|Macka)-/i.test(p.url || '')) // krmivo a potreby pre zvieratá
       .filter(p => !jeVyluceny({ produkt: p.produkt, kategoria: KATEGORIA }))
       .filter(p => !jeVylucenaZnacka({ produkt: p.produkt }, vyluceneZnacky))
       .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento)

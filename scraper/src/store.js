@@ -123,6 +123,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         ...r,
         platna_do: r.platna_do || defaultPlatna,
         kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),
+        // podkategória vždy s veľkým začiatočným písmenom (inak sa vo filtri zdvojuje)
+        ...(r.podkategoria ? { podkategoria: r.podkategoria.charAt(0).toUpperCase() + r.podkategoria.slice(1) } : {}),
       }));
 
       // Brand blocklist: vynechaj produkty s vylúčenou značkou pre daný e-shop
