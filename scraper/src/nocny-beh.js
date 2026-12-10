@@ -49,8 +49,9 @@ export const JOBY = {
     kroky: [{ args: ['src/vivantis-scraper.js', '--min-rrp', '40'], nula: /Fáza 1 hotová: 0 produktov/, testArgs: ['--limit', '5'] }],
   },
   sport: {
-    nazov: 'A3 Sport a Sport Vision',
-    kroky: [{ args: ['src/sport-scraper.js'], nula: /"vo_vypise":0/, testArgs: ['--max-stran', '2'] }],
+    // Sport Vision zatiaľ vypnutý (2026-12-10: vypli dobré zľavy, neoplatí sa); vrátiť = zmazať --eshop
+    nazov: 'A3 Sport',
+    kroky: [{ args: ['src/sport-scraper.js', '--eshop', 'A3 Sport'], nula: /"vo_vypise":0/, testArgs: ['--max-stran', '2'] }],
   },
   recheck: {
     nazov: 'Recheck zliav',

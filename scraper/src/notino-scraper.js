@@ -217,6 +217,8 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
     // Ostatné ne-produktové sekcie
     'darceky', 'novinky', 'najpredavanejsie', 'recenzie', 'clanky', 'inspiracia',
     'vyhladavanie', 'oblubene', 'kosik', 'porovnanie',
+    // Odkazy v pätičke (recenzie obchodu, mobilná aplikácia) – nie sú produkty, vracajú 404
+    'notino-sk', 'app',
   ]);
 
   const ziskajUrls = () => page.evaluate((skip) => {

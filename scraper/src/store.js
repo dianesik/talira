@@ -34,6 +34,25 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
   // true, ak scraper_produkty nemá stĺpec popis (migrácia 20261201) — doplnPopisy sa potom preskočí
   let popisStlpecChyba = false;
 
+  // Čas scrapu (stĺpec naposledy_scrapnute, migrácia 20261210). Bez migrácie sa vynechá a beh pokračuje.
+  let scrapnuteStlpecChyba = false;
+  const jeChybaScrapnute = e => /naposledy_scrapnute/i.test(e?.message || '');
+  const sCasomScrapu = o => (scrapnuteStlpecChyba ? o : { ...o, naposledy_scrapnute: new Date().toISOString() });
+  const bezCasuScrapu = rows => rows.map(({ naposledy_scrapnute, ...r }) => r);
+  // Spustí zápis; ak padne na chýbajúcom stĺpci, zapamätá si to a zopakuje bez neho.
+  async function sCasomAleboBez(zapis, data) {
+    let vysl = await zapis(data);
+    if (vysl?.error && jeChybaScrapnute(vysl.error)) {
+      scrapnuteStlpecChyba = true;
+      console.warn('  WARN: scraper_produkty nemá stĺpec naposledy_scrapnute — spusti migráciu 20261210_naposledy_scrapnute.sql');
+      vysl = await zapis(Array.isArray(data) ? bezCasuScrapu(data) : bezCasuScrapu([data])[0]);
+    }
+    return vysl;
+  }
+  // Obnova cien už skontrolovaného riadku (status sa nemení).
+  const obnovCeny = (upd, stlpec, hodnota) =>
+    sCasomAleboBez(u => supabase.from('scraper_produkty').update(u).eq(stlpec, hodnota), sCasomScrapu(upd));
+
   // Lazy-loaded canonical category names
   let _kanonKategorie = null;
   // Lazy-loaded brand blocklist (eshop_vylucene_znacky): eshop → normalizované značky.
@@ -158,16 +177,15 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         if (row.klubova_cena     != null) upd.klubova_cena     = row.klubova_cena;
         if (row.akcia_typ)                upd.akcia_typ        = row.akcia_typ;
         if (row.akcia_poznamka)           upd.akcia_poznamka   = row.akcia_poznamka;
-        const { error: errUpd } = await supabase
-          .from('scraper_produkty').update(upd).eq('alza_url', row.alza_url);
+        const { error: errUpd } = await obnovCeny(upd, 'alza_url', row.alza_url);
         if (errUpd) console.warn(`  WARN: obnova zlyhala pre ${row.alza_url}: ${errUpd.message}`);
       }
 
       if (naUpsert.length === 0) return [];
-      const { data, error } = await supabase
-        .from('scraper_produkty')
-        .upsert(naUpsert, { onConflict: 'alza_url' })
-        .select('id, produkt, alza_url');
+      const { data, error } = await sCasomAleboBez(
+        rs => supabase.from('scraper_produkty').upsert(rs, { onConflict: 'alza_url' }).select('id, produkt, alza_url'),
+        naUpsert.map(sCasomScrapu),
+      );
       if (error) throw error;
       return data || [];
     },
@@ -269,6 +287,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           cena_po_kupone:    r.cena_po_kupone  || null,
           eshop_akcia_id:    r.eshop_akcia_id  || null,
           status:            'new',
+          ...(scrapnuteStlpecChyba ? {} : { naposledy_scrapnute: new Date().toISOString() }),
           // odtiene kozmetiky (rúže, make-upy…) — admin ich pri publikovaní prenesie do zlavy
           ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
           // popis z e-shopu (typ produktu) — pre AI zaradenie a kontrolu; stĺpec pridáva migrácia 20261201
@@ -283,15 +302,24 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           }
           return { error: null };
         };
-        // Notino: rovnako ako predtým store-notino.js — ručne skontrolované riadky
-        // (status ≠ 'new', napr. zamietnuté) neprepisuj späť na 'new'.
+        // Notino: ručne skontrolované riadky (status ≠ 'new': schválené, zamietnuté, publikované)
+        // neprepisuj späť na 'new' – len im obnov ceny, platnosť a čas scrapu.
+        // (2026-12-10: predtým sa úplne preskočili, takže „Čaká na publikovanie" ukazovalo staré ceny.)
         const notinoUrls = stagingRows.map(r => r.notino_url).filter(Boolean);
         if (notinoUrls.length > 0) {
           const { data: ex } = await supabase
             .from('scraper_produkty').select('notino_url, status').in('notino_url', notinoUrls);
           const kontrolovane = new Set((ex || []).filter(e => e.status && e.status !== 'new').map(e => e.notino_url));
           for (let i = stagingRows.length - 1; i >= 0; i--) {
-            if (kontrolovane.has(stagingRows[i].notino_url)) stagingRows.splice(i, 1);
+            const r = stagingRows[i];
+            if (!kontrolovane.has(r.notino_url)) continue;
+            stagingRows.splice(i, 1);
+            const upd = { platna_do: r.platna_do };
+            for (const k of ['nova_cena', 'povodna_cena', 'zlavnene_percento']) {
+              if (r[k] != null) upd[k] = r[k];
+            }
+            const { error: errU } = await obnovCeny(upd, 'notino_url', r.notino_url);
+            if (errU) console.warn(`  WARN obnova cien ${r.notino_url}: ${errU.message}`);
           }
         }
         // Alza a ostatné (kľúč alza_url): už skontrolované riadky (schválené, zamietnuté, publikované)
@@ -310,11 +338,11 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             for (const k of ['nova_cena', 'povodna_cena', 'zlavnene_percento', 'kupon_kod', 'kupon_zlava_perc', 'cena_po_kupone']) {
               if (r[k] != null) upd[k] = r[k];
             }
-            const { error: errU } = await supabase.from('scraper_produkty').update(upd).eq('alza_url', r.alza_url);
+            const { error: errU } = await obnovCeny(upd, 'alza_url', r.alza_url);
             if (errU) console.warn(`  WARN obnova cien ${r.alza_url}: ${errU.message}`);
           }
         }
-        let { error: errS } = await ulozStaging(stagingRows);
+        let { error: errS } = await sCasomAleboBez(ulozStaging, stagingRows);
         if (errS && /varianty/i.test(errS.message || '')) {
           // stĺpec scraper_produkty.varianty ešte neexistuje (migrácia 20261119) → ulož bez neho
           console.warn('  WARN: scraper_produkty nemá stĺpec varianty — spusti migráciu 20261119_scraper_produkty_varianty.sql');

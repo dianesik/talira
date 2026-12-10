@@ -180,6 +180,10 @@ async function spracuj(eshop) {
 
   // ── 4. Zápis ──────────────────────────────────────────────────────────────
   const platna = new Date(Date.now() + PLATNOST_DNI * 864e5).toISOString().slice(0, 10);
+  // čas scrapu pre admin (migrácia 20261210); bez stĺpca sa vynechá
+  const { error: errScrapnute } = await supabase.from('scraper_produkty').select('naposledy_scrapnute').limit(1);
+  const casScrapu = errScrapnute ? {} : { naposledy_scrapnute: new Date().toISOString() };
+  if (errScrapnute) console.warn('  WARN: chýba stĺpec naposledy_scrapnute — spusti migráciu 20261210_naposledy_scrapnute.sql');
   let aktualizovane = 0, nove = 0, chyby = 0, noveNepridane = 0;
   const noveRiadky = [];
   for (const k of produkty) {
@@ -190,6 +194,7 @@ async function spracuj(eshop) {
       podkategoria: podkatPodlaUrl(k.url, k.kat) || k.kat || null,
       eshop_akcia_id: akcia ? akcia.id : null,
       akcia_typ: akcia ? 'bonus' : null,
+      ...casScrapu,
     };
     if (k.kod) zmena.kod_vyrobcu = k.kod;
     if (k.varianty) zmena.varianty = k.varianty;

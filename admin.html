@@ -993,6 +993,8 @@
     .sk-cena { display: flex; align-items: baseline; gap: 6px; margin: 5px 0 2px; }
     .sk-cena-nova { font-size: 14px; font-weight: 700; color: var(--accent); }
     .sk-cena-stara { font-size: 12px; color: var(--text-3); text-decoration: line-through; }
+    .sk-scrapnute { font-size: 11px; color: var(--text-3); margin-bottom: 8px; }
+    .sk-scrapnute-stare { color: var(--warning-text); font-weight: 600; }   /* 3+ dni: cena môže byť stará */
     .sk-akcie {
       display: grid; grid-template-columns: 1fr 1fr 32px; gap: 6px;
       padding-top: 9px; border-top: 1px solid var(--border);
@@ -3824,6 +3826,31 @@
     return query;
   }
 
+  /* Stĺpce karty v Skeneri. naposledy_scrapnute pridáva migrácia 20261210 — bez nej sa vynechá. */
+  var _skMaScrapnute = true;
+  function _skStlpce() {
+    return 'id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at, kod_vyrobcu' +
+      (_skMaScrapnute ? ', naposledy_scrapnute' : '');
+  }
+  function _skChybaScrapnute(error) {
+    if (_skMaScrapnute && error && /naposledy_scrapnute/i.test(error.message || '')) { _skMaScrapnute = false; return true; }
+    return false;
+  }
+  /* „Scrapnuté 9. 12. 14:05 (pred 1 d)“ — kedy scraper naposledy obnovil cenu */
+  function _skScrapnuteHtml(x) {
+    var ts = x.naposledy_scrapnute || x.created_at;
+    if (!ts) return '';
+    var d = new Date(ts);
+    var polnoc = function(t) { var p = new Date(t); p.setHours(0, 0, 0, 0); return p.getTime(); };
+    var dni = Math.round((polnoc(Date.now()) - polnoc(d)) / 864e5);   // kalendárne dni
+    var pred = dni <= 0 ? 'dnes' : dni === 1 ? 'včera' : 'pred ' + dni + ' d';
+    var cas = d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    var stare = dni >= 3;
+    return '<div class="sk-scrapnute' + (stare ? ' sk-scrapnute-stare' : '') + '" title="' +
+      (x.naposledy_scrapnute ? 'Kedy scraper naposledy obnovil cenu' : 'Dátum pridania (čas scrapu sa ešte nezaznamenáva)') + '">' +
+      'Scrapnuté ' + cas + ' (' + pred + ')' + '</div>';
+  }
+
   async function _nacitajSkenerPage() {
     _skenerLoading();
     await _nacitajZlavyStav();
@@ -3840,8 +3867,9 @@
 
     /* „V indexe" / „V archíve": stav sa odvodzuje zo `zlavy`, preto filtrujeme a stránkujeme na klientovi */
     if (stat === 'idx' || stat === 'arch') {
-      var rv = await _skenerPublikovane('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at, kod_vyrobcu',
+      var rv = await _skenerPublikovane(_skStlpce(),
         { q: q, eshop: eshop, kat: kat, datum: datum, minZlava: minZlava }, stat);
+      if (_skChybaScrapnute(rv.error)) return _nacitajSkenerPage();
       if (rv.error) { zobrazToast('Chyba: ' + rv.error.message, 'danger'); return; }
       var radky = rv.data.slice().sort(function(a, b) {
         var x = a[orderCol], y = b[orderCol], c;
@@ -3856,7 +3884,7 @@
     }
 
     var query = _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, status, zlavnene_percento, kupon_kod, nova_cena, povodna_cena, odkaz_url, varianty, cena_po_kupone, potrebuje_kategoriu, created_at, kod_vyrobcu', { count: 'exact' })
+      .select(_skStlpce(), { count: 'exact' })
       .order(orderCol, { ascending: orderAsc });
 
     if (q)         query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
@@ -3870,6 +3898,7 @@
     var to   = from + _skenerPageSize - 1;
 
     var { data, count, error } = await query.range(from, to);
+    if (_skChybaScrapnute(error)) return _nacitajSkenerPage();
     if (error) { zobrazToast('Chyba: ' + error.message, 'danger'); return; }
     _skenerTotal = count || 0;
     document.getElementById('sk-pocet').textContent = _skenerTotal + ' produktov';
@@ -4147,6 +4176,7 @@
             (x.povodna_cena != null && x.povodna_cena !== cenaZobr ? '<span class="sk-cena-stara">' + Number(x.povodna_cena).toFixed(2) + ' €</span>' : '') +
             (sKodom ? '<span class="sk-cena-kod" style="font-size:11px;color:var(--text-2);align-self:center;">s kódom ' + _escHtml(x.kupon_kod) + '</span>' : '') +
           '</div>' : '') +
+        _skScrapnuteHtml(x) +
         '<div class="sk-akcie' + (x.odkaz_url ? ' sk-akcie-4' : '') + '">' +
           pubBtnHtml +
           '<button class="sk-btn sk-btn-rej"' + (mozeZam ? '' : ' disabled') + '>&#10005; Zam.</button>' +
