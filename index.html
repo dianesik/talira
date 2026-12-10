@@ -2080,6 +2080,8 @@ function _cenyFilter(c, rozsah) {
 
 // Teta klub cena (samostatne od bežnej ceny) a akcia 1+1 — text pod názvom produktu
 function klubText(z) {
+    // Pilulka: 1+1, 2+1, −35 % pri 2 ks… — podmienka akcie zo scrapera (cena je za kus pri jej splnení)
+    if (z.eshop === 'Pilulka' && z.akcia_typ) return z.akcia_poznamka || z.akcia_typ;
     if (z.akcia_typ === '1+1') return '1+1 · cena za kus pri kúpe 2 ks · Teta klub';
     if (z.klubova_cena) return `Teta klub ${cena(z.klubova_cena)}${z.akcia_poznamka ? ' ' + String(z.akcia_poznamka).replace(/^\*/, '').trim() : ''}`;
     return '';

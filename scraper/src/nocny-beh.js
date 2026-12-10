@@ -1,6 +1,6 @@
 // Spúšťač nočných úloh (volá ho Plánovač úloh Windows).
 //
-//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|recheck   ostrý beh
+//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|recheck   ostrý beh
 //   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
 //
 // Čo robí:
@@ -52,6 +52,10 @@ export const JOBY = {
     // Sport Vision zatiaľ vypnutý (2026-12-10: vypli dobré zľavy, neoplatí sa); vrátiť = zmazať --eshop
     nazov: 'A3 Sport',
     kroky: [{ args: ['src/sport-scraper.js', '--eshop', 'A3 Sport'], nula: /"vo_vypise":0/, testArgs: ['--max-stran', '2'] }],
+  },
+  pilulka: {
+    nazov: 'Pilulka',
+    kroky: [{ args: ['src/pilulka-scraper.js', '--min-zlava', '40'], nula: /Spracovaných 0,/, testArgs: ['--max-strani', '2', '--limit', '5'] }],
   },
   recheck: {
     nazov: 'Recheck zliav',

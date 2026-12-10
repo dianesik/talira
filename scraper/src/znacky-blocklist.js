@@ -12,7 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 export const TABULKA_VYLUCENE = 'eshop_vylucene_znacky';
 
 /** Názvy e-shopov presne tak, ako ich scrapery zapisujú do stĺpca `eshop`. */
-export const ESHOPY_S_FILTROM = ['Notino', 'Vivantis', 'Teta Drogéria', 'Sport Vision', 'Alza'];
+export const ESHOPY_S_FILTROM = ['Notino', 'Vivantis', 'Teta Drogéria', 'Sport Vision', 'Alza', 'Pilulka'];
 
 /** Normalizácia: bez diakritiky, lowercase, zjednotené medzery. */
 export function normZnacka(s) {
