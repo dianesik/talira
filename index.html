@@ -1063,18 +1063,33 @@ function cashbackPre(z) {
 // NAČÍTANIE
 // ---------------------------------------------------------------
 async function aktivne(tabulka) {
+    // Supabase vráti naraz max. 1000 riadkov. Prvá dávka zistí aj celkový počet,
+    // zvyšné dávky sa potom vypýtajú naraz (nie jedna po druhej) -> rýchlejšie načítanie.
     const d = dnes();
-    const vysledky = [];
-    let p = 0;
-    while (true) {
-        const res = await _supabase.from(tabulka).select('*')
-            .or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true')
-            .order('created_at', { ascending: false })
-            .range(p * 1000, (p + 1) * 1000 - 1);
-        if (res.error) { console.error(tabulka, res.error.message); break; }
+    const VEL = 1000;
+    const davka = (p, sPoctom) => _supabase.from(tabulka).select('*', sPoctom ? { count: 'exact' } : undefined)
+        .or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true')
+        .order('created_at', { ascending: false }).order('id', { ascending: false })
+        .range(p * VEL, (p + 1) * VEL - 1);
+    const prva = await davka(0, true);
+    if (prva.error) { console.error(tabulka, prva.error.message); return []; }
+    const vysledky = [...(prva.data || [])];
+    if (vysledky.length < VEL) return vysledky;
+    if (prva.count == null) {
+        // počet neprišiel -> postaru, dávka po dávke
+        for (let p = 1; ; p++) {
+            const res = await davka(p);
+            if (res.error) { console.error(tabulka, res.error.message); break; }
+            vysledky.push(...(res.data || []));
+            if ((res.data || []).length < VEL) break;
+        }
+        return vysledky;
+    }
+    const pocetDavok = Math.ceil(prva.count / VEL);
+    const ostatne = await Promise.all(Array.from({ length: pocetDavok - 1 }, (_, i) => davka(i + 1)));
+    for (const res of ostatne) {
+        if (res.error) { console.error(tabulka, res.error.message); continue; }
         vysledky.push(...(res.data || []));
-        if ((res.data || []).length < 1000) break;
-        p++;
     }
     return vysledky;
 }
