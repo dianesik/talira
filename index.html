@@ -40,10 +40,8 @@
             --farba-stara-cena: #8A8A8A;
             --farba-hairline: rgba(0, 0, 0, 0.11);
             --farba-tmava: #000000;
-            --farba-listok: #FFFAE6;                               /* Lístky akcií e-shopov */
-            --farba-listok-ustrizok: #FFF2C9;                    /* Ich pravá časť (útržok) */
-            --farba-listok-cashback: #F7FFF0;                     /* Lístky cashbackov */
-            --farba-listok-cashback-ustrizok: #EDFDDF;
+            --farba-listok: #FFFFFF;                     /* Lístky akcií a cashbackov */
+            --farba-listok-ramik: #1E1E1E;               /* Ich orámovanie, čiara a tieň */
 
             /* ---------- Písmo ---------- */
             --font-text: 'Figtree', sans-serif;
@@ -268,14 +266,11 @@
         .kod:hover, .kod.skopirovany { background: var(--farba-limetka); }
         .do-eshopu { font-family: var(--font-ui); font-size: 0.62em; font-weight: 700; text-decoration: none; background: #000; color: #fff; border-radius: var(--radius-tlacidlo); padding: 7px 11px; white-space: nowrap; transition: background .2s; }
         .do-eshopu:hover { background: var(--farba-akcent); }
-        /* Farebné lístky: akcie e-shopov ružové, cashbacky zelené */
-        .listok { background: var(--farba-listok); border-color: transparent; }
-        .listok:hover { box-shadow: 0 12px 26px rgba(120, 90, 0, .12); }
-        .listok-ustrizok { background: var(--farba-listok-ustrizok); border-left-color: rgba(176, 128, 0, .28); border-radius: 0 var(--radius-karta) var(--radius-karta) 0; }
-        .listok-ustrizok::before, .listok-ustrizok::after { border-color: transparent; }
-        .listok--cashback { background: var(--farba-listok-cashback); }
-        .listok--cashback:hover { box-shadow: 0 12px 26px rgba(45, 90, 11, .10); }
-        .listok--cashback .listok-ustrizok { background: var(--farba-listok-cashback-ustrizok); border-left-color: rgba(45, 90, 11, .18); }
+        /* Lístky ako vytlačený kupón: biele s výrazným orámovaním */
+        .listok { background: var(--farba-listok); border: 1.5px solid var(--farba-listok-ramik); }
+        .listok:hover { box-shadow: 4px 4px 0 var(--farba-listok-ramik); transform: translate(-2px, -2px); }
+        .listok-ustrizok { border-left: 2px dashed var(--farba-listok-ramik); }
+        .listok-ustrizok::before, .listok-ustrizok::after { border: 1.5px solid var(--farba-listok-ramik); background: var(--farba-pozadia); }
         .akcie-viac { margin-top: 16px; display: flex; justify-content: center; }
         .akcie-prazdne { grid-column: 1 / -1; color: var(--farba-textu-jemny); padding: 24px; text-align: center; background: var(--farba-plocha); border-radius: var(--radius-karta); }
 
