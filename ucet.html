@@ -12,7 +12,7 @@
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
       const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
-    <script src="kategorie.js?v=13"></script>
+    <script src="kategorie.js?v=14"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Figtree:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap');
         :root {
@@ -109,7 +109,7 @@
 
     <section class="sekcia">
         <h2>Značky, ktoré <span class="kurziva">sledujem</span></h2>
-        <p class="sekcia-popis">Klikni na kategóriu a priraď si značky, ktoré ťa bavia. Ak nejakú nenájdeš, dopíš ju.</p>
+        <p class="sekcia-popis">Vyber kategóriu a v nej si klikni značky, ktoré ťa bavia. Najobľúbenejšie sú prvé. Ak nejakú nenájdeš, dopíš ju.</p>
         <div class="pref-chipy znacka-kat" id="znacka-kategorie"></div>
         <div class="znacka-hladanie">
             <input type="search" id="znacka-hladaj" placeholder="Hľadať značku…" aria-label="Hľadať značku">
@@ -161,9 +161,11 @@ let toastCas;
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('zobrazeny'); clearTimeout(toastCas); toastCas = setTimeout(() => el.classList.remove('zobrazeny'), 2200); }
 
 let pouzivatel = null;
-let vybraneKategorie = new Set(), vybraneZnacky = new Set(), vsetkyZnacky = [];
-let znackyKat = new Map();   // kľúč hlavnej kategórie -> Set značiek
+let vybraneKategorie = new Set(), vybraneZnacky = new Set(), vsetkyZnacky = new Map();   // značka -> počet zliav
+let znackyKat = new Map();   // kľúč hlavnej kategórie -> Map(značka -> počet zliav)
 let aktivnaKat = null;        // null = Všetky
+let zacalaVyberat = false;    // po prvom kliku na kategóriu už nič neprepíname samo
+let zlavyNaZnacky = null;     // aktívne zľavy stačí stiahnuť raz (nacitajZnacky beží aj po prihlásení)
 
 // ---- OSOBNÉ ÚDAJE ----
 // Databáza dovolí meniť len tieto stĺpce (migrácia 20261202_profil_stlpce).
@@ -254,74 +256,109 @@ document.getElementById('kategorie').addEventListener('click', async e => {
 });
 
 // ---- ZNAČKY ----
-// Značka v katalógu je pred " - " v názve. Kategóriu normalizujeme cez TaliraKategorie.
-function pridajZnacku(mapa, kat, znacka) {
-    const z = String(znacka || '').trim();
+// Značky podľa kategórií: z aktuálnych zliav (značka je pred " - " v názve), zo starého katalógu
+// a z registra parfumov. V kategórii idú prvé obľúbené (TaliraKategorie.POPULARNE_ZNACKY), potom podľa počtu zliav.
+function pridajZnacku(mapa, kat, znacka, pocet = 0) {
+    const H = window.TaliraKategorie;
+    let z = String(znacka || '').trim();
+    if (H && H.nazovZnacky) z = H.nazovZnacky(z);   // NEW BALANCE -> New Balance
     if (!z || z.length < 2) return;
-    if (!mapa.has(kat)) mapa.set(kat, new Set());
-    mapa.get(kat).add(z);
+    if (!mapa.has(kat)) mapa.set(kat, new Map());
+    const m = mapa.get(kat);
+    // rovnaká značka s inými veľkými písmenami (NIKE / Nike) = jedna
+    const kluc = [...m.keys()].find(x => x.toLowerCase() === z.toLowerCase()) || z;
+    m.set(kluc, (m.get(kluc) || 0) + pocet);
+}
+function stiahniZlavy() {
+    if (zlavyNaZnacky) return zlavyNaZnacky;
+    return zlavyNaZnacky = (async () => {
+        const dnes = new Date().toISOString().slice(0, 10), vys = [];
+        for (let p = 0; p < 20; p++) {
+            const { data, error } = await _supabase.from('zlavy').select('produkt, kategoria')
+                .or(`platna_do.is.null,platna_do.gte.${dnes}`).or('je_aktivna.is.null,je_aktivna.eq.true')
+                .range(p * 1000, p * 1000 + 999);
+            if (error) break;
+            vys.push(...(data || []));
+            if ((data || []).length < 1000) break;
+        }
+        return vys;
+    })().catch(() => []);
 }
 async function nacitajZnacky() {
-    let ub = [], katalog = [], parfum = [];
-    try { ({ data: ub } = await _supabase.from('user_brands').select('znacka')); } catch (e) {}
-    try { ({ data: katalog } = await _supabase.from('produkty_katalog').select('nazov, brand, kategoria')); } catch (e) {}
-    try { ({ data: parfum } = await _supabase.from('parfum_znacky_filter').select('znacka, kategoria').eq('je_povolena', true)); } catch (e) {}
+    let ub = [], katalog = [], parfum = [], zlavy = [];
+    await Promise.all([
+        _supabase.from('user_brands').select('znacka').then(r => { ub = r.data || []; }, () => {}),
+        _supabase.from('produkty_katalog').select('nazov, brand, kategoria').then(r => { katalog = r.data || []; }, () => {}),
+        _supabase.from('parfum_znacky_filter').select('znacka, kategoria').eq('je_povolena', true).then(r => { parfum = r.data || []; }, () => {}),
+        stiahniZlavy().then(d => { zlavy = d; }),
+    ]);
 
-    vybraneZnacky = new Set((ub || []).map(r => r.znacka));
+    vybraneZnacky = new Set(ub.map(r => r.znacka));
     znackyKat = new Map();
-    const vsetky = new Set();
-
     const H = window.TaliraKategorie;
     // Značka = pole brand, inak text pred " - ". Keď ani jedno nie je, produkt sa preskočí
     // (inak by sa medzi značky dostal celý názov, napr. „AlzaErgo Chair Dune 2 čierna“).
     const jeZnacka = s => s.length <= 28 && s.split(/\s+/).length <= 4 && !/\d/.test(s);
-    (katalog || []).forEach(p => {
-        const nazov = String(p.nazov || '');
-        const znacka = String(p.brand || (nazov.includes(' - ') ? nazov.split(' - ')[0] : '')).trim();
-        if (!jeZnacka(znacka)) return;
-        const kat = H ? H.hlavna(p.kategoria) : null;
-        if (!znacka || znacka.length < 2) return;
-        vsetky.add(znacka);
-        if (kat) pridajZnacku(znackyKat, kat, znacka);
+    const zNazvu = n => { n = String(n || ''); return n.includes(' - ') ? n.split(' - ')[0].trim() : ''; };
+    zlavy.forEach(z => {
+        const zn = zNazvu(z.produkt), kat = H ? H.hlavna(z.kategoria) : null;
+        if (kat && jeZnacka(zn)) pridajZnacku(znackyKat, kat, zn, 1);
     });
-    // Parfumové značky majú vlastný register – doplnia parfémy (a kozmetiku do únie na hľadanie)
-    (parfum || []).forEach(r => {
-        const z = (r.znacka || '').trim();
-        if (!z) return;
-        vsetky.add(z);
-        if (String(r.kategoria).toLowerCase() === 'parfum') pridajZnacku(znackyKat, 'parfémy', z);
+    katalog.forEach(p => {
+        const zn = String(p.brand || zNazvu(p.nazov)).trim(), kat = H ? H.hlavna(p.kategoria) : null;
+        if (kat && jeZnacka(zn)) pridajZnacku(znackyKat, kat, zn);
     });
-    // Značky, ktoré používateľ sleduje, nech sú vždy v únii (aj vlastné dopísané)
-    vybraneZnacky.forEach(z => vsetky.add(z));
+    parfum.forEach(r => { if (String(r.kategoria).toLowerCase() === 'parfum') pridajZnacku(znackyKat, 'parfémy', r.znacka); });
+    // Obľúbené značky kategórie nech sú na výber, aj keď práve nie sú v zľave
+    if (H && H.POPULARNE_ZNACKY) Object.entries(H.POPULARNE_ZNACKY).forEach(([k, zoz]) => zoz.forEach(z => pridajZnacku(znackyKat, k, z)));
 
-    vsetkyZnacky = [...vsetky].sort((a, b) => a.localeCompare(b, 'sk'));
+    // Všetky = súčet cez kategórie; plus značky, ktoré sleduje (aj vlastné dopísané)
+    vsetkyZnacky = new Map();
+    znackyKat.forEach(m => m.forEach((n, z) => {
+        const kluc = [...vsetkyZnacky.keys()].find(x => x.toLowerCase() === z.toLowerCase()) || z;
+        vsetkyZnacky.set(kluc, (vsetkyZnacky.get(kluc) || 0) + n);
+    }));
+    vybraneZnacky.forEach(z => { if (![...vsetkyZnacky.keys()].some(x => x.toLowerCase() === z.toLowerCase())) vsetkyZnacky.set(z, 0); });
+
+    // Prvá otvorená kategória = prvá z jej obľúbených kategórií
+    if (aktivnaKat === null && !zacalaVyberat) aktivnaKat = poradieKategorii()[0] && vybraneKategorie.has(poradieKategorii()[0]) ? poradieKategorii()[0] : null;
     vykresliKategorieZnaciek();
-    vykresliZnacky();
+    vykresliZnacky(document.getElementById('znacka-hladaj').value.trim());
 }
+// Jej obľúbené kategórie prvé, potom ostatné v bežnom poradí
+function poradieKategorii() {
+    const H = window.TaliraKategorie;
+    const vsetky = (H ? H.HLAVNE : []).map(([k]) => k).filter(k => znackyKat.has(k));
+    return vsetky.filter(k => vybraneKategorie.has(k)).concat(vsetky.filter(k => !vybraneKategorie.has(k)));
+}
+const jeVybrana = z => vybraneZnacky.has(z) || [...vybraneZnacky].some(x => x.toLowerCase() === z.toLowerCase());
 function vykresliKategorieZnaciek() {
     const el = document.getElementById('znacka-kategorie');
     const H = window.TaliraKategorie;
-    const poradie = (H ? H.HLAVNE : []).map(([k]) => k).filter(k => znackyKat.has(k));
-    const chip = (k, text, pocet) =>
-        `<button type="button" class="pref-chip ${aktivnaKat === k ? 'aktivny' : ''}" data-katznacka="${k === null ? '' : esc(k)}">${esc(text)}${pocet != null ? `<span class="pocet">${pocet}</span>` : ''}</button>`;
-    el.innerHTML = chip(null, 'Všetky', vsetkyZnacky.length)
-        + poradie.map(k => chip(k, H.nazov(k), znackyKat.get(k).size)).join('');
+    // pri kategórii počet značiek, ktoré v nej už sleduje
+    const chip = (k, text, vybranych) =>
+        `<button type="button" class="pref-chip ${aktivnaKat === k ? 'aktivny' : ''}" data-katznacka="${k === null ? '' : esc(k)}">${esc(text)}${vybranych ? `<span class="pocet">✓ ${vybranych}</span>` : ''}</button>`;
+    el.innerHTML = chip(null, 'Všetky', vybraneZnacky.size)
+        + poradieKategorii().map(k => chip(k, H.nazov(k), [...znackyKat.get(k).keys()].filter(jeVybrana).length)).join('');
 }
 function znackyVKategorii() {
-    if (!aktivnaKat) return vsetkyZnacky;
-    return [...(znackyKat.get(aktivnaKat) || [])].sort((a, b) => a.localeCompare(b, 'sk'));
+    const H = window.TaliraKategorie;
+    const m = aktivnaKat ? (znackyKat.get(aktivnaKat) || new Map()) : vsetkyZnacky;
+    const polozky = [...m.entries()];
+    return (H && H.zoradZnacky ? H.zoradZnacky(polozky, aktivnaKat) : polozky.sort((a, b) => a[0].localeCompare(b[0], 'sk'))).map(([z]) => z);
 }
 function vykresliZnacky(q = '') {
     q = q.toLowerCase();
     const zobraz = znackyVKategorii().filter(z => !q || z.toLowerCase().includes(q));
     const el = document.getElementById('znacky');
     el.innerHTML = zobraz.length
-        ? zobraz.map(z => `<button type="button" class="pref-chip ${vybraneZnacky.has(z) ? 'aktivny' : ''}" data-znacka="${esc(z)}">${esc(z)}</button>`).join('')
+        ? zobraz.map(z => `<button type="button" class="pref-chip ${jeVybrana(z) ? 'aktivny' : ''}" data-znacka="${esc(z)}">${esc(z)}</button>`).join('')
         : '<span class="pref-prazdne">Nič sa nenašlo. Dopíš značku tlačidlom vyššie.</span>';
 }
 document.getElementById('znacka-kategorie').addEventListener('click', e => {
     const b = e.target.closest('[data-katznacka]'); if (!b) return;
     aktivnaKat = b.dataset.katznacka || null;
+    zacalaVyberat = true;
     document.getElementById('znacka-hladaj').value = '';
     vykresliKategorieZnaciek();
     vykresliZnacky();
@@ -331,26 +368,27 @@ document.getElementById('znacky').addEventListener('click', async e => {
     await prepniZnacku(b.dataset.znacka, b);
 });
 async function prepniZnacku(z, b) {
-    const bola = vybraneZnacky.has(z);
+    const ulozena = [...vybraneZnacky].find(x => x.toLowerCase() === z.toLowerCase());
+    const bola = ulozena !== undefined;
     if (b) b.disabled = true;
     let err;
-    if (bola) ({ error: err } = await _supabase.from('user_brands').delete().eq('znacka', z));
+    if (bola) ({ error: err } = await _supabase.from('user_brands').delete().eq('znacka', ulozena));
     else ({ error: err } = await _supabase.from('user_brands').insert({ user_id: pouzivatel, znacka: z }));
     if (b) b.disabled = false;
     if (err) { toast('Nepodarilo sa uložiť.'); return; }
-    if (bola) vybraneZnacky.delete(z); else vybraneZnacky.add(z);
+    if (bola) vybraneZnacky.delete(ulozena); else vybraneZnacky.add(z);
     if (b) b.classList.toggle('aktivny', !bola);
+    vykresliKategorieZnaciek();   // počet vybraných pri kategóriách
 }
 document.getElementById('znacka-hladaj').addEventListener('input', e => vykresliZnacky(e.target.value.trim()));
 document.getElementById('znacka-pridat').addEventListener('click', async () => {
     const pole = document.getElementById('znacka-hladaj');
     const z = pole.value.trim();
     if (!z) return;
-    if (!vsetkyZnacky.some(x => x.toLowerCase() === z.toLowerCase())) vsetkyZnacky.push(z);
-    vsetkyZnacky.sort((a, b) => a.localeCompare(b, 'sk'));
-    if (!vybraneZnacky.has(z)) await prepniZnacku(z, null);
+    if (![...vsetkyZnacky.keys()].some(x => x.toLowerCase() === z.toLowerCase())) vsetkyZnacky.set(z, 0);
+    if (!jeVybrana(z)) await prepniZnacku(z, null);
     pole.value = '';
-    aktivnaKat = null;   // dopísaná značka sa zobrazí vo „Všetky"
+    aktivnaKat = null; zacalaVyberat = true;   // dopísaná značka sa zobrazí vo „Všetky"
     vykresliKategorieZnaciek();
     vykresliZnacky();
     toast('Pridané: ' + z);

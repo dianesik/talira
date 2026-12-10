@@ -28,6 +28,9 @@
     .uvod-hladaj { width: 100%; font: inherit; padding: 11px 15px; margin-bottom: 14px; border: 1.5px solid var(--farba-hairline); border-radius: var(--radius-tlacidlo); background: var(--farba-plocha); }
     .uvod-hladaj:focus { outline: none; border-color: var(--farba-akcent); background: #fff; }
     .uvod-prazdne { color: var(--farba-textu-jemny); font-size: .9em; }
+    .uvod-skupina + .uvod-skupina { margin-top: 18px; }
+    .uvod-skupina-nazov { font-family: var(--font-ui); font-size: .68em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; margin-bottom: 9px; }
+    .uvod-viac { font: inherit; font-size: .85em; background: none; border: none; color: var(--farba-textu-jemny); text-decoration: underline; cursor: pointer; padding: 10px 4px; }
     .uvod-pata { display: flex; align-items: center; gap: 12px; padding: 16px 32px 22px; border-top: 1px solid var(--farba-hairline); }
     .uvod-pata .medzera { flex: 1; }
     .uvod-preskocit, .uvod-spat { font: inherit; font-size: .9em; background: none; border: none; color: var(--farba-textu-jemny); text-decoration: underline; cursor: pointer; padding: 6px 2px; }
@@ -117,22 +120,41 @@
         zlavy.forEach(z => {
             const zn = znackaZ(z); if (!zn) return;
             const k = zn.toLowerCase();
-            if (!vsetkyZnacky.has(k)) vsetkyZnacky.set(k, { meno: pekne(zn), kat: new Map() });
+            if (!vsetkyZnacky.has(k)) vsetkyZnacky.set(k, { meno: kat.nazovZnacky ? kat.nazovZnacky(pekne(zn)) : pekne(zn), kat: new Map() });
             const kk = vsetkyZnacky.get(k).kat; kk.set(z._kat, (kk.get(z._kat) || 0) + 1);
         });
 
-        function znackyNaVyber() {
-            const m = new Map();
+        // Značky jednej kategórie (alebo všetkých pri kat = null): obľúbené prvé, potom podľa počtu zliav
+        const zorad = (polozky, k) => kat.zoradZnacky ? kat.zoradZnacky(polozky, k) : polozky.sort((a, b) => b[1] - a[1]);
+        function znackyKategorie(k) {
+            const m = [];
             vsetkyZnacky.forEach(({ meno, kat: kk }) => {
-                let n = 0; kk.forEach((p, k) => { if (!kategorie.size || kategorie.has(k)) n += p; });
-                if (n) m.set(meno, n);
+                const n = k ? (kk.get(k) || 0) : [...kk.values()].reduce((a, b) => a + b, 0);
+                if (n) m.push([meno, n]);
             });
-            let zoznam = [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'sk'));
+            return zorad(m, k);
+        }
+        const NA_KATEGORIU = 12;
+        const rozbalene = new Set();   // kategórie, kde si klikla „Ďalšie značky“
+        const chip = ([z, n]) => `<button type="button" class="uvod-chip" data-uvod-znacka="${esc(z)}" aria-pressed="${znacky.has(z)}">${esc(z)}${n ? `<span class="pocet">${n}</span>` : ''}</button>`;
+        // Bez hľadania: po kategóriách (jej vybrané, inak všetky so zľavami). S hľadaním: jeden zoznam zo všetkých.
+        function znackyHtml() {
             const q = hladat.toLowerCase().trim();
-            zoznam = q ? zoznam.filter(([z]) => z.toLowerCase().includes(q)) : zoznam.slice(0, 40);
-            // vybrané nech ostanú viditeľné aj mimo top 40
-            znacky.forEach(z => { if (!zoznam.some(([x]) => x === z)) zoznam.unshift([z, m.get(z) || 0]); });
-            return zoznam;
+            if (q) {
+                const zoz = znackyKategorie(null).filter(([z]) => z.toLowerCase().includes(q)).slice(0, 60);
+                return zoz.length ? `<div class="uvod-chipy">${zoz.map(chip).join('')}</div>` : '<span class="uvod-prazdne">Taká značka teraz nie je v zľave.</span>';
+            }
+            const kats = (kategorie.size ? hlavne.filter(([k]) => kategorie.has(k)) : hlavne);
+            return kats.map(([k, nazov]) => {
+                const vsetky = znackyKategorie(k);
+                if (!vsetky.length) return '';
+                const ukaz = rozbalene.has(k) ? vsetky : vsetky.slice(0, NA_KATEGORIU);
+                // vybrané nech ostanú viditeľné aj mimo prvých 12
+                vsetky.forEach(p => { if (znacky.has(p[0]) && !ukaz.includes(p)) ukaz.push(p); });
+                const viac = vsetky.length - ukaz.length;
+                return `<div class="uvod-skupina"><div class="uvod-skupina-nazov">${esc(nazov)}</div><div class="uvod-chipy">${ukaz.map(chip).join('')}
+                    ${viac > 0 ? `<button type="button" class="uvod-viac" data-uvod-viac="${esc(k)}">+ ďalšie (${viac})</button>` : ''}</div></div>`;
+            }).join('') || '<span class="uvod-prazdne">Teraz tu nie sú žiadne značky v zľave.</span>';
         }
 
         function vykresli() {
@@ -147,26 +169,27 @@
                 $('uvod-pocet').textContent = kategorie.size ? `Vybrané: ${kategorie.size}` : '';
             } else {
                 $('uvod-nadpis').innerHTML = 'Obľúbené <span class="kurziva">značky</span>';
-                $('uvod-popis').textContent = kategorie.size ? 'Značky, ktoré sú práve v zľave v tvojich kategóriách. Pokojne nevyber nič.' : 'Značky, ktoré sú práve v zľave. Pokojne nevyber nič.';
-                const zoz = znackyNaVyber();
+                $('uvod-popis').textContent = 'Pri každej kategórii vyber značky, ktoré ťa bavia. Najobľúbenejšie sú prvé. Pokojne nevyber nič.';
                 const hl = $('uvod-hladaj');
                 if (!hl) {
-                    $('uvod-telo').innerHTML = `<input type="search" class="uvod-hladaj" id="uvod-hladaj" placeholder="Hľadať značku…" aria-label="Hľadať značku"><div class="uvod-chipy" id="uvod-znacky"></div>`;
+                    $('uvod-telo').innerHTML = `<input type="search" class="uvod-hladaj" id="uvod-hladaj" placeholder="Hľadať značku…" aria-label="Hľadať značku"><div id="uvod-znacky"></div>`;
                     $('uvod-hladaj').addEventListener('input', e => { hladat = e.target.value; vykresli(); });
                 }
-                $('uvod-znacky').innerHTML = zoz.length ? zoz.map(([z, n]) =>
-                    `<button type="button" class="uvod-chip" data-uvod-znacka="${esc(z)}" aria-pressed="${znacky.has(z)}">${esc(z)}${n ? `<span class="pocet">${n}</span>` : ''}</button>`).join('')
-                    : '<span class="uvod-prazdne">Taká značka teraz nie je v zľave.</span>';
+                $('uvod-znacky').innerHTML = znackyHtml();
                 $('uvod-dalej').textContent = 'Hotovo';
                 $('uvod-pocet').textContent = znacky.size ? `Vybrané: ${znacky.size}` : '';
             }
         }
 
         obal.addEventListener('click', e => {
+            const v = e.target.closest('[data-uvod-viac]');
+            if (v) { rozbalene.add(v.dataset.uvodViac); vykresli(); return; }
             const b = e.target.closest('[data-uvod-kat],[data-uvod-znacka]'); if (!b) return;
             const mn = b.dataset.uvodKat !== undefined ? kategorie : znacky, h = b.dataset.uvodKat ?? b.dataset.uvodZnacka;
             if (mn.has(h)) mn.delete(h); else mn.add(h);
-            b.setAttribute('aria-pressed', mn.has(h));
+            // tá istá značka môže byť vo viacerých kategóriách (Nike v Športe aj Móde)
+            if (mn === znacky) obal.querySelectorAll('[data-uvod-znacka]').forEach(x => { if (x.dataset.uvodZnacka === h) x.setAttribute('aria-pressed', znacky.has(h)); });
+            else b.setAttribute('aria-pressed', mn.has(h));
             $('uvod-pocet').textContent = mn.size ? `Vybrané: ${mn.size}` : '';
         });
         $('uvod-spat').addEventListener('click', () => { krok = 1; hladat = ''; vykresli(); });

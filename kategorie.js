@@ -330,7 +330,51 @@
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    window.TaliraKategorie = { HLAVNE, ZNAME_PODKATEGORIE, SKUPINY, skupina, hlavna, nazov, podkat, skontroluj, pripojPanel };
+    /* ---------------------------------------------------------------
+       OBĽÚBENÉ ZNAČKY podľa kategórie – pri výbere značiek (úvod, Môj účet) idú prvé,
+       v tomto poradí; za nimi ostatné podľa počtu zliav. Ručne zostavené (10. 12. 2026),
+       pokojne dopĺňať. Porovnáva sa bez diakritiky, medzier a apostrofov.
+       --------------------------------------------------------------- */
+    const POPULARNE_ZNACKY = {
+        'pleť': ['La Roche-Posay', 'CeraVe', 'Vichy', 'Bioderma', 'The Ordinary', 'Nivea', 'Garnier', "L'Oréal Paris", 'Eucerin', 'Avène', 'Clinique', 'Estée Lauder', 'Lancôme', 'Clarins', "Kiehl's", 'COSRX', 'Beauty of Joseon', 'Skin1004', 'Innisfree', 'Round Lab', 'Anua', "Paula's Choice", 'Lumene'],
+        'líčenie': ['Maybelline', "L'Oréal Paris", 'MAC', 'Essence', 'Catrice', 'Max Factor', 'Rimmel', 'NYX', 'Bourjois', 'Dior', 'Benefit', 'Charlotte Tilbury', 'Huda Beauty', 'Clinique', 'Estée Lauder', 'Lancôme', 'Too Faced', 'Revolution', 'Gabriella Salvete'],
+        'vlasy': ['Kérastase', 'Olaplex', "L'Oréal Professionnel", 'Schwarzkopf', 'Redken', 'Moroccanoil', 'Wella', 'K18', 'Garnier', "L'Oréal Paris", 'Pantene', 'Gliss', 'Dyson', 'GHD', 'BaByliss', 'Remington', 'Tangle Teezer', 'Davines', 'Batiste'],
+        'parfémy': ['Dior', 'Chanel', 'Yves Saint Laurent', 'Giorgio Armani', 'Lancôme', 'Carolina Herrera', 'Rabanne', 'Hugo Boss', 'Versace', 'Gucci', 'Prada', 'Jean Paul Gaultier', 'Viktor & Rolf', 'Narciso Rodriguez', 'Calvin Klein', 'Dolce & Gabbana', 'Valentino', 'Givenchy', 'Burberry', 'Tom Ford', 'Jo Malone', 'Mugler', 'Guerlain', 'Lattafa', 'Montblanc', 'Davidoff', 'Ariana Grande'],
+        'telo': ['Nivea', 'Dove', "Palmer's", 'The Body Shop', 'Rituals', 'Bioderma', 'Eucerin', 'CeraVe', 'Garnier', 'Philips', 'Braun', 'Gillette', 'Venus', 'Remington', 'Weleda', 'Sanex', 'Lumene'],
+        'hygiena': ['Oral-B', 'Philips', 'Sensodyne', 'Colgate', 'Elmex', 'Parodontax', 'Listerine', 'Nivea', 'Dove', 'Gillette', 'Old Spice', 'Rexona', 'Sanex', 'Always', 'Braun'],
+        'zdravie': ['GymBeam', 'Walmark', 'Swiss', "Nature's Bounty", 'Solgar', 'Now Foods', 'Omron', 'Beurer', 'Medisana', 'Nutrend', 'MyProtein'],
+        'deti': ['LEGO', 'Pampers', 'Huggies', 'Philips Avent', 'NUK', 'Chicco', 'Fisher-Price', 'Hasbro', 'Mattel', 'Barbie', 'Hot Wheels', 'Playmobil', 'Tommee Tippee', 'Cybex', 'Britax Römer', 'Lovela'],
+        'móda': ['Nike', 'Adidas', 'Puma', 'Tommy Hilfiger', 'Calvin Klein', 'Guess', 'Michael Kors', "Levi's", 'Lacoste', 'Ralph Lauren', 'Hugo Boss', 'Converse', 'Vans', 'New Balance', 'Crocs', 'UGG', 'Timberland', 'Champion', 'Ellesse', 'Pandora', 'Swarovski', 'Casio', 'Fossil', 'Daniel Wellington', 'Tissot'],
+        'šport': ['Nike', 'Adidas', 'Puma', 'New Balance', 'Asics', 'Under Armour', 'The North Face', 'Columbia', 'Salomon', 'Hoka', 'Reebok', 'Jordan', 'Champion', 'Helly Hansen', 'Jack Wolfskin', 'Icepeak', 'Ellesse', 'Garmin', 'Speedo', 'Head', 'Wilson', 'GymBeam', 'Converse', 'Vans'],
+        'domácnosť': ['Philips', 'Tefal', "De'Longhi", 'Bosch', 'Electrolux', 'Rowenta', 'Dyson', 'KitchenAid', 'Nespresso', 'Krups', 'Sencor', 'Tescoma', 'WMF', 'Fiskars', 'Smeg', 'Siemens', 'Samsung', 'LG', 'Gorenje', 'Concept', 'ETA', 'iRobot', 'Roborock', 'Ariel', 'Jar', 'Lenor', 'Finish'],
+        'technika': ['Apple', 'Samsung', 'Xiaomi', 'Sony', 'LG', 'Lenovo', 'HP', 'Asus', 'Acer', 'Dell', 'JBL', 'Bose', 'Sennheiser', 'Marshall', 'Logitech', 'Garmin', 'DJI', 'GoPro', 'Canon', 'Nikon', 'Google', 'Nintendo', 'PlayStation', 'Xbox', 'Philips', 'Anker', 'Razer', 'Sencor'],
+        'jedlo': ['Nespresso', 'Lavazza', 'Tchibo', 'Jacobs', 'Illy', 'Starbucks', 'Dolce Gusto', 'Lindt', 'Milka', 'GymBeam', 'Nutrend'],
+        'zábava': ['LEGO', 'Nintendo', 'PlayStation', 'Xbox', 'Hasbro', 'Ravensburger', 'Albi', 'Mindok', 'Bandai', 'Funko'],
+    };
+    const kluczn = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9&]/g, '');
+    const PORADIE_ZNACIEK = {};   // kategória -> Map(kľúč značky -> poradie)
+    const SPRAVNY_NAZOV = new Map();   // kľúč -> pekný zápis (NEW BALANCE -> New Balance)
+    Object.entries(POPULARNE_ZNACKY).forEach(([k, z]) => {
+        PORADIE_ZNACIEK[k] = new Map(z.map((m, i) => [kluczn(m), i]));
+        z.forEach(m => SPRAVNY_NAZOV.set(kluczn(m), m));
+    });
+    const nazovZnacky = z => SPRAVNY_NAZOV.get(kluczn(z)) || z;
+    // Poradie obľúbenej značky v kategórii (bez kategórie najlepšie zo všetkých), inak Infinity
+    function poradieZnacky(znacka, kat) {
+        const kl = kluczn(znacka);
+        if (kat) { const p = PORADIE_ZNACIEK[kat]; return p && p.has(kl) ? p.get(kl) : Infinity; }
+        let min = Infinity; Object.values(PORADIE_ZNACIEK).forEach(p => { if (p.has(kl)) min = Math.min(min, p.get(kl)); });
+        return min;
+    }
+    // [[znacka, pocetZliav], …] -> zoradené: obľúbené (v ich poradí), potom podľa počtu zliav, potom abecedne
+    function zoradZnacky(polozky, kat) {
+        return polozky.map(p => [p, poradieZnacky(p[0], kat)])
+            .sort(([a, pa], [b, pb]) => (pa === pb ? 0 : pa - pb) || ((b[1] || 0) - (a[1] || 0)) || a[0].localeCompare(b[0], 'sk'))
+            .map(([p]) => p);
+    }
+
+    window.TaliraKategorie = { HLAVNE, ZNAME_PODKATEGORIE, SKUPINY, skupina, hlavna, nazov, podkat, skontroluj, pripojPanel,
+        POPULARNE_ZNACKY, poradieZnacky, zoradZnacky, nazovZnacky };
 
     /* ---------------------------------------------------------------
        ODTIENE VARIANTOV – farba krúžku pri variante produktu.
