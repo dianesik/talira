@@ -358,7 +358,37 @@
         PORADIE_ZNACIEK[k] = new Map(z.map((m, i) => [kluczn(m), i]));
         z.forEach(m => SPRAVNY_NAZOV.set(kluczn(m), m));
     });
-    const nazovZnacky = z => SPRAVNY_NAZOV.get(kluczn(z)) || z;
+    // Značky z názvov produktov, ktoré nie sú skutočné značky – pri výbere značiek sa nezobrazia.
+    // Väčšinou useknutý začiatok viacslovnej značky („Mad“ z Mad Catz), filmové a herné série alebo názov produktu.
+    // Prejdené ručne 10. 12. 2026 nad všetkými značkami v aktuálnych zľavách.
+    const ZLE_ZNACKY = new Set([
+        'big', 'black', 'fist', 'god', 'home', 'i', 'label', 'like', 'moje',
+        'nakladacie', 'new', 'one', 'real', 'scent', 'super', 'survival', 'teenage',
+        'test', 'trans', 'ultra', 'gastro', 'force', 'demon', 'monster', 'dune', 'diablo', 'fallout',
+        'borderlands', 'dandadan', 'dayz', 'naruto', 'starcraft', 'harrypotter', 'captainamerica', 'aquaman', 'superman',
+        'xmen', 'marvel', 'dc', 'disney', 'chainsawman', 'kpop', 'liloandstitch', 'teenagemutantninjaturtlesthelastronin',
+        'arma', 'hhw06', 'granite', 'authentic', 'clinical', 'excellanc', 'aga', 'plush', 'push',
+        'j2c', 'jh', 'brc', 'mageegeemechanicalkeyboard', 'arc',
+    ].map(kluczn));
+    // Useknuté alebo inak zapísané značky -> správny názov (zlúčia sa s rovnakou značkou)
+    const PREMENUJ = new Map(Object.entries({
+        'Mad': 'Mad Catz', 'Karl': 'Karl Lagerfeld', 'Juicy': 'Juicy Couture', 'Franklin': 'Franklin & Marshall',
+        'Mont': 'Montblanc', 'Mark': 'Mark Maddox', 'Luca': 'Luca Barra', 'Connect': 'Connect IT', 'Buddy': 'Buddy Toys',
+        'Moose': 'Moose Toys', 'Saro': 'Saro Baby', 'Selective': 'Selective Professional', 'Victoriacruz': 'Victoria Cruz',
+        'NEW BALANCE NEW BALANCE': 'New Balance', 'Skechers Bobs Squad': 'Skechers', 'MAC Cosmetics': 'MAC',
+        'Black+decker': 'Black+Decker', 'AlzaErgo M435B Ultra Slim kĺbový 32"': 'AlzaErgo', 'AlzaErgo M450B Ultra Slim kĺbový 37"': 'AlzaErgo',
+        'Tor': 'Hoka', 'Speedgoat': 'Hoka', 'Anacapa': 'Hoka', 'Mizón': 'Mizon', 'Lifefit': 'LifeFit', 'Campgo': 'CampGo',
+        'Nine': 'Nine Less', 'House': 'House of Hur', 'HOT': 'Hot Diamonds', 'AL': 'Al Haramain', 'Mobile': 'Mobile Origin',
+        'Paris': 'Paris Corner', 'Port': 'Port Designs', 'Russell': 'Russell Hobbs', 'Victoria': 'Victoria Cruz',
+        'Silver': 'Silver Cat', 'Lucy': 'Lucy & Leo', 'Evolution': 'Evolution Group', 'Sharp': 'Sharp Shape',
+        'Poc': 'POC', 'Waye': 'WAYE', 'Vtech': 'VTech', 'Choetech': 'ChoeTech',
+    }).map(([z, na]) => [kluczn(z), na]));
+    // Správny zápis značky; '' = nie je to značka (nezobrazovať)
+    const nazovZnacky = z => {
+        const k = kluczn(z);
+        if (!k || ZLE_ZNACKY.has(k)) return '';
+        return PREMENUJ.get(k) || SPRAVNY_NAZOV.get(k) || z;
+    };
     // Poradie obľúbenej značky v kategórii (bez kategórie najlepšie zo všetkých), inak Infinity
     function poradieZnacky(znacka, kat) {
         const kl = kluczn(znacka);

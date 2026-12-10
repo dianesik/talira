@@ -118,9 +118,11 @@
         const pekne = s => s.split(' ').map(w => w.length > 3 && w === w.toUpperCase() ? w.charAt(0) + w.slice(1).toLowerCase() : w).join(' ');
         const vsetkyZnacky = new Map();   // malými písmenami -> { meno, kat: Map(kat -> počet) }
         zlavy.forEach(z => {
-            const zn = znackaZ(z); if (!zn) return;
+            const surova = znackaZ(z); if (!surova) return;
+            // správny zápis; '' = nezmyselná značka (useknutý názov, filmová séria…) -> vynechať
+            const zn = kat.nazovZnacky ? kat.nazovZnacky(pekne(surova)) : pekne(surova); if (!zn) return;
             const k = zn.toLowerCase();
-            if (!vsetkyZnacky.has(k)) vsetkyZnacky.set(k, { meno: kat.nazovZnacky ? kat.nazovZnacky(pekne(zn)) : pekne(zn), kat: new Map() });
+            if (!vsetkyZnacky.has(k)) vsetkyZnacky.set(k, { meno: zn, kat: new Map() });
             const kk = vsetkyZnacky.get(k).kat; kk.set(z._kat, (kk.get(z._kat) || 0) + 1);
         });
 
