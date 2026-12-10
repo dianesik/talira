@@ -40,9 +40,10 @@
             --farba-stara-cena: #8A8A8A;
             --farba-hairline: rgba(0, 0, 0, 0.11);
             --farba-tmava: #000000;
-            --farba-akcie-pozadie: var(--farba-ruzova-jemna);   /* Podklad sekcie Zľavové kódy a akcie */
-            --farba-akcie-ustrizok: #FFF6FA;                    /* Pravá časť lístka (útržok) */
-            --farba-cashback-ustrizok: var(--farba-limetka-jemna);
+            --farba-listok: var(--farba-ruzova-jemna);           /* Lístky akcií e-shopov */
+            --farba-listok-ustrizok: #FFD3E8;                    /* Ich pravá časť (útržok) */
+            --farba-listok-cashback: var(--farba-limetka-jemna); /* Lístky cashbackov */
+            --farba-listok-cashback-ustrizok: #E0FCC8;
 
             /* ---------- Písmo ---------- */
             --font-text: 'Figtree', sans-serif;
@@ -213,17 +214,7 @@
         .sekcia-popis { margin: -8px 0 16px; max-width: 62ch; color: var(--farba-textu-jemny); line-height: 1.5; }
 
         /* ============ AKCIE E-SHOPOV ============ */
-        /* Sekcia je farebný panel, aby sa nezliala s bielymi zľavami pod ňou */
-        .akcie { width: calc(100% - 2 * min(var(--odsadenie), 24px)); padding-top: 30px; padding-bottom: 34px; margin-bottom: 40px;
-                 background: var(--farba-akcie-pozadie); border-radius: 28px; }
-        .akcie .chip:not(.aktivny), .akcie .akcie-hladat { background: #fff; border-color: transparent; }
-        .akcie .chip:not(.aktivny):hover, .akcie .akcie-hladat:focus-within { border-color: #000; }
-        .akcie .listok { border-color: transparent; box-shadow: 0 1px 2px rgba(120, 0, 60, .06); }
-        .akcie .listok:hover { box-shadow: 0 12px 28px rgba(120, 0, 60, .12); }
-        .akcie .listok-ustrizok { background: var(--farba-akcie-ustrizok); border-left-color: rgba(228, 1, 111, .22); border-radius: 0 var(--radius-karta) var(--radius-karta) 0; }
-        .akcie .listok--cashback .listok-ustrizok { background: var(--farba-cashback-ustrizok); border-left-color: rgba(45, 90, 11, .22); }
-        .akcie .listok-ustrizok::before, .akcie .listok-ustrizok::after { background: var(--farba-akcie-pozadie); border-color: transparent; }
-        .akcie .akcie-prazdne { background: #fff; }
+        .akcie { padding-bottom: 48px; }
         .akcie-ovladanie { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
         .akcie-filtre { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; }
         .chip {
@@ -277,6 +268,14 @@
         .kod:hover, .kod.skopirovany { background: var(--farba-limetka); }
         .do-eshopu { font-family: var(--font-ui); font-size: 0.62em; font-weight: 700; text-decoration: none; background: #000; color: #fff; border-radius: var(--radius-tlacidlo); padding: 7px 11px; white-space: nowrap; transition: background .2s; }
         .do-eshopu:hover { background: var(--farba-akcent); }
+        /* Farebné lístky: akcie e-shopov ružové, cashbacky zelené */
+        .listok { background: var(--farba-listok); border-color: transparent; }
+        .listok:hover { box-shadow: 0 12px 26px rgba(120, 0, 60, .10); }
+        .listok-ustrizok { background: var(--farba-listok-ustrizok); border-left-color: rgba(228, 1, 111, .28); border-radius: 0 var(--radius-karta) var(--radius-karta) 0; }
+        .listok-ustrizok::before, .listok-ustrizok::after { border-color: transparent; }
+        .listok--cashback { background: var(--farba-listok-cashback); }
+        .listok--cashback:hover { box-shadow: 0 12px 26px rgba(45, 90, 11, .10); }
+        .listok--cashback .listok-ustrizok { background: var(--farba-listok-cashback-ustrizok); border-left-color: rgba(45, 90, 11, .28); }
         .akcie-viac { margin-top: 16px; display: flex; justify-content: center; }
         .akcie-prazdne { grid-column: 1 / -1; color: var(--farba-textu-jemny); padding: 24px; text-align: center; background: var(--farba-plocha); border-radius: var(--radius-karta); }
 
@@ -681,9 +680,6 @@
             .mini-cislo { font-size: 1.35em; }
             .listok-telo { padding: 13px 14px; }
             .listok-ustrizok { min-width: 106px; padding: 10px; }
-            .akcie { width: calc(100% - 16px); padding: 22px 12px 24px; border-radius: 22px; margin-bottom: 28px; }
-            .akcie .sekcia-hlava, .akcie .sekcia-popis { padding: 0 6px; }
-            .akcie .akcie-filtre { margin: 0 -12px; padding: 0 12px 2px; }
             .listok-spodok > span:first-child { white-space: nowrap; }
             .ai-ulozene { padding: 16px; }
         }
