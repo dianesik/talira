@@ -40,6 +40,9 @@
             --farba-stara-cena: #8A8A8A;
             --farba-hairline: rgba(0, 0, 0, 0.11);
             --farba-tmava: #000000;
+            --farba-akcie-pozadie: var(--farba-ruzova-jemna);   /* Podklad sekcie Zľavové kódy a akcie */
+            --farba-akcie-ustrizok: #FFF6FA;                    /* Pravá časť lístka (útržok) */
+            --farba-cashback-ustrizok: var(--farba-limetka-jemna);
 
             /* ---------- Písmo ---------- */
             --font-text: 'Figtree', sans-serif;
@@ -210,7 +213,17 @@
         .sekcia-popis { margin: -8px 0 16px; max-width: 62ch; color: var(--farba-textu-jemny); line-height: 1.5; }
 
         /* ============ AKCIE E-SHOPOV ============ */
-        .akcie { padding-bottom: 48px; }
+        /* Sekcia je farebný panel, aby sa nezliala s bielymi zľavami pod ňou */
+        .akcie { width: calc(100% - 2 * min(var(--odsadenie), 24px)); padding-top: 30px; padding-bottom: 34px; margin-bottom: 40px;
+                 background: var(--farba-akcie-pozadie); border-radius: 28px; }
+        .akcie .chip:not(.aktivny), .akcie .akcie-hladat { background: #fff; border-color: transparent; }
+        .akcie .chip:not(.aktivny):hover, .akcie .akcie-hladat:focus-within { border-color: #000; }
+        .akcie .listok { border-color: transparent; box-shadow: 0 1px 2px rgba(120, 0, 60, .06); }
+        .akcie .listok:hover { box-shadow: 0 12px 28px rgba(120, 0, 60, .12); }
+        .akcie .listok-ustrizok { background: var(--farba-akcie-ustrizok); border-left-color: rgba(228, 1, 111, .22); border-radius: 0 var(--radius-karta) var(--radius-karta) 0; }
+        .akcie .listok--cashback .listok-ustrizok { background: var(--farba-cashback-ustrizok); border-left-color: rgba(45, 90, 11, .22); }
+        .akcie .listok-ustrizok::before, .akcie .listok-ustrizok::after { background: var(--farba-akcie-pozadie); border-color: transparent; }
+        .akcie .akcie-prazdne { background: #fff; }
         .akcie-ovladanie { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
         .akcie-filtre { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; }
         .chip {
@@ -668,6 +681,10 @@
             .mini-cislo { font-size: 1.35em; }
             .listok-telo { padding: 13px 14px; }
             .listok-ustrizok { min-width: 106px; padding: 10px; }
+            .akcie { width: calc(100% - 16px); padding: 22px 12px 24px; border-radius: 22px; margin-bottom: 28px; }
+            .akcie .sekcia-hlava, .akcie .sekcia-popis { padding: 0 6px; }
+            .akcie .akcie-filtre { margin: 0 -12px; padding: 0 12px 2px; }
+            .listok-spodok > span:first-child { white-space: nowrap; }
             .ai-ulozene { padding: 16px; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -1217,7 +1234,7 @@ function prepniVsetkyAkcie() { akcieStav.vsetky = !akcieStav.vsetky; vykresliAkc
 function listok(a) {
     const platnost = a.platna_do ? `Platí do ${datum(a.platna_do)}` : 'Platí do odvolania';
     return `
-    <article class="listok">
+    <article class="listok${a.cashback ? ' listok--cashback' : ''}">
         <button class="listok-telo" onclick="otvorAkciu(${Number(a.id)})" aria-label="Ako získať zľavu: ${esc(a.nazov_akcie)}">
             <span class="listok-eshop">${logo(a.eshop)}<span>${esc(a.eshop)}</span>${a.cashback ? '<span class="listok-cashback">Cashback</span>' : ''}</span>
             <span class="listok-nazov">${esc(a.nazov_akcie)}</span>
