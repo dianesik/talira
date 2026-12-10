@@ -4,7 +4,8 @@
    Ukáže sa raz, pri prvom otvorení indexu (profiles.uvod_hotovy = false
    a ešte nič nevybrané). Výber sa ukladá do user_categories a user_brands
    – rovnako ako v Môj účet, kde sa dá kedykoľvek zmeniť.
-   Použitie: TaliraUvod.spusti({ supabase, pouzivatel, zlavy, kat, poUlozeni })
+   Použitie: TaliraUvod.spusti({ supabase, pouzivatel, zlavy, kat, poUlozeni, nahlad })
+   Náhľad bez nového účtu: index.html?uvod=1 – okno sa ukáže, ale nič neuloží.
    ===================================================================== */
 (function () {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +52,7 @@
         'vreckovky papierové toaletný utierky plienky vlhčené dezodorant antiperspirant voda parfum parfém tónovací ' +
         'samoopaľovací opaľovací balzam tuš očné pery nechty doplnok výživový vitamín').split(' '));
 
-    function spusti({ supabase, pouzivatel, zlavy, kat, znameZnacky, poUlozeni }) {
+    function spusti({ supabase, pouzivatel, zlavy, kat, znameZnacky, poUlozeni, nahlad = false }) {
         if (!document.getElementById('uvod-css')) {
             const s = document.createElement('style'); s.id = 'uvod-css'; s.textContent = CSS; document.head.appendChild(s);
         }
@@ -173,6 +174,7 @@
         $('uvod-preskocit').addEventListener('click', () => uloz(false));
 
         async function uloz(sVyberom) {
+            if (nahlad) { zavri(); return; }   // náhľad (?uvod=1): nič neukladá
             const btn = $('uvod-dalej'); btn.disabled = true;
             try {
                 if (sVyberom && kategorie.size) {
