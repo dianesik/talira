@@ -207,6 +207,7 @@
         .sekcia-hlava h2 { font-weight: var(--hrubka-nadpis); font-size: clamp(1.45rem, 2.4vw, 1.9rem); letter-spacing: -0.02em; margin: 0; }
         .sekcia-hlava h2 .kurziva { color: var(--farba-akcent); }
         .sekcia-hlava .pocet-text { font-size: 0.88em; color: var(--farba-textu-jemny); }
+        .sekcia-popis { margin: -8px 0 16px; max-width: 62ch; color: var(--farba-textu-jemny); line-height: 1.5; }
 
         /* ============ AKCIE E-SHOPOV ============ */
         .akcie { padding-bottom: 48px; }
@@ -715,9 +716,10 @@
 
     <section class="obal akcie" id="akcie-sekcia">
         <div class="sekcia-hlava">
-            <h2>Kupóny a akcie <span class="kurziva">e-shopov</span></h2>
+            <h2>Zľavové kódy a <span class="kurziva">akcie</span></h2>
             <span class="pocet-text" id="akcie-pocet"></span>
         </div>
+        <p class="sekcia-popis">Zľavy na viac produktov naraz: kódy do košíka, výpredaje e-shopov a peniaze späť od výrobcov. Klikni na lístok a ukážeme ti, ako zľavu získať.</p>
         <div class="akcie-ovladanie">
             <div class="akcie-filtre" id="akcie-filtre"></div>
             <label class="akcie-hladat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="akcie-hladat" placeholder="Hľadaj e-shop, akciu alebo kód" aria-label="Hľadať v akciách"></label>
@@ -990,7 +992,7 @@ function premiesajDna(pole) {
 // znacky: podľa čoho sa cashback priradí k produktom (názov produktu)
 // ---------------------------------------------------------------
 const CASHBACKY = [
-    { id: -1, eshop: 'Philips', nazov_akcie: 'Cashback na vybrané produkty Philips', hodnota: 'Až 160 €',
+    { id: -1, eshop: 'Philips', nazov_akcie: 'Peniaze späť za vybrané produkty Philips', hodnota: 'Až 160 €',
       zlava_text: 'Peniaze späť až 160 €', od: '2026-10-01', do: '2027-01-31', kategorie: ['telo', 'hygiena', 'deti'],
       odkaz_url: 'https://www.philips.sk/c-w/akcie/cashback-philips-2026',
       info: 'Platí na vybrané produkty Philips od 45 €: epilátory Lumea, holiace strojčeky a zastrihávače, zubné kefky Sonicare a vybrané Avent. Zoznam modelov je na stránke akcie.\nKaždý nákup (jeden doklad) sa registruje zvlášť, doklady sa nedajú spájať.',
@@ -998,7 +1000,7 @@ const CASHBACKY = [
       kroky: ['Kúp vybraný produkt Philips v hodnote od 45 € (napríklad v Alze, Notine, dm alebo Dr.Max) do 31. 1. 2027.',
               'Do 14 dní od nákupu zaregistruj produkt v MyPhilips a vyplň cashbackový formulár. Priprav si doklad o kúpe.',
               'Peniaze ti prídu na účet do 60 dní od schválenia.'] },
-    { id: -2, eshop: 'P&G', nazov_akcie: 'Cashback na Ariel, Jar, Lenor, Ambi Pur a Swiffer', hodnota: 'Až 25 €',
+    { id: -2, eshop: 'P&G', nazov_akcie: 'Peniaze späť za Ariel, Jar, Lenor, Ambi Pur a Swiffer', hodnota: 'Až 25 €',
       zlava_text: 'Peniaze späť až 25 €', od: '2026-10-15', do: '2026-12-18', kategorie: ['domácnosť'],
       odkaz_url: 'https://www.alza.sk/usetrite-pri-nakupe-drogerie-a-ziskajte-cashback',
       info: 'Výška cashbacku závisí od sumy nákupu. Akcia môže skončiť skôr, ak sa minie jej rozpočet.',
@@ -1006,7 +1008,7 @@ const CASHBACKY = [
       kroky: ['Kúp produkty Ariel, Jar, Lenor, Lenor Unstoppables, Ambi Pur alebo Swiffer do 18. 12. 2026.',
               'Odfoť doklad – musí byť na ňom dátum, predajca, názvy a ceny produktov.',
               'Nahraj ho na stránke P&G Cashback. Peniaze prídu na bankový účet.'] },
-    { id: -3, eshop: 'Oral-B a Braun', nazov_akcie: 'Cashback na Oral-B a Braun', hodnota: 'Až 180 €',
+    { id: -3, eshop: 'Oral-B a Braun', nazov_akcie: 'Peniaze späť za produkty Oral-B a Braun', hodnota: 'Až 180 €',
       zlava_text: 'Peniaze späť až 180 €', od: '2026-11-01', do: '2027-01-31', kategorie: ['hygiena', 'telo'],
       odkaz_url: 'https://pg-cashback.com/sk/oralb-braun',
       info: 'Výška cashbacku závisí od sumy nákupu, začína na 10 € pri nákupe za 70 až 100 €. Organizuje Procter & Gamble.',
@@ -1014,7 +1016,7 @@ const CASHBACKY = [
       kroky: ['Kúp produkty Oral-B alebo Braun do 31. 1. 2027.',
               'Odfoť doklad o kúpe.',
               'Zaregistruj nákup na stránke P&G Cashback. Peniaze prídu na bankový účet.'] },
-    { id: -4, eshop: 'Samsung', nazov_akcie: 'Cashback za recenziu televízora Samsung', hodnota: 'Až 4 000 €',
+    { id: -4, eshop: 'Samsung', nazov_akcie: 'Peniaze späť za televízor Samsung s recenziou', hodnota: 'Až 4 000 €',
       zlava_text: 'Peniaze späť až 4 000 €', od: '2026-11-01', do: '2026-12-31', kategorie: ['technika'],
       odkaz_url: 'https://www.samsung.com/sk/offer/tv-cashback/',
       info: 'Platí pri nákupe vybraného televízora Samsung na samsung.sk. Výška závisí od modelu (80 € až 4 000 €). Registrácia do 31. 1. 2027.',
@@ -1335,7 +1337,7 @@ function otvorAkciu(id) {
            `Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož produkty do košíka.`,
            'V košíku vlož kód do poľa pre zľavový kód alebo kupón. Zľava sa odpočíta pred zaplatením.']
         : [`Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie. Dostaneš sa rovno na stránku s akciou.`,
-           'Zľava je už v cenách, žiadny kód nepotrebuješ.',
+           'Zľava sa odpočíta sama, žiadny kód nepotrebuješ.',
            'Pred zaplatením si skontroluj cenu v košíku.'];
     const kategorie = (a.kategorie || []).map(k => KAT.nazov(k)).filter(Boolean).join(', ');
     otvorOkno(`

@@ -19,7 +19,7 @@ const info = [
 
 const akcia = {
   eshop: 'NAY',
-  nazov_akcie: 'Bazár až -50 %: rozbalené, zánovné aj mierne poškodené kusy',
+  nazov_akcie: 'Bazár: rozbalené a mierne poškodené spotrebiče lacnejšie',
   zlava_text: 'Až -50 % oproti novým kusom',
   // výpis s filtrom stavu tovaru (rozbalené, zánovné, kozmetická chyba, mierne poškodenie);
   // odkazy na všetky podkategórie sú v index.html (NAY_BAZAR), zobrazia sa v okne akcie
