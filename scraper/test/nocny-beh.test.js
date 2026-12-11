@@ -33,3 +33,9 @@ test('bez nastaveného SMTP sa e-mail neposiela a nevyhodí chybu', async () => 
   assert.equal(v.odoslane, false);
   assert.match(v.dovod, /SMTP nie je nastavené/);
 });
+
+test('nočné úlohy: alza a vivantis majú detekciu nuly', () => {
+  assert.equal(vyhodnotKrok({ kod: 0, riadky: ['Hotovo. Skenovanych 0 produktov, 0 unikatnych.'], nula: JOBY.alza.kroky[0].nula }).length, 1);
+  assert.equal(vyhodnotKrok({ kod: 0, riadky: ['Fáza 1 hotová: 0 produktov'], nula: JOBY.vivantis.kroky[0].nula }).length, 1);
+  assert.deepEqual(vyhodnotKrok({ kod: 0, riadky: ['Hotovo. Skenovanych 24 produktov, 24 unikatnych.'], nula: JOBY.alza.kroky[0].nula }), []);
+});
