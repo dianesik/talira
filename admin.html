@@ -653,6 +653,51 @@
     /* Diamant „do Výberu dňa" (hero) */
     .btn-icon.hero-on { color: var(--accent); border-color: var(--accent); }
 
+    /* ─── OVERENÉ E-SHOPY (recenzie) ─── */
+    .ov-suhrn { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .ov-suhrn span { font-size: 12px; padding: 5px 10px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); }
+    .ov-suhrn span b { color: var(--text); }
+    .ov-suhrn span.pozor { background: var(--warning-bg, #fff4d6); color: var(--warning-text, #8a5a00); border-color: transparent; }
+    .ov-karta .ak-hlavicka { padding-right: 0; align-items: center; }
+    .ov-skore { margin-left: auto; text-align: right; flex-shrink: 0; }
+    .ov-skore b { display: block; font-size: 22px; font-weight: 600; line-height: 1; color: var(--text); }
+    .ov-skore span { font-size: 10px; color: var(--text-3); }
+    .ov-datum { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .ov-znamky { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12px; color: var(--text-2); }
+    .ov-znamky div { display: flex; justify-content: space-between; gap: 8px; }
+    .ov-znamky b { font-family: var(--mono); color: var(--text); }
+    .ov-znamky b.slaba { color: var(--danger); }
+    .ov-riadok { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); }
+    .ov-thumb { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; object-position: top; border: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
+    .ov-bez-dokazu { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; background: var(--warning-bg, #fff4d6); color: var(--warning-text, #8a5a00); }
+
+    /* Drawer – výber známky 1–5 */
+    .ov-krit { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; margin-bottom: 10px; }
+    .ov-krit.chyba { border-color: var(--danger); }
+    .ov-krit-hlava { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .ov-krit-hlava b { font-size: 13px; }
+    .ov-krit-hlava span { font-size: 11px; color: var(--text-3); text-align: right; }
+    .ov-body { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .ov-body button { height: 38px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-weight: 600; font-size: 14px; cursor: pointer; transition: all .1s; }
+    .ov-body button:hover { border-color: var(--accent); color: var(--accent); }
+    .ov-body button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ov-krit-popis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); margin-top: 5px; }
+    .ov-krit .fl-err { display: none; }
+    .ov-krit.chyba .fl-err { display: block; }
+    .ov-sekcia-nadpis { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin: 20px 0 10px; }
+    .ov-dokaz-pole { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg); padding: 16px; text-align: center; font-size: 13px; color: var(--text-2); background: var(--surface-2); transition: border-color .15s, background .15s; }
+    .ov-dokaz-pole.nad { border-color: var(--accent); background: var(--accent-bg); }
+    .ov-dokaz-pole label { color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
+    .ov-dokaz-pole input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .ov-dokaz-nahlad { display: flex; gap: 12px; align-items: center; text-align: left; }
+    .ov-dokaz-nahlad img { width: 90px; height: 90px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .ov-celkom { margin-right: auto; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+    .ov-celkom b { font-size: 18px; color: var(--text); }
+    .ov-verdikt { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
+    .ov-verdikt.v-vyborny { background: #A8FD63; color: #000; }
+    .ov-verdikt.v-spolahlivy { background: #F1FFE5; color: #2d5a0b; }
+    .ov-verdikt.v-opatrne { background: var(--accent-bg); color: var(--accent-text); }
+
     /* ─── EMPTY STATE ─── */
     .empty-state { text-align: center; padding: 48px 20px; color: var(--text-3); }
     .empty-state-icon { font-size: 2.5rem; margin-bottom: 12px; }
@@ -1361,6 +1406,9 @@
         <button class="sb-tab" data-sekcia="sekcia-akcie" onclick="prepniSekciu('sekcia-akcie')">
           Akcie e-shopov
         </button>
+        <button class="sb-tab" data-sekcia="sekcia-overene" onclick="prepniSekciu('sekcia-overene')">
+          Overené e-shopy
+        </button>
         <button class="sb-tab" data-sekcia="sekcia-ucty" onclick="prepniSekciu('sekcia-ucty')">
           Účty
         </button>
@@ -1448,6 +1496,10 @@
             <button class="qa-card" onclick="prepniSekciu('sekcia-akcie')">
               <div class="qa-label">Rýchla akcia</div>
               <div class="qa-title">+ Pridať akciu e-shopu</div>
+            </button>
+            <button class="qa-card" onclick="prepniSekciu('sekcia-overene');novaRecenzia()">
+              <div class="qa-label">Rýchla akcia</div>
+              <div class="qa-title">+ Pridať recenziu e-shopu</div>
             </button>
             <button class="qa-card" onclick="prepniSekciu('sekcia-skener')">
               <div class="qa-label">Nástroj</div>
@@ -1648,6 +1700,34 @@
           </div>
         </section>
 
+        <!-- OVERENÉ E-SHOPY – recenzie z vlastných nákupov (tabuľka eshop_recenzie, verejne na overene-eshopy.html) -->
+        <section class="sekcia" id="sekcia-overene">
+          <div class="sekcia-hlavicka">
+            <div>
+              <div class="sekcia-titul">Správa obsahu</div>
+              <div class="sekcia-nazov">Overené e-shopy</div>
+            </div>
+            <div class="sekcia-akcie">
+              <a class="btn-secondary btn-sm" href="overene-eshopy.html" target="_blank" rel="noopener" style="text-decoration:none;">Pozrieť stránku &#8599;</a>
+              <button class="btn-primary btn-sm" onclick="novaRecenzia()">+ Pridať recenziu</button>
+            </div>
+          </div>
+
+          <div class="ov-suhrn" id="ov-suhrn"></div>
+
+          <div class="filtre-bar">
+            <input type="text" class="filter-search" id="ov-hladaj" placeholder="Hľadaj e-shop..." oninput="filtrovatRecenzie()">
+            <span class="pocet-zaznamov" id="ov-pocet"></span>
+          </div>
+
+          <div id="ov-kontajner">
+            <div class="akcie-grid">
+              <div class="akcia-karta"><div class="skeleton" style="height:14px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:12px;width:80%"></div><div class="skeleton" style="height:30px;margin-top:8px"></div></div>
+              <div class="akcia-karta"><div class="skeleton" style="height:14px;width:50%;margin-bottom:8px"></div><div class="skeleton" style="height:12px;width:70%"></div><div class="skeleton" style="height:30px;margin-top:8px"></div></div>
+            </div>
+          </div>
+        </section>
+
         <!-- ÚČTY – registrované zákazníčky (čítané cez admin_prehlad_uctov / admin_top_wishlist) -->
         <section class="sekcia" id="sekcia-ucty">
           <div class="sekcia-hlavicka">
@@ -1843,7 +1923,6 @@
             <button class="nav-tab aktivny" data-tab="banner" onclick="prepniNasTab('banner')">Bežiaci pás</button>
             <button class="nav-tab" data-tab="vyber-dna" onclick="prepniNasTab('vyber-dna')">Výber dňa</button>
             <button class="nav-tab" data-tab="loga" onclick="prepniNasTab('loga')">Logá e-shopov</button>
-            <button class="nav-tab" data-tab="overene" onclick="prepniNasTab('overene')">Overené e-shopy</button>
             <button class="nav-tab" data-tab="kategorie" onclick="prepniNasTab('kategorie')">Kategórie</button>
             <button class="nav-tab" data-tab="podkategorie" onclick="prepniNasTab('podkategorie')">Podkategórie</button>
             <button class="nav-tab" data-tab="znacky" onclick="prepniNasTab('znacky')">Filtre značiek</button>
@@ -2220,6 +2299,67 @@
     </div>
   </div>
 
+  <!-- ═══ OVERENÉ E-SHOPY – DRAWER RECENZIE ═══ -->
+  <div class="drawer-backdrop" id="ov-drawer-bd" onclick="zatvoriDrawer('ov-drawer')"></div>
+  <div class="drawer" id="ov-drawer">
+    <div class="drawer-header">
+      <span class="drawer-title" id="ov-drawer-title">Nová recenzia</span>
+      <button class="btn-icon" onclick="zatvoriDrawer('ov-drawer')" aria-label="Zavrieť">&#10005;</button>
+    </div>
+    <div class="drawer-body">
+      <input type="hidden" id="ov-d-id">
+      <div class="form-2col">
+        <div class="fl-group">
+          <input type="text" class="fl-input" id="ov-d-eshop" placeholder=" " list="dl-ov-d-eshop" autocomplete="off" required>
+          <label class="fl-label" for="ov-d-eshop">E-shop</label>
+          <span class="fl-err">Napíš názov e-shopu</span>
+          <datalist id="dl-ov-d-eshop"></datalist>
+        </div>
+        <div class="fl-group">
+          <input type="date" class="fl-input" id="ov-d-datum" placeholder=" " required>
+          <label class="fl-label" for="ov-d-datum">Dátum nákupu</label>
+          <span class="fl-err">Vyber dátum</span>
+        </div>
+      </div>
+
+      <div class="ov-sekcia-nadpis">Hodnotenie (1 = zlé, 5 = výborné)</div>
+      <div id="ov-d-kriteria"></div>
+
+      <div class="ov-sekcia-nadpis">Čo potešilo a čo nie</div>
+      <div class="fl-group">
+        <textarea class="fl-textarea" id="ov-d-plusy" placeholder=" " rows="3"></textarea>
+        <label class="fl-label" for="ov-d-plusy">Plusy – každý na nový riadok</label>
+        <div class="fl-hint">Napr. „Balík do 24 hodín“, „Vrátenie cez Z-BOX zadarmo“</div>
+      </div>
+      <div class="fl-group">
+        <textarea class="fl-textarea" id="ov-d-minusy" placeholder=" " rows="3"></textarea>
+        <label class="fl-label" for="ov-d-minusy">Mínusy – každý na nový riadok</label>
+        <div class="fl-hint">Napr. „Doprava zadarmo až od 39 €“</div>
+      </div>
+
+      <div class="ov-sekcia-nadpis">Dôkaz z objednávky</div>
+      <div class="ov-dokaz-pole" id="ov-d-dokaz-pole">
+        <div id="ov-d-dokaz-prazdny">
+          Pretiahni sem snímku objednávky, vlož ju cez <b>Ctrl+V</b><br>alebo <label for="ov-d-subor">vyber súbor z počítača</label>
+          <input type="file" id="ov-d-subor" accept="image/*" onchange="ovVyberSubor(this.files[0]); this.value='';">
+          <div class="fl-hint" style="margin-top:8px;">Pred nahratím zakry meno, adresu, telefón a e-mail.</div>
+        </div>
+        <div class="ov-dokaz-nahlad" id="ov-d-dokaz-nahlad" style="display:none;">
+          <img id="ov-d-dokaz-img" alt="Náhľad dôkazu">
+          <div>
+            <div id="ov-d-dokaz-info" style="font-size:12px;color:var(--text-3);margin-bottom:8px;"></div>
+            <button type="button" class="btn-secondary btn-sm" onclick="ovOdstranDokaz()">Odstrániť dôkaz</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <div class="ov-celkom" id="ov-d-celkom"></div>
+      <button class="btn-secondary" onclick="zatvoriDrawer('ov-drawer')">Zrušiť</button>
+      <button class="btn-primary" id="ov-d-submit" onclick="ulozRecenziu()">Uložiť</button>
+    </div>
+  </div>
+
   <!-- ═══ AKCIE DRAWER ═══ -->
   <div class="drawer-backdrop" id="ak-drawer-bd" onclick="zatvoriDrawer('ak-drawer')"></div>
   <div class="drawer" id="ak-drawer">
@@ -2328,11 +2468,12 @@
     'sekcia-produkty':   'Zľavy v indexe',
     'sekcia-archiv':     'Zľavy v archíve',
     'sekcia-akcie':     'Akcie e-shopov',
+    'sekcia-overene':   'Overené e-shopy',
     'sekcia-ucty':       'Účty',
     'sekcia-skener':     'Skener',
     'sekcia-nastavenia': 'Nastavenia',
   };
-  const fabSekcie = new Set(['sekcia-produkty', 'sekcia-akcie']);
+  const fabSekcie = new Set(['sekcia-produkty', 'sekcia-akcie', 'sekcia-overene']);
 
   const _nacitane = new Set();
 
@@ -2370,6 +2511,10 @@
     if (sekc === 'sekcia-akcie' && !_nacitane.has('akcie')) {
       _nacitane.add('akcie');
       nacitajAkcie();
+    }
+    if (sekc === 'sekcia-overene' && !_nacitane.has('recenzie')) {
+      _nacitane.add('recenzie');
+      nacitajRecenzie();
     }
     /* Sidebar skener submenu — show/hide based on active section */
     var submenu = document.getElementById('sk-eshop-submenu');
@@ -2590,6 +2735,7 @@
     var sekc = aktTab.dataset.sekcia;
     if (sekc === 'sekcia-produkty' || sekc === 'sekcia-archiv') pridatProdukt();
     if (sekc === 'sekcia-akcie')    pridatAkciu();
+    if (sekc === 'sekcia-overene')  novaRecenzia();
   }
 
   /* ═══════════ RÝCHLE HĽADANIE ═══════════ */
@@ -2608,7 +2754,7 @@
     if (e.key === 'Escape') {
       var kbO = document.getElementById('kb-overlay');
       if (kbO && kbO.classList.contains('otvoreny')) { kbO.classList.remove('otvoreny'); return; }
-      ['sk-drawer', 'prd-drawer', 'ak-drawer'].forEach(function(id) {
+      ['sk-drawer', 'prd-drawer', 'ak-drawer', 'ov-drawer'].forEach(function(id) {
         var dr = document.getElementById(id);
         if (dr && dr.classList.contains('otvoreny')) zatvoriDrawer(id);
       });
@@ -5502,6 +5648,300 @@
       nacitajProdukty();
     }
   }
+
+  /* ═══════════ OVERENÉ E-SHOPY – recenzie ═══════════
+     Tabuľka eshop_recenzie (jeden riadok = jeden nákup), verejne na overene-eshopy.html.
+     Dôkaz sa zmenší v prehliadači a nahrá do Storage bucketu „dokazy“ (migrácia 20260926_dokazy_bucket.sql).
+     Dátum nákupu sa ukladá do created_at – podľa neho web radí a ukazuje „naposledy“. */
+  var OV_KRITERIA = [
+    { kluc: 'rychlost_dorucenia', nazov: 'Doručenie', otazka: 'Prišiel balík tak rýchlo, ako sľubovali?', nizko: 'veľmi meškal', vysoko: 'presne / skôr' },
+    { kluc: 'cena_dorucenia', nazov: 'Poštovné', otazka: 'Bola doprava férová?', nizko: 'drahá', vysoko: 'zadarmo / lacná' },
+    { kluc: 'reklamacie', nazov: 'Vrátenie a reklamácie', otazka: 'Ako ľahko sa vracalo, kedy prišli peniaze?', nizko: 'trápenie', vysoko: 'hladko' },
+    { kluc: 'podpora', nazov: 'Komunikácia', otazka: 'Odpovedali rýchlo a k veci?', nizko: 'neodpísali', vysoko: 'výborne' }
+  ];
+  var _ovRecenzie = [];
+  var _ovZnamky = {};
+  var _ovDokaz = { blob: null, url: '', nahlad: '' }; // blob = nový obrázok na nahratie, url = už uložený odkaz
+
+  // rovnaké pravidlo ako na webe: nové riadky; staršie záznamy čiarky (okrem čiarky v čísle 4,90 €)
+  function _ovZoznam(t) {
+    var s = String(t || '');
+    return (s.indexOf('\n') >= 0 ? s.split('\n') : s.split(/,(?!\d)/)).map(function(x) { return x.trim(); }).filter(Boolean);
+  }
+  function _ovRiadky(id) {
+    return document.getElementById(id).value.split('\n').map(function(x) { return x.trim(); }).filter(Boolean).join('\n') || null;
+  }
+  function _ovPriemer(r) {
+    return OV_KRITERIA.reduce(function(s, k) { return s + (Number(r[k.kluc]) || 0); }, 0) / OV_KRITERIA.length;
+  }
+  function _ovCislo(n) { return Number(n).toLocaleString('sk-SK', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function _ovVerdikt(s) {
+    if (s >= 4.5) return { trieda: 'v-vyborny', text: 'Výborný' };
+    if (s >= 4) return { trieda: 'v-spolahlivy', text: 'Spoľahlivý' };
+    if (s >= 3) return { trieda: '', text: 'Priemerný' };
+    return { trieda: 'v-opatrne', text: 'Pozor' };
+  }
+  function _ovDnes() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function _ovLokalnyDatum(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  async function nacitajRecenzie() {
+    var { data, error } = await _supabase.from('eshop_recenzie').select('*').order('created_at', { ascending: false });
+    if (error) { zobrazChybuSupabase(error, 'Chyba načítania recenzií'); return; }
+    _ovRecenzie = data || [];
+    filtrovatRecenzie();
+  }
+
+  function filtrovatRecenzie() {
+    var q = (document.getElementById('ov-hladaj')?.value || '').toLowerCase().trim();
+    var vysl = _ovRecenzie.filter(function(r) { return !q || (r.eshop || '').toLowerCase().indexOf(q) >= 0; });
+
+    var eshopy = new Set(_ovRecenzie.map(function(r) { return (r.eshop || '').toLowerCase(); }).filter(Boolean));
+    var bezDokazu = _ovRecenzie.filter(function(r) { return !r.screenshot_url; }).length;
+    document.getElementById('ov-suhrn').innerHTML = _ovRecenzie.length
+      ? '<span><b>' + eshopy.size + '</b> e-shopov na webe</span><span><b>' + _ovRecenzie.length + '</b> nákupov</span>' +
+        (bezDokazu ? '<span class="pozor">' + bezDokazu + ' bez dôkazu</span>' : '')
+      : '';
+    document.getElementById('ov-pocet').textContent = vysl.length + (vysl.length === 1 ? ' recenzia' : vysl.length >= 2 && vysl.length <= 4 ? ' recenzie' : ' recenzií');
+
+    var el = document.getElementById('ov-kontajner');
+    if (!_ovRecenzie.length) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">&#128230;</div>' +
+        '<div class="empty-state-text">Zatiaľ tu nie je žiadna recenzia. Po prvom nákupe ju pridaj tlačidlom <b>+ Pridať recenziu</b> – hneď sa ukáže na stránke Overené e-shopy.</div></div>';
+      return;
+    }
+    if (!vysl.length) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-state-text">Žiadna recenzia pre „' + _escHtml(q) + '“.</div></div>';
+      return;
+    }
+    el.innerHTML = '<div class="akcie-grid">' + vysl.map(_ovKarta).join('') + '</div>';
+  }
+
+  function _ovKarta(r) {
+    var s = _ovPriemer(r), v = _ovVerdikt(s);
+    var logo = _logoUrl(r.eshop);
+    var ini = (r.eshop || '?').slice(0, 3).toUpperCase();
+    var plusy = _ovZoznam(r.plusy).length, minusy = _ovZoznam(r.minusy).length;
+    var dokaz = /^(https?:\/\/|data:image\/)/i.test(r.screenshot_url || '') ? r.screenshot_url : '';
+    return '<div class="akcia-karta ov-karta" onclick="upravRecenziu(' + r.id + ')">' +
+      '<div class="ak-hlavicka">' +
+        (logo
+          ? '<div class="ak-eshop-logo" style="padding:4px;"><img src="' + _escHtml(logo) + '" style="width:100%;height:100%;object-fit:contain;" alt="" loading="lazy"></div>'
+          : '<div class="ak-eshop-logo">' + _escHtml(ini) + '</div>') +
+        '<div class="ak-eshop-info"><div class="ak-eshop-nazov">' + _escHtml(r.eshop || '—') + '</div>' +
+        '<div class="ov-datum">Nákup ' + _escHtml(_formatDatum(r.created_at)) + '</div></div>' +
+        '<div class="ov-skore"><b>' + _ovCislo(s) + '</b><span class="ov-verdikt ' + v.trieda + '">' + v.text + '</span></div>' +
+      '</div>' +
+      '<div class="ov-znamky">' + OV_KRITERIA.map(function(k) {
+        var z = Number(r[k.kluc]) || 0;
+        return '<div><span>' + _escHtml(k.nazov.split(' ')[0]) + '</span><b' + (z < 3 ? ' class="slaba"' : '') + '>' + z + '</b></div>';
+      }).join('') + '</div>' +
+      '<div class="ov-riadok">' +
+        (dokaz ? '<img class="ov-thumb" src="' + _escHtml(dokaz) + '" alt="" loading="lazy">' : '<span class="ov-bez-dokazu">Bez dôkazu</span>') +
+        '<span>&#10003; ' + plusy + ' ' + (plusy === 1 ? 'plus' : plusy >= 2 && plusy <= 4 ? 'plusy' : 'plusov') +
+        ' &nbsp;·&nbsp; &#10005; ' + minusy + ' ' + (minusy === 1 ? 'mínus' : minusy >= 2 && minusy <= 4 ? 'mínusy' : 'mínusov') + '</span>' +
+      '</div>' +
+      '<div class="ak-akcie">' +
+        '<button class="btn-icon" onclick="event.stopPropagation();upravRecenziu(' + r.id + ')" title="Upraviť">&#9998;</button>' +
+        '<button class="btn-icon" data-url="overene-eshopy.html#' + _escHtml(encodeURIComponent(r.eshop || '')) + '" onclick="event.stopPropagation();window.open(this.dataset.url,\'_blank\',\'noopener\')" title="Pozrieť na webe">&#8599;</button>' +
+        '<button class="btn-icon danger" onclick="event.stopPropagation();vymazRecenziu(' + r.id + ',this)" title="Zmazať">&#128465;</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* --- drawer --- */
+  function _ovVykresliKriteria() {
+    var box = document.getElementById('ov-d-kriteria');
+    box.innerHTML = OV_KRITERIA.map(function(k) {
+      return '<div class="ov-krit" data-kluc="' + k.kluc + '">' +
+        '<div class="ov-krit-hlava"><b>' + _escHtml(k.nazov) + '</b><span>' + _escHtml(k.otazka) + '</span></div>' +
+        '<div class="ov-body" role="radiogroup" aria-label="' + _escHtml(k.nazov) + '">' +
+          [1, 2, 3, 4, 5].map(function(n) { return '<button type="button" role="radio" aria-checked="false" data-v="' + n + '">' + n + '</button>'; }).join('') +
+        '</div>' +
+        '<div class="ov-krit-popis"><span>1 = ' + _escHtml(k.nizko) + '</span><span>5 = ' + _escHtml(k.vysoko) + '</span></div>' +
+        '<span class="fl-err">Vyber známku</span>' +
+      '</div>';
+    }).join('');
+    box.onclick = function(e) {
+      var b = e.target.closest('.ov-body button'); if (!b) return;
+      var krit = b.closest('.ov-krit');
+      _ovZnamky[krit.dataset.kluc] = Number(b.dataset.v);
+      krit.classList.remove('chyba');
+      _ovZobrazZnamky();
+    };
+  }
+  function _ovZobrazZnamky() {
+    document.querySelectorAll('#ov-d-kriteria .ov-krit').forEach(function(krit) {
+      var v = _ovZnamky[krit.dataset.kluc];
+      krit.querySelectorAll('button').forEach(function(b) { b.setAttribute('aria-checked', String(Number(b.dataset.v) === v)); });
+    });
+    var el = document.getElementById('ov-d-celkom');
+    var hotove = OV_KRITERIA.every(function(k) { return _ovZnamky[k.kluc]; });
+    if (!hotove) { el.innerHTML = '<span>Celkom: vyber všetky 4 známky</span>'; return; }
+    var s = _ovPriemer(_ovZnamky), v = _ovVerdikt(s);
+    el.innerHTML = '<span>Celkom</span><b>' + _ovCislo(s) + '</b><span class="ov-verdikt ' + v.trieda + '">' + v.text + '</span>';
+  }
+
+  function _ovNastavDokaz(url, info) {
+    var prazdny = document.getElementById('ov-d-dokaz-prazdny');
+    var nahlad = document.getElementById('ov-d-dokaz-nahlad');
+    prazdny.style.display = url ? 'none' : '';
+    nahlad.style.display = url ? 'flex' : 'none';
+    document.getElementById('ov-d-dokaz-img').src = url || '';
+    document.getElementById('ov-d-dokaz-info').textContent = info || '';
+  }
+  function ovOdstranDokaz() {
+    if (_ovDokaz.nahlad && _ovDokaz.nahlad.indexOf('blob:') === 0) URL.revokeObjectURL(_ovDokaz.nahlad);
+    _ovDokaz = { blob: null, url: '', nahlad: '' };
+    _ovNastavDokaz('', '');
+  }
+
+  // Zmenší snímku (max. 1600 px) a uloží ako WebP, inak JPEG – bucket berie najviac 2 MB
+  function _ovZmensi(subor) {
+    return new Promise(function(res, rej) {
+      var img = new Image(), u = URL.createObjectURL(subor);
+      img.onload = function() {
+        URL.revokeObjectURL(u);
+        var k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function(b) {
+          if (b && b.type === 'image/webp') return res(b);
+          c.toBlob(function(j) { j ? res(j) : rej(new Error('Obrázok sa nepodarilo spracovať')); }, 'image/jpeg', 0.85);
+        }, 'image/webp', 0.85);
+      };
+      img.onerror = function() { URL.revokeObjectURL(u); rej(new Error('Tento súbor nie je obrázok')); };
+      img.src = u;
+    });
+  }
+
+  async function ovVyberSubor(subor) {
+    if (!subor) return;
+    if (!/^image\//.test(subor.type)) { zobrazToast('Vyber obrázok (PNG, JPG, WebP)', 'info'); return; }
+    try {
+      var blob = await _ovZmensi(subor);
+      if (blob.size > 2 * 1024 * 1024) { zobrazToast('Obrázok je aj po zmenšení väčší ako 2 MB – orež ho', 'danger', 5000); return; }
+      ovOdstranDokaz();
+      _ovDokaz.blob = blob;
+      _ovDokaz.nahlad = URL.createObjectURL(blob);
+      _ovNastavDokaz(_ovDokaz.nahlad, 'Nová snímka · ' + Math.round(blob.size / 1024) + ' kB · nahrá sa pri uložení');
+    } catch (e) {
+      zobrazToast(e.message, 'danger');
+    }
+  }
+
+  async function _ovNahrajDokaz(blob) {
+    var cesta = 'recenzie/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + (blob.type === 'image/webp' ? '.webp' : '.jpg');
+    var r = await _supabase.storage.from('dokazy').upload(cesta, blob, { contentType: blob.type, upsert: false });
+    if (r.error) throw r.error;
+    return _supabase.storage.from('dokazy').getPublicUrl(cesta).data.publicUrl;
+  }
+  // Zmaže obrázok z bucketu, ak je náš (staršie dôkazy môžu byť externé odkazy)
+  async function _ovZmazDokaz(url) {
+    var m = String(url || '').match(/\/storage\/v1\/object\/public\/dokazy\/(.+)$/);
+    if (m) await _supabase.storage.from('dokazy').remove([decodeURIComponent(m[1])]);
+  }
+
+  async function _ovOtvor(r) {
+    if (!document.getElementById('ov-d-kriteria').children.length) _ovVykresliKriteria();
+    document.getElementById('ov-d-id').value = r ? r.id : '';
+    document.getElementById('ov-d-datum').value = r ? _ovLokalnyDatum(r.created_at) : _ovDnes();
+    document.getElementById('ov-d-plusy').value = r ? _ovZoznam(r.plusy).join('\n') : '';
+    document.getElementById('ov-d-minusy').value = r ? _ovZoznam(r.minusy).join('\n') : '';
+    _ovZnamky = {};
+    if (r) OV_KRITERIA.forEach(function(k) { var v = Number(r[k.kluc]); if (v >= 1 && v <= 5) _ovZnamky[k.kluc] = v; });
+    document.querySelectorAll('#ov-d-kriteria .ov-krit').forEach(function(k) { k.classList.remove('chyba'); });
+    _ovZobrazZnamky();
+    ovOdstranDokaz();
+    if (r && r.screenshot_url) { _ovDokaz.url = r.screenshot_url; _ovNastavDokaz(r.screenshot_url, 'Uložený dôkaz'); }
+    document.getElementById('ov-drawer-title').textContent = r ? 'Upraviť recenziu' : 'Nová recenzia';
+    await _nacitajEshopyDoSelect('ov-d-eshop', r ? r.eshop : '');
+    otvorDrawer('ov-drawer');
+    if (!r) document.getElementById('ov-d-eshop').focus();
+  }
+  function novaRecenzia() { _ovOtvor(null); }
+  function upravRecenziu(id) {
+    var r = _ovRecenzie.find(function(x) { return x.id === id; });
+    if (r) _ovOtvor(r);
+  }
+
+  async function ulozRecenziu() {
+    var ok = _validujDrawer('ov-drawer');
+    OV_KRITERIA.forEach(function(k) {
+      if (!_ovZnamky[k.kluc]) { ok = false; document.querySelector('#ov-d-kriteria .ov-krit[data-kluc="' + k.kluc + '"]').classList.add('chyba'); }
+    });
+    if (!ok) { zobrazToast('Doplň e-shop, dátum a všetky 4 známky', 'info'); return; }
+    if (!_ovDokaz.blob && !_ovDokaz.url && !confirm('Recenzia nemá dôkaz z objednávky. Uložiť aj tak?')) return;
+
+    var id = document.getElementById('ov-d-id').value;
+    var povodna = id ? _ovRecenzie.find(function(x) { return String(x.id) === id; }) : null;
+    var btn = document.getElementById('ov-d-submit');
+    btn.disabled = true; btn.textContent = 'Ukladám…';
+    try {
+      var dokazUrl = _ovDokaz.url || null;
+      if (_ovDokaz.blob) { btn.textContent = 'Nahrávam dôkaz…'; dokazUrl = await _ovNahrajDokaz(_ovDokaz.blob); }
+      var row = {
+        eshop: document.getElementById('ov-d-eshop').value.trim(),
+        created_at: new Date(document.getElementById('ov-d-datum').value + 'T12:00:00').toISOString(),
+        // postrehy vždy po riadkoch – čiarka vnútri postrehu ho už nerozdelí
+        plusy: _ovRiadky('ov-d-plusy'),
+        minusy: _ovRiadky('ov-d-minusy'),
+        screenshot_url: dokazUrl
+      };
+      OV_KRITERIA.forEach(function(k) { row[k.kluc] = _ovZnamky[k.kluc]; });
+      var res = id
+        ? await _supabase.from('eshop_recenzie').update(row).eq('id', id)
+        : await _supabase.from('eshop_recenzie').insert(row);
+      if (res.error) throw res.error;
+      // starý obrázok po výmene alebo odstránení už netreba
+      if (povodna && povodna.screenshot_url && povodna.screenshot_url !== dokazUrl) _ovZmazDokaz(povodna.screenshot_url).catch(function() {});
+      zatvoriDrawer('ov-drawer');
+      zobrazToast(id ? 'Recenzia uložená' : 'Recenzia pridaná – už je na webe', 'success');
+      nacitajRecenzie();
+    } catch (e) {
+      zobrazChybuSupabase(e, 'Recenziu sa nepodarilo uložiť');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Uložiť';
+    }
+  }
+
+  async function vymazRecenziu(id, btn) {
+    var r = _ovRecenzie.find(function(x) { return x.id === id; });
+    if (!r) return;
+    if (!confirm('Zmazať recenziu ' + (r.eshop || '') + ' z ' + _formatDatum(r.created_at) + '? Zmizne aj z webu a nedá sa vrátiť.')) return;
+    if (btn) btn.disabled = true;
+    var { error } = await _supabase.from('eshop_recenzie').delete().eq('id', id);
+    if (error) { zobrazChybuSupabase(error, 'Chyba mazania'); if (btn) btn.disabled = false; return; }
+    if (r.screenshot_url) _ovZmazDokaz(r.screenshot_url).catch(function() {});
+    _ovRecenzie = _ovRecenzie.filter(function(x) { return x.id !== id; });
+    zobrazToast('Recenzia zmazaná', 'success');
+    filtrovatRecenzie();
+  }
+
+  // Dôkaz: vloženie cez Ctrl+V a pretiahnutie súboru, keď je drawer otvorený
+  document.addEventListener('paste', function(e) {
+    if (!document.getElementById('ov-drawer')?.classList.contains('otvoreny')) return;
+    var polozka = [].slice.call((e.clipboardData && e.clipboardData.items) || []).find(function(i) { return i.type.indexOf('image/') === 0; });
+    if (!polozka) return;
+    e.preventDefault();
+    ovVyberSubor(polozka.getAsFile());
+  });
+  (function() {
+    var pole = document.getElementById('ov-d-dokaz-pole');
+    if (!pole) return;
+    ['dragenter', 'dragover'].forEach(function(t) { pole.addEventListener(t, function(e) { e.preventDefault(); pole.classList.add('nad'); }); });
+    ['dragleave', 'drop'].forEach(function(t) { pole.addEventListener(t, function(e) { e.preventDefault(); pole.classList.remove('nad'); }); });
+    pole.addEventListener('drop', function(e) { ovVyberSubor(e.dataTransfer.files[0]); });
+  })();
 
   /* ═══════════ AKCIE DRAWER ═══════════ */
   function pridatAkciu() {
