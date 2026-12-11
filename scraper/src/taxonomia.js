@@ -26,7 +26,7 @@ export const ZNAME_PODKATEGORIE = {
   'parfémy': ['dámske', 'pánske', 'unisex'],
   'telo': ['peelingy', 'telové mlieka a krémy'],
   'hygiena': ['dámska hygiena', 'deodoranty', 'mydlá a sprchovanie', 'zubná starostlivosť', 'holenie a zastrihávače'],
-  'zdravie': ['doplnky stravy', 'lieky a zdravotnícke', 'masáže a relaxácia'],
+  'zdravie': ['doplnky stravy', 'lieky a zdravotnícke potreby', 'masáže a relaxácia'],
   'deti': ['hračky', 'prebaľovanie'],
   'móda': ['hodinky', 'okuliare', 'peňaženky', 'šperky', 'tašky a kufre'],
   'šport': ['fitness a posilňovanie', 'tenisky', 'kopačky', 'zimná obuv', 'členková obuv', 'šľapky', 'žabky', 'sandále', 'tričká s krátkym rukávom', 'tričká s dlhým rukávom', 'polo tričká', 'tielka', 'crop top', 'košele', 'mikiny', 'sveter', 'bundy', 'vetrovky', 'vesty', 'tepláky', 'nohavice', 'legíny', 'šortky', 'bermudy', 'cyklistické šortky', 'šaty', 'sukne', 'súpravy', 'body', 'dresy', 'podprsenky', 'spodné prádlo', 'spodné kompresné prádlo', 'horné kompresné prádlo', 'ponožky', 'štulpne', 'boxerky', 'kompresné prádlo-komplet', 'bikiny', 'jednodielne plavky', 'horný diel plaviek', 'spodný diel plaviek', 'plavecké šortky', 'plavecké okuliare', 'plavecká čiapka', 'plavecké štuple do uší', 'batoh', 'taška', 'malá taška', 'tréningová taška', 'šiltovka', 'čiapka', 'kukla', 'šatka', 'rukavice', 'potítka', 'fľaše', 'peňaženky', 'lopty', 'chrániče', 'chrániče kolena', 'brankárske rukavice', 'podpery na kľuky', 'podložky', 'rukáv', 'ostatné vybavenie', 'dekorácia', 'cyklistika', 'outdoor a kempovanie', 'zimné športy', 'vodné športy', 'stielka'],

@@ -70,6 +70,11 @@
         // šport – plavky
         'dvojdielne plavky': 'bikiny',
         'vrchný diel plaviek': 'horný diel plaviek',
+        // zdravie (2026-12-11 premenované)
+        'lieky a zdravotnícke': 'lieky a zdravotnícke potreby',
+        // hygiena / telo – rovnaké podkategórie pod iným názvom
+        'holenie a depilácia': 'holenie a zastrihávače',
+        'dezodoranty': 'deodoranty',
         // deti
         'bábiky': 'hračky',
         'technológia': 'hračky',
@@ -86,7 +91,7 @@
         'parfémy': ['dámske', 'pánske', 'unisex'],
         'telo': ['peelingy', 'telové mlieka a krémy'],
         'hygiena': ['dámska hygiena', 'deodoranty', 'mydlá a sprchovanie', 'zubná starostlivosť', 'holenie a zastrihávače'],
-        'zdravie': ['doplnky stravy', 'lieky a zdravotnícke', 'masáže a relaxácia'],
+        'zdravie': ['doplnky stravy', 'lieky a zdravotnícke potreby', 'masáže a relaxácia'],
         'deti': ['hračky', 'prebaľovanie'],
         'móda': ['hodinky', 'okuliare', 'peňaženky', 'šperky', 'tašky a kufre'],
         'šport': ['fitness a posilňovanie'],

@@ -7,7 +7,8 @@
     <title>Talira | Nájdi zľavu, ktorú si zaslúžiš</title>
     <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
-    <script src="kategorie.js?v=15"></script>
+    <script src="kategorie.js?v=16"></script>
+    <script src="druhy.js?v=1"></script>
     <script src="pas.js?v=4"></script>
     <script src="posuv.js?v=1"></script>
     <script src="uvod.js?v=3"></script>
@@ -905,7 +906,7 @@ const tichyPohyb = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const maHover = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 let zlavy = [], akcie = [], loga = {};
-let stav = { preMna: false, kat: 'všetky', skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, cenaMin: 0, cenaMax: 0, minZlava: 40, maxZlava: 100, eshopFilter: '', pohlavie: '', velkost: '', ucel: '' };
+let stav = { preMna: false, kat: 'všetky', skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', zorad: 'dna', kupon: false, hladat: '', zobrazene: NA_STRANU, cenaMin: 0, cenaMax: 0, minZlava: 40, maxZlava: 100, eshopFilter: '', pohlavie: '', velkost: '', ucel: '', druh: '' };
 let akcieStav = { eshop: 'všetky', hladat: '', vsetky: false };
 let wishlist = new Set();   // id zliav (zlavy.id, BIGINT) uložených v tabuľke wishlist
 let prihlasena = false;
@@ -1108,7 +1109,7 @@ async function nacitaj() {
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
         .sort((a, b) => b.length - a.length);
-    zlavy = spojSkupiny(zl.map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), ...rozdelNazov(z.produkt) }; }));
+    zlavy = spojSkupiny(zl.map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), _druh: DRUHY.druh(_pod, z.produkt), pohlavie: DRUHY.pohlavie(_pod, z.produkt, z.pohlavie), ...rozdelNazov(z.produkt) }; }));
     CENA_STROP = Math.max(50, Math.ceil(Math.max(0, ...zlavy.map(z => Number(z.nova_cena) || 0)) / 10) * 10);
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) })).concat(aktivneCashbacky());
 
@@ -1559,7 +1560,7 @@ function zavriPanel() {
 }
 
 function vyberKategoriu(kat, doplnok = {}) {
-    Object.assign(stav, { kat, pod: 'všetky', skup: 'všetky', typ: 'všetky', znacka: '', velkost: '', zobrazene: NA_STRANU }, doplnok);
+    Object.assign(stav, { kat, pod: 'všetky', skup: 'všetky', typ: 'všetky', znacka: '', velkost: '', druh: '', zobrazene: NA_STRANU }, doplnok);
     vyplnKategorie();
     vykresli(true);
 }
@@ -1696,6 +1697,7 @@ function stavDoURL() {
     if (stav.typ !== 'všetky') p.set('typ', stav.typ);
     if (stav.znacka) p.set('znacka', stav.znacka);
     if (stav.eshopFilter) p.set('eshop', stav.eshopFilter);
+    if (stav.druh) p.set('druh', stav.druh);
     if (stav.pohlavie) p.set('pre', stav.pohlavie);
     if (stav.velkost) p.set('vel', stav.velkost);
     if (stav.ucel) p.set('ucel', stav.ucel);
@@ -1718,6 +1720,7 @@ function urlDoStav() {
     if (p.get('typ')) stav.typ = p.get('typ');
     if (p.get('znacka')) stav.znacka = p.get('znacka');
     if (p.get('eshop')) stav.eshopFilter = p.get('eshop');
+    if (p.get('druh')) stav.druh = p.get('druh');
     if (p.get('pre')) stav.pohlavie = p.get('pre');
     if (p.get('vel')) stav.velkost = p.get('vel');
     if (p.get('ucel')) stav.ucel = p.get('ucel');
@@ -1836,6 +1839,7 @@ function vyplnVybrane() {
     if (stav.skup !== 'všetky' && stav.pod === 'všetky') stitky.push(['skup', `${KAT.nazov(stav.kat)} › ${stav.skup}`]);
     if (stav.pod !== 'všetky') stitky.push(['pod', `${KAT.nazov(stav.kat)} › ${velke(stav.pod)}`]);
     if (stav.typ !== 'všetky') stitky.push(['typ', `Typ: ${stav.typ}`]);
+    if (stav.druh) stitky.push(['druh', stav.druh]);
     if (stav.znacka) stitky.push(['znacka', `Značka: ${stav.znacka}`]);
     if (stav.eshopFilter) stitky.push(['eshopFilter', `E-shop: ${stav.eshopFilter}`]);
     if (stav.pohlavie) stitky.push(['pohlavie', (POHLAVIA.find(p => p[0] === stav.pohlavie) || [, stav.pohlavie])[1]]);
@@ -1852,7 +1856,7 @@ function vyplnVybrane() {
 }
 function zrusVsetkyFiltre() {
     nastavPreMna(false);
-    Object.assign(stav, { skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', eshopFilter: '', pohlavie: '', velkost: '', ucel: '', cenaMin: 0, cenaMax: 0, minZlava: ZLAVA_MIN, maxZlava: ZLAVA_MAX, zobrazene: NA_STRANU });
+    Object.assign(stav, { skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', eshopFilter: '', pohlavie: '', velkost: '', ucel: '', druh: '', cenaMin: 0, cenaMax: 0, minZlava: ZLAVA_MIN, maxZlava: ZLAVA_MAX, zobrazene: NA_STRANU });
     document.querySelectorAll('[data-eshop]').forEach(x => x.classList.toggle('aktivny', x.dataset.eshop === ''));
     synchronizujSlidery();
     vykresli();
@@ -1870,7 +1874,7 @@ document.getElementById('vybrane').addEventListener('click', e => {
         stav.eshopFilter = '';
         document.querySelectorAll('[data-eshop]').forEach(x => x.classList.toggle('aktivny', x.dataset.eshop === ''));
     }
-    if (k === 'pohlavie' || k === 'velkost' || k === 'ucel') stav[k] = '';
+    if (k === 'pohlavie' || k === 'velkost' || k === 'ucel' || k === 'druh') stav[k] = '';
     if (k === 'cena') { stav.cenaMin = 0; stav.cenaMax = 0; }
     if (k === 'zlava') { stav.minZlava = ZLAVA_MIN; stav.maxZlava = ZLAVA_MAX; }
     synchronizujSlidery();
@@ -2000,13 +2004,17 @@ async function prepniPreMna() {
 }
 
 // ---------------------------------------------------------------
-// POHLAVIE, VEĽKOSŤ, ÚČEL – údaje z detailu produktu (zatiaľ A3 Sport a Sport Vision)
+// POHLAVIE, VEĽKOSŤ, ÚČEL – údaje z detailu produktu (A3 Sport, Sport Vision);
+// pri holení, deodorantoch, šperkoch, hodinkách… sa pohlavie odhadne z názvu (druhy.js).
+// DRUH – tretia úroveň v podkategórii (Strojčeky, Žiletky…), z názvu produktu (druhy.js).
 // ---------------------------------------------------------------
+const DRUHY = window.TaliraDruhy;
 const POHLAVIA = [['ženy', 'Ženy'], ['muži', 'Muži'], ['unisex', 'Unisex'], ['deti', 'Deti']];
 const PORADIE_VELKOSTI = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL'];
 const velkostiProduktu = z => Array.isArray(z.varianty)
     ? [...new Set(z.varianty.map(v => String(v && v.velikost || '').replace(/^EU\s*/i, '').trim()).filter(Boolean))] : [];
 function sedeDetail(z, s) {
+    if (s.druh && z._druh !== s.druh) return false;
     // Dámske a pánske zahŕňa aj unisex
     if (s.pohlavie && !(z.pohlavie === s.pohlavie || (z.pohlavie === 'unisex' && (s.pohlavie === 'ženy' || s.pohlavie === 'muži')))) return false;
     if (s.velkost && !velkostiProduktu(z).includes(s.velkost)) return false;
@@ -2034,6 +2042,10 @@ function vyplnDetailneFiltre() {
     };
     const pocty = (zoznam, f) => { const m = new Map(); zoznam.forEach(z => f(z).forEach(h => h && m.set(h, (m.get(h) || 0) + 1))); return m; };
 
+    // Druh len vo vybranej podkategórii, ktorá druhy má; poradie podľa druhy.js
+    const poradieDruhov = stav.pod !== 'všetky' ? DRUHY.druhyPre(stav.pod) : [];
+    const pD = poradieDruhov.length ? pocty(bez('druh'), z => [z._druh]) : new Map();
+    const druhy = poradieDruhov.filter(d => pD.has(d)).map(d => [d, d, pD.get(d)]);
     const pP = pocty(bez('pohlavie'), z => [z.pohlavie]);
     const pohl = POHLAVIA.filter(([k]) => pP.has(k)).map(([k, n]) => [k, n, pP.get(k) + (k === 'ženy' || k === 'muži' ? (pP.get('unisex') || 0) : 0)]);
     const pV = pocty(bez('velkost'), velkostiProduktu);
@@ -2043,10 +2055,12 @@ function vyplnDetailneFiltre() {
 
     // Veľkosti dávajú zmysel až vo vybranej kategórii (inak sa miešajú topánky s tričkami)
     const ukazVelkosti = stav.kat !== 'všetky' && velk.length <= 60;
-    el.innerHTML = riadok('pohlavie', 'Pre koho', pohl) + (ukazVelkosti ? riadok('velkost', 'Veľkosť', velk) : '') + riadok('ucel', 'Účel', ucel);
+    el.innerHTML = riadok('druh', 'Druh', druhy) + riadok('pohlavie', 'Pre koho', pohl) + (ukazVelkosti ? riadok('velkost', 'Veľkosť', velk) : '') + riadok('ucel', 'Účel', ucel);
 }
 
 function filtrovane() {
+    // druh z inej podkategórie (zmena podkategórie v menu) už neplatí
+    if (stav.druh && !DRUHY.druhyPre(stav.pod).includes(stav.druh)) stav.druh = '';
     let v = zlavy.filter(z =>
         (!stav.preMna || jeMoje(z)) &&
         (stav.kat === 'všetky' || z._kat === stav.kat) &&
@@ -2126,7 +2140,7 @@ function vykresli(posunNaVrch) {
     const vsetky = filtrovane();
     vyplnDetailneFiltre();
     const bezFiltra = stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.cenaMin && !stav.cenaMax
-        && stav.minZlava <= ZLAVA_MIN && stav.maxZlava >= ZLAVA_MAX && !stav.eshopFilter && !stav.pohlavie && !stav.velkost && !stav.ucel;
+        && stav.minZlava <= ZLAVA_MIN && stav.maxZlava >= ZLAVA_MAX && !stav.eshopFilter && !stav.pohlavie && !stav.velkost && !stav.ucel && !stav.druh;
 
     // Výber dňa: ak má vybrané kategórie/značky, 4 zľavy z jej výberu (z rôznych e-shopov);
     // inak zľavy, ktoré označil admin (hero_vyber), v jeho poradí;
