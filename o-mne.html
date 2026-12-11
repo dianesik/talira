@@ -73,18 +73,6 @@
         .sluby li::before { content: ''; position: absolute; left: 0; top: 0.32em; width: 20px; height: 20px; border: 1.5px solid var(--farba-ramik); border-radius: 50%; background: var(--farba-limetka); }
         .sluby li::after { content: ''; position: absolute; left: 6px; top: calc(0.32em + 5px); width: 7px; height: 4px; border-left: 2px solid #000; border-bottom: 2px solid #000; transform: rotate(-45deg); }
 
-        /* čísla – tri dlaždice */
-        .cisla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0.4em 0 1.6em; max-width: 60ch; }
-        .cisla div { border: 1.5px solid var(--farba-ramik); border-radius: 10px; padding: 14px 14px 12px; background: var(--farba-ruzova-jemna); }
-        .cisla div:nth-child(2) { background: var(--farba-limetka); }
-        .cisla b { display: block; font-family: var(--font-ui); font-weight: 700; font-size: 1.25em; line-height: 1.1; margin-bottom: 6px; }
-        .cisla span { display: block; font-size: 0.82em; line-height: 1.35; color: var(--farba-textu-jemny); }
-        .cisla div:nth-child(2) span { color: var(--farba-textu); }
-
-        /* prečo Talira – malý box */
-        .nazov { max-width: 60ch; margin: 0 0 1.4em; padding: 16px 20px; border: 1.5px dashed var(--farba-akcent); border-radius: 10px; }
-        .nazov-stitok { font-family: var(--font-ui); font-size: 0.66em; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--farba-akcent); }
-        .nazov p { margin: 6px 0 0; }
 
         .zaver { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 36px; }
         .podpis-blok p { margin: 0; }
@@ -117,9 +105,7 @@
             .list { padding: 44px 26px 40px; box-shadow: 4px 4px 0 var(--farba-ramik); }
             .list::before { inset: 7px; border-width: 5px; }
                         .fotka { float: none; width: 170px; margin: 6px auto 30px; }
-            .zaver { flex-direction: column; align-items: flex-start; }
-            .cisla { grid-template-columns: 1fr; }
-            .peciatka { width: 108px; height: 108px; align-self: flex-end; margin-top: -40px; }
+            .zaver { flex-direction: column; align-items: flex-start; }            .peciatka { width: 108px; height: 108px; align-self: flex-end; margin-top: -40px; }
             .kontakt { padding: 0 16px; }
             .paticka .obal { padding: 0 16px; }
             .paticka a { margin: 0 14px 0 0; }
@@ -150,21 +136,15 @@
         </div>
 
         <div class="telo">
-            <p class="prvy">som Diana, mám 22 a nedávno som dokončila bakalára z matematiky. Všetci okolo ma poznajú ako tú, ktorá vždy vie, kde je to lacnejšie. <span class="znacka">A áno, percentá prepočítavam fakt rada.</span></p>
+            <p class="prvy">som Diana, mám 22, nedávno som dokončila bakalára z matiky a všetci okolo ma poznajú ako expertku na zľavy. Fun fact: matiku som študovala hlavne kvôli percentám. <span class="znacka">Jk. Alebo nie.</span></p>
 
-            <p>Kvalitné veci mám rada, ale platiť za ne plnú cenu? To nie. Minulý rok sa z hľadania zliav stal môj koníček. Namiesto Instagramu som v električke prechádzala e-shopy.</p>
+            <p>Kvalitné veci? Love. Plná cena? No thanks. Od minulého roka je to môj hobby: namiesto Instagramu v električke scrollujem e-shopy.</p>
 
-            <div class="cisla">
-                <div><b>100+</b><span>produktov za rok zadarmo alebo so zľavou</span></div>
-                <div><b>až 90 %</b><span>moja najväčšia zľava</span></div>
-                <div><b>desiatky €</b><span>ušetrených každý mesiac</span></div>
-            </div>
-
-            <p>Čo ma štvalo? „Mega zľava“, ktorá má v skutočnosti 20 %. Akcie, ktoré zmiznú za pár hodín. A známi, ktorým som nestíhala písať: „Pozri, toto je teraz lacné!“</p>
+            <p>A čo ma triggerovalo? „MEGA ZĽAVA“, ktorá má reálne 20 %. Akcie, ktoré zmiznú skôr, než stihneš dať add to cart. A kamoši s večným „daj vedieť, keď niečo nájdeš“.</p>
 
             <p class="citat">Chcela som jedno miesto, kde je zľava naozaj zľavou.</p>
 
-            <p>Tak vznikla Talira. Nie je to obchod, nič ti nepredávam. Prechádzam slovenské e-shopy a <span class="znacka">dávam sem len ponuky lacnejšie aspoň o 40 %</span>. Na Talire nájdeš:</p>
+            <p>Tak vznikla Talira. Nie je to obchod, nič ti nepredávam. Scrollujem slovenské e-shopy za teba a <span class="znacka">dávam sem len deals lacnejšie aspoň o 40 %</span>. Na Talire nájdeš:</p>
 
             <ul class="sluby">
                 <li>zľavy, ktoré pred zverejnením kontrolujem, aj s históriou ceny,</li>
@@ -172,16 +152,13 @@
                 <li>odkaz priamo do e-shopu, kde nakúpiš za rovnakú cenu ako bez Taliry.</li>
             </ul>
 
-            <div class="nazov">
-                <span class="nazov-stitok">Prečo Talira?</span>
-                <p>Od <i>toliara</i>, starej striebornej mince, ktorá sa razila aj v Kremnici a dala meno doláru. Má to teda niečo s peniazmi a zároveň to znie ako ženské meno.</p>
-            </div>
+            <p>A prečo Talira? Od <i>toliara</i>, starej striebornej mince, ktorá sa razila u nás, na území Česka a Slovenska, a dala meno aj doláru. Takže vibe: ženská energia a peniaze. <span class="znacka">Moje obľúbené kombo.</span></p>
 
-            <p>Talira je zatiaľ v skúšobnej verzii a <span class="znacka">je zadarmo</span>. Každý deň ju trochu vylepšujem, takže ak ti niečo chýba alebo nefunguje, napíš mi.</p>
+            <p>Talira je zatiaľ v beta verzii a <span class="znacka">je zadarmo</span>. Každý deň ju trochu vylepšujem, tak ak ti niečo chýba alebo nefunguje, napíš mi. Fakt to chcem vedieť.</p>
 
             <div class="zaver">
                 <div class="podpis-blok">
-                    <p>Pekné nakupovanie,</p>
+                    <p>Happy shopping,</p>
                     <p class="podpis">Diana</p>
                     <span class="rola">Zakladateľka Taliry</span>
                 </div>
