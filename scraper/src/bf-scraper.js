@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { CONFIG } from './config.bf.js';
 import { Fetcher } from './fetch-browser.js';
-import { extrahujZoStranky } from './adapters/alza.js';
+import { extrahujZoStranky, vyhodnotDetailAlza } from './adapters/alza.js';
+import { parseAlzaDetail } from './recheck.js';
 import { mapKategorie, zlavnenePercento } from './normalize.js';
 import { createStore } from './store.js';
 import { odkryAlzaDniKategorie } from './discover.js';
@@ -118,7 +119,29 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
     if (dostupne.length < noveFiltered.length) {
       console.log(`  (preskocene: ${noveFiltered.length - dostupne.length} vypredanych/nedostupnych)`);
     }
-    const zhoda = dostupne.filter(p => splnaKriterium(p, args));
+    const predZhoda = dostupne.filter(p => splnaKriterium(p, args));
+    // Overenie na detaile: zoznam casto neukazuje nedostupnost ani cenu variantu.
+    const zhoda = [];
+    let vyradenychDetail = 0, opravenychCien = 0;
+    for (const p of predZhoda) {
+      let detail = null;
+      try {
+        detail = parseAlzaDetail(await fetcher.get(p.alza_url, { stranka }));
+      } catch (e) {
+        console.warn(`  detail ${p.alza_url}: ${e.message} (ponechavam podla zoznamu)`);
+      }
+      const v = vyhodnotDetailAlza(p, detail);
+      if (v.akcia === 'vyrad') { vyradenychDetail++; continue; }
+      if (v.akcia === 'oprav') {
+        opravenychCien++;
+        p.nova_cena = v.nova_cena;
+        if (!splnaKriterium(p, args)) { vyradenychDetail++; continue; }
+      }
+      zhoda.push(p);
+    }
+    if (vyradenychDetail || opravenychCien) {
+      console.log(`  (detail: vyradenych ${vyradenychDetail} nedostupnych/bez zlavy, opravenych cien ${opravenychCien})`);
+    }
 
     stats.skenovanych += produkty.length;
     stats.celkovo += nove.length;

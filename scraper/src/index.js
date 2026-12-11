@@ -106,7 +106,7 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
     stats.celkovo += nove.length;
 
     const kuponSuhrn = [...najdeneKupony.entries()].sort((a,b) => b[1]-a[1]).slice(0,5).map(([k,n]) => `${k}:${n}`).join(', ');
-    console.log(`  strana ${strana + 1}: ${produkty.length} produktov, ${zhoda.length} x ALZADNI50 | kupony: ${kuponSuhrn}`);
+    console.log(`  strana ${strana + 1}: ${produkty.length} produktov, ${zhoda.length} x ${args.coupons.join('/')} | kupony: ${kuponSuhrn}`);
 
     if (zhoda.length === 0) continue;
 
