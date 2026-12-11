@@ -1,9 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
+import { appendFileSync } from 'node:fs';
 import { generujMatchKey } from './matching.js';
 import { zlucStaging } from './zluc-staging.js';
 import { kategorizujStaging } from './kategorizuj-staging.js';
 import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
+import { kontrolaKvality } from './kontrola-kvality.js';
 import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { sBrandom, nacitajSlovnik } from './znacka.js';
@@ -24,6 +26,21 @@ function splnaMinimumZlavy(r) {
 // --bez-review: scraper po sebe nespustí zlučovanie, kategorizáciu, review-auto ani ai-review
 // (na testovanie; záznamy ostanú v čakárni so status = 'new').
 const BEZ_REVIEW = process.argv.includes('--bez-review');
+
+// Nočný spúšťač nastaví TALIRA_VIDENE_SUBOR: store doň zapisuje URL zliav, ktoré scraper v tomto
+// behu našiel (po filtri zľavy). Po úspešnom behu podľa toho nocny-beh.js deaktivuje zvyšok.
+function zaznamenajVidene(rows) {
+  const cesta = process.env.TALIRA_VIDENE_SUBOR;
+  if (!cesta) return;
+  try {
+    const riadky = (rows || [])
+      .filter(r => r && r.eshop && (r.odkaz_url || r.alza_url) && splnaMinimumZlavy(r))
+      .map(r => JSON.stringify({ eshop: r.eshop, odkaz_url: r.odkaz_url || r.alza_url }));
+    if (riadky.length) appendFileSync(cesta, riadky.join('\n') + '\n');
+  } catch (e) {
+    console.warn(`  WARN: zápis videných URL zlyhal: ${e.message}`);
+  }
+}
 
 export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = !BEZ_REVIEW } = {}) {
   const supabase = createClient(
@@ -124,6 +141,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     },
 
     async upsertProdukty(vstupneRows) {
+      zaznamenajVidene(vstupneRows);
       // Zľavy pod MIN_ZLAVA_PERC sa do databázy vôbec neukladajú (chýbajúce % sa ukladá,
       // review-auto ho nechá na ručnú kontrolu).
       const rows = await _doplnZnacky((vstupneRows || []).filter(splnaMinimumZlavy));
@@ -231,6 +249,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
       if (!rows || rows.length === 0) {
         return { staging: 0, snapshots: 0, aktivovane: 0, deaktivovane: 0 };
       }
+      zaznamenajVidene(rows);
 
       const ZLAVA_PRAH = 40;
       const kanonKategorie = await _nacitajKanonicke();
@@ -479,6 +498,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
   // Vypnutie jednotlivých krokov: createStore({ zlucitNaKonci: false, kontrolovatNaKonci: false }).
   if (zlucitNaKonci || kontrolovatNaKonci) {
     const dotknute = new Set();
+    const zaciatokBehu = new Date().toISOString();
     // popis produktu z e-shopu (napr. Alza) -> napoveda pre AI zaradenie do kategorie; v DB sa neuklada
     const napovedy = new Map();
     for (const metoda of ['upsertProdukty', 'upsertDoKatalogu']) {
@@ -521,6 +541,11 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         for (const eshop of dotknute) {
           try { await aiReview({ supabase, eshop }); }
           catch (e) { console.warn(`  WARN ai-review (${eshop}): ${e.message}`); }
+        }
+        // kontrola kvality: opraví jasné chyby, sporné vráti medzi „nové“ a pošle zoznam
+        for (const eshop of dotknute) {
+          try { await kontrolaKvality({ supabase, eshop, od: zaciatokBehu }); }
+          catch (e) { console.warn(`  WARN kontrola kvality (${eshop}): ${e.message}`); }
         }
         // publikuj-auto: AI kontrola kategórií a publikovanie na web (predvolene vypnuté, zapnutie: AUTO_PUBLISH=1)
         for (const eshop of dotknute) {

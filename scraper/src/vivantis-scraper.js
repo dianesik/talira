@@ -16,7 +16,8 @@ import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 // Zacni s parfumami a licenim, dalsie kategorie mozno pridat sem.
 const KATEGORIE_DEFAULT = [
   { url: 'https://www.vivantis.sk/parfumy/', nazov: 'Parfumy', kategoria: 'Parfémy' },
-  { url: 'https://www.vivantis.sk/kozmetika/dekorativna-kozmetika/', nazov: 'Líčenie', kategoria: 'Líčenie' },
+  // Líčenie zatiaľ vypnuté (rozhodnutie 5. 12. 2026): zľavy tam nie sú dosť veľké.
+  // { url: 'https://www.vivantis.sk/kozmetika/dekorativna-kozmetika/', nazov: 'Líčenie', kategoria: 'Líčenie' },
 ];
 
 // Ostatne kategorie (pridaj cez --kategoria alebo odkomentuj)

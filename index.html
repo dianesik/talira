@@ -12,7 +12,7 @@
     <script src="pas.js?v=4"></script>
     <script src="posuv.js?v=1"></script>
     <script src="uvod.js?v=3"></script>
-    <script src="ceny.js?v=1"></script>
+    <script src="ceny.js?v=2"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -1109,7 +1109,7 @@ async function nacitaj() {
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
         .sort((a, b) => b.length - a.length);
-    zlavy = spojSkupiny(zl.map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), _druh: DRUHY.druh(_pod, z.produkt), pohlavie: DRUHY.pohlavie(_pod, z.produkt, z.pohlavie), ...rozdelNazov(z.produkt) }; }));
+    zlavy = spojSkupiny(zl.map(z => ({ ...z, produkt: TaliraText.cistyNazov(z.produkt) })).map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), _druh: DRUHY.druh(_pod, z.produkt), pohlavie: DRUHY.pohlavie(_pod, z.produkt, z.pohlavie), ...rozdelNazov(z.produkt) }; }));
     CENA_STROP = Math.max(50, Math.ceil(Math.max(0, ...zlavy.map(z => Number(z.nova_cena) || 0)) / 10) * 10);
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) })).concat(aktivneCashbacky());
 
@@ -1358,6 +1358,10 @@ function otvorAkciu(id) {
         ? ['Nižšie vyber kategóriu. Odkaz otvorí NAY rovno s bazárovými kusmi.',
            'Pri kuse pozri stav a popis vady. Ktorý stav sa ti hodí, je v časti Dobré vedieť.',
            'Cenu nového kusu NAY ukazuje priamo na karte („Nové …“), takže hneď vidíš, koľko ušetríš.']
+        : /druh(ý|y)\s+(kus|produkt)/i.test(a.zlava_text || '')
+        ? [`Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož do košíka aspoň dva produkty.`,
+           'Zľava na druhý, lacnejší kus sa odpočíta v košíku automaticky.',
+           'Pred zaplatením si skontroluj cenu v košíku.']
         : a.kod
         ? [`Skopíruj kód <span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(a.kod)}</span>`,
            `Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož produkty do košíka.`,
@@ -2069,7 +2073,7 @@ function filtrovane() {
         (stav.typ === 'všetky' || z.typ_parfumu === stav.typ) &&
         (!stav.znacka || z.znacka === stav.znacka) &&
         (!stav.kupon || z.kupon_kod) &&
-        (!stav.hladat || `${z.produkt} ${z.eshop} ${z.podkategoria || ''}`.toLowerCase().includes(stav.hladat)) &&
+        (!stav.hladat || TaliraText.zhoda(stav.hladat, z.produkt, z.znacka, z.eshop, z._kat, z.podkategoria, z.typ_parfumu)) &&
         (!stav.eshopFilter || eshopyZlavy(z).includes(stav.eshopFilter)) &&
         sedeDetail(z, stav) &&
         (stav.minZlava <= ZLAVA_MIN || Number(z.zlavnene_percento) >= stav.minZlava) &&
@@ -2093,10 +2097,11 @@ function _cenyFilter(c, rozsah) {
     return true;
 }
 
-// Teta klub cena (samostatne od bežnej ceny) a akcia 1+1 — text pod názvom produktu
+// Teta klub cena (samostatne od bežnej ceny), akcia 1+1 a bonus s podmienkou (druhý kus −50 %) — text pod názvom produktu
 function klubText(z) {
     // Pilulka: 1+1, 2+1, −35 % pri 2 ks… — podmienka akcie zo scrapera (cena je za kus pri jej splnení)
     if (z.eshop === 'Pilulka' && z.akcia_typ) return z.akcia_poznamka || z.akcia_typ;
+    if (z.akcia_typ === 'bonus') return z.akcia_poznamka || '';
     if (z.akcia_typ === '1+1') return '1+1 · cena za kus pri kúpe 2 ks · Teta klub';
     if (z.klubova_cena) return `Teta klub ${cena(z.klubova_cena)}${z.akcia_poznamka ? ' ' + String(z.akcia_poznamka).replace(/^\*/, '').trim() : ''}`;
     return '';

@@ -4,6 +4,9 @@
 #   .\scheduler\naplanuj.ps1                         # dnes o polnoci (najbližšia 00:00): Teta, Notino, Vivantis
 #   .\scheduler\naplanuj.ps1 -Tyzdenne               # to isté, ale opakovane každý týždeň v ten istý deň
 #   .\scheduler\naplanuj.ps1 -Datum 2026-12-07 -Cas 23:00 -Eshopy teta,notino
+#   .\scheduler\naplanuj.ps1 -Denne -Eshopy recheck -Cas 07:00   # kontrola platnosti zliav každý deň
+#   .\scheduler\naplanuj.ps1 -Automatika -Nahlad     # ukáže, čo by sa naplánovalo; nič nemení
+#   .\scheduler\naplanuj.ps1 -Automatika             # ZRUŠÍ staré Talira úlohy a nastaví celý týždenný plán
 #   .\scheduler\naplanuj.ps1 -Zrus                   # zruší všetky Talira úlohy
 #   .\scheduler\naplanuj.ps1 -Zoznam                 # vypíše naplánované úlohy
 #
@@ -17,22 +20,26 @@ param(
   [string[]]$Eshopy = @('teta', 'notino', 'vivantis'),
   [int]$Odstup = 30,                                # minút medzi štartmi
   [switch]$Tyzdenne,
+  [switch]$Denne,                                   # opakovane každý deň (napr. recheck)
   [switch]$Zrus,
-  [switch]$Zoznam
+  [switch]$Zoznam,
+  [switch]$Automatika,                              # celý plán naraz (tabuľka $plan nižšie)
+  [switch]$Nahlad                                   # s -Automatika: len vypíše plán
 )
 
 $ErrorActionPreference = 'Stop'
 $predpona = 'Talira-'
+$vzor = 'Talira*'                                   # zoznam a zrušenie aj starších úloh ("Talira - Teta")
 
 if ($Zoznam) {
-  Get-ScheduledTask | Where-Object { $_.TaskName -like "$predpona*" } |
+  Get-ScheduledTask | Where-Object { $_.TaskName -like $vzor } |
     ForEach-Object { $i = $_ | Get-ScheduledTaskInfo; [pscustomobject]@{ Uloha = $_.TaskName; Stav = $_.State; Dalsi_start = $i.NextRunTime; Posledny_vysledok = $i.LastTaskResult } } |
     Format-Table -AutoSize
   return
 }
 
 if ($Zrus) {
-  Get-ScheduledTask | Where-Object { $_.TaskName -like "$predpona*" } | ForEach-Object {
+  Get-ScheduledTask | Where-Object { $_.TaskName -like $vzor } | ForEach-Object {
     Unregister-ScheduledTask -TaskName $_.TaskName -Confirm:$false
     Write-Host "Zrušená: $($_.TaskName)"
   }
@@ -41,7 +48,48 @@ if ($Zrus) {
 
 $scraperDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $node = (Get-Command node -ErrorAction Stop).Source
-$povolene = 'teta', 'notino', 'vivantis', 'alza', 'recheck'
+$pouzivatel = "$env:USERDOMAIN\$env:USERNAME"
+# Čakanie na zámok (až 12 h) aj samotný beh (Alza až 12 h) sa musia zmestiť do limitu úlohy.
+$nastavenia = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+  -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 24)
+$principal = New-ScheduledTaskPrincipal -UserId $pouzivatel -LogonType Interactive -RunLevel Limited
+
+function Register-TaliraUloha($e, $trigger) {
+  $akcia = New-ScheduledTaskAction -Execute $node -Argument "src\nocny-beh.js $e" -WorkingDirectory $scraperDir
+  Register-ScheduledTask -TaskName "$predpona$e" -Action $akcia -Trigger $trigger -Settings $nastavenia -Principal $principal `
+    -Description "Talira - automatická úloha $e" -Force | Out-Null
+}
+
+if ($Automatika) {
+  # Den = $null znamená každý deň. Zmeškaná úloha (vypnutý PC) sa spustí po zapnutí.
+  $plan = @(
+    @{ E = 'recheck';  Den = $null;       Cas = '09:00' }
+    @{ E = 'sport';    Den = $null;       Cas = '09:15' }   # A3 Sport (Sport Vision je v nocny-beh.js vypnutý)
+    @{ E = 'teta';     Den = 'Monday';    Cas = '12:00' }
+    @{ E = 'notino';   Den = 'Monday';    Cas = '12:30' }
+    @{ E = 'vivantis'; Den = 'Monday';    Cas = '13:00' }
+    @{ E = 'pilulka';  Den = 'Monday';    Cas = '13:30' }
+    @{ E = 'alza';     Den = 'Wednesday'; Cas = '11:00' }
+  )
+  if (-not $Nahlad) {
+    Get-ScheduledTask | Where-Object { $_.TaskName -like $vzor } | ForEach-Object {
+      Unregister-ScheduledTask -TaskName $_.TaskName -Confirm:$false
+      Write-Host "Zrušená stará: $($_.TaskName)"
+    }
+  }
+  foreach ($p in $plan) {
+    $prvy = (Get-Date).Date.Add([timespan]::Parse($p.Cas))
+    while ($prvy -le (Get-Date) -or ($p.Den -and $prvy.DayOfWeek -ne $p.Den)) { $prvy = $prvy.AddDays(1) }
+    if (-not $Nahlad) {
+      $trigger = if ($p.Den) { New-ScheduledTaskTrigger -Weekly -DaysOfWeek $p.Den -At $prvy } else { New-ScheduledTaskTrigger -Daily -At $prvy }
+      Register-TaliraUloha $p.E $trigger
+    }
+    Write-Host ("{0}: {1,-9} prvý beh {2:yyyy-MM-dd HH:mm}, {3}" -f $(if ($Nahlad) { 'Náhľad' } else { 'Naplánované' }), $p.E, $prvy, $(if ($p.Den) { "každý týždeň ($($p.Den))" } else { 'každý deň' }))
+  }
+  return
+}
+
+$povolene = 'teta', 'notino', 'vivantis', 'alza', 'recheck', 'sport', 'pilulka'
 foreach ($e in $Eshopy) { if ($e -notin $povolene) { throw "Neznámy e-shop '$e'. Povolené: $($povolene -join ', ')" } }
 
 if ($Datum) { $zaciatok = [datetime]::ParseExact("$Datum $Cas", 'yyyy-MM-dd HH:mm', $null) }
@@ -51,17 +99,13 @@ else {
 }
 if ($zaciatok -le (Get-Date)) { throw "Čas štartu $zaciatok už uplynul." }
 
-$pouzivatel = "$env:USERDOMAIN\$env:USERNAME"
 $start = $zaciatok
 foreach ($e in $Eshopy) {
-  $akcia = New-ScheduledTaskAction -Execute $node -Argument "src\nocny-beh.js $e" -WorkingDirectory $scraperDir
-  $trigger = if ($Tyzdenne) { New-ScheduledTaskTrigger -Weekly -DaysOfWeek $start.DayOfWeek -At $start } else { New-ScheduledTaskTrigger -Once -At $start }
-  $nastavenia = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-    -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 12)
-  $principal = New-ScheduledTaskPrincipal -UserId $pouzivatel -LogonType Interactive -RunLevel Limited
-  Register-ScheduledTask -TaskName "$predpona$e" -Action $akcia -Trigger $trigger -Settings $nastavenia -Principal $principal `
-    -Description "Talira - nočný scraper $e" -Force | Out-Null
-  Write-Host ("Naplánované: {0,-10} {1:yyyy-MM-dd HH:mm}{2}" -f $e, $start, $(if ($Tyzdenne) { ' (každý týždeň)' } else { '' }))
+  $trigger = if ($Denne) { New-ScheduledTaskTrigger -Daily -At $start }
+    elseif ($Tyzdenne) { New-ScheduledTaskTrigger -Weekly -DaysOfWeek $start.DayOfWeek -At $start }
+    else { New-ScheduledTaskTrigger -Once -At $start }
+  Register-TaliraUloha $e $trigger
+  Write-Host ("Naplánované: {0,-10} {1:yyyy-MM-dd HH:mm}{2}" -f $e, $start, $(if ($Denne) { ' (každý deň)' } elseif ($Tyzdenne) { ' (každý týždeň)' } else { '' }))
   $start = $start.AddMinutes($Odstup)
 }
 Write-Host "`nLogy: $scraperDir\logs  |  Kontrola: .\scheduler\naplanuj.ps1 -Zoznam"

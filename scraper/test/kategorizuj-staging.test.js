@@ -81,8 +81,8 @@ test('kategorizujStaging: keď AI zlyhá, použijú sa pravidlá z DB (len platn
   const db = falosnaDb({
     scraper_produkty: [riadok(1, 'Schauma šampón na vlasy 400 ml'), riadok(2, 'Ariel tablety Color')],
     podkategorie_pravidla: [
-      { kategoria: 'Vlasy', podkategoria: 'šampóny', keywords: ['šampón'], poradie: 1 },
-      { kategoria: 'Drogéria', podkategoria: 'Pranie', keywords: ['ariel'], poradie: 2 },   // neplatná kategória → ignoruje sa
+      { kategoria: 'Vlasy', podkategoria: 'šampóny', keywords: ['šampón'], poradie: 100 },
+      { kategoria: 'Drogéria', podkategoria: 'Pranie', keywords: ['ariel'], poradie: 110 },   // neplatná kategória → ignoruje sa
     ],
   });
   const res = await kategorizujStaging({ supabase: db, log: ticho, klasifikuj: async () => { throw new Error('AI nedostupná'); } });
@@ -109,7 +109,7 @@ test('kategorizujStaging: popis z e-shopu ide AI ako napoveda a pomáha aj pravi
       { ...riadok(1, 'Niceboy Stellar Pink'), odkaz_url: 'https://alza/stellar' },
       { ...riadok(2, 'Niceboy Orion'), odkaz_url: 'https://alza/orion' },
     ],
-    podkategorie_pravidla: [{ kategoria: 'Technika', podkategoria: 'slúchadlá a audio', keywords: ['slúchadlá'], poradie: 1 }],
+    podkategorie_pravidla: [{ kategoria: 'Technika', podkategoria: 'slúchadlá a audio', keywords: ['slúchadlá'], poradie: 100 }],
   });
   const napovedy = new Map([['https://alza/stellar', 'Bezdrôtové slúchadlá, Bluetooth 5.3']]);
   let videneAi = null;

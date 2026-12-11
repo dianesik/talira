@@ -23,8 +23,8 @@ const KOREN = resolve(dirname(fileURLToPath(import.meta.url)), '..');   // scrap
 const REPO = resolve(KOREN, '..');
 const LOGY = join(KOREN, 'logs');
 const ZAMOK = join(LOGY, '.zamok.json');
-const MAX_CAKANIE_MS = 4 * 3600 * 1000;       // ako dlho čaká na zámok
-const STARY_ZAMOK_MS = 5 * 3600 * 1000;       // zámok starší ako toto sa ignoruje
+const MAX_CAKANIE_MS = 12 * 3600 * 1000;      // ako dlho čaká na zámok (Alza beží aj niekoľko hodín)
+const STARY_ZAMOK_MS = 14 * 3600 * 1000;      // zámok starší ako toto sa ignoruje (viac než najdlhší limit behu)
 const LIMIT_BEHU_MS = Number(process.env.NOC_LIMIT_HODIN || 4) * 3600 * 1000;
 const TICHO_MS = Number(process.env.NOC_TICHO_MINUT || 20) * 60 * 1000;   // zaseknutý scraper = žiadny výstup tak dlho → ukončiť
 
@@ -43,6 +43,7 @@ export const JOBY = {
   },
   alza: {
     nazov: 'Alza Dni', eshop: 'Alza',
+    limitHodin: 12,   // stovky strán s pauzami; predvolené 4 hodiny nestačia
     kroky: [{ args: ['src/index.js', '--alzadni-odkryt'], nula: /Skenovanych 0 produktov/, testArgs: ['--limit', '20'] }],
   },
   vivantis: {
@@ -106,7 +107,7 @@ async function ziskajZamok(job, log) {
         stary = !procesZije(z.pid) || Date.now() - statSync(ZAMOK).mtimeMs > STARY_ZAMOK_MS;
       } catch { stary = true; }
       if (stary) { try { unlinkSync(ZAMOK); } catch {} continue; }
-      if (Date.now() - start > MAX_CAKANIE_MS) throw new Error('zámok sa neuvoľnil do 4 hodín (beží iná úloha)');
+      if (Date.now() - start > MAX_CAKANIE_MS) throw new Error('zámok sa neuvoľnil do 12 hodín (beží iná úloha)');
       log('Beží iná úloha, čakám na zámok…');
       await new Promise(r => setTimeout(r, 60000));
     }
@@ -122,7 +123,7 @@ function uvolniZamok() {
 
 // ── Spustenie ────────────────────────────────────────────────────────────────
 
-function spustiProces(args, logStream, env = process.env) {
+function spustiProces(args, logStream, env = process.env, limitMs = LIMIT_BEHU_MS) {
   return new Promise(resolvePromise => {
     const riadky = [];
     const dieta = spawn(process.execPath, args, { cwd: KOREN, env, windowsHide: false });
@@ -142,7 +143,7 @@ function spustiProces(args, logStream, env = process.env) {
         clearInterval(strazca);
       }
     }, 30000);
-    const casovac = setTimeout(() => { riadky.push('STOP: prekročený časový limit behu, proces ukončený'); dieta.kill(); }, LIMIT_BEHU_MS);
+    const casovac = setTimeout(() => { riadky.push('STOP: prekročený časový limit behu, proces ukončený'); dieta.kill(); }, limitMs);
     dieta.on('close', kod => { clearTimeout(casovac); clearInterval(strazca); resolvePromise({ kod: kod ?? 1, riadky }); });
     dieta.on('error', e => { clearTimeout(casovac); clearInterval(strazca); riadky.push(`chyba spustenia: ${e.message}`); resolvePromise({ kod: 1, riadky }); });
   });
@@ -181,14 +182,16 @@ export async function spustiJob(nazovJobu, { test = false } = {}) {
   try {
     await ziskajZamok(nazovJobu, log);
     maZamok = true;
-    if (!test) {
+    // NOC_BEZ_PULL=1: prevádzkový priečinok na lokálnej vetve, kód sa neaktualizuje sám
+    if (!test && !process.env.NOC_BEZ_PULL) {
       const gp = await gitPull(log);
       if (gp) problemy.push(`upozornenie: ${gp}`);
     }
     for (const krok of job.kroky) {
       const args = [...krok.args, ...(test ? ['--dry-run', ...krok.testArgs] : [])];
       log(`spúšťam: node ${args.join(' ')}`);
-      const { kod, riadky } = await spustiProces(args, logStream, { ...process.env, ...(videneSubor ? { TALIRA_VIDENE_SUBOR: videneSubor } : {}) });
+      const env = { ...process.env, ...(videneSubor ? { TALIRA_VIDENE_SUBOR: videneSubor } : {}) };
+      const { kod, riadky } = await spustiProces(args, logStream, env, job.limitHodin ? job.limitHodin * 3600 * 1000 : undefined);
       const pk = vyhodnotKrok({ kod, riadky, nula: krok.nula });
       problemy.push(...pk);
       vsetkoOk = vsetkoOk && pk.length === 0;

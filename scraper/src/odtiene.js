@@ -243,6 +243,17 @@ function zlucClenov(clenovia, { produkt, nazvyVariantov }) {
 }
 
 /**
+ * Po vypustení odlišnej časti názvu ostávajú zvyšky: "(Ag 925/1000, )", "veľ. S –".
+ * Rovnaké pravidlá používa web (ceny.js → TaliraText.cistyNazov).
+ */
+export function cistyNazovProduktu(nazov) {
+  return String(nazov ?? '')
+    .replace(/\(\s*[,;]\s*/g, '(').replace(/\s*[,;]\s*\)/g, ')').replace(/\s*\(\s*\)/g, '')
+    .replace(/(?:\s+[–\-/+]|\s*[,;–])\s*$/, '')
+    .replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
  * Spojí produkty, ktoré sú v podstate ten istý produkt, do jedného záznamu s `varianty`.
  *   1. Vône/odtiene: rovnaká koncová veľkosť + spoločný základ názvu (parfumy sa takto NEspájajú —
  *      "Parfum" a "Intense" sú rôzne parfumy).
@@ -284,8 +295,8 @@ export function zlucPodlaNazvu(produkty) {
       const clenovia = [...s.polozky].sort((a, b) => a.idx - b.idx);
       const prvy = clenovia[0];
       const m = zlucClenov(clenovia, {
-        produkt: [...prvy.slova.slice(0, s.lcp), ...prvy.slova.slice(prvy.slova.length - s.lcs), prvy.velkost]
-          .filter(Boolean).join(' '),
+        produkt: cistyNazovProduktu([...prvy.slova.slice(0, s.lcp), ...prvy.slova.slice(prvy.slova.length - s.lcs), prvy.velkost]
+          .filter(Boolean).join(' ')),
         nazvyVariantov: clenovia.map(c => c.slova.slice(s.lcp, c.slova.length - s.lcs).join(' ') || 'Základný'),
       });
       if (m) zaber(m, clenovia);
@@ -306,7 +317,7 @@ export function zlucPodlaNazvu(produkty) {
     if (new Set(skupina.map(c => c.velkost.toLowerCase().replace(/\s+/g, ''))).size < 2) continue;
     const clenovia = [...skupina].sort((a, b) => hodnotaVelkosti(a.velkost) - hodnotaVelkosti(b.velkost) || a.idx - b.idx);
     const m = zlucClenov(clenovia, {
-      produkt: clenovia[0].zaklad,
+      produkt: cistyNazovProduktu(clenovia[0].zaklad),
       nazvyVariantov: clenovia.map(c => c.velkost),
     });
     if (m) zaber(m, clenovia);
@@ -327,8 +338,8 @@ export function zlucPodlaNazvu(produkty) {
     const rozneVelkosti = new Set(clenovia.map(c => c.velkost.toLowerCase().replace(/\s+/g, ''))).size > 1;
     const prvy = clenovia[0];
     const m = zlucClenov(clenovia, {
-      produkt: [...prvy.slova.slice(0, s.lcp), ...prvy.slova.slice(prvy.slova.length - s.lcs), rozneVelkosti ? '' : prvy.velkost]
-        .filter(Boolean).join(' '),
+      produkt: cistyNazovProduktu([...prvy.slova.slice(0, s.lcp), ...prvy.slova.slice(prvy.slova.length - s.lcs), rozneVelkosti ? '' : prvy.velkost]
+        .filter(Boolean).join(' ')),
       nazvyVariantov: clenovia.map(c =>
         [c.slova.slice(s.lcp, c.slova.length - s.lcs).join(' '), rozneVelkosti ? c.velkost : '']
           .filter(Boolean).join(' ') || 'Základný'),
