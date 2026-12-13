@@ -8,6 +8,7 @@
 // sa do správy (logs/kontrola-*.txt, pri novom behu aj e-mailom).
 
 import 'dotenv/config';
+import { updateSoStitkami } from './review-auto.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -220,11 +221,15 @@ export async function kontrolaKvality({
     if (problemy.length && jeZBehu(r)) {
       sporne.push({ r, problemy });
       if (r.status === 'approved') { opravy.status = 'new'; vratene++; }
+      // štítky na karte v Skeneri: krátky dôvod bez čísel v zátvorke
+      const nove = problemy.map(p => p.replace(/\s*\(.*$/, '').replace(/:.*$/, '').trim());
+      const stitky = [...new Set([...(r.status === 'approved' ? [] : (r.stitky || [])), ...nove])];
+      if (stitky.join('|') !== (r.stitky || []).join('|')) opravy.stitky = stitky;
     }
     if (!Object.keys(opravy).length) continue;
     opravene++;
     if (dryRun) continue;
-    const { error } = await supabase.from('scraper_produkty').update(opravy).eq('id', r.id);
+    const { error } = await updateSoStitkami(supabase, opravy, r.id);
     if (error) log(`  WARN kontrola ${r.id}: ${error.message}`);
   }
 

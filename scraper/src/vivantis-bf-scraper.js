@@ -10,7 +10,7 @@
  *   node src/vivantis-bf-scraper.js [volby]
  *
  * Volby:
- *   --min-zlava N     Minimálna celková % zľava od RRP (default: 30)
+ *   --min-zlava N     Minimálna celková % zľava od RRP (default: 40)
  *   --limit N         Max počet stránok listingu (default: 200)
  *   --output FILE     JSON súbor pre výsledky (default: vivantis-bf-DATUM.json)
  *   --dry-run         Nič neukladá do DB

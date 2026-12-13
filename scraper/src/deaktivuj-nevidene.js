@@ -4,6 +4,7 @@
 // Volá ho nocny-beh.js po všetkých krokoch úlohy; samotné scrapery nič nedeaktivujú.
 
 import { readFileSync, existsSync, unlinkSync } from 'node:fs';
+import { updateZlavy } from './archiv-dovod.js';
 
 /** Načíta zoznam videných URL pre e-shop zo súboru .jsonl, ktorý zapisuje store.js. */
 export function nacitajVidene(cesta, eshop) {
@@ -59,7 +60,7 @@ export async function deaktivujNevidene(supabase, eshop, videne, { dryRun = fals
   if (!dryRun) {
     for (let i = 0; i < v.naDeaktivaciu.length; i += 200) {
       const davka = v.naDeaktivaciu.slice(i, i + 200);
-      const { error } = await supabase.from('zlavy').update({ je_aktivna: false }).in('id', davka.map(z => z.id));
+      const { error } = await updateZlavy(supabase, { je_aktivna: false, archiv_dovod: 'nevidene' }, q => q.in('id', davka.map(z => z.id)));
       if (error) throw error;
       const ids = davka.map(z => z.produkt_id).filter(Boolean);
       if (ids.length) {

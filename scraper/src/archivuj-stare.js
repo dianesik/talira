@@ -12,6 +12,7 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
+import { updateZlavy } from './archiv-dovod.js';
 
 export const PREDVOLENE_DNI = 10;
 
@@ -55,7 +56,7 @@ export async function archivujStare(sb, { dni = PREDVOLENE_DNI, dryRun = false, 
   if (!dryRun) {
     for (let i = 0; i < stare.length; i += 200) {
       const davka = stare.slice(i, i + 200);
-      const { error } = await sb.from('zlavy').update({ je_aktivna: false }).in('id', davka.map(z => z.id));
+      const { error } = await updateZlavy(sb, { je_aktivna: false, archiv_dovod: 'stare' }, q => q.in('id', davka.map(z => z.id)));
       if (error) throw error;
       const ids = davka.map(z => z.produkt_id).filter(Boolean);
       if (ids.length) {

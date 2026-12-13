@@ -4,7 +4,7 @@ export const CONFIG = {
   // Filtrovanie: iba produkty s PRESNE tymito kuponmi (50 % a 40 % zlava).
   // Ostatne AlzaDni kupony (ALZADNI10, ALZADNI20...) su automaticky vylucene.
   coupons: ['ALZADNI50', 'ALZADNI40'],
-  minZlavaPercento: 50,
+  minZlavaPercento: 40,   // jednotný prah (docs/scrapery.md)
 
   // Kategorie sa prechadzaju pri --alzadni-odkryt automaticky z event stranky.
   // Staticka kategoria tu je fallback ak discovery zlyha - obsahuje vsetky Alza Dni produkty.

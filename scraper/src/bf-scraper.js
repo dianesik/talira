@@ -16,7 +16,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 function parseArgs(argv) {
   const a = {
     coupons: CONFIG.coupons,
-    minZlava: CONFIG.minZlavaPercento ?? 50,
+    minZlava: CONFIG.minZlavaPercento ?? 40,
     limit: Infinity,
     dryRun: false,
     dump: false,

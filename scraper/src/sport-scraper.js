@@ -21,7 +21,8 @@ import { createClient } from '@supabase/supabase-js';
 import { extrahujVelkostiZDetailu, specifikacia } from './adapters/sportvision.js';
 import { podkatPodlaUrl } from './kategoria-z-url.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
-import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
+import { MIN_ZLAVA_PERC } from './review-auto.js';
+import { spracujPoBehu } from './po-behu.js';
 import { sBrandom } from './znacka.js';
 
 process.loadEnvFile('.env');
@@ -111,6 +112,7 @@ async function nacitajVsetko(tabulka, stlpce, filter) {
 }
 
 async function spracuj(eshop) {
+  const zaciatokBehu = new Date().toISOString();
   const zaklad = ESHOPY[eshop];
   console.log(`\n=== ${eshop}${DRY ? ' [DRY-RUN]' : ''} | zľava ≥ ${MIN_ZLAVA} % ===`);
 
@@ -241,10 +243,10 @@ async function spracuj(eshop) {
     }
   } else zmazane = zmiznute.length;
 
-  let review = null;
-  if (!DRY && nove) review = await reviewAuto({ supabase, eshop, log: () => {} });
+  // spoločný postup ako pri ostatných e-shopoch (po-behu.js); varianty farieb zlúčil scraper sám
+  if (!DRY) await spracujPoBehu({ supabase, eshop, od: zaciatokBehu, zlucit: false });
 
-  const s = { eshop, vo_vypise: produkty.length, aktualizovane, nove, nove_nepridane: noveNepridane, zmazane, chyby, bez_detailu: bezDetailu, review };
+  const s = { eshop, vo_vypise: produkty.length, aktualizovane, nove, nove_nepridane: noveNepridane, zmazane, chyby, bez_detailu: bezDetailu };
   console.log(`Hotovo ${eshop}:`, JSON.stringify(s));
   return s;
 }

@@ -22,7 +22,7 @@ const KUPON_KOD  = 'BF';
 
 function parseArgs(argv) {
   const a = {
-    minZlava:   50,
+    minZlava:   40,   // jednotný prah (docs/scrapery.md)
     minBfPerc:  0,
     dryRun:     false,
     limit:      Infinity,

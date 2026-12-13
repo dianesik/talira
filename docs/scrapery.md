@@ -1,0 +1,49 @@
+# Scrapery: jednotný výstup
+
+Platí pre **všetky** scrapery Talira, aj pre každý nový. Rozhodla Diana 13. 12. 2026: každý e-shop má končiť rovnako, žiadny vlastný štýl.
+
+## Čo scraper robí sám
+
+1. Nájde produkty so zľavou **od 40 %** (`MIN_ZLAVA_PERC` v `review-auto.js`, nikdy nie vlastný prah, žiadnych 50 %).
+2. Uloží ich do Skenera (`scraper_produkty`):
+   - nový produkt → `status: 'new'`
+   - produkt, ktorý už v Skeneri je → **len obnoví** ceny, platnosť, veľkosti a `naposledy_scrapnute`. Stav nemení: už skontrolovaný produkt nikdy nevracia do „Nové".
+   - vždy zapíše `naposledy_scrapnute` (podľa neho admin triedi a `archivuj-stare.js` archivuje).
+3. Na webe (`zlavy`) nič nepublikuje ani nemaže sám.
+
+Najjednoduchšie je ukladať cez `createStore()` zo `store.js`. Kto ukladá inak (napr. `sport-scraper.js`), zavolá na konci:
+
+```js
+import { spracujPoBehu } from './po-behu.js';
+await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
+```
+
+## Spoločný postup po behu (`src/po-behu.js`)
+
+| Krok | Súbor | Výsledok |
+|---|---|---|
+| 1. zlúčenie variantov | `zluc-staging.js` | odtiene a veľkosti → jedna karta |
+| 2. zaradenie do kategórie | `kategorizuj-staging.js` | AI + pevné pravidlá, len nezaradené |
+| 3. automatické schválenie | `review-auto.js` | Nové → **Čaká na publikovanie**, inak ostane Nové so **štítkom** |
+| 4. pohlavie parfémov | `ai-review.js` | |
+| 5. kontrola kvality | `kontrola-kvality.js` | sporné späť do Nové so štítkom |
+| 6. obnova webu | `po-behu.js` → `obnovWeb` | zverejneným produktom, ktoré scraper videl, obnoví cenu na webe; platnú zľavu vráti z archívu (okrem ručne archivovaných) |
+| 7. auto-publikovanie | `publikuj-auto.js` | len pri `AUTO_PUBLISH=1`, inak nič |
+
+## Stavy v Skeneri (rovnaké pre všetky e-shopy)
+
+- **Nové** = treba Dianin zásah. Produkt má štítky (`scraper_produkty.stitky`) s dôvodom: chýba kategória, chýba pohlavie, zľava pod 40 %, podozrivo veľká zľava, chýba obrázok, duplicitný záznam…
+- **Čaká na publikovanie** = prešiel všetkými kontrolami, publikuje sa ručne.
+- **V indexe** = zverejnený a aktívny na webe.
+- **V archíve** = zverejnený, ale na webe vypnutý. Dôvod je v `zlavy.archiv_dovod`: `rucne`, `recheck`, `nevidene`, `stare`, `cena`.
+- **Zamietnuté** = vylúčená značka alebo nechcený sortiment.
+
+## Nový scraper: kontrolný zoznam
+
+- [ ] prah 40 % z `MIN_ZLAVA_PERC`, nie vlastné číslo
+- [ ] ukladá cez `createStore()` alebo na konci volá `spracujPoBehu`
+- [ ] existujúcim produktom len obnovuje ceny, stav nemení
+- [ ] zapisuje `naposledy_scrapnute`
+- [ ] má úlohu v `nocny-beh.js` (JOBY) s detekciou nuly (`nula`) a `eshop`, aby fungovala deaktivácia nevidených
+- [ ] počas behu priebežne vypisuje postup (inak ho nočný beh po 20 min ticha zastaví)
+- [ ] test v `scraper/test/`

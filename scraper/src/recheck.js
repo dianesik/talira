@@ -18,6 +18,7 @@ import { createClient } from '@supabase/supabase-js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { Fetcher } from './fetch-browser.js';
 import { extrahujCenyZDetailu, signalNedostupnostiNotino } from './adapters/notino.js';
+import { updateZlavy } from './archiv-dovod.js';
 // import notino-scraper.js zároveň zapne stealth plugin pre playwright-extra chromium
 import { BASE as NOTINO_BASE, UA as NOTINO_UA, nahodnyViewport, odklikniSuhlas, fetchHtml as notinoFetchHtml } from './notino-scraper.js';
 import { chromium } from 'playwright-extra';
@@ -363,7 +364,9 @@ export async function recheck({ supabase, eshop, dryRun = false, limit = null, p
     for (const { z, v } of rozhodnutia) {
       if (v.akcia !== 'stiahni' && v.akcia !== 'aktualizuj' && v.akcia !== 'obnov' && v.akcia !== 'aktualizuj_platnost') continue;
       const patch = { ...(v.patch || {}), ...(v.akcia === 'stiahni' ? { je_aktivna: false } : {}), ...(v.akcia === 'obnov' ? { je_aktivna: true } : {}) };
-      const { error } = await supabase.from('zlavy').update(patch).eq('id', z.id);
+      if (v.akcia === 'stiahni') patch.archiv_dovod = 'recheck';
+      if (v.akcia === 'obnov') patch.archiv_dovod = null;
+      const { error } = await updateZlavy(supabase, patch, q => q.eq('id', z.id));
       if (error) { log(`    WARN zlavy ${z.id}: ${error.message}`); continue; }
       if ((v.akcia === 'stiahni' || v.akcia === 'obnov') && z.produkt_id) {
         await supabase.from('produkty_katalog').update({ je_aktivny: v.akcia === 'obnov' }).eq('id', z.produkt_id);

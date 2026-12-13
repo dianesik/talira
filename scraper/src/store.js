@@ -1,12 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { appendFileSync } from 'node:fs';
 import { generujMatchKey } from './matching.js';
-import { zlucStaging } from './zluc-staging.js';
-import { kategorizujStaging } from './kategorizuj-staging.js';
-import { reviewAuto, MIN_ZLAVA_PERC } from './review-auto.js';
-import { aiReview } from './ai-review.js';
-import { kontrolaKvality } from './kontrola-kvality.js';
-import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
+import { MIN_ZLAVA_PERC } from './review-auto.js';
+import { spracujPoBehu } from './po-behu.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { sBrandom, nacitajSlovnik } from './znacka.js';
 
@@ -489,11 +485,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
   };
 
   // ── Automatické post-processing po skončení scrapera ────────────────────
-  // Každý scraper, ktorý ukladá cez createStore(), dostane celý pipeline zadarmo:
-  //   1. zlucStaging      — zlúči varianty (rôzne vône / odtiene / veľkosti)
-  //   2. kategorizujStaging — AI návrh kategórie a podkategórie
-  //   3. reviewAuto       — schváli/zamietne podľa pravidiel; doplní typ + pohlavie
-  //   4. aiReview         — Gemini doplní pohlavie pre zvyšné parfémy, potom reviewAuto znovu
+  // Každý scraper, ktorý ukladá cez createStore(), dostane spoločný postup po behu (po-behu.js,
+  // pravidlá v docs/scrapery.md): varianty, kategórie, schválenie so štítkami, kontrola kvality, obnova webu.
   // Nový scraper nemusí nič robiť — stačí použiť createStore().
   // Vypnutie jednotlivých krokov: createStore({ zlucitNaKonci: false, kontrolovatNaKonci: false }).
   if (zlucitNaKonci || kontrolovatNaKonci) {
@@ -515,45 +508,9 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
     process.on('beforeExit', async () => {
       if (spustene || dotknute.size === 0) return;
       spustene = true;
-      // Snímka už schválených záznamov PRED review — auto-publikujú sa len tie, čo schváli tento beh.
-      const zakladApproved = new Map();
-      if (kontrolovatNaKonci) {
-        for (const eshop of dotknute) {
-          try { zakladApproved.set(eshop, await nacitajApprovedIds(supabase, eshop)); }
-          catch (e) { console.warn(`  WARN snímka approved (${eshop}): ${e.message} — auto-publikovanie pre tento e-shop sa preskočí`); }
-        }
-      }
-      if (zlucitNaKonci) {
-        for (const eshop of dotknute) {
-          try { await zlucStaging({ supabase, eshop }); }
-          catch (e) { console.warn(`  WARN zlučovanie variantov (${eshop}): ${e.message}`); }
-          try { await kategorizujStaging({ supabase, eshop, napovedy }); }
-          catch (e) { console.warn(`  WARN zaraďovanie do kategórií (${eshop}): ${e.message}`); }
-        }
-      }
-      if (kontrolovatNaKonci) {
-        // review-auto: schváli/zamietne podľa pravidiel (všetky dotknuté e-shopy naraz)
-        for (const eshop of dotknute) {
-          try { await reviewAuto({ supabase, eshop }); }
-          catch (e) { console.warn(`  WARN review-auto (${eshop}): ${e.message}`); }
-        }
-        // ai-review: Gemini doplní pohlavie pre parfémy, potom reviewAuto znovu
-        for (const eshop of dotknute) {
-          try { await aiReview({ supabase, eshop }); }
-          catch (e) { console.warn(`  WARN ai-review (${eshop}): ${e.message}`); }
-        }
-        // kontrola kvality: opraví jasné chyby, sporné vráti medzi „nové“ a pošle zoznam
-        for (const eshop of dotknute) {
-          try { await kontrolaKvality({ supabase, eshop, od: zaciatokBehu }); }
-          catch (e) { console.warn(`  WARN kontrola kvality (${eshop}): ${e.message}`); }
-        }
-        // publikuj-auto: AI kontrola kategórií a publikovanie na web (predvolene vypnuté, zapnutie: AUTO_PUBLISH=1)
-        for (const eshop of dotknute) {
-          const zaklad = zakladApproved.get(eshop);
-          if (!zaklad) continue;
-          try { await publikujAuto({ supabase, eshop, vynechajIds: zaklad }); }
-          catch (e) { console.warn(`  WARN publikuj-auto (${eshop}): ${e.message}`); }
-        }
+      // spoločný postup pre všetky e-shopy (po-behu.js): varianty, kategórie, schválenie, kontrola, obnova webu
+      for (const eshop of dotknute) {
+        await spracujPoBehu({ supabase, eshop, od: zaciatokBehu, napovedy, zlucit: zlucitNaKonci, kategorizovat: zlucitNaKonci, kontrolovat: kontrolovatNaKonci });
       }
     });
   }

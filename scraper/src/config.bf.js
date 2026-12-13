@@ -4,7 +4,7 @@ export const CONFIG = {
   // Black Friday pouziva priame percentualne zlavy, nie kuponove kody.
   // Filter prebieha v bf-scraper.js cez minZlavaPercento.
   coupons: [],
-  minZlavaPercento: 50,
+  minZlavaPercento: 40,   // jednotný prah (docs/scrapery.md)
 
   // BF landing page nie je klasicka kategoria — produkty sa nacitavaju cez JS.
   // Vzdy pouzi --bf-odkryt, ktory objavi skutocne sub-kategorie

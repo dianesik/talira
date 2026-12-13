@@ -131,6 +131,25 @@ async function nacitajNove(supabase, eshop) {
   return vsetky;
 }
 
+// ── Štítky (prečo produkt ostal v „Nové") ───────────────────────────────────
+// Stĺpec scraper_produkty.stitky (migrácia 20261213_stitky). Admin ich ukazuje na kartách v Skeneri.
+export const STITKY_DOVODOV = {
+  zlava_pod_minimum: 'zľava pod 40 %',
+  zlava_nad_maximum: 'podozrivo veľká zľava',
+  chyba_kategoria: 'chýba kategória',
+  neplatna_kategoria: 'neznáma kategória',
+  'neznáme_pohlavie': 'chýba pohlavie',
+};
+let stitkyChybaju = false;
+/** Update so štítkami; bez migrácie sa štítky vynechajú a zápis prebehne bez nich. */
+export async function updateSoStitkami(supabase, patch, id) {
+  const bez = ({ stitky, ...zvysok }) => zvysok;
+  if (stitkyChybaju) { const p = bez(patch); return Object.keys(p).length ? supabase.from('scraper_produkty').update(p).eq('id', id) : { error: null }; }
+  const res = await supabase.from('scraper_produkty').update(patch).eq('id', id);
+  if (res.error && /stitky/i.test(res.error.message || '')) { stitkyChybaju = true; return updateSoStitkami(supabase, patch, id); }
+  return res;
+}
+
 // ── Hlavná logika ────────────────────────────────────────────────────────────
 
 /**
@@ -231,26 +250,20 @@ export async function reviewAuto({
     if (akcia === 'approve') {
       log(`  ✓ APPROVE  [${(r.eshop || '').padEnd(12)}] ${r.produkt.substring(0, 55)}${Object.keys(patch).length ? ' +' + Object.keys(patch).join(',') : ''}`);
       if (!dryRun) {
-        const { error } = await supabase.from('scraper_produkty')
-          .update({ ...patch, status: 'approved' })
-          .eq('id', r.id);
+        const { error } = await updateSoStitkami(supabase, { ...patch, status: 'approved', stitky: [] }, r.id);
         if (error) log(`    WARN: ${error.message}`);
       }
       stats.approved++;
     } else if (akcia === 'reject') {
       log(`  ✗ REJECT   [${(r.eshop || '').padEnd(12)}] ${r.produkt.substring(0, 55)} (${dovod})`);
       if (!dryRun) {
-        const { error } = await supabase.from('scraper_produkty')
-          .update({ status: 'rejected' })
-          .eq('id', r.id);
+        const { error } = await updateSoStitkami(supabase, { status: 'rejected', stitky: [] }, r.id);
         if (error) log(`    WARN: ${error.message}`);
       }
       stats.rejected++;
     } else {
       log(`  — SKIP     [${(r.eshop || '').padEnd(12)}] ${r.produkt.substring(0, 55)} (${dovod})`);
-      if (!dryRun && Object.keys(patch).length > 0) {
-        await supabase.from('scraper_produkty').update(patch).eq('id', r.id);
-      }
+      if (!dryRun) await updateSoStitkami(supabase, { ...patch, stitky: [STITKY_DOVODOV[dovod] || dovod] }, r.id);
       skippedDovody[dovod] = (skippedDovody[dovod] || 0) + 1;
       stats.skipped++;
     }

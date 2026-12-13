@@ -60,6 +60,6 @@ test('beh: sporný nový záznam sa vráti medzi nové, starší schválený sa 
   const v = await kontrolaKvality({ supabase, od: '2026-12-05T00:00:00', pouzitAi: false, zapisSpravu: true, log: () => {},
     posli: async m => { maily.push(m); return { dovod: 'test' }; } });
   assert.equal(v.vratene, 1);
-  assert.deepEqual(zmeny.sort((a, b) => a[0] - b[0]), [[1, { status: 'new' }], [2, { produkt: 'Kufor, veľ. S' }]]);
+  assert.deepEqual(zmeny.sort((a, b) => a[0] - b[0]), [[1, { status: 'new', stitky: ['pokazený alebo neúplný názov'] }], [2, { produkt: 'Kufor, veľ. S' }]]);
   assert.equal(maily.length, 1);
 });

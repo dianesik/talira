@@ -10,7 +10,7 @@
 //   Stav tovaru (rozbalené…) a presná cena konkrétneho kusu sú až v detaile produktu; tu sa berie „od“.
 //
 // node src/nay-bazar-scraper.js --dry-run                 – len výpis, nič nezapisuje (odporúčané najprv)
-// node src/nay-bazar-scraper.js --dry-run --min-zlava 15  – prah zľavy (predvolene 20)
+// node src/nay-bazar-scraper.js --dry-run --min-zlava 15  – prah zľavy (predvolene 40)
 // node src/nay-bazar-scraper.js --kategoria televizory    – jedna podkategória
 // node src/nay-bazar-scraper.js --max-stran 2             – na skúšku
 import 'dotenv/config';
