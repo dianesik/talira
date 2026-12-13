@@ -2,6 +2,7 @@
 //
 //   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|recheck   ostrý beh
 //   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
+//   node src/nocny-beh.js teta --beh-id 42           (volá planovac.js) výsledok zapíše do nocny_behy #42
 //
 // Čo robí:
 //   1. počká na zámok (v jednom okamihu beží len jedna úloha → Notino scraper a recheck sa nebijú)
@@ -64,6 +65,37 @@ export const JOBY = {
     kroky: [{ args: ['src/recheck.js', '--eshop', 'vsetky'], nula: null, testArgs: ['--limit', '3'] }],
   },
 };
+
+// ── Záznam behu pre admin (Nastavenia → Nočný beh) ───────────────────────────
+// Chyba databázy nikdy nezastaví samotný beh.
+async function zaznamBehu(log) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  try {
+    const { createClient } = await import('@supabase/supabase-js');
+    return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  } catch (e) { log(`WARN záznam behu: ${e.message}`); return null; }
+}
+async function zapisBeh(sb, behId, zmena, log) {
+  if (!sb || !behId) return;
+  try {
+    const { error } = await sb.from('nocny_behy').update(zmena).eq('id', behId);
+    if (error) log(`WARN záznam behu: ${error.message}`);
+  } catch (e) { log(`WARN záznam behu: ${e.message}`); }
+}
+async function novyBeh(sb, uloha, log) {
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.from('nocny_behy').insert({ uloha, sposob: 'prikaz', stav: 'caka' }).select('id').single();
+    if (error) { log(`WARN záznam behu: ${error.message}`); return null; }
+    return data.id;
+  } catch (e) { log(`WARN záznam behu: ${e.message}`); return null; }
+}
+
+/** Stav a krátka správa pre admin. */
+export function stavBehu(problemy) {
+  const vazne = problemy.filter(p => !p.startsWith('upozornenie:'));
+  return { stav: vazne.length ? 'problem' : problemy.length ? 'upozornenie' : 'ok', sprava: problemy.join('\n').slice(0, 2000) || null };
+}
 
 // ── Čisté funkcie (testované) ────────────────────────────────────────────────
 
@@ -162,7 +194,7 @@ function gitPull(log) {
   });
 }
 
-export async function spustiJob(nazovJobu, { test = false } = {}) {
+export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) {
   const job = JOBY[nazovJobu];
   if (!job) throw new Error(`Neznáma úloha "${nazovJobu}" (${Object.keys(JOBY).join(', ')})`);
   mkdirSync(LOGY, { recursive: true });
@@ -174,6 +206,8 @@ export async function spustiJob(nazovJobu, { test = false } = {}) {
   const sumar = [];
   const zaciatok = Date.now();
   log(`=== ${job.nazov}${test ? ' [TEST: dry-run, limity]' : ''} ===`);
+  const sb = test ? null : await zaznamBehu(log);
+  if (sb && !behId) behId = await novyBeh(sb, nazovJobu, log);
 
   // Deaktivácia zliav, ktoré scraper už nenašiel: len pri ostrom behu scrapera a len ak prešli VŠETKY kroky bez problému.
   const videneSubor = (!test && job.eshop) ? join(LOGY, `.videne-${nazovJobu}-${process.pid}.jsonl`) : null;
@@ -182,6 +216,7 @@ export async function spustiJob(nazovJobu, { test = false } = {}) {
   try {
     await ziskajZamok(nazovJobu, log);
     maZamok = true;
+    await zapisBeh(sb, behId, { stav: 'bezi', zaciatok: new Date().toISOString() }, log);
     // NOC_BEZ_PULL=1: prevádzkový priečinok na lokálnej vetve, kód sa neaktualizuje sám
     if (!test && !process.env.NOC_BEZ_PULL) {
       const gp = await gitPull(log);
@@ -223,6 +258,7 @@ export async function spustiJob(nazovJobu, { test = false } = {}) {
   const trvanie = Math.round((Date.now() - zaciatok) / 60000);
   const vazne = problemy.filter(p => !p.startsWith('upozornenie:'));
   log(`=== koniec: ${vazne.length ? 'PROBLÉM' : 'v poriadku'}, trvanie ${trvanie} min ===`);
+  await zapisBeh(sb, behId, { ...stavBehu(problemy), koniec: new Date().toISOString() }, log);
 
   if (problemy.length) {
     const predmet = `[Talira] ${job.nazov}: ${vazne.length ? 'PROBLÉM pri nočnom behu' : 'upozornenie'}`;
@@ -250,8 +286,10 @@ export async function spustiJob(nazovJobu, { test = false } = {}) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const a = process.argv.slice(2);
-  const nazov = a.find(x => !x.startsWith('--'));
-  spustiJob(nazov, { test: a.includes('--test') })
+  const nazov = a.find((x, j) => !x.startsWith('--') && a[j - 1] !== '--beh-id');
+  const i = a.indexOf('--beh-id');
+  const behId = i >= 0 ? Number(a[i + 1]) || null : null;
+  spustiJob(nazov, { test: a.includes('--test'), behId })
     .then(v => process.exit(v.kod))
     .catch(e => { console.error(e.message); process.exit(1); });
 }

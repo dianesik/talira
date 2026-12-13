@@ -1300,6 +1300,38 @@
     }
 
     /* ═══ FILTRE ZNAČIEK (blocklist per e-shop) ═══ */
+    /* Nočný beh (Nastavenia → Nočný beh) */
+    .nb-pc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13px; color: var(--text-2); }
+    .nb-zoznam { display: grid; gap: 10px; margin-bottom: 28px; }
+    .nb-riadok { display: grid; grid-template-columns: 40px minmax(130px, 1fr) auto 120px; grid-template-areas: "prep meno dni cas" ". posl posl akcia"; gap: 10px 14px; align-items: center; padding: 14px 18px; }
+    .nb-riadok .nb-prepinac { grid-area: prep; margin: 0; }
+    .nb-meno { grid-area: meno; min-width: 0; }
+    .nb-riadok .nb-dni { grid-area: dni; }
+    .nb-riadok .nb-cas { grid-area: cas; }
+    .nb-riadok .nb-posledny { grid-area: posl; }
+    .nb-akcia { grid-area: akcia; justify-self: end; }
+    .nb-riadok.vypnuty { opacity: .6; }
+    .nb-nazov { font-weight: 600; font-size: 14px; }
+    .nb-kluc { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+    .nb-prepinac { position: relative; width: 38px; height: 22px; flex: none; }
+    .nb-prepinac input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+    .nb-prepinac span { position: absolute; inset: 0; border-radius: 22px; background: var(--border-strong); transition: background .15s; }
+    .nb-prepinac span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .nb-prepinac input:checked + span { background: var(--accent); }
+    .nb-prepinac input:checked + span::after { transform: translateX(16px); }
+    .nb-prepinac input:focus-visible + span { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+    .nb-dni { display: flex; gap: 4px; }
+    .nb-den { padding: 4px 0; width: 30px; justify-content: center; font-size: 11px; font-weight: 600; background: var(--surface); color: var(--text-3); border-color: var(--border-strong); }
+    .nb-den.aktivny { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent); }
+    .nb-cas { width: 120px; padding: 6px 10px; }
+    .nb-posledny { font-size: 12px; color: var(--text-2); line-height: 1.4; }
+    .nb-historia { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .nb-historia th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border-strong); }
+    .nb-historia td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .nb-sprava { white-space: pre-line; font-size: 12px; color: var(--text-2); max-width: 520px; }
+    @media (max-width: 900px) {
+      .nb-riadok { grid-template-columns: 40px 1fr auto; grid-template-areas: "prep meno meno" "dni dni dni" "cas cas akcia" "posl posl posl"; }
+    }
     .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .bl-karta { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
     .bl-hlava { display: flex; align-items: center; gap: 12px; }
@@ -1926,6 +1958,7 @@
             <button class="nav-tab" data-tab="kategorie" onclick="prepniNasTab('kategorie')">Kategórie</button>
             <button class="nav-tab" data-tab="podkategorie" onclick="prepniNasTab('podkategorie')">Podkategórie</button>
             <button class="nav-tab" data-tab="znacky" onclick="prepniNasTab('znacky')">Filtre značiek</button>
+            <button class="nav-tab" data-tab="nocny-beh" onclick="prepniNasTab('nocny-beh')">Nočný beh</button>
           </div>
 
           <!-- Tab: Bežiaci pás – zvlášť pre index a vchod (pas.js) -->
@@ -2049,6 +2082,24 @@
           </div>
 
           <!-- Tab: Filtre značiek — blocklist pre každý e-shop (tabuľka eshop_vylucene_znacky) -->
+          <!-- Tab: Nočný beh – plán scraperov (nocny_plan), počítač ho číta každých 15 minút (scraper/src/planovac.js) -->
+          <div class="tab-panel" id="nas-tab-nocny-beh">
+            <p class="nas-intro">
+              Kedy sa scrapery spúšťajú na počítači. Zmeny sa uložia hneď a počítač si ich prečíta do 15 minút.
+              Vypnutý scraper sa nespúšťa, kým ho znova nezapneš. Ak bol počítač v čase behu vypnutý,
+              beh sa dobehne po zapnutí (najviac 12 hodín po čase z plánu).
+            </p>
+            <div class="nb-pc" id="nb-pc"></div>
+            <div class="nb-zoznam" id="nb-zoznam" aria-live="polite">
+              <div class="card"><div class="skeleton" style="width:40%"></div></div>
+              <div class="card"><div class="skeleton" style="width:55%"></div></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Posledné behy</div>
+              <div id="nb-historia" style="overflow-x:auto"></div>
+            </div>
+          </div>
+
           <div class="tab-panel" id="nas-tab-znacky">
             <p class="nas-intro">
               Všetky scrapery berú <strong>všetky značky okrem vylúčených</strong>. Vylúčenú značku scraper
@@ -6028,7 +6079,7 @@
     document.querySelectorAll('#sekcia-nastavenia .nav-tab').forEach(function(b) {
       b.classList.toggle('aktivny', b.dataset.tab === tab);
     });
-    ['banner','vyber-dna','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky'].forEach(function(t) {
+    ['banner','vyber-dna','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky','nocny-beh'].forEach(function(t) {
       var el = document.getElementById('nas-tab-' + t);
       if (el) el.classList.toggle('aktivny', t === tab);
     });
@@ -6052,7 +6103,168 @@
     if (tab === 'znacky') {
       nacitajBlocklisty();
     }
+    if (tab === 'nocny-beh') nacitajNocnyBeh();
   }
+
+  // ===== Nočný beh: plán scraperov (nocny_plan) a história behov (nocny_behy) =====
+  var NB_DNI = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
+  var NB_STAV = {
+    caka:        ['badge-gray',  'Čaká v rade'],
+    bezi:        ['badge-blue',  'Beží'],
+    ok:          ['badge-green', 'V poriadku'],
+    upozornenie: ['badge-amber', 'Upozornenie'],
+    problem:     ['badge-red',   'Problém'],
+  };
+  var NB_SPOSOB = { plan: 'podľa plánu', rucne: 'spustené ručne', prikaz: 'z príkazového riadku' };
+  var _nbPlan = [];
+  var _nbBehy = [];
+  var _nbObnova = null;
+
+  function nbCasText(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return d.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
+  }
+  function nbPredChvilou(iso) {
+    var min = Math.round((Date.now() - new Date(iso)) / 60000);
+    if (min < 1) return 'práve teraz';
+    if (min < 60) return 'pred ' + min + ' min';
+    var h = Math.round(min / 60);
+    if (h < 48) return 'pred ' + h + ' h';
+    return 'pred ' + Math.round(h / 24) + ' dňami';
+  }
+  function nbTrvanie(b) {
+    if (!b.koniec) return '';
+    var min = Math.round((new Date(b.koniec) - new Date(b.zaciatok)) / 60000);
+    return min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + (min % 60) + ' min';
+  }
+  function nbStavBadge(b) {
+    var s = NB_STAV[b.stav] || ['badge-gray', b.stav];
+    // „beží“ dlhšie ako 14 h = proces asi spadol bez záznamu
+    if (b.stav === 'bezi' && Date.now() - new Date(b.zaciatok) > 14 * 3600 * 1000) s = ['badge-red', 'Asi spadol'];
+    return '<span class="badge ' + s[0] + '">' + s[1] + '</span>';
+  }
+
+  async function nacitajNocnyBeh() {
+    var zoz = document.getElementById('nb-zoznam');
+    var r = await Promise.all([
+      _supabase.from('nocny_plan').select('*').order('poradie'),
+      _supabase.from('nocny_behy').select('*').order('zaciatok', { ascending: false }).limit(40),
+      _supabase.from('nastavenia').select('hodnota').eq('kluc', 'planovac_ping').maybeSingle(),
+    ]);
+    if (r[0].error) {
+      zoz.innerHTML = '<div class="card">Plán sa nepodarilo načítať: ' + _escHtml(r[0].error.message) +
+        '<br><span class="text-muted">Spustila si v Supabase migráciu <code>20261213_nocny_plan.sql</code>?</span></div>';
+      return;
+    }
+    _nbPlan = r[0].data || [];
+    _nbBehy = r[1].data || [];
+    nbVykresliPc(r[2].data && r[2].data.hodnota);
+    nbVykresliPlan();
+    nbVykresliHistoriu();
+    // kým je záložka otvorená, stav behov sa obnovuje každú minútu
+    clearInterval(_nbObnova);
+    _nbObnova = setInterval(function() {
+      var panel = document.getElementById('nas-tab-nocny-beh');
+      if (!panel || !panel.classList.contains('aktivny') || document.hidden) return;
+      nacitajNocnyBeh();
+    }, 60000);
+  }
+
+  function nbVykresliPc(ping) {
+    var el = document.getElementById('nb-pc');
+    if (!ping) {
+      el.innerHTML = '<span class="badge badge-amber">Počítač sa ešte neozval</span> Na počítači spusti v priečinku scraper: <code>.\\scheduler\\naplanuj.ps1 -Planovac</code>';
+      return;
+    }
+    var stary = Date.now() - new Date(ping) > 40 * 60000;
+    el.innerHTML = '<span class="badge ' + (stary ? 'badge-amber' : 'badge-green') + '">' + (stary ? 'Počítač je asi vypnutý' : 'Počítač je zapnutý') + '</span>' +
+      ' Plán naposledy skontroloval ' + nbPredChvilou(ping) + ' (' + nbCasText(ping) + ').';
+  }
+
+  function nbVykresliPlan() {
+    var zoz = document.getElementById('nb-zoznam');
+    if (!_nbPlan.length) {
+      zoz.innerHTML = '<div class="card">Plán je prázdny. Úlohy sa doplnia samy, keď sa počítač prvýkrát ozve.</div>';
+      return;
+    }
+    zoz.innerHTML = _nbPlan.map(function(p) {
+      var u = _escHtml(p.uloha);
+      var posledny = _nbBehy.find(function(b) { return b.uloha === p.uloha; });
+      var dni = (p.dni || []).map(Number);
+      return '<div class="card nb-riadok' + (p.zapnute ? '' : ' vypnuty') + '" data-uloha="' + u + '">' +
+        '<div class="nb-meno"><div class="nb-nazov">' + _escHtml(p.nazov) + '</div><div class="nb-kluc">' + u + '</div></div>' +
+        '<label class="nb-prepinac" title="' + (p.zapnute ? 'Zapnuté' : 'Vypnuté') + '">' +
+          '<input type="checkbox" aria-label="Zapnúť ' + _escHtml(p.nazov) + '"' + (p.zapnute ? ' checked' : '') + ' onchange="nbUloz(\'' + u + '\', { zapnute: this.checked })"><span></span></label>' +
+        '<div class="nb-dni" role="group" aria-label="Dni">' + NB_DNI.map(function(d, i) {
+          var akt = dni.indexOf(i + 1) >= 0;
+          return '<button type="button" class="nb-den' + (akt ? ' aktivny' : '') + '" aria-pressed="' + akt + '" onclick="nbPrepniDen(\'' + u + '\', ' + (i + 1) + ')">' + d + '</button>';
+        }).join('') + '</div>' +
+        '<input type="time" class="nb-cas" aria-label="Čas" value="' + _escHtml(String(p.cas || '').slice(0, 5)) + '" onchange="if (this.value) nbUloz(\'' + u + '\', { cas: this.value })">' +
+        '<div class="nb-posledny">' + (posledny ? 'Posledný beh: ' : '') + (posledny
+          ? nbStavBadge(posledny) + ' ' + nbCasText(posledny.zaciatok) + (nbTrvanie(posledny) ? ', ' + nbTrvanie(posledny) : '')
+          : '<span class="text-muted">ešte nebežal</span>') + '</div>' +
+        '<div class="nb-akcia">' + (p.spustit_teraz
+          ? '<span class="badge badge-pink" title="Počítač ho spustí do 15 minút">Spustí sa do 15 min</span>'
+          : '<button type="button" class="btn-secondary btn-sm" onclick="nbSpustiTeraz(\'' + u + '\')">Spustiť teraz</button>') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function nbVykresliHistoriu() {
+    var el = document.getElementById('nb-historia');
+    if (!_nbBehy.length) { el.innerHTML = '<p class="text-muted" style="margin:0">Zatiaľ žiadne behy.</p>'; return; }
+    var nazvy = {};
+    _nbPlan.forEach(function(p) { nazvy[p.uloha] = p.nazov; });
+    el.innerHTML = '<table class="nb-historia"><thead><tr><th>Scraper</th><th>Začiatok</th><th>Trvanie</th><th>Stav</th><th>Poznámka</th></tr></thead><tbody>' +
+      _nbBehy.map(function(b) {
+        return '<tr><td><strong>' + _escHtml(nazvy[b.uloha] || b.uloha) + '</strong><br><span class="text-muted" style="font-size:12px">' + (NB_SPOSOB[b.sposob] || _escHtml(b.sposob)) + '</span></td>' +
+          '<td>' + nbCasText(b.zaciatok) + '</td><td>' + nbTrvanie(b) + '</td><td>' + nbStavBadge(b) + '</td>' +
+          '<td class="nb-sprava">' + _escHtml(b.sprava || '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  async function nbUloz(uloha, zmena) {
+    var p = _nbPlan.find(function(x) { return x.uloha === uloha; });
+    if (!p) return;
+    var stare = Object.assign({}, p);
+    zmena.upravene = new Date().toISOString();
+    Object.assign(p, zmena);
+    nbVykresliPlan();
+    var res = await _supabase.from('nocny_plan').update(zmena).eq('uloha', uloha);
+    if (res.error) {
+      Object.assign(p, stare);
+      nbVykresliPlan();
+      zobrazToast('Nepodarilo sa uložiť: ' + res.error.message, 'danger');
+      return;
+    }
+    zobrazToast(zmena.spustit_teraz ? p.nazov + ': spustí sa do 15 minút' : p.nazov + ': uložené', 'success');
+  }
+
+  function nbPrepniDen(uloha, den) {
+    var p = _nbPlan.find(function(x) { return x.uloha === uloha; });
+    if (!p) return;
+    var dni = (p.dni || []).map(Number);
+    var i = dni.indexOf(den);
+    if (i >= 0) {
+      if (dni.length === 1) { zobrazToast('Nechaj aspoň jeden deň, alebo scraper vypni prepínačom.', 'danger'); return; }
+      dni.splice(i, 1);
+    } else dni.push(den);
+    nbUloz(uloha, { dni: dni.sort() });
+  }
+
+  function nbSpustiTeraz(uloha) {
+    var p = _nbPlan.find(function(x) { return x.uloha === uloha; });
+    if (!p || !confirm('Spustiť ' + p.nazov + ' teraz? Počítač ho spustí do 15 minút. Ak práve beží iný scraper, počká, kým skončí.')) return;
+    // upravene sa pri „Spustiť teraz“ nemení, aby neposunulo plánovaný beh
+    _supabase.from('nocny_plan').update({ spustit_teraz: true }).eq('uloha', uloha).then(function(res) {
+      if (res.error) { zobrazToast('Nepodarilo sa: ' + res.error.message, 'danger'); return; }
+      p.spustit_teraz = true;
+      nbVykresliPlan();
+      zobrazToast(p.nazov + ': spustí sa do 15 minút', 'success');
+    });
+  }
+
 
   // ===== Ručne vybrané zľavy: pás (★) a Výber dňa (◆) – všetko na jednom mieste =====
   // Pridávanie vyhľadaním priamo v Nastaveniach, odoberanie krížikom, upozornenie na skončené zľavy.

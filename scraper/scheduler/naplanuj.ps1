@@ -7,6 +7,9 @@
 #   .\scheduler\naplanuj.ps1 -Denne -Eshopy recheck -Cas 07:00   # kontrola platnosti zliav každý deň
 #   .\scheduler\naplanuj.ps1 -Automatika -Nahlad     # ukáže, čo by sa naplánovalo; nič nemení
 #   .\scheduler\naplanuj.ps1 -Automatika             # ZRUŠÍ staré Talira úlohy a nastaví celý týždenný plán
+#   .\scheduler\naplanuj.ps1 -Planovac               # ODPORÚČANÉ: zruší staré Talira úlohy a nastaví jedinú úlohu
+#                                                    # Talira-planovac (každých 15 min); plán sa potom mení v admine
+#                                                    # (Nastavenia → Nočný beh)
 #   .\scheduler\naplanuj.ps1 -Zrus                   # zruší všetky Talira úlohy
 #   .\scheduler\naplanuj.ps1 -Zoznam                 # vypíše naplánované úlohy
 #
@@ -24,7 +27,8 @@ param(
   [switch]$Zrus,
   [switch]$Zoznam,
   [switch]$Automatika,                              # celý plán naraz (tabuľka $plan nižšie)
-  [switch]$Nahlad                                   # s -Automatika: len vypíše plán
+  [switch]$Nahlad,                                  # s -Automatika: len vypíše plán
+  [switch]$Planovac                                 # jediná úloha, plán v admine (src/planovac.js)
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,6 +62,24 @@ function Register-TaliraUloha($e, $trigger) {
   $akcia = New-ScheduledTaskAction -Execute $node -Argument "src\nocny-beh.js $e" -WorkingDirectory $scraperDir
   Register-ScheduledTask -TaskName "$predpona$e" -Action $akcia -Trigger $trigger -Settings $nastavenia -Principal $principal `
     -Description "Talira - automatická úloha $e" -Force | Out-Null
+}
+
+if ($Planovac) {
+  Get-ScheduledTask | Where-Object { $_.TaskName -like $vzor } | ForEach-Object {
+    Unregister-ScheduledTask -TaskName $_.TaskName -Confirm:$false
+    Write-Host "Zrušená stará: $($_.TaskName)"
+  }
+  # Každých 15 minút pozrie plán v databáze. Bez -WakeToRun (nebudí počítač každú štvrťhodinu):
+  # zmeškané behy sa dobehnú po zapnutí, najviac 12 hodín po čase z plánu.
+  # Viac inštancií naraz: kým beží dlhý scraper, ďalšie spustenie ešte stihne zaradiť iné úlohy do fronty.
+  $nastPlan = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -RunOnlyIfNetworkAvailable -MultipleInstances Parallel -ExecutionTimeLimit (New-TimeSpan -Hours 24)
+  $akcia = New-ScheduledTaskAction -Execute $node -Argument "src\planovac.js" -WorkingDirectory $scraperDir
+  $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
+  Register-ScheduledTask -TaskName "${predpona}planovac" -Action $akcia -Trigger $trigger -Settings $nastPlan -Principal $principal `
+    -Description "Talira - plánovač nočných behov (plán v admine: Nastavenia → Nočný beh)" -Force | Out-Null
+  Write-Host "Naplánované: ${predpona}planovac, každých 15 minút. Plán zmeníš v admine: Nastavenia → Nočný beh."
+  return
 }
 
 if ($Automatika) {
