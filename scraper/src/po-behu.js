@@ -26,8 +26,18 @@ import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
 
 /** Cena, ktorú zákazník zaplatí, a zľava z nej (s kódom, ak ho produkt má). */
 export function cenaNaWeb(sp) {
-  const cena = sp.kupon_kod && sp.cena_po_kupone != null ? Number(sp.cena_po_kupone) : Number(sp.nova_cena);
-  const povodna = Number(sp.povodna_cena);
+  let cena = sp.kupon_kod && sp.cena_po_kupone != null ? Number(sp.cena_po_kupone) : Number(sp.nova_cena);
+  let povodna = Number(sp.povodna_cena);
+  // Spojené varianty (odtiene, veľkosti balenia): web ukazuje najlacnejší zľavnený variant, rovnako
+  // ako admin (skCenyZVariantov). Variant tejto karty má práve scrapnutú cenu, ostatné posledné známe.
+  if (Array.isArray(sp.varianty) && sp.varianty.length > 1) {
+    const v = sp.varianty.map(x => (x.url && x.url === sp.odkaz_url && cena > 0) ? { ...x, nova: cena, stara: povodna || x.stara } : x);
+    const zlavnene = v.filter(x => Number(x.nova) > 0 && Number(x.stara) > Number(x.nova));
+    if (zlavnene.length) {
+      const n = zlavnene.reduce((a, b) => (Number(b.nova) < Number(a.nova) ? b : a));
+      cena = Number(n.nova); povodna = Number(n.stara);
+    }
+  }
   if (!(cena > 0) || !(povodna > 0)) return null;
   return { cena, povodna, zlava: Math.round((1 - cena / povodna) * 100) };
 }
@@ -72,7 +82,7 @@ async function nacitajVsetko(q) {
 /** Krok 6: zverejnené produkty, ktoré scraper videl od `od`, prenesie na web (cena, platnosť, návrat z archívu). */
 export async function obnovWeb({ supabase, eshop, od, dryRun = false, log = console.log }) {
   const sp = await nacitajVsetko(() => supabase.from('scraper_produkty')
-    .select('id, odkaz_url, nova_cena, povodna_cena, cena_po_kupone, kupon_kod, platna_do')
+    .select('id, odkaz_url, nova_cena, povodna_cena, cena_po_kupone, kupon_kod, platna_do, varianty')
     .eq('eshop', eshop).eq('status', 'published').gte('naposledy_scrapnute', od).not('odkaz_url', 'is', null).order('id'));
   const vysl = { videnych: sp.length, obnovene: 0, vratene: 0, stiahnute: 0 };
   if (!sp.length) { log(`obnova webu (${eshop}): žiadne zverejnené produkty z tohto behu.`); return vysl; }

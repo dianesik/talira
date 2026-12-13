@@ -29,3 +29,11 @@ test('vyhodnotPreWeb: nová cena sa prenesie, zľava pod 40 % sa stiahne', () =>
   // v archíve a stále pod minimom → nič
   assert.equal(vyhodnotPreWeb(sp({ kupon_kod: null, cena_po_kupone: null, nova_cena: 25 }), z({ je_aktivna: false })).akcia, 'nic');
 });
+
+test('cenaNaWeb: spojené varianty → najlacnejší zľavnený variant', () => {
+  const omega = { odkaz_url: 'u240', nova_cena: 8.94, cena_po_kupone: 8.94, kupon_kod: 'ALZADNI40', povodna_cena: 14.9,
+    varianty: [{ url: 'u60', nova: 2.69, stara: 4.49 }, { url: 'u240', nova: 9.5, stara: 14.9 }] };
+  assert.deepEqual(cenaNaWeb(omega), { cena: 2.69, povodna: 4.49, zlava: 40 });
+  // ak je zlacnený práve scrapnutý variant pod ostatné, berie sa jeho čerstvá cena
+  assert.equal(cenaNaWeb({ ...omega, cena_po_kupone: 1.99, nova_cena: 1.99 }).cena, 1.99);
+});
