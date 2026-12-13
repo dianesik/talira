@@ -1054,8 +1054,10 @@ function nayBazarKategorie() {
 }
 const aktivneCashbacky = () => CASHBACKY.filter(c => c.od <= dnes() && c.do >= dnes())
     .map(c => ({ ...c, platna_do: c.do, kod: '', cashback: true }));
-function akciaPre(z) {
-    return z.eshop_akcia_id ? akcie.find(a => a.id === z.eshop_akcia_id && !a.kod && !a.cashback && a.id !== undefined) : null;
+// Akcie e-shopu pri produkte (viac naraz: eshop_akcie_ids, staršie záznamy len eshop_akcia_id)
+function akciePre(z) {
+    const ids = [...(Array.isArray(z.eshop_akcie_ids) ? z.eshop_akcie_ids : []), z.eshop_akcia_id].filter(Boolean).map(Number);
+    return [...new Set(ids)].map(id => akcie.find(a => a.id === id && !a.kod && !a.cashback && a.id !== undefined)).filter(Boolean);
 }
 function cashbackPre(z) {
     const n = `${z.znacka || ''} ${z.produkt || ''}`;
@@ -2126,7 +2128,7 @@ function karta(z, i = 0) {
             ${z.znacka ? `<div class="karta-znacka">${esc(z.znacka)}</div>` : ''}
             <div class="karta-nazov">${esc(z.nazov)}</div>
             ${z.kupon_kod ? `<div class="karta-kupon">+ kód ${esc(z.kupon_kod)}</div>` : ''}
-            ${akciaPre(z) && !z.kupon_kod ? `<div class="karta-kupon">+ ${esc(akciaPre(z).zlava_text)}</div>` : ''}
+            ${(ak => ak.length && !z.kupon_kod ? `<div class="karta-kupon">+ ${esc(ak.map(a => a.zlava_text).filter(Boolean).join(' · '))}</div>` : '')(akciePre(z))}
             ${cashbackPre(z) ? `<div class="karta-kupon">+ cashback ${esc(cashbackPre(z).hodnota.toLowerCase())}</div>` : ''}
             ${klubText(z) ? `<div class="karta-klub">${esc(klubText(z))}</div>` : ''}
             <div class="karta-ceny">
@@ -2309,7 +2311,7 @@ function otvorDetail(id) {
             ${TaliraCeny.popis(z)}
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             ${klubText(z) ? `<div class="detail-kupon">${esc(klubText(z))}</div>` : ''}
-            ${(a => a && !z.kupon_kod ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${a.id})"><span><b>Akcia e-shopu: ${esc(a.zlava_text)}</b><br>${esc(a.nazov_akcie)}${a.platna_do ? `, platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : ''}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(akciaPre(z))}
+            ${z.kupon_kod ? '' : akciePre(z).map(a => `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${a.id})"><span><b>Akcia e-shopu: ${esc(a.zlava_text)}</b><br>${esc(a.nazov_akcie)}${a.platna_do ? `, platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : ''}.</span><span class="ako-na-to">Ako na to →</span></button>`).join('')}
             ${(cb => cb ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${cb.id})"><span><b>Cashback od výrobcu: ${esc(cb.hodnota.toLowerCase())} späť</b><br>${esc(cb.eshop)} vráti časť ceny, nákup do ${new Date(cb.do).toLocaleDateString('sk-SK')}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(cashbackPre(z))}
             ${z._ine ? `<div class="detail-ine"><span class="detail-ine-nadpis">Ten istý produkt aj v iných e-shopoch</span>${z._ine.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${logo(o.eshop)}<span>${esc(o.eshop)}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
             ${maStavy(z) ? `<div class="detail-ine"><span class="detail-ine-nadpis">Bazárové kusy – vyber si stav</span>${z.varianty.map(v => `<a href="${esc(v.url || z.odkaz_url || '#')}" target="_blank" rel="noopener"><span>${esc(v.nazov)}${v.poznamka ? `<br><small>${esc(v.poznamka)}</small>` : ''}</span><b>${cena(v.nova)}</b><em>→</em></a>`).join('')}</div>` : ''}

@@ -891,6 +891,22 @@
       display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0;
     }
 
+    /* Akcie e-shopu pri produktoch (drawer skenera aj hromadne) */
+    .ake-info { font-size: 13px; color: var(--text-2); margin-bottom: 12px; line-height: 1.5; }
+    .ake-hladaj { margin-bottom: 10px; }
+    .ake-ine { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); text-transform: none; letter-spacing: 0; font-weight: 500; margin: 0 0 12px; cursor: pointer; }
+    .ake-ine input { width: auto; margin: 0; }
+    .ake-skupina { margin-bottom: 14px; }
+    .ake-eshop { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text-3); margin: 0 0 6px; }
+    .ake-akcia { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; margin: 0 0 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--text); }
+    .ake-akcia:hover { border-color: var(--border-strong); }
+    .ake-akcia.zapnuta { border-color: var(--accent); background: var(--accent-bg); }
+    .ake-akcia.cast { border-style: dashed; border-color: var(--accent); }
+    .ake-akcia input { width: auto; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+    .ake-akcia small { display: block; color: var(--text-3); font-weight: 400; margin-top: 2px; }
+    .ake-pocet { margin-left: auto; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+    .ake-prazdne { font-size: 13px; color: var(--text-3); }
+
     /* ═══════════════════════════════════════════
        MODÁL
     ═══════════════════════════════════════════ */
@@ -1933,6 +1949,7 @@
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-archiv" onclick="doArchivuVybrateSkener()" style="display:none;" title="Vybrané produkty presunie do archívu (neverejné ich zapíše medzi zľavy ako neaktívne)">&#9662; Do archívu</button>
             <button class="bulk-bar-btn zamietnut" id="sk-bulk-btn-zam" onclick="zamietnuVybrateSkener()">&#10005; Zamietnuť vybrané</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-potvrd" onclick="potvrdKategorieSkener()" title="Označeným kartám potvrdí navrhnutú kategóriu a podkategóriu">&#10003; Potvrdiť kategórie</button>
+            <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-akcie" onclick="akcieVybrateSkener()" title="Označeným produktom pridá alebo odoberie akcie e-shopu (aj viac naraz)">&#9733; Akcie e-shopu</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-spojit" onclick="spojitVybrateSkener()" title="Označené karty spojí do jedného produktu s variantmi">&#8644; Spojiť do jedného</button>
             <button class="bulk-bar-btn vybrat-vsetky" id="sk-bulk-btn-vrat" onclick="vratDoNovychSkener()" style="display:none;">&#8635; Vrátiť do Nových</button>
             <button class="bulk-bar-btn zrusit" onclick="zrusitVyberSkener()">Zrušiť výber</button>
@@ -2228,7 +2245,11 @@
           <input type="date" class="fl-input" id="sk-d-platna-do" placeholder=" ">
           <label class="fl-label" for="sk-d-platna-do">Platná do</label>
         </div>
-        <div class="fl-group">
+        <div class="form-row">
+          <label>Akcie e-shopu</label>
+          <div id="sk-d-akcie"><p class="ake-prazdne">Načítavam…</p></div>
+        </div>
+        <div class="fl-group" style="display:none">
           <input type="text" class="fl-input" id="sk-d-akcia" placeholder=" " list="dl-sk-d-akcia" autocomplete="off">
           <label class="fl-label" for="sk-d-akcia">Akcia e-shopu</label>
           <datalist id="dl-sk-d-akcia"></datalist>
@@ -2250,6 +2271,22 @@
     <div class="drawer-footer">
       <button class="btn-secondary" onclick="zatvoriDrawer('sk-drawer')">Zrušiť</button>
       <button class="btn-primary" id="sk-d-submit" onclick="ulozSkener()">Uložiť zmeny</button>
+    </div>
+  </div>
+
+  <!-- ═══ AKCIE E-SHOPU – HROMADNE (skener) ═══ -->
+  <div class="drawer-backdrop" id="ak-prepoj-drawer-bd" onclick="zatvoriDrawer('ak-prepoj-drawer')"></div>
+  <div class="drawer" id="ak-prepoj-drawer">
+    <div class="drawer-header">
+      <span class="drawer-title">Akcie e-shopu pri označených produktoch</span>
+      <button class="btn-icon" onclick="zatvoriDrawer('ak-prepoj-drawer')">&#10005;</button>
+    </div>
+    <div class="drawer-body">
+      <div id="ak-prepoj-editor"></div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn-secondary" onclick="zatvoriDrawer('ak-prepoj-drawer')">Zrušiť</button>
+      <button class="btn-primary" id="ak-prepoj-ulozit" onclick="ulozAkcieVybrateSkener()">Uložiť</button>
     </div>
   </div>
 
@@ -4412,6 +4449,7 @@
     if (sp.akcia_poznamka)       row.akcia_poznamka = sp.akcia_poznamka;
     // prepojenie s akciou e-shopu (napr. A3 Sport −50 % na druhý kus) a údaje z detailu (migrácia 20261206_pohlavie_ucel)
     if (sp.eshop_akcia_id)       row.eshop_akcia_id = sp.eshop_akcia_id;
+    if (Array.isArray(sp.eshop_akcie_ids)) row.eshop_akcie_ids = sp.eshop_akcie_ids;   // viac akcií (migrácia 20261213_viac_akcii); aj prázdny = odobraté
     if (sp.pohlavie)             row.pohlavie = sp.pohlavie;
     if (sp.ucel)                 row.ucel = sp.ucel;
     if (sp.vek)                  row.vek = sp.vek;
@@ -4874,7 +4912,7 @@
 
   async function upravSkener(id) {
     var { data, error } = await _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, typ_parfumu, status, zlavnene_percento, kupon_kod, platna_do, eshop_akcia_id, varianty')
+      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, typ_parfumu, status, zlavnene_percento, kupon_kod, platna_do, eshop_akcia_id, eshop_akcie_ids, varianty')
       .eq('id', id).single();
     if (error || !data) { zobrazToast('Chyba načítania produktu', 'danger'); return; }
 
@@ -4893,7 +4931,7 @@
     _nacitajPodkategorieSelect('sk-d-podkategoria', data.kategoria, _velkeP(data.podkategoria));
     _skDTypParfumuToggle(data.kategoria);
     document.getElementById('sk-d-typ-parfumu').value = data.typ_parfumu || '';
-    _nacitajAkcieDoSkDrawer(data.eshop_akcia_id);
+    _nacitajAktivneAkcie().then(function(akcie) { akEditorVytvor('sk-d-akcie', [data], akcie); });
 
     otvorDrawer('sk-drawer');
   }
@@ -5019,13 +5057,8 @@
     if (!_validujDrawer('sk-drawer')) return;
     var id = document.getElementById('sk-d-id').value;
     if (!id) return;
-    var akciaDl = document.getElementById('dl-sk-d-akcia');
-    var akciaText = document.getElementById('sk-d-akcia').value.trim();
-    var akciaId = null;
-    if (akciaDl && akciaText) {
-      var opt = Array.from(akciaDl.options).find(function(o) { return o.value === akciaText; });
-      if (opt && opt.dataset.id) akciaId = parseInt(opt.dataset.id, 10);
-    }
+    var akEd = _akEditory['sk-d-akcie'];
+    var noveAkcie = akEd && akEd.produkty[0] && String(akEd.produkty[0].id) === String(id) ? akEditorNoveAkcie(akEd, akEd.produkty[0]) : null;
     var update = {
       produkt:           document.getElementById('sk-d-produkt').value.trim(),
       eshop:             document.getElementById('sk-d-eshop').value.trim(),
@@ -5037,9 +5070,9 @@
       kupon_kod:         document.getElementById('sk-d-kupon').value.trim() || null,
       obrazok_url:       document.getElementById('sk-d-obrazok').value.trim() || null,
       platna_do:         document.getElementById('sk-d-platna-do').value || null,
-      eshop_akcia_id:    akciaId,
       potrebuje_kategoriu: false,   // človek si produkt pozrel → kategória je potvrdená
     };
+    if (noveAkcie) update.eshop_akcie_ids = noveAkcie;   // hlavnú eshop_akcia_id nastaví databáza (prvá zo zoznamu)
     // upravené varianty (ak ich produkt má) → uložia sa a hlavná cena sa prepočíta z najlacnejšieho
     var varianty = skZozbierajVarianty();
     if (varianty !== undefined) {
@@ -5068,6 +5101,161 @@
       zobrazToast('Produkt uložený', 'success');
       _nacitajSkenerPage();
     }
+  }
+
+  /* ═══════════ AKCIE E-SHOPU PRI PRODUKTOCH (viac akcií na produkt, aj hromadne) ═══════════
+     Zoznam scraper_produkty.eshop_akcie_ids / zlavy.eshop_akcie_ids (migrácia 20261213_viac_akcii).
+     Zaškrtnuté = akciu dostanú všetky, odškrtnuté = všetkým sa odoberie, „čiastočne“ = nemení sa. */
+  var _akEditory = {};
+
+  async function _nacitajAktivneAkcie() {
+    var res = await _supabase.from('eshop_akcie')
+      .select('id, eshop, nazov_akcie, zlava_text, platna_do')
+      .eq('je_aktivna', true).order('eshop').order('nazov_akcie');
+    if (res.error) { zobrazToast('Akcie sa nepodarilo načítať: ' + res.error.message, 'danger'); return []; }
+    return res.data || [];
+  }
+
+  function _akcieProduktu(r) {
+    var a = (Array.isArray(r.eshop_akcie_ids) ? r.eshop_akcie_ids : []).map(Number);
+    if (r.eshop_akcia_id && a.indexOf(Number(r.eshop_akcia_id)) < 0) a.push(Number(r.eshop_akcia_id));
+    return a;
+  }
+
+  function akEditorVytvor(kontajnerId, produkty, akcie) {
+    var ed = { id: kontajnerId, produkty: produkty, akcie: akcie, stav: {}, hladat: '', ine: false };
+    var eshopy = {};
+    produkty.forEach(function(p) { eshopy[p.eshop] = true; });
+    ed.eshopy = Object.keys(eshopy);
+    akcie.forEach(function(a) {
+      var n = produkty.filter(function(p) { return _akcieProduktu(p).indexOf(a.id) >= 0; }).length;
+      ed.stav[a.id] = n === 0 ? 'ziadne' : n === produkty.length ? 'vsetky' : 'cast';
+    });
+    ed.povodne = Object.assign({}, ed.stav);
+    // akcie iných e-shopov ukáž hneď, ak je prepojená niektorá z nich alebo e-shopy označených nemajú žiadnu
+    ed.ine = akcie.some(function(a) { return ed.eshopy.indexOf(a.eshop) < 0 && ed.stav[a.id] !== 'ziadne'; }) ||
+      !akcie.some(function(a) { return ed.eshopy.indexOf(a.eshop) >= 0; });
+    _akEditory[kontajnerId] = ed;
+    akEditorVykresli(kontajnerId);
+    return ed;
+  }
+
+  function akEditorVykresli(kontajnerId) {
+    var ed = _akEditory[kontajnerId];
+    var el = document.getElementById(kontajnerId);
+    if (!ed || !el) return;
+    var viac = ed.produkty.length > 1;
+    var h = ed.hladat.toLowerCase();
+    var vidno = ed.akcie.filter(function(a) {
+      if (!ed.ine && ed.eshopy.indexOf(a.eshop) < 0 && ed.stav[a.id] === 'ziadne') return false;
+      return !h || (a.eshop + ' ' + a.nazov_akcie + ' ' + (a.zlava_text || '')).toLowerCase().indexOf(h) >= 0;
+    });
+    var skupiny = {};
+    vidno.forEach(function(a) { (skupiny[a.eshop] = skupiny[a.eshop] || []).push(a); });
+    var hladanie = document.activeElement && document.activeElement.classList.contains('ake-hladaj');
+    el.innerHTML =
+      (viac ? '<p class="ake-info"><strong>' + ed.produkty.length + ' produktov</strong> (' + _escHtml(ed.eshopy.join(', ')) + '). ' +
+        'Zaškrtnutú akciu dostanú všetky, odškrtnutú všetkým odoberieš. Čiarkovaný rámik znamená, že ju má len časť, a pokiaľ naň neklikneš, ostane tak.</p>' : '') +
+      (ed.akcie.length > 6 ? '<input type="search" class="ake-hladaj" placeholder="Hľadať akciu…" value="' + _escHtml(ed.hladat) + '" oninput="akEditorHladaj(\'' + kontajnerId + '\', this.value)">' : '') +
+      '<label class="ake-ine"><input type="checkbox"' + (ed.ine ? ' checked' : '') + ' onchange="akEditorIne(\'' + kontajnerId + '\', this.checked)"> Ukázať aj akcie iných e-shopov</label>' +
+      (vidno.length ? Object.keys(skupiny).map(function(e) {
+        return '<div class="ake-skupina"><p class="ake-eshop">' + _escHtml(e) + '</p>' + skupiny[e].map(function(a) {
+          var s = ed.stav[a.id];
+          var pocet = viac && s === 'cast'
+            ? ed.produkty.filter(function(p) { return _akcieProduktu(p).indexOf(a.id) >= 0; }).length + ' z ' + ed.produkty.length : '';
+          return '<label class="ake-akcia' + (s === 'vsetky' ? ' zapnuta' : s === 'cast' ? ' cast' : '') + '">' +
+            '<input type="checkbox" data-akcia="' + a.id + '"' + (s === 'vsetky' ? ' checked' : '') + ' onclick="akEditorKlik(\'' + kontajnerId + '\', ' + a.id + ', event)">' +
+            '<span>' + _escHtml(a.nazov_akcie) + (a.zlava_text || a.platna_do ? '<small>' + _escHtml([a.zlava_text, a.platna_do ? 'do ' + new Date(a.platna_do).toLocaleDateString('sk-SK') : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' +
+            (pocet ? '<span class="ake-pocet">čiastočne, ' + pocet + '</span>' : '') +
+          '</label>';
+        }).join('') + '</div>';
+      }).join('') : '<p class="ake-prazdne">Žiadna aktívna akcia' + (h ? ' pre „' + _escHtml(ed.hladat) + '“' : '') + '. Akcie pridáš v sekcii Akcie e-shopov.</p>');
+    el.querySelectorAll('input[data-akcia]').forEach(function(i) { i.indeterminate = ed.stav[i.dataset.akcia] === 'cast'; });
+    if (hladanie) { var hl = el.querySelector('.ake-hladaj'); if (hl) { hl.focus(); hl.setSelectionRange(hl.value.length, hl.value.length); } }
+  }
+
+  function akEditorKlik(kontajnerId, akciaId, ev) {
+    var ed = _akEditory[kontajnerId];
+    if (!ed) return;
+    ev.preventDefault();
+    var s = ed.stav[akciaId];
+    // čiastočne → všetky → žiadne → (pôvodne čiastočne) čiastočne …
+    ed.stav[akciaId] = s === 'cast' ? 'vsetky' : s === 'vsetky' ? 'ziadne' : (ed.povodne[akciaId] === 'cast' ? 'cast' : 'vsetky');
+    setTimeout(function() { akEditorVykresli(kontajnerId); }, 0);
+  }
+  function akEditorHladaj(kontajnerId, t) { var ed = _akEditory[kontajnerId]; if (ed) { ed.hladat = t; akEditorVykresli(kontajnerId); } }
+  function akEditorIne(kontajnerId, on) { var ed = _akEditory[kontajnerId]; if (ed) { ed.ine = on; akEditorVykresli(kontajnerId); } }
+
+  /* Nový zoznam akcií produktu podľa editora; null = bez zmeny */
+  function akEditorNoveAkcie(ed, p) {
+    var stare = _akcieProduktu(p);
+    var nove = stare.slice();
+    Object.keys(ed.stav).forEach(function(k) {
+      var id = Number(k), s = ed.stav[k], i = nove.indexOf(id);
+      if (s === 'vsetky' && i < 0) nove.push(id);
+      if (s === 'ziadne' && i >= 0) nove.splice(i, 1);
+    });
+    var rovnake = nove.length === stare.length && nove.every(function(x, i) { return x === stare[i]; });
+    return rovnake ? null : nove;
+  }
+
+  async function akcieVybrateSkener() {
+    var ids = Array.from(_vybrateSkener);
+    if (!ids.length) { zobrazToast('Najprv označ produkty.', 'info'); return; }
+    var riadky = [];
+    for (var i = 0; i < ids.length; i += 200) {
+      var res = await _supabase.from('scraper_produkty')
+        .select('id, produkt, eshop, status, odkaz_url, eshop_akcia_id, eshop_akcie_ids').in('id', ids.slice(i, i + 200));
+      if (res.error) {
+        zobrazToast(/eshop_akcie_ids/.test(res.error.message)
+          ? 'Najprv spusti v Supabase migráciu 20261213_viac_akcii.sql.' : 'Chyba načítania: ' + res.error.message, 'danger');
+        return;
+      }
+      riadky = riadky.concat(res.data || []);
+    }
+    var akcie = await _nacitajAktivneAkcie();
+    akEditorVytvor('ak-prepoj-editor', riadky, akcie);
+    otvorDrawer('ak-prepoj-drawer');
+  }
+
+  async function ulozAkcieVybrateSkener() {
+    var ed = _akEditory['ak-prepoj-editor'];
+    if (!ed) return;
+    // rovnaké zoznamy sa zapíšu jedným dopytom
+    var skupiny = {};
+    ed.produkty.forEach(function(p) {
+      var nove = akEditorNoveAkcie(ed, p);
+      if (!nove) return;
+      var k = JSON.stringify(nove);
+      (skupiny[k] = skupiny[k] || []).push(p);
+    });
+    var kluce = Object.keys(skupiny);
+    if (!kluce.length) { zatvoriDrawer('ak-prepoj-drawer'); zobrazToast('Bez zmeny.', 'info'); return; }
+    var btn = document.getElementById('ak-prepoj-ulozit');
+    btn.disabled = true; btn.textContent = 'Ukladám…';
+    var zmenenych = 0, chyba = null;
+    for (var k = 0; k < kluce.length && !chyba; k++) {
+      var nove = JSON.parse(kluce[k]);
+      var produkty = skupiny[kluce[k]];
+      for (var i = 0; i < produkty.length && !chyba; i += 200) {
+        var cast = produkty.slice(i, i + 200);
+        var r1 = await _supabase.from('scraper_produkty').update({ eshop_akcie_ids: nove }).in('id', cast.map(function(p) { return p.id; }));
+        if (r1.error) { chyba = r1.error.message; break; }
+        zmenenych += cast.length;
+        // publikované produkty: rovnaká zmena aj v zľavách na webe (párujú sa cez e-shop + odkaz)
+        var podlaEshopu = {};
+        cast.forEach(function(p) { if (p.status === 'published' && p.odkaz_url) (podlaEshopu[p.eshop] = podlaEshopu[p.eshop] || []).push(p.odkaz_url); });
+        for (var e in podlaEshopu) {
+          var r2 = await _supabase.from('zlavy').update({ eshop_akcie_ids: nove }).eq('eshop', e).in('odkaz_url', podlaEshopu[e]);
+          if (r2.error) { chyba = 'v skeneri uložené, na webe nie: ' + r2.error.message; break; }
+        }
+      }
+    }
+    btn.disabled = false; btn.textContent = 'Uložiť';
+    if (chyba) { zobrazToast('Chyba: ' + chyba, 'danger'); return; }
+    zatvoriDrawer('ak-prepoj-drawer');
+    zobrazToast('Akcie zmenené pri ' + zmenenych + ' produktoch', 'success');
+    _nacitajSkenerPage();
   }
 
   /* ═══════════ PRODUKTY DRAWER ═══════════ */
