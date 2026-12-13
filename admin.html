@@ -801,6 +801,20 @@
     .historia-datum { color: var(--text-3); font-family: var(--mono); font-size: 11px; }
     .historia-cena-nova { font-weight: 700; color: var(--accent); }
     .historia-cena-stara { color: var(--text-3); text-decoration: line-through; font-size: 11px; margin-left: 6px; }
+    .graf-cien { width: 100%; height: auto; display: block; margin: 4px 0 6px; }
+    .graf-cena { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+    .graf-povodna { fill: none; stroke: var(--text-3); stroke-width: 1.4; stroke-dasharray: 4 4; }
+    .graf-bod { fill: var(--surface); stroke: var(--accent); stroke-width: 2; cursor: default; }
+    .graf-mriezka { stroke: var(--border); stroke-width: 1; }
+    .graf-os { font-size: 10px; fill: var(--text-3); font-family: var(--mono); }
+    .graf-suhrn { font-size: 12px; color: var(--text-2); margin: 0 0 6px; }
+    .graf-legenda { display: flex; gap: 14px; font-size: 11px; color: var(--text-3); margin-bottom: 8px; }
+    .graf-legenda i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 5px; }
+    .graf-legenda i.l-povodna { border-top: 1.5px dashed var(--text-3); }
+    .graf-zlava { font-size: 11px; font-weight: 600; color: var(--accent); }
+    .graf-kod { font-size: 10px; font-family: var(--mono); background: var(--accent-bg); color: var(--accent); padding: 1px 5px; border-radius: 4px; }
+    .graf-prazdne, .graf-pozn { font-size: 12px; color: var(--text-3); margin: 0; }
+    .graf-pozn { margin-top: 6px; font-size: 11px; }
 
     /* ─── MULTI-SELECT ─── */
     .produkt-karta { position: relative; }
@@ -2290,6 +2304,7 @@
           <button type="button" class="btn-secondary" onclick="rozdelitSkener()">Rozdeliť na samostatné produkty</button>
         </div>
       </div>
+      <div id="sk-d-graf" class="historia-blok"></div>
     </div>
     <div class="drawer-footer">
       <button class="btn-secondary" onclick="zatvoriDrawer('sk-drawer')">Zrušiť</button>
@@ -4989,7 +5004,7 @@
 
   async function upravSkener(id) {
     var { data, error } = await _supabase.from('scraper_produkty')
-      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, typ_parfumu, status, zlavnene_percento, kupon_kod, platna_do, eshop_akcia_id, eshop_akcie_ids, varianty')
+      .select('id, produkt, eshop, obrazok_url, kategoria, podkategoria, typ_parfumu, status, zlavnene_percento, kupon_kod, platna_do, eshop_akcia_id, eshop_akcie_ids, varianty, odkaz_url')
       .eq('id', id).single();
     if (error || !data) { zobrazToast('Chyba načítania produktu', 'danger'); return; }
 
@@ -5009,6 +5024,7 @@
     _skDTypParfumuToggle(data.kategoria);
     document.getElementById('sk-d-typ-parfumu').value = data.typ_parfumu || '';
     _nacitajAktivneAkcie().then(function(akcie) { akEditorVytvor('sk-d-akcie', [data], akcie); });
+    grafCien('sk-d-graf', data.eshop, data.odkaz_url);
 
     otvorDrawer('sk-drawer');
   }
@@ -5810,6 +5826,7 @@
     document.getElementById('prd-d-stara-povodna-cena').value = data.povodna_cena != null ? data.povodna_cena : '';
 
     _renderHistoria(data.cena_historia || []);
+    if (data.odkaz_url) grafCien('prd-historia', data.eshop, data.odkaz_url);
     await _nacitajEshopyDoSelect('prd-d-eshop', data.eshop);
     _naplnKategorieSelect('prd-d-kategoria', data.kategoria);
     await _nacitajPodkategorieSelect('prd-d-podkategoria', data.kategoria, data.podkategoria);
@@ -5834,6 +5851,85 @@
           '</span>' +
         '</div>';
       }).join('');
+  }
+
+  /* ═══════════ GRAF CIEN (tabuľka ceny_historia, migrácia 20261213_ceny_historia) ═══════════
+     Cena podľa e-shopu a odkazu: rovnaká pre Skener aj web. Plná čiara = cena (s kódom), čiarkovaná = pôvodná. */
+  async function grafCien(kontajnerId, eshop, odkaz) {
+    var el = document.getElementById(kontajnerId);
+    if (!el) return;
+    el.style.display = '';
+    if (!eshop || !odkaz) { el.innerHTML = '<h4>Vývoj ceny</h4><p class="graf-prazdne">Produkt nemá odkaz, históriu nevieme.</p>'; return; }
+    el.innerHTML = '<h4>Vývoj ceny</h4><p class="graf-prazdne">Načítavam…</p>';
+    var res = await _supabase.from('ceny_historia').select('cena, cena_bez_kodu, povodna_cena, kupon_kod, zdroj, zaznamene_at')
+      .eq('eshop', eshop).eq('odkaz_url', odkaz).order('zaznamene_at').limit(500);
+    if (res.error) {
+      el.innerHTML = '<h4>Vývoj ceny</h4><p class="graf-prazdne">' + (/ceny_historia/.test(res.error.message)
+        ? 'Spusti v Supabase migráciu 20261213_ceny_historia.sql.' : _escHtml(res.error.message)) + '</p>';
+      return;
+    }
+    el.innerHTML = '<h4>Vývoj ceny</h4>' + _grafCienHtml(res.data || []);
+  }
+
+  function _grafCienHtml(body) {
+    body = body.filter(function(b) { return b.cena != null; });
+    if (!body.length) return '<p class="graf-prazdne">Zatiaľ žiadny záznam. Pribudne pri ďalšom scrapnutí.</p>';
+    var cislo = function(x) { return Number(x).toFixed(2).replace('.', ',') + ' €'; };
+    var datum = function(t) { var d = new Date(t); return d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
+    var W = 460, H = 170, L = 52, R = 12, T = 12, B = 26;
+    var casy = body.map(function(b) { return Date.parse(b.zaznamene_at); });
+    var t0 = casy[0], t1 = Math.max(Date.now(), casy[casy.length - 1]);
+    if (t1 - t0 < 864e5) t0 = t1 - 864e5;
+    var hodnoty = [];
+    body.forEach(function(b) { hodnoty.push(Number(b.cena)); if (b.povodna_cena != null) hodnoty.push(Number(b.povodna_cena)); });
+    var lo = Math.min.apply(null, hodnoty), hi = Math.max.apply(null, hodnoty);
+    var okraj = Math.max((hi - lo) * 0.12, hi * 0.04, 0.5);
+    lo = Math.max(0, lo - okraj); hi = hi + okraj;
+    var x = function(t) { return L + (t - t0) / (t1 - t0) * (W - L - R); };
+    var y = function(v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    // schodová čiara: cena platí až do ďalšej zmeny, posledná až po dnešok
+    var schody = function(kluc) {
+      var d = '', bolo = false;
+      body.forEach(function(b, i) {
+        if (b[kluc] == null) { bolo = false; return; }
+        var px = x(casy[i]), py = y(Number(b[kluc])), kon = i + 1 < body.length ? x(casy[i + 1]) : x(t1);
+        d += (bolo ? ' L' + px.toFixed(1) + ' ' + py.toFixed(1) : ' M' + px.toFixed(1) + ' ' + py.toFixed(1)) + ' L' + kon.toFixed(1) + ' ' + py.toFixed(1);
+        bolo = true;
+      });
+      return d;
+    };
+    var mriezka = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1].map(function(v) {
+      return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="graf-mriezka"/>' +
+        '<text x="' + (L - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end" class="graf-os">' + Number(v).toFixed(v < 100 ? 2 : 0).replace('.', ',') + '</text>';
+    }).join('');
+    var body_svg = body.map(function(b, i) {
+      var zl = b.povodna_cena > b.cena ? ' (−' + Math.round((1 - b.cena / b.povodna_cena) * 100) + ' %)' : '';
+      return '<circle cx="' + x(casy[i]).toFixed(1) + '" cy="' + y(Number(b.cena)).toFixed(1) + '" r="3.5" class="graf-bod"><title>' +
+        datum(b.zaznamene_at) + ': ' + cislo(b.cena) + zl + (b.kupon_kod ? ' s kódom ' + b.kupon_kod : '') + '</title></circle>';
+    }).join('');
+    var svg = '<svg class="graf-cien" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Vývoj ceny">' + mriezka +
+      '<path d="' + schody('povodna_cena') + '" class="graf-povodna"/>' +
+      '<path d="' + schody('cena') + '" class="graf-cena"/>' + body_svg +
+      '<text x="' + L + '" y="' + (H - 6) + '" class="graf-os">' + datum(t0) + '</text>' +
+      '<text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end" class="graf-os">dnes</text></svg>';
+    var ceny = body.map(function(b) { return Number(b.cena); });
+    var min = Math.min.apply(null, ceny), max = Math.max.apply(null, ceny);
+    var iMin = ceny.indexOf(min);
+    var suhrn = body.length === 1
+      ? 'Zatiaľ jeden záznam (' + datum(body[0].zaznamene_at) + '). Každá zmena ceny pribudne sama.'
+      : 'Najnižšia <b>' + cislo(min) + '</b> (' + datum(body[iMin].zaznamene_at) + ') · najvyššia <b>' + cislo(max) + '</b> · ' + body.length + ' zmien';
+    var zoznam = body.slice().reverse().slice(0, 12).map(function(b) {
+      var zl = b.povodna_cena > b.cena ? '−' + Math.round((1 - b.cena / b.povodna_cena) * 100) + ' %' : '';
+      return '<div class="historia-riadok"><span class="historia-datum">' + datum(b.zaznamene_at) + (b.zdroj === 'stare' ? ' *' : '') + '</span><span>' +
+        '<span class="historia-cena-nova">' + cislo(b.cena) + '</span>' +
+        (b.povodna_cena != null && Number(b.povodna_cena) !== Number(b.cena) ? '<span class="historia-cena-stara">' + cislo(b.povodna_cena) + '</span>' : '') +
+        (zl ? ' <span class="graf-zlava">' + zl + '</span>' : '') +
+        (b.kupon_kod ? ' <span class="graf-kod">' + _escHtml(b.kupon_kod) + '</span>' : '') +
+      '</span></div>';
+    }).join('');
+    return svg + '<p class="graf-suhrn">' + suhrn + '</p>' +
+      '<div class="graf-legenda"><span><i class="l-cena"></i>cena</span><span><i class="l-povodna"></i>pôvodná</span></div>' + zoznam +
+      (body.some(function(b) { return b.zdroj === 'stare'; }) ? '<p class="graf-pozn">* doplnené zo starších údajov, presný deň zmeny nemusí sedieť</p>' : '');
   }
 
   /* ═══════════ LINK MODAL ═══════════ */
