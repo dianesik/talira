@@ -2019,6 +2019,8 @@ const POHLAVIA = [['ženy', 'Ženy'], ['muži', 'Muži'], ['unisex', 'Unisex'], 
 const PORADIE_VELKOSTI = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL'];
 const velkostiProduktu = z => Array.isArray(z.varianty)
     ? [...new Set(z.varianty.map(v => String(v && v.velikost || '').replace(/^EU\s*/i, '').trim()).filter(Boolean))] : [];
+const JE_VELKOST_OBLECENIA = /^(XXS|2XS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL|XS\/S|S\/M|M\/L|L\/XL)$/i;
+const jeVelkostObuvi = h => { const m = /^(\d{2})(?:[.,]5| [12]\/3)?$/.exec(h); return !!m && +m[1] >= 16 && +m[1] <= 52; };
 function sedeDetail(z, s) {
     if (s.druh && z._druh !== s.druh) return false;
     // Dámske a pánske zahŕňa aj unisex
@@ -2059,9 +2061,20 @@ function vyplnDetailneFiltre() {
     const pU = pocty(bez('ucel'), z => [z.ucel]);
     const ucel = [...pU.entries()].sort((a, b) => b[1] - a[1]).map(([h, n]) => [h, h, n]);
 
-    // Veľkosti dávajú zmysel až vo vybranej kategórii (inak sa miešajú topánky s tričkami)
-    const ukazVelkosti = stav.kat !== 'všetky' && velk.length <= 60;
-    el.innerHTML = riadok('druh', 'Druh', druhy) + riadok('pohlavie', 'Pre koho', pohl) + (ukazVelkosti ? riadok('velkost', 'Veľkosť', velk) : '') + riadok('ucel', 'Účel', ucel);
+    // Veľkosti dávajú zmysel až vo vybranej kategórii. Keď je ich veľa (Šport: topánky aj tričká),
+    // rozdelia sa na oblečenie (S, M, L…) a obuv (36, 38½…); zvláštne (Univ., rozsahy, podprsenky) sa vynechajú.
+    let velkRiadky = '';
+    if (stav.kat !== 'všetky') {
+        if (velk.length <= 30) velkRiadky = riadok('velkost', 'Veľkosť', velk);
+        else {
+            const oble = velk.filter(([h]) => JE_VELKOST_OBLECENIA.test(h));
+            const obuv = velk.filter(([h]) => jeVelkostObuvi(h));
+            const ma = r => r.length >= 2 || r.some(([h]) => h === stav.velkost);
+            velkRiadky = (ma(oble) ? riadok('velkost', 'Veľkosť oblečenia', oble) : '') + (ma(obuv) ? riadok('velkost', 'Veľkosť obuvi', obuv) : '');
+            // vybraná veľkosť, ktorá nie je v žiadnom riadku, ostane v štítkoch hore (dá sa zrušiť)
+        }
+    }
+    el.innerHTML = riadok('druh', 'Druh', druhy) + riadok('pohlavie', 'Pre koho', pohl) + velkRiadky + riadok('ucel', 'Účel', ucel);
 }
 
 function filtrovane() {

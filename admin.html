@@ -891,6 +891,8 @@
       display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0;
     }
 
+    .pk-videne { font-size: 11px; color: var(--text-3); margin: 2px 0 4px; }
+    .pk-videne.stare { color: var(--warning-text); font-weight: 600; }
     /* Akcie e-shopu pri produktoch (drawer skenera aj hromadne) */
     .ake-info { font-size: 13px; color: var(--text-2); margin-bottom: 12px; line-height: 1.5; }
     .ake-hladaj { margin-bottom: 10px; }
@@ -1665,8 +1667,18 @@
             <select id="prd-filter-eshop" onchange="filtrovatProdukty()">
               <option value="">Všetky e-shopy</option>
             </select>
+            <select id="prd-filter-videne" onchange="filtrovatProdukty()" title="Kedy scraper alebo recheck zľavu naposledy videl">
+              <option value="">Videné kedykoľvek</option>
+              <option value="dnes">Videné dnes</option>
+              <option value="stare3">Nevidené 3+ dní</option>
+              <option value="stare7">Nevidené 7+ dní</option>
+              <option value="stare10">Nevidené 10+ dní</option>
+              <option value="nikdy">Bez záznamu (ručné)</option>
+            </select>
             <select id="prd-filter-zorad" onchange="filtrovatProdukty()">
-              <option value="datum">Dátum ↓</option>
+              <option value="videne">Naposledy videné ↓</option>
+              <option value="videne_stare">Najdlhšie nevidené ↑</option>
+              <option value="datum">Pridané ↓</option>
               <option value="zlava">Zľava ↓</option>
               <option value="lacne">Cena ↑</option>
               <option value="drahe">Cena ↓</option>
@@ -1915,18 +1927,29 @@
               <option value="arch">V archíve</option>
               <option value="rejected">Zamietnuté</option>
             </select>
-            <select id="sk-filter-datum" onchange="filtrovatSkener()">
+            <select id="sk-filter-datum" onchange="filtrovatSkener()" title="Scrapnuté = kedy scraper produkt naposledy videl a obnovil cenu">
               <option value="">Všetky dátumy</option>
-              <option value="today">Dnes</option>
-              <option value="yesterday">Včera</option>
-              <option value="7d">Posledných 7 dní</option>
-              <option value="30d">Posledných 30 dní</option>
+              <optgroup label="Scrapnuté (naposledy videné)">
+                <option value="sc_today">Scrapnuté dnes</option>
+                <option value="sc_3d">Scrapnuté za 3 dni</option>
+                <option value="sc_stare3">Nescrapnuté 3+ dní</option>
+                <option value="sc_stare7">Nescrapnuté 7+ dní</option>
+                <option value="sc_stare14">Nescrapnuté 14+ dní</option>
+              </optgroup>
+              <optgroup label="Pridané (prvý raz)">
+                <option value="today">Pridané dnes</option>
+                <option value="yesterday">Pridané včera</option>
+                <option value="7d">Pridané za 7 dní</option>
+                <option value="30d">Pridané za 30 dní</option>
+              </optgroup>
             </select>
             <select id="sk-filter-kat" onchange="filtrovatSkener()">
               <option value="">Všetky kategórie</option>
             </select>
             <select id="sk-filter-zorad" onchange="filtrovatSkener()">
-              <option value="datum">Dátum ↓</option>
+              <option value="scrap">Naposledy scrapnuté ↓</option>
+              <option value="scrap_stare">Najdlhšie nescrapnuté ↑</option>
+              <option value="datum">Pridané ↓</option>
               <option value="zlava">Zľava ↓</option>
               <option value="lacne">Cena ↑</option>
               <option value="drahe">Cena ↓</option>
@@ -3526,8 +3549,8 @@
     const _zlavyData = [];
     let _zp = 0;
     // banner_index/banner_entry pribudnú až migráciou 20261128 – ak ešte nie sú, načítame bez nich
-    const STLPCE_PLNE = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, banner_index, banner_entry, hero_vyber, hero_poradie, skupina_id, created_at';
-    const STLPCE_ZAKLAD = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, skupina_id, created_at';
+    const STLPCE_PLNE = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, banner_index, banner_entry, hero_vyber, hero_poradie, skupina_id, created_at, odkaz_url';
+    const STLPCE_ZAKLAD = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, skupina_id, created_at, odkaz_url';
     let _stlpce = _bannerStlpceChybaju ? STLPCE_ZAKLAD : STLPCE_PLNE;
     while (true) {
       let { data, error } = await _supabase.from('zlavy')
@@ -3546,8 +3569,36 @@
       _zp++;
     }
     _vsetkyProdukty = _zlavyData;
+    await _doplnVidene(_vsetkyProdukty);
     _naplnFilteryProdukty();
     filtrovatProdukty();
+  }
+
+  /* Kedy scraper (alebo recheck) zľavu naposledy videl: scraper_produkty.naposledy_scrapnute podľa e-shopu a odkazu */
+  async function _doplnVidene(zoznam) {
+    var mapa = {};
+    for (var od = 0; ; od += 1000) {
+      var res = await _supabase.from('scraper_produkty').select('eshop, odkaz_url, naposledy_scrapnute')
+        .not('odkaz_url', 'is', null).order('id').range(od, od + 999);
+      if (res.error) return;   // bez migrácie 20261210 sa „videné" jednoducho nezobrazí
+      (res.data || []).forEach(function(r) {
+        var k = r.eshop + '|' + r.odkaz_url;
+        if (r.naposledy_scrapnute && (!mapa[k] || mapa[k] < r.naposledy_scrapnute)) mapa[k] = r.naposledy_scrapnute;
+      });
+      if (!res.data || res.data.length < 1000) break;
+    }
+    zoznam.forEach(function(z) { z._videne = z.odkaz_url ? mapa[z.eshop + '|' + z.odkaz_url] || null : null; });
+  }
+  function _dniOdVidenia(z) {
+    if (!z._videne) return null;
+    var p = function(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    return Math.round((p(Date.now()) - p(z._videne)) / 864e5);
+  }
+  function _videneHtml(z) {
+    var d = _dniOdVidenia(z);
+    if (d == null) return '<div class="pk-videne" title="Zľava nemá záznam v skeneri (pridaná ručne)">Videné: –</div>';
+    return '<div class="pk-videne' + (d >= 3 ? ' stare' : '') + '" title="Kedy scraper alebo recheck naposledy overil cenu">Videné ' +
+      (d <= 0 ? 'dnes' : d === 1 ? 'včera' : 'pred ' + d + ' d') + '</div>';
   }
 
   function _naplnFilteryProdukty() {
@@ -3580,7 +3631,8 @@
     const stav     = _rezimProduktov === 'archiv' ? 'neaktivne' : 'aktivne';
     const kat      = document.getElementById('prd-filter-kat')?.value || '';
     const eshop    = document.getElementById('prd-filter-eshop')?.value || '';
-    const zorad    = document.getElementById('prd-filter-zorad')?.value || 'datum';
+    const zorad    = document.getElementById('prd-filter-zorad')?.value || 'videne';
+    const videne   = document.getElementById('prd-filter-videne')?.value || '';
     const minZlava = Number(document.getElementById('prd-filter-minzlava')?.value || '0');
     const vyber    = document.getElementById('prd-filter-vyber')?.value || '';
 
@@ -3593,12 +3645,26 @@
       if (minZlava > 0 && Number(z.zlavnene_percento || 0) < minZlava) return false;
       if (vyber === 'pas' && !z.banner_index && !z.banner_entry) return false;
       if (vyber === 'hero' && !z.hero_vyber) return false;
+      if (videne) {
+        const d = _dniOdVidenia(z);
+        if (videne === 'nikdy') { if (d != null) return false; }
+        else if (d == null) return false;
+        else if (videne === 'dnes' && d > 0) return false;
+        else if (videne.startsWith('stare') && d < Number(videne.slice(5))) return false;
+      }
       return true;
     });
 
     if (zorad === 'zlava') vysl.sort(function(a, b) { return Number(b.zlavnene_percento || 0) - Number(a.zlavnene_percento || 0); });
     else if (zorad === 'lacne') vysl.sort(function(a, b) { return Number(a.nova_cena || 0) - Number(b.nova_cena || 0); });
     else if (zorad === 'drahe') vysl.sort(function(a, b) { return Number(b.nova_cena || 0) - Number(a.nova_cena || 0); });
+    else if (zorad === 'videne' || zorad === 'videne_stare') {
+      const smer = zorad === 'videne' ? -1 : 1;
+      vysl.sort(function(a, b) {
+        if (!a._videne !== !b._videne) return a._videne ? -1 : 1;   // bez záznamu vždy na koniec
+        return smer * (String(a._videne || '') < String(b._videne || '') ? -1 : String(a._videne || '') > String(b._videne || '') ? 1 : 0);
+      });
+    }
     else if (zorad === 'nazov') vysl.sort(function(a, b) { return (a.produkt||'').localeCompare(b.produkt||'', 'sk'); });
 
     _filtrovane = vysl;
@@ -3709,6 +3775,7 @@
         '<div class="pk-eshop">' + _escHtml(z.eshop || '') + '</div>' +
         '<div class="pk-nazov">' + _escHtml(z.produkt || '—') + '</div>' +
         (kat ? '<div class="pk-kat">' + _escHtml(kat) + '</div>' : '') +
+        _videneHtml(z) +
         '<div class="pk-cena">' +
           (z.nova_cena != null ? '<span class="pk-cena-nova">' + z.nova_cena + ' €</span>' : '') +
           (z.povodna_cena && z.povodna_cena !== z.nova_cena ? '<span class="pk-cena-stara">' + z.povodna_cena + ' €</span>' : '') +
@@ -3741,6 +3808,7 @@
       '<div class="pr-info">' +
         '<div class="pr-nazov">' + _escHtml(z.produkt || '—') + '</div>' +
         '<div class="pr-meta">' + _escHtml(z.eshop || '') + (kat ? ' · ' + _escHtml(kat) : '') + '</div>' +
+        _videneHtml(z) +
       '</div>' +
       '<span class="badge ' + (akt ? 'badge-green' : 'badge-gray') + '">' + (akt ? 'Aktívna' : 'Vypnutá') + '</span>' +
       '<div class="pr-cena">' +
@@ -4047,6 +4115,14 @@
     if (!datum) return query;
     var now = new Date();
     var dnes = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // podľa toho, kedy scraper produkt naposledy videl (bez migrácie 20261210 podľa dátumu pridania)
+    var sc = _skMaScrapnute ? 'naposledy_scrapnute' : 'created_at';
+    var predDni = function(n) { return new Date(now.getTime() - n*24*60*60*1000).toISOString(); };
+    if (datum === 'sc_today')   return query.gte(sc, dnes.toISOString());
+    if (datum === 'sc_3d')      return query.gte(sc, predDni(3));
+    if (datum === 'sc_stare3')  return query.lt(sc, predDni(3));
+    if (datum === 'sc_stare7')  return query.lt(sc, predDni(7));
+    if (datum === 'sc_stare14') return query.lt(sc, predDni(14));
     if (datum === 'today') {
       return query.gte('created_at', dnes.toISOString());
     } else if (datum === 'yesterday') {
@@ -4093,11 +4169,12 @@
     var stat     = document.getElementById('sk-filter-status')?.value   || _skenerChipFilter;
     var datum    = document.getElementById('sk-filter-datum')?.value    || '';
     var kat      = document.getElementById('sk-filter-kat')?.value      || '';
-    var zorad    = document.getElementById('sk-filter-zorad')?.value    || 'datum';
+    var zorad    = document.getElementById('sk-filter-zorad')?.value    || 'scrap';
     var minZlava = Number(document.getElementById('sk-filter-minzlava')?.value || '0');
 
-    var orderCol = zorad === 'zlava' ? 'zlavnene_percento' : zorad === 'lacne' || zorad === 'drahe' ? 'nova_cena' : 'created_at';
-    var orderAsc = zorad === 'lacne';
+    var scCol    = _skMaScrapnute ? 'naposledy_scrapnute' : 'created_at';
+    var orderCol = zorad === 'zlava' ? 'zlavnene_percento' : zorad === 'lacne' || zorad === 'drahe' ? 'nova_cena' : zorad === 'scrap' || zorad === 'scrap_stare' ? scCol : 'created_at';
+    var orderAsc = zorad === 'lacne' || zorad === 'scrap_stare';
 
     /* „V indexe" / „V archíve": stav sa odvodzuje zo `zlavy`, preto filtrujeme a stránkujeme na klientovi */
     if (stat === 'idx' || stat === 'arch') {
@@ -4107,7 +4184,7 @@
       if (rv.error) { zobrazToast('Chyba: ' + rv.error.message, 'danger'); return; }
       var radky = rv.data.slice().sort(function(a, b) {
         var x = a[orderCol], y = b[orderCol], c;
-        if (orderCol === 'created_at') c = String(x || '') < String(y || '') ? -1 : String(x || '') > String(y || '') ? 1 : 0;
+        if (orderCol === 'created_at' || orderCol === 'naposledy_scrapnute') c = String(x || '') < String(y || '') ? -1 : String(x || '') > String(y || '') ? 1 : 0;
         else c = Number(x || 0) - Number(y || 0);
         return orderAsc ? c : -c;
       });
@@ -4119,7 +4196,7 @@
 
     var query = _supabase.from('scraper_produkty')
       .select(_skStlpce(), { count: 'exact' })
-      .order(orderCol, { ascending: orderAsc });
+      .order(orderCol, { ascending: orderAsc }).order('id', { ascending: false });
 
     if (q)         query = query.or('produkt.ilike.%' + q + '%,eshop.ilike.%' + q + '%');
     if (eshop)     query = query.eq('eshop', eshop);

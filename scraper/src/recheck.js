@@ -213,7 +213,10 @@ export function castDna(zlavy, { den = Math.floor(Date.now() / 86400000), pocet 
 // Teta: server-side HTML, stačí obyčajný HTTPS fetch. 404/410 = produkt zmizol (stiahnuť).
 async function kontrolujHttpJsonLd(zlavy, log, pauzaMs = 1000) {
   const vysledky = new Map();
+  let n = 0;
   for (const z of zlavy) {
+    // priebežný výpis: bez výstupu by nočný beh po 20 min ticha proces ukončil (A3 Sport má tisíce zliav)
+    if (++n % 100 === 0) log(`  … ${n}/${zlavy.length}`);
     try {
       const r = await fetch(z.odkaz_url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36', 'Accept-Language': 'sk-SK,sk;q=0.9' }, signal: AbortSignal.timeout(20000) });
       if (r.status === 404 || r.status === 410) vysledky.set(z.id, { dostupne: false, cena: null });
@@ -374,6 +377,14 @@ export async function recheck({ supabase, eshop, dryRun = false, limit = null, p
         je_aktivna: v.akcia !== 'stiahni', // aktualizuj aj obnov = aktívna
         zaznamene_at: teraz,
       });
+    }
+    // overené zľavy = scraper ich „videl“ (Skener → Scrapnuté); staré nevidené archivuje archivuj-stare.js
+    const overene = rozhodnutia.filter(({ z, v }) => z.odkaz_url && ['bez_zmeny', 'aktualizuj', 'obnov', 'aktualizuj_platnost'].includes(v.akcia)).map(({ z }) => z.odkaz_url);
+    for (let i = 0; i < overene.length; i += 200) {
+      try {
+        const { error } = await supabase.from('scraper_produkty').update({ naposledy_scrapnute: teraz }).eq('eshop', eshop).in('odkaz_url', overene.slice(i, i + 200));
+        if (error) { log(`    WARN naposledy_scrapnute: ${error.message}`); break; }
+      } catch (e) { log(`    WARN naposledy_scrapnute: ${e.message}`); break; }
     }
   }
 

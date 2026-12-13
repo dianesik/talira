@@ -62,7 +62,11 @@ export const JOBY = {
   },
   recheck: {
     nazov: 'Recheck zliav',
-    kroky: [{ args: ['src/recheck.js', '--eshop', 'vsetky'], nula: null, testArgs: ['--limit', '3'] }],
+    kroky: [
+      { args: ['src/recheck.js', '--eshop', 'vsetky'], nula: null, testArgs: ['--limit', '3'] },
+      // zľavy, ktoré scraper ani recheck nevideli 10+ dní → archív (aj keď recheck predtým spadol)
+      { args: ['src/archivuj-stare.js'], nula: null, testArgs: [] },
+    ],
   },
 };
 
@@ -170,12 +174,13 @@ function spustiProces(args, logStream, env = process.env, limitMs = LIMIT_BEHU_M
     dieta.stderr.on('data', () => { posledny = Date.now(); });
     const strazca = setInterval(() => {
       if (Date.now() - posledny > TICHO_MS) {
-        riadky.push(`STOP: scraper sa zasekol (žiadny výstup ${Math.round(TICHO_MS / 60000)} min), proces ukončený`);
+        const stop = `STOP: scraper sa zasekol (žiadny výstup ${Math.round(TICHO_MS / 60000)} min), proces ukončený`;
+        riadky.push(stop); logStream.write(stop + '\n');
         spawn('taskkill', ['/pid', String(dieta.pid), '/t', '/f'], { windowsHide: true }).on('error', () => dieta.kill());
         clearInterval(strazca);
       }
     }, 30000);
-    const casovac = setTimeout(() => { riadky.push('STOP: prekročený časový limit behu, proces ukončený'); dieta.kill(); }, limitMs);
+    const casovac = setTimeout(() => { const stop = 'STOP: prekročený časový limit behu, proces ukončený'; riadky.push(stop); logStream.write(stop + '\n'); dieta.kill(); }, limitMs);
     dieta.on('close', kod => { clearTimeout(casovac); clearInterval(strazca); resolvePromise({ kod: kod ?? 1, riadky }); });
     dieta.on('error', e => { clearTimeout(casovac); clearInterval(strazca); riadky.push(`chyba spustenia: ${e.message}`); resolvePromise({ kod: 1, riadky }); });
   });
