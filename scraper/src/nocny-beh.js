@@ -6,7 +6,7 @@
 //
 // Čo robí:
 //   1. počká na zámok (v jednom okamihu beží len jedna úloha → Notino scraper a recheck sa nebijú)
-//   2. git pull --ff-only (len na vetve master; pri chybe pokračuje so starým kódom a upozorní)
+//   2. git pull --ff-only (na vetve master; na vetve prevadzka z origin/master; pri chybe pokračuje so starým kódom a upozorní)
 //   3. spustí scraper/recheck, výstup ukladá do logs/RRRR-MM-DD_HHMM_<úloha>.log
 //   4. vyhodnotí beh: pád (kód ≠ 0), "0 produktov", zastavenie poistkou (STOP:)
 //   5. pri probléme pošle e-mail (notify.js); bez nastaveného SMTP zapíše logs/ALERT_*.txt
@@ -185,8 +185,10 @@ function gitPull(log) {
   return new Promise(resolvePromise => {
     execFile('git', ['-C', REPO, 'branch', '--show-current'], (e, vetva) => {
       if (e) { log(`git: ${e.message}`); return resolvePromise('git nedostupný'); }
-      if (vetva.trim() !== 'master') { log(`git pull preskočený (vetva "${vetva.trim()}", nie master)`); return resolvePromise(`git pull preskočený (vetva ${vetva.trim()})`); }
-      execFile('git', ['-C', REPO, 'pull', '--ff-only'], (err, out, serr) => {
+      // master = hlavný priečinok; prevadzka = priečinok talira-prevadzka (git worktree), ťahá sa do neho origin/master
+      const v = vetva.trim();
+      if (v !== 'master' && v !== 'prevadzka') { log(`git pull preskočený (vetva "${v}", nie master)`); return resolvePromise(`git pull preskočený (vetva ${v})`); }
+      execFile('git', ['-C', REPO, 'pull', '--ff-only', ...(v === 'prevadzka' ? ['origin', 'master'] : [])], (err, out, serr) => {
         log(`git pull: ${(out || serr || '').trim().split('\n').pop()}`);
         resolvePromise(err ? `git pull zlyhal: ${(serr || err.message).trim().split('\n').pop()}` : null);
       });
