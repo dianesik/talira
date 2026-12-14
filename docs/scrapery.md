@@ -10,6 +10,9 @@ Platí pre **všetky** scrapery Talira, aj pre každý nový. Rozhodla Diana 13.
    - produkt, ktorý už v Skeneri je → **len obnoví** ceny, platnosť, veľkosti a `naposledy_scrapnute`. Stav nemení: už skontrolovaný produkt nikdy nevracia do „Nové".
    - vždy zapíše `naposledy_scrapnute` (podľa neho admin triedi a `archivuj-stare.js` archivuje).
 3. Na webe (`zlavy`) nič nepublikuje ani nemaže sám.
+4. **Platnosť (`platna_do`) len keď ju e-shop uvádza** (Alza dni, „Cena platí do“ na Tete). Žiadny vymyslený dátum „dnes + 30 dní“: zľavy, ktoré scraper prestane vidieť, archivuje `archivuj-stare.js` a `deaktivuj-nevidene.js`.
+5. **Varianty len vo veľkej zľave.** Odtiene a veľkosti za plnú cenu sa k produktu neukladajú (`varianty.js` → `lenZlavneneVarianty`, robí to `store.js`). Hlavná cena produktu = najlacnejší zľavnený variant.
+6. **Vypredané alebo stiahnuté z ponuky sa neukladá.** Ak detail hlási „nie je v ponuke“, „vypredané“ a pod., produkt sa preskočí; ak už je v Skeneri, ide do Zamietnutých so štítkom *nie je v ponuke* a zo stránky do archívu.
 
 Najjednoduchšie je ukladať cez `createStore()` zo `store.js`. Kto ukladá inak (napr. `sport-scraper.js`), zavolá na konci:
 
@@ -44,6 +47,9 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 - [ ] ukladá cez `createStore()` alebo na konci volá `spracujPoBehu`
 - [ ] existujúcim produktom len obnovuje ceny, stav nemení
 - [ ] zapisuje `naposledy_scrapnute`
+- [ ] `platna_do` len z e-shopu, inak `null`
+- [ ] varianty len so zľavou od 40 % (`lenZlavneneVarianty`)
+- [ ] vypredané a stiahnuté z ponuky neukladá (a recheck ich vie rozpoznať)
 - [ ] má úlohu v `nocny-beh.js` (JOBY) s detekciou nuly (`nula`) a `eshop`, aby fungovala deaktivácia nevidených
 - [ ] počas behu priebežne vypisuje postup (inak ho nočný beh po 20 min ticha zastaví)
 - [ ] test v `scraper/test/`

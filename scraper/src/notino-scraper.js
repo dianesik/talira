@@ -64,6 +64,7 @@ const KATEGORIE_Z_URL = {
   kozmetika: 'Kozmetika',
   parfemy: 'Parfémy',
   vypredaj: 'Parfémy', // /vypredaj/ je výpredajová sekcia parfumov
+  akcia: 'Parfémy',    // /akcia/ = parfémy v akcii
   vlasy: 'Vlasy',
   telo: 'Telo a kúpel',
   makijaz: 'Makijáz',
@@ -208,7 +209,7 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
 
   const SKIP = new Set([
     // Statické utility stránky
-    'kategoria', 'znacky', 'vypredaj', 'akcie', 'blog', 'salony',
+    'kategoria', 'znacky', 'vypredaj', 'akcie', 'akcia', 'zlavy', 'prebiehajuce-akcie', 'special-offer', 'blog', 'salony',
     'ochrana-osobnych-udajov', 'kontakty', 'reklamacie', 'doprava-a-platba',
     'store', 'osobne-odbery', 'notino',
     // Všetky hlavné kategórie (ich 2-segmentové subkategórie nie sú produkty)
@@ -227,7 +228,8 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
         .map(a => { try { return new URL(a.href).pathname; } catch { return ''; } })
         .filter(p => {
           const parts = p.split('/').filter(Boolean);
-          return parts.length === 2 && !skip.includes(parts[0]);
+          // /znacka/produkt/ alebo konkrétny variant /znacka/produkt/p-16082569/ (tak odkazuje /akcia/)
+          return (parts.length === 2 || (parts.length === 3 && /^p-\d+$/.test(parts[2]))) && !skip.includes(parts[0]);
         })
     )];
   }, [...SKIP]);
@@ -238,8 +240,19 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
   for (let kolo = 0; kolo < 60 && allUrls.size < limit; kolo++) {
     const btn = page.locator('text=Zobraziť ďalšie').first();
     if (!(await btn.isVisible({ timeout: 4000 }).catch(() => false))) {
-      console.log(`  Koniec – ${allUrls.size} URL celkovo (žiadne ďalej tlačidlo).`);
-      break;
+      // listing so stránkovaním (napr. /akcia/): prejdi na ďalšiu stranu
+      const dalsia = await page.locator('a[aria-label="Ďalšia strana"], a:has-text("Ďalšia strana")').first().getAttribute('href', { timeout: 2000 }).catch(() => null);
+      if (!dalsia) {
+        console.log(`  Koniec – ${allUrls.size} URL celkovo (žiadne ďalej tlačidlo).`);
+        break;
+      }
+      await zpomal();
+      await fetchHtml(page, new URL(dalsia, BASE).href, { nazev: 'listing ' + (kolo + 2) });
+      const prev = allUrls.size;
+      (await ziskajUrls()).forEach(u => allUrls.add(u));
+      console.log(`  Strana ${kolo + 2}: ${allUrls.size} URL`);
+      if (allUrls.size === prev) break;
+      continue;
     }
     await odklikniSuhlas(page); // CMP overlay by mohol blokovat klik
     try {

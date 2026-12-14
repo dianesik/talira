@@ -222,7 +222,13 @@ async function kontrolujHttpJsonLd(zlavy, log, pauzaMs = 1000) {
       const r = await fetch(z.odkaz_url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36', 'Accept-Language': 'sk-SK,sk;q=0.9' }, signal: AbortSignal.timeout(20000) });
       if (r.status === 404 || r.status === 410) vysledky.set(z.id, { dostupne: false, cena: null });
       else if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      else vysledky.set(z.id, parseProduktJsonLd(await r.text()));
+      else {
+        const html = await r.text();
+        const v = parseProduktJsonLd(html);
+        // Teta: dáta pre vyhľadávače ešte hlásia skladom, ale stránka píše „Tovar už nie je v ponuke“
+        if (/Tovar\s+už\s+nie\s+je\s+v\s+ponuke/i.test(html)) v.dostupne = false;
+        vysledky.set(z.id, v);
+      }
     } catch (e) {
       log(`    chyba ${z.odkaz_url}: ${e.message}`);
       vysledky.set(z.id, { dostupne: null, cena: null });

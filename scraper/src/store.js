@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { generujMatchKey } from './matching.js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { spracujPoBehu } from './po-behu.js';
+import { lenZlavneneVarianty } from './varianty.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { sBrandom, nacitajSlovnik } from './znacka.js';
 
@@ -148,12 +149,13 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
 
       const kanonKategorie = await _nacitajKanonicke();
 
-      // Ak caller poskytne platna_do v riadkoch, použi ho; inak +30 dní ako default
-      const defaultPlatna = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        .toISOString().split('T')[0];
+      // platna_do len keď ho e-shop uvádza (Alza dni…). Vymyslený dátum „+30 dní“ sa nepoužíva:
+      // zľavy, ktoré scraper prestane vidieť, archivuje archivuj-stare.js / deaktivuj-nevidene.js (docs/scrapery.md).
+      const defaultPlatna = null;
 
       const rowsPreFilter = rows.map(r => ({
         ...r,
+        ...(Array.isArray(r.varianty) ? { varianty: lenZlavneneVarianty(r.varianty, r) } : {}),
         platna_do: r.platna_do || defaultPlatna,
         kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),
         // podkategória vždy s veľkým začiatočným písmenom (inak sa vo filtri zdvojuje)
@@ -184,7 +186,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
       }
 
       for (const row of naObnovenie) {
-        const upd = { platna_do: row.platna_do || defaultPlatna };
+        const upd = row.platna_do ? { platna_do: row.platna_do } : {};
         if (row.nova_cena        != null) upd.nova_cena        = row.nova_cena;
         if (row.povodna_cena     != null) upd.povodna_cena     = row.povodna_cena;
         if (row.zlavnene_percento != null) upd.zlavnene_percento = row.zlavnene_percento;
@@ -250,11 +252,12 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
       const ZLAVA_PRAH = 40;
       const kanonKategorie = await _nacitajKanonicke();
       const today = new Date().toISOString().split('T')[0];
-      const defaultPlatna = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        .toISOString().split('T')[0];
+      const defaultPlatna = null;   // žiadny vymyslený dátum (pozri vyššie)
 
       const normalized = (await _doplnZnacky(await _filtrujBlocklist(rows))).map(r => ({
         ...r,
+        // len varianty vo veľkej zľave (varianty.js); null zmaže staré varianty v databáze
+        ...(Array.isArray(r.varianty) ? { varianty: lenZlavneneVarianty(r.varianty, { ...r, odkaz_url: r.odkaz_url || r.alza_url }) } : {}),
         odkaz_url: r.odkaz_url || r.alza_url,
         kategoria: _normalizujKategoriu(r.kategoria, kanonKategorie),
         platna_do: r.platna_do || defaultPlatna,
@@ -304,7 +307,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           status:            'new',
           ...(scrapnuteStlpecChyba ? {} : { naposledy_scrapnute: new Date().toISOString() }),
           // odtiene kozmetiky (rúže, make-upy…) — admin ich pri publikovaní prenesie do zlavy
-          ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
+          ...(Object.prototype.hasOwnProperty.call(r, 'varianty') ? { varianty: Array.isArray(r.varianty) && r.varianty.length ? r.varianty : null } : {}),
           // popis z e-shopu (typ produktu) — pre AI zaradenie a kontrolu; stĺpec pridáva migrácia 20261201
           ...(r.popis ? { popis: r.popis } : {}),
         }));
@@ -329,7 +332,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             const r = stagingRows[i];
             if (!kontrolovane.has(r.notino_url)) continue;
             stagingRows.splice(i, 1);
-            const upd = { platna_do: r.platna_do };
+            const upd = r.platna_do ? { platna_do: r.platna_do } : {};
             for (const k of ['nova_cena', 'povodna_cena', 'zlavnene_percento']) {
               if (r[k] != null) upd[k] = r[k];
             }
@@ -349,7 +352,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             const r = stagingRows[j];
             if (!r.alza_url || !kontrolovane.has(r.alza_url)) continue;
             stagingRows.splice(j, 1);
-            const upd = { platna_do: r.platna_do };
+            const upd = r.platna_do ? { platna_do: r.platna_do } : {};
             for (const k of ['nova_cena', 'povodna_cena', 'zlavnene_percento', 'kupon_kod', 'kupon_zlava_perc', 'cena_po_kupone']) {
               if (r[k] != null) upd[k] = r[k];
             }
@@ -438,7 +441,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             platna_do:         r.platna_do,
             je_aktivna:        true,
             eshop_akcia_id:    r.eshop_akcia_id  || null,
-            ...(Array.isArray(r.varianty) && r.varianty.length ? { varianty: r.varianty } : {}),
+            ...(Object.prototype.hasOwnProperty.call(r, 'varianty') ? { varianty: Array.isArray(r.varianty) && r.varianty.length ? r.varianty : null } : {}),
           });
         } else if (k.je_aktivny) {
           toDeactivate.push({ url: r.odkaz_url, id: k.id });

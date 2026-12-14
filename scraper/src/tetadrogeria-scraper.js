@@ -88,6 +88,23 @@ function _fetchRaw(url) {
   });
 }
 
+/** Detail produktu hlási, že tovar sa už nepredáva (červený text pod názvom). */
+export function jeMimoPonuky(html) {
+  return /Tovar\s+už\s+nie\s+je\s+v\s+ponuke/i.test(html);
+}
+
+/** Produkty mimo ponuky: z „Nové“ / „Čaká na publikovanie“ ich vyradí (zamietnuté so štítkom), web stiahne do archívu. */
+async function stiahniNedostupne(urls) {
+  const { createClient } = await import('@supabase/supabase-js');
+  const { updateSoStitkami } = await import('./review-auto.js');
+  const { updateZlavy } = await import('./archiv-dovod.js');
+  const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const { data } = await sb.from('scraper_produkty').select('id, status').in('odkaz_url', urls).in('status', ['new', 'approved']);
+  for (const r of data || []) await updateSoStitkami(sb, { status: 'rejected', stitky: ['nie je v ponuke'] }, r.id);
+  const { error } = await updateZlavy(sb, { je_aktivna: false, archiv_dovod: 'recheck' }, q => q.in('odkaz_url', urls).eq('je_aktivna', true));
+  console.log(`  Mimo ponuky: ${urls.length} (vyradené zo Skenera ${(data || []).length}${error ? ', WARN web: ' + error.message : ''})`);
+}
+
 async function fetchHtml(url) {
   for (let pokus = 0; pokus < 3; pokus++) {
     try {
@@ -313,10 +330,11 @@ async function main() {
     console.log(`Po filtrácii: ${filtrovane.length} produktov (z ${finalneProdukty.length} celkom)`);
 
     // Detail každého produktu, ktorý prešiel filtrom (typicky pár desiatok):
-    //  - dátum konca zľavy ("Cena platí do DD.MM.RRRR"); ak chýba → dnes + 7 dní
+    //  - dátum konca zľavy ("Cena platí do DD.MM.RRRR"); ak chýba → bez dátumu (docs/scrapery.md)
     //  - fotka, ak ju karta v zozname nemá
+    //  - „Tovar už nie je v ponuke“ → neukladá sa (zoznam zliav ho ešte ukazuje)
     const dnes = new Date().toISOString().slice(0, 10);
-    const plus7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const nedostupne = [];
     console.log(`  Načítavam detail ${filtrovane.length} produktov (platnosť zľavy, fotky)...`);
     const platne = [];
     for (const p of filtrovane) {
@@ -326,17 +344,23 @@ async function main() {
         p.obrazok_url = extrahujObrazokZDetailu(html);
         if (!p.obrazok_url) console.log(`    FOTKA CHÝBA: ${p.produkt}`);
       }
+      if (html && jeMimoPonuky(html)) {
+        console.log(`    PRESKOČENÉ (už nie je v ponuke): ${p.produkt}`);
+        nedostupne.push(p.url);
+        continue;
+      }
       if (datum && datum < dnes) {
         console.log(`    PRESKOČENÉ (zľava skončila ${datum}): ${p.produkt}`);
         continue;
       }
-      p.platna_do = datum || plus7;
-      p.platnost_zdroj = datum ? 'web' : 'odhad +7 dní';
+      p.platna_do = datum || null;
+      p.platnost_zdroj = datum ? 'web' : 'neuvedená';
       platne.push(p);
       await sleep(800);
     }
     filtrovane.length = 0;
     filtrovane.push(...platne);
+    if (nedostupne.length && !args.dryRun) await stiahniNedostupne(nedostupne);
 
     // === FAZA 4: Uloženie do Supabase ===
     console.log(`\nFáza 4 — ukladanie do DB...`);
