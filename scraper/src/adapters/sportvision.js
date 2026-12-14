@@ -147,7 +147,8 @@ export function specifikacia(html) {
     const bunky = [...riadok.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(b => _text(b[1]));
     if (bunky.length >= 2 && bunky[0]) s[bunky[0].toLowerCase()] = bunky[1];
   }
-  return { pohlavie: jednotnePohlavie(s['pohlavie']), ucel: s['účel'] || null, vek: s['vek'] || null };
+  const farba = s['farba'] ? s['farba'].charAt(0).toLowerCase() + s['farba'].slice(1) : null;
+  return { pohlavie: jednotnePohlavie(s['pohlavie']), ucel: s['účel'] || null, vek: s['vek'] || null, farba };
 }
 
 // Pohlavie z e-shopu -> jednotná hodnota Taliry („Deti - chlapci“, „Bábätká“… -> deti)

@@ -42,6 +42,29 @@ export function cenaNaWeb(sp) {
   return { cena, povodna, zlava: Math.round((1 - cena / povodna) * 100) };
 }
 
+/** Farba (A3 Sport, Sport Vision) zo Skenera na web; bez stĺpca farba (migrácia 20261214_farba) nerobí nič. */
+export async function prenesFarbu({ supabase, eshop, od, log = console.log }) {
+  let sp;
+  try {
+    sp = await nacitajVsetko(() => supabase.from('scraper_produkty').select('id, odkaz_url, farba')
+      .eq('eshop', eshop).eq('status', 'published').gte('naposledy_scrapnute', od).not('farba', 'is', null).order('id'));
+  } catch (e) { if (/farba/.test(e.message || '')) return 0; throw e; }
+  let n = 0;
+  for (let i = 0; i < sp.length; i += 40) {
+    const kus = sp.slice(i, i + 40);
+    const { data, error } = await supabase.from('zlavy').select('id, odkaz_url, farba').eq('eshop', eshop).in('odkaz_url', kus.map(r => r.odkaz_url));
+    if (error) { if (/farba/.test(error.message)) return n; throw error; }
+    for (const z of data || []) {
+      const f = kus.find(r => r.odkaz_url === z.odkaz_url)?.farba;
+      if (!f || f === z.farba) continue;
+      const { error: e2 } = await supabase.from('zlavy').update({ farba: f }).eq('id', z.id);
+      if (!e2) n++;
+    }
+  }
+  if (n) log(`farba na webe (${eshop}): doplnená pri ${n} zľavách`);
+  return n;
+}
+
 /**
  * Čistá funkcia: čo urobiť so zľavou na webe, keď scraper znova videl zverejnený produkt.
  * @returns {{ akcia: 'nic'|'obnov'|'vrat'|'stiahni', patch?: object }}
@@ -143,6 +166,7 @@ export async function spracujPoBehu({
     await krok('kontrola kvality', () => kontrolaKvality({ supabase, eshop, od }));
   }
   if (od) await krok('obnova webu', () => obnovWeb({ supabase, eshop, od, log }));
+  if (od) await krok('farba na web', () => prenesFarbu({ supabase, eshop, od, log }));
   if (kontrolovat && zaklad) await krok('publikuj-auto', () => publikujAuto({ supabase, eshop, vynechajIds: zaklad }));
 }
 
@@ -154,5 +178,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const od = new Date(arg('--od', new Date(Date.now() - 864e5).toISOString())).toISOString();
   const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (a.includes('--len-web') || a.includes('--dry-run')) await obnovWeb({ supabase, eshop, od, dryRun: a.includes('--dry-run') });
+  if (a.includes('--len-web')) await prenesFarbu({ supabase, eshop, od });
   else await spracujPoBehu({ supabase, eshop, od });
 }

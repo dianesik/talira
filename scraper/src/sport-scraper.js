@@ -139,7 +139,10 @@ async function spracuj(eshop) {
   console.log(`Vo výpise: ${najdene.size}, po vylúčených značkách: ${produkty.length}${celyVypis ? '' : ' (výpis NEÚPLNÝ)'}`);
 
   // ── 2. Čo už je v databáze ────────────────────────────────────────────────
-  const existujuce = await nacitajVsetko('scraper_produkty', 'id, odkaz_url, status, varianty, pohlavie',
+  // farba (migrácia 20261214_farba): bez stĺpca sa nečíta ani nezapisuje
+  const { error: errFarba } = await supabase.from('scraper_produkty').select('farba').limit(1);
+  const maFarbu = !errFarba;
+  const existujuce = await nacitajVsetko('scraper_produkty', 'id, odkaz_url, status, varianty, pohlavie' + (maFarbu ? ', farba' : ''),
     q => q.eq('eshop', eshop));
   const cislo = u => ((u || '').match(/\/(\d+)-[^/]*$/) || [])[1];
   const podlaCisla = new Map(existujuce.map(r => [cislo(r.odkaz_url), r]));
@@ -155,7 +158,7 @@ async function spracuj(eshop) {
     const e = podlaUrl.get(k.url);
     if (!e && LEN_AKTUALIZOVAT) return false;
     if (e && e.pohlavie === 'deti') return false;
-    return DETAILY_VSETKY || !e || !(Array.isArray(e.varianty) && e.varianty.length) || !e.pohlavie;
+    return DETAILY_VSETKY || !e || !(Array.isArray(e.varianty) && e.varianty.length) || !e.pohlavie || (maFarbu && !e.farba);
   });
   console.log(`Detail: ${naDetail.length} produktov (ostatné už údaje majú)`);
   let bezDetailu = 0;
@@ -201,6 +204,7 @@ async function spracuj(eshop) {
     if (k.kod) zmena.kod_vyrobcu = k.kod;
     if (k.varianty) zmena.varianty = k.varianty;
     if ('pohlavie' in k) Object.assign(zmena, { pohlavie: k.pohlavie, ucel: k.ucel, vek: k.vek });
+    if (maFarbu && k.farba) zmena.farba = k.farba;
 
     const e = podlaUrl.get(k.url);
     if (e) {

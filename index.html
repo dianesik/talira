@@ -505,6 +505,7 @@
         .detail-ine a { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--farba-hairline); color: inherit; text-decoration: none; }
         .detail-ine a:hover { background: var(--farba-plocha); }
         .detail-ine a span { flex: 1; }
+        .detail-farby a img { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; background: #fff; flex-shrink: 0; }
         .detail-ine a em { font-style: normal; color: var(--farba-textu-jemny); }
         .detail-info { background: var(--farba-plocha); border-radius: 12px; padding: 14px 16px; font-size: 0.9em; color: var(--farba-textu-jemny); display: flex; flex-direction: column; gap: 6px; }
         .detail-info b { color: var(--farba-textu); font-weight: 600; }
@@ -1111,7 +1112,7 @@ async function nacitaj() {
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
         .sort((a, b) => b.length - a.length);
-    zlavy = spojSkupiny(zl.map(z => ({ ...z, produkt: TaliraText.cistyNazov(z.produkt) })).map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), _druh: DRUHY.druh(_pod, z.produkt), pohlavie: DRUHY.pohlavie(_pod, z.produkt, z.pohlavie), ...rozdelNazov(z.produkt) }; }));
+    zlavy = spojSkupiny(spojFarby(zl.map(z => ({ ...z, produkt: TaliraText.cistyNazov(z.produkt) })).map(z => { const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria); return { ...z, _kat, _pod, _skup: KAT.skupina(_kat, _pod), _druh: DRUHY.druh(_pod, z.produkt), pohlavie: DRUHY.pohlavie(_pod, z.produkt, z.pohlavie), ...rozdelNazov(z.produkt) }; })));
     CENA_STROP = Math.max(50, Math.ceil(Math.max(0, ...zlavy.map(z => Number(z.nova_cena) || 0)) / 10) * 10);
     akcie = ak.map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) })).concat(aktivneCashbacky());
 
@@ -1416,8 +1417,30 @@ function spojSkupiny(zoznam) {
         return ine.length ? { ...s[0], _ine: ine } : s[0];
     });
 }
+// Farby toho istého modelu (A3 Sport, Sport Vision: každá farba má vlastný odkaz, cenu a veľkosti)
+// = jedna karta s najnižšou cenou; farby sú v z._farby (v detaile výber podľa fotky), veľkosti sa zjednotia pre filter.
+const ESHOPY_FARBY = new Set(['A3 Sport', 'Sport Vision']);
+function spojFarby(zoznam) {
+    const skup = new Map(), von = [];
+    for (const z of zoznam) {
+        if (!ESHOPY_FARBY.has(z.eshop)) { von.push(z); continue; }
+        const k = [z.eshop, String(z.produkt || '').toLowerCase().trim(), String(z.podkategoria || '').toLowerCase(), z.pohlavie || ''].join('|');
+        if (!skup.has(k)) { skup.set(k, []); von.push(skup.get(k)); }
+        skup.get(k).push(z);
+    }
+    return von.map(x => {
+        if (!Array.isArray(x)) return x;
+        if (x.length === 1) return x[0];
+        const s = x.slice().sort((a, b) => (Number(a.nova_cena) || 1e9) - (Number(b.nova_cena) || 1e9));
+        const velkosti = new Map();
+        s.forEach(o => (Array.isArray(o.varianty) ? o.varianty : []).forEach(v => { if (v && v.velikost && !velkosti.has(v.velikost)) velkosti.set(v.velikost, v); }));
+        return { ...s[0], varianty: velkosti.size ? [...velkosti.values()] : s[0].varianty,
+            _farby: s.map(o => ({ id: o.id, farba: o.farba || null, odkaz_url: o.odkaz_url, obrazok_url: o.obrazok_url, nova_cena: o.nova_cena, povodna_cena: o.povodna_cena, zlavnene_percento: o.zlavnene_percento })) };
+    });
+}
+const pocetFarieb = n => n + (n < 5 ? ' farby' : ' farieb');
 const eshopyZlavy = z => [z.eshop].concat((z._ine || []).map(o => o.eshop)).filter(Boolean);
-const najdiZlavu = id => zlavy.find(x => x.id === id) || zlavy.find(x => (x._ine || []).some(o => o.id === id));
+const najdiZlavu = id => zlavy.find(x => x.id === id) || zlavy.find(x => (x._ine || []).some(o => o.id === id) || (x._farby || []).some(o => o.id === id));
 
 function vykresliEshopChipy() {
     const pocty = {};
@@ -2137,7 +2160,7 @@ function karta(z, i = 0) {
             ${obr ? `<img src="${esc(obr)}" alt="${esc(z.produkt)}" loading="lazy" onerror="this.remove()">` : ''}
         </div>
         <div class="karta-info">
-            <div class="karta-eshop">${logo(z.eshop)}<span>${esc(z.eshop)}${z._ine ? ` <i class="karta-aj">+ ${z._ine.length === 1 ? esc(z._ine[0].eshop) : z._ine.length + ' e-shopy'}</i>` : ''}</span></div>
+            <div class="karta-eshop">${logo(z.eshop)}<span>${esc(z.eshop)}${z._ine ? ` <i class="karta-aj">+ ${z._ine.length === 1 ? esc(z._ine[0].eshop) : z._ine.length + ' e-shopy'}</i>` : ''}${z._farby ? ` <i class="karta-aj">· ${pocetFarieb(z._farby.length)}</i>` : ''}</span></div>
             ${z.znacka ? `<div class="karta-znacka">${esc(z.znacka)}</div>` : ''}
             <div class="karta-nazov">${esc(z.nazov)}</div>
             ${z.kupon_kod ? `<div class="karta-kupon">+ kód ${esc(z.kupon_kod)}</div>` : ''}
@@ -2327,6 +2350,7 @@ function otvorDetail(id) {
             ${z.kupon_kod ? '' : akciePre(z).map(a => `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${a.id})"><span><b>Akcia e-shopu: ${esc(a.zlava_text)}</b><br>${esc(a.nazov_akcie)}${a.platna_do ? `, platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : ''}.</span><span class="ako-na-to">Ako na to →</span></button>`).join('')}
             ${(cb => cb ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${cb.id})"><span><b>Cashback od výrobcu: ${esc(cb.hodnota.toLowerCase())} späť</b><br>${esc(cb.eshop)} vráti časť ceny, nákup do ${new Date(cb.do).toLocaleDateString('sk-SK')}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(cashbackPre(z))}
             ${z._ine ? `<div class="detail-ine"><span class="detail-ine-nadpis">Ten istý produkt aj v iných e-shopoch</span>${z._ine.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${logo(o.eshop)}<span>${esc(o.eshop)}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
+            ${z._farby ? `<div class="detail-ine detail-farby"><span class="detail-ine-nadpis">${pocetFarieb(z._farby.length)} – vyber si</span>${z._farby.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${o.obrazok_url ? `<img src="${esc(o.obrazok_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span>${o.farba ? esc(velke(o.farba)) : (o.id === z.id ? 'Na obrázku hore' : 'Iná farba')}${o.zlavnene_percento ? ` <small>−${esc(o.zlavnene_percento)} %</small>` : ''}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
             ${maStavy(z) ? `<div class="detail-ine"><span class="detail-ine-nadpis">Bazárové kusy – vyber si stav</span>${z.varianty.map(v => `<a href="${esc(v.url || z.odkaz_url || '#')}" target="_blank" rel="noopener"><span>${esc(v.nazov)}${v.poznamka ? `<br><small>${esc(v.poznamka)}</small>` : ''}</span><b>${cena(v.nova)}</b><em>→</em></a>`).join('')}</div>` : ''}
             <div class="detail-info">
                 ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
