@@ -22,7 +22,8 @@ function parseArgs(argv) {
     limit: Infinity,
     dryRun: false,
     dump: false,
-    odkryt: false
+    odkryt: false,
+    urls: []           // --url <adresa> (aj viackrát): prejdú sa len tieto stránky
   };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--coupons' && argv[i + 1]) a.coupons = argv[++i].split(',').map(s => s.trim().toUpperCase());
@@ -31,6 +32,7 @@ function parseArgs(argv) {
     if (argv[i] === '--dump') a.dump = true;
     if (argv[i] === '--dry-run') a.dryRun = true;
     if (argv[i] === '--alzadni-odkryt') a.odkryt = true;
+    if (argv[i] === '--url' && argv[i + 1]) a.urls.push(argv[++i]);
   }
   return a;
 }
@@ -193,9 +195,15 @@ async function main() {
     const akciaDb = args.dryRun ? null : createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
     if (akciaDb) akcia = await zaistiAkciu({ supabase: akciaDb, termin, odkazUrl: CONFIG.alzaDniUrl, kupon: args.coupons[0] });
 
-    let kategorie = [...CONFIG.categories];
+    // S --url sa namiesto configu a objavovania berú len zadané stránky; názov je prvá časť cesty ("/beauty/..." -> "Beauty").
+    let kategorie = args.urls.length
+      ? args.urls.map(url => {
+          const cast = new URL(url).pathname.split('/')[1] || 'Alza Dni';
+          return { nazov: cast.charAt(0).toUpperCase() + cast.slice(1).replace(/-/g, ' '), url };
+        })
+      : [...CONFIG.categories];
 
-    if (args.odkryt) {
+    if (args.odkryt && !args.urls.length) {
       const objavene = await odkryAlzaDniKategorie(fetcher, CONFIG.alzaDniUrl);
       if (objavene.length > 0) {
         // Zluc so statickyma kategorami, bez duplikatov podla URL. Vyluc neziaduce kategorie.
