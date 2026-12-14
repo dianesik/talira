@@ -18,7 +18,7 @@ import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 import { jeVyluceny } from './filters.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
-import { HLAVNE } from './taxonomia.js';
+import { HLAVNE, ZNAME_PODKATEGORIE } from './taxonomia.js';
 
 // Minimálna zľava (%) pre schválenie — univerzálne pre všetky e-shopy.
 export const MIN_ZLAVA_PERC = 40;
@@ -118,7 +118,7 @@ async function nacitajNove(supabase, eshop) {
   let vsetky = [];
   for (let od = 0; ; od += DAVKA) {
     let q = supabase.from('scraper_produkty')
-      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url, status, zlavnene_percento')
+      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url, status, zlavnene_percento, potrebuje_kategoriu')
       .eq('status', 'new')
       .order('id', { ascending: true })
       .range(od, od + DAVKA - 1);
@@ -137,6 +137,8 @@ export const STITKY_DOVODOV = {
   zlava_pod_minimum: 'zľava pod 40 %',
   zlava_nad_maximum: 'podozrivo veľká zľava',
   chyba_kategoria: 'chýba kategória',
+  chyba_podkategoria: 'chýba podkategória',
+  kategoria_navrh: 'kategória na potvrdenie',
   neplatna_kategoria: 'neznáma kategória',
   'neznáme_pohlavie': 'chýba pohlavie',
 };
@@ -157,7 +159,7 @@ export async function updateSoStitkami(supabase, patch, id) {
  *
  * @returns {{ akcia: 'approve'|'reject'|'skip', patch: object, dovod: string }}
  */
-function skontrolujProdukt(r, blocklist = new Map()) {
+export function skontrolujProdukt(r, blocklist = new Map()) {
   const patch = {};
 
   // 1. Základné vylúčenia (zvieratá, audioknihy, predpony…)
@@ -190,6 +192,11 @@ function skontrolujProdukt(r, blocklist = new Map()) {
     return { akcia: 'skip', patch: {}, dovod: 'neplatna_kategoria' };
   }
 
+  // 3b. Návrh od AI, ktorý ešte nikto nepotvrdil → ručne (admin ukazuje „Návrh: …“)
+  if (r.potrebuje_kategoriu === true) {
+    return { akcia: 'skip', patch: {}, dovod: 'kategoria_navrh' };
+  }
+
   // 4. Pre parfémy doplníme typ_parfumu (ak chýba)
   if (jeParfum(r) && !jeKozmetika(r.produkt) && !r.typ_parfumu) {
     const typ = detectTypParfumu(r.produkt);
@@ -207,7 +214,14 @@ function skontrolujProdukt(r, blocklist = new Map()) {
     }
   }
 
-  // 6. Schváli
+  // 6. Podkategória musí byť z taxonómie (bez nej produkt nenájdeš vo filtri na webe; 2026-12-14 Britax len „Deti“)
+  const pod = (patch.podkategoria || r.podkategoria || '').toLowerCase();
+  const zname = ZNAME_PODKATEGORIE[r.kategoria.toLowerCase()];
+  if (!pod || (zname && !zname.includes(pod))) {
+    return { akcia: 'skip', patch, dovod: 'chyba_podkategoria' };
+  }
+
+  // 7. Schváli
   return { akcia: 'approve', patch, dovod: 'ok' };
 }
 

@@ -160,8 +160,8 @@ async function main() {
     .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento)
     .slice(0, args.limit === Infinity ? undefined : args.limit);
 
-  const plus7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-  for (const p of filtrovane) { p.platnost_zdroj = p.platna_do ? 'akcia' : 'odhad +7 dní'; p.platna_do ||= plus7; }
+  // platnosť len z akcie e-shopu, inak bez dátumu (docs/scrapery.md)
+  for (const p of filtrovane) { p.platnost_zdroj = p.platna_do ? 'akcia' : 'neuvedená'; p.platna_do ||= null; }
 
   console.log(`  Spracovaných ${spracovane.length}, po filtri ${filtrovane.length}` +
     ` (z toho s akciou ${filtrovane.filter(p => p.akcia_typ).length}, vypredané vynechané: ${nedostupne.length})`);

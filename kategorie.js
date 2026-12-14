@@ -92,7 +92,7 @@
         'telo': ['peelingy', 'telové mlieka a krémy'],
         'hygiena': ['dámska hygiena', 'deodoranty', 'mydlá a sprchovanie', 'zubná starostlivosť', 'holenie a zastrihávače'],
         'zdravie': ['doplnky stravy', 'lieky a zdravotnícke potreby', 'masáže a relaxácia'],
-        'deti': ['hračky', 'prebaľovanie', 'spánok a polohovanie'],
+        'deti': ['hračky', 'prebaľovanie', 'spánok a polohovanie', 'kočíky a autosedačky'],
         'móda': ['hodinky', 'okuliare', 'peňaženky', 'šperky', 'tašky a kufre'],
         'šport': ['fitness a posilňovanie'],
         'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'náradie a dielňa', 'papiernictvo', 'veľké spotrebiče', 'chladničky a mrazničky', 'práčky a sušičky', 'umývačky riadu', 'rúry a varné dosky', 'odsávače pár', 'klimatizácie', 'kávovary', 'mixéry a roboty', 'grily a toastery', 'mikrovlnné rúry', 'ostatné kuchynské spotrebiče', 'osobné váhy', 'žehlenie', 'ventilátory a ohrievače', 'čistenie vzduchu', 'ostatné domáce spotrebiče', 'vysávače', 'smart home a svietidlá', 'pracie prostriedky', 'čistiace prostriedky', 'umývanie riadu', 'vône a osviežovače', 'záhradná technika'],

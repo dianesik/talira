@@ -57,7 +57,7 @@ export const JOBY = {
     kroky: [{ args: ['src/sport-scraper.js', '--eshop', 'A3 Sport'], nula: /"vo_vypise":0/, testArgs: ['--max-stran', '2'] }],
   },
   pilulka: {
-    nazov: 'Pilulka',
+    nazov: 'Pilulka', eshop: 'Pilulka',   // eshop = po behu archivuje zľavy, ktoré scraper už nevidel
     kroky: [{ args: ['src/pilulka-scraper.js', '--min-zlava', '40'], nula: /Spracovaných 0,/, testArgs: ['--max-strani', '2', '--limit', '5'] }],
   },
   recheck: {

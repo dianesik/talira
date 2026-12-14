@@ -10,7 +10,7 @@ Platí pre **všetky** scrapery Talira, aj pre každý nový. Rozhodla Diana 13.
    - produkt, ktorý už v Skeneri je → **len obnoví** ceny, platnosť, veľkosti a `naposledy_scrapnute`. Stav nemení: už skontrolovaný produkt nikdy nevracia do „Nové".
    - vždy zapíše `naposledy_scrapnute` (podľa neho admin triedi a `archivuj-stare.js` archivuje).
 3. Na webe (`zlavy`) nič nepublikuje ani nemaže sám.
-4. **Platnosť (`platna_do`) len keď ju e-shop uvádza** (Alza dni, „Cena platí do“ na Tete). Žiadny vymyslený dátum „dnes + 30 dní“: zľavy, ktoré scraper prestane vidieť, archivuje `archivuj-stare.js` a `deaktivuj-nevidene.js`.
+4. **Platnosť (`platna_do`) len keď ju e-shop uvádza** (Alza dni, „Cena platí do“ na Tete). Žiadny vymyslený dátum „dnes + 30 dní“: zľavy, ktoré scraper prestane vidieť, archivuje `archivuj-stare.js` a `deaktivuj-nevidene.js`. Výnimka: A3 Sport a NAY bazár majú krátku poistku 3 dni (tovar sa rýchlo vypredáva, ďalší beh ju predĺži).
 5. **Varianty len vo veľkej zľave.** Odtiene a veľkosti za plnú cenu sa k produktu neukladajú (`varianty.js` → `lenZlavneneVarianty`, robí to `store.js`). Hlavná cena produktu = najlacnejší zľavnený variant.
 6. **Vypredané alebo stiahnuté z ponuky sa neukladá.** Ak detail hlási „nie je v ponuke“, „vypredané“ a pod., produkt sa preskočí; ak už je v Skeneri, ide do Zamietnutých so štítkom *nie je v ponuke* a zo stránky do archívu.
 
@@ -27,7 +27,7 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 |---|---|---|
 | 1. zlúčenie variantov | `zluc-staging.js` | odtiene a veľkosti → jedna karta |
 | 2. zaradenie do kategórie | `kategorizuj-staging.js` | AI + pevné pravidlá, len nezaradené |
-| 3. automatické schválenie | `review-auto.js` | Nové → **Čaká na publikovanie**, inak ostane Nové so **štítkom** |
+| 3. automatické schválenie | `review-auto.js` | Nové → **Čaká na publikovanie** len s potvrdenou kategóriou aj podkategóriou z taxonómie a zľavou 40–90 %; inak ostane Nové so **štítkom** |
 | 4. pohlavie parfémov | `ai-review.js` | |
 | 5. kontrola kvality | `kontrola-kvality.js` | sporné späť do Nové so štítkom |
 | 6. obnova webu | `po-behu.js` → `obnovWeb` | zverejneným produktom, ktoré scraper videl, obnoví cenu na webe; platnú zľavu vráti z archívu (okrem ručne archivovaných) |

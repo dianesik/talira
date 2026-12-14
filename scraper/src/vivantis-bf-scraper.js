@@ -56,7 +56,7 @@ function parseArgs(argv) {
 
 // Zistí kategóriu z URL produktu
 function kategoriazUrl(url) {
-  if (/\/parfumy\//.test(url)) return 'Parfum';
+  if (/\/parfumy\//.test(url)) return 'Parfémy';
   if (/\/bytove-vone|\/svieck/.test(url)) return 'Bytové vône';
   if (/\/kozmetika\/dekorativna/.test(url)) return 'Dekoratívna kozmetika';
   if (/\/kozmetika\//.test(url)) return 'Kozmetika';
@@ -539,7 +539,7 @@ async function main() {
 
   // Auto-registrácia nových značiek do DB (je_nova=true, čaká na schválenie v admin)
   if (store) {
-    const parfumBrands = [...new Set(vsetkyVarianty.filter(v => v.kategoria === 'Parfum').map(v => v.brand).filter(Boolean))];
+    const parfumBrands = [...new Set(vsetkyVarianty.filter(v => v.kategoria === 'Parfémy').map(v => v.brand).filter(Boolean))];
     const kozBrands    = [...new Set(vsetkyVarianty.filter(v => v.kategoria && v.kategoria.toLowerCase().includes('kozmetika')).map(v => v.brand).filter(Boolean))];
     if (parfumBrands.length > 0) {
       const nove = await store.autoRegistrujZnacky(parfumBrands, 'parfum');
