@@ -10,7 +10,7 @@ export const SUBORY = [
   'kategorie.js', 'druhy.js', 'pas.js', 'posuv.js', 'uvod.js', 'ucet.js', 'ceny.js',
   'robots.txt', 'sitemap.xml', '_headers', '_redirects',
   'tip-tastetown-bg.png', 'tip-tastetown-pin.png', 'tip-munch.png', 'tip-vinted.webp', 'tip-magenta.webp', 'tip-tipli.png',
-  'o-mne.jpg',
+  'o-mne.jpg', '404.html', 'favicon.svg', 'apple-touch-icon.png', 'og-obrazok.png',
 ];
 
 const koren = resolve(dirname(fileURLToPath(import.meta.url)), '..');

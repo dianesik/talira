@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://talira.sk/</loc></url>
-  <url><loc>https://talira.sk/archiv.html</loc></url>
-  <url><loc>https://talira.sk/overene-eshopy.html</loc></url>
-  <url><loc>https://talira.sk/o-mne.html</loc></url>
-  <url><loc>https://talira.sk/podmienky.html</loc></url>
-  <url><loc>https://talira.sk/ochrana-udajov.html</loc></url>
+  <url><loc>https://talira.sk/prihlasenie</loc></url>
+  <url><loc>https://talira.sk/o-mne</loc></url>
+  <url><loc>https://talira.sk/podmienky</loc></url>
+  <url><loc>https://talira.sk/ochrana-udajov</loc></url>
 </urlset>
