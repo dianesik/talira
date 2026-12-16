@@ -4,7 +4,7 @@ Aktualizované 16. 12. 2026. Staršia verzia (do 22. 11.) opisovala vetvu `talir
 
 ## Čo je Talira
 
-Slovenský agregátor zliav **od 40 %** zo slovenských e-shopov (šport, technika, domácnosť, kozmetika, parfémy, móda). Web je v uzavretej bete, obsah vidia prihlásení. Prevádzkovateľka: Diana Obcovičová – Talira (údaje na `podmienky.html`).
+Slovenský agregátor zliav **od 40 %** zo slovenských e-shopov (šport, technika, domácnosť, kozmetika, parfémy, móda). Web je v uzavretej bete, obsah vidia prihlásení. Prevádzkovateľka: Diana Obcovičová – Talira (údaje na `web/podmienky.html`).
 
 ## Kde čo je
 
@@ -14,8 +14,11 @@ Slovenský agregátor zliav **od 40 %** zo slovenských e-shopov (šport, techni
 | Pravidlá scraperov (40 %, Skener, po behu) | [`docs/scrapery.md`](docs/scrapery.md) |
 | Nový scraper | [`scraper/NOVY_SCRAPER.md`](scraper/NOVY_SCRAPER.md) |
 | Ručný zber pri blokovaní | [`docs/pasivny-dom-zberac.md`](docs/pasivny-dom-zberac.md) |
-| Web (vanilla HTML/JS) | `index.html` (zľavy), `prihlasenie.html` (vstup), `admin.html` (Skener + nastavenia), `ucet.html`, `wishlist.html`, `archiv.html` |
-| Build pre Netlify | `scripts/build-web.mjs` → `dist/` (na web ide len vymenované) |
+| Web (vanilla HTML/JS) | `web/`: `index.html` (zľavy), `prihlasenie.html` (vstup), `admin.html` (Skener + nastavenia), `ucet.html`, `wishlist.html`, `archiv.html` |
+| Build pre Netlify | `scripts/build-web.mjs`: `web/` → `dist/` (na web ide len vymenované). Náhľad: `node scripts/server.mjs` |
+| Scrapery | `scraper/src/` (beh a spoločné moduly), `src/adapters/`, `src/nastroje/` (ručné nástroje), `src/jednorazove/` (staré opravy, už sa nespúšťajú) |
+| Testy (všetky) | `scraper/test/`, spustenie `npm test` v `scraper/` |
+| Staré dokumenty | `docs/historia/` (audity, RUNBOOK, plán zabezpečenia; len pre kontext) |
 | Serverové funkcie | `netlify/functions/` (AI nákupný zoznam cez Gemini, návštevnosť GoatCounter, `strazca` = každú hodinu e-mail, keď nočná úloha neodštartovala) |
 | DB migrácie | `supabase/migrations/` (spúšťajú sa ručne v Supabase → SQL Editor) |
 

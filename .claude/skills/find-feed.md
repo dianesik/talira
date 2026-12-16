@@ -13,14 +13,14 @@ ako HTML scraping cez Playwright.
 
 ```bash
 cd scraper
-node src/discover-feed.js <domena>
+node src/nastroje/discover-feed.js <domena>
 ```
 
 Príklady:
 ```bash
-node src/discover-feed.js alza.sk
-node src/discover-feed.js dm-drogerie.sk
-node src/discover-feed.js parfemy.sk
+node src/nastroje/discover-feed.js alza.sk
+node src/nastroje/discover-feed.js dm-drogerie.sk
+node src/nastroje/discover-feed.js parfemy.sk
 ```
 
 Skript vyskúša bežné feed URL-ky, robots.txt aj HeurekaBot User-Agent.

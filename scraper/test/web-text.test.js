@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { cistyNazovProduktu } from '../src/odtiene.js';
 
 const okno = {};
-vm.runInNewContext(readFileSync(new URL('../../ceny.js', import.meta.url), 'utf8'), {
+vm.runInNewContext(readFileSync(new URL('../../web/ceny.js', import.meta.url), 'utf8'), {
   window: okno,
   document: { createElement: () => ({}), head: { appendChild() {} } },
 });

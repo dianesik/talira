@@ -14,6 +14,6 @@ npm run review:auto-dry
 
 Scraper e-shopu: `npm run <eshop>:dry` (notino, tetadrogeria, vivantis, pilulka, sport, nay-bazar), Alza `npm run scrape:dry`.
 
-Web: `node scripts/build-web.mjs` (z koreňa) skontroluje, že všetky odkazované súbory sú v `dist/`.
+Web: `node scripts/build-web.mjs` (z koreňa) poskladá `web/` do `dist/` a skontroluje, že všetky odkazované súbory sú tam. Náhľad: `node scripts/server.mjs` → http://127.0.0.1:5500/
 
 UTF-8: PowerShell `Get-Content -Encoding utf8`, radšej Node na úpravy súborov s diakritikou.

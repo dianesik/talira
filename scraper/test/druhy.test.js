@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { ZNAME_PODKATEGORIE } from '../src/taxonomia.js';
 
 const okno = {};
-vm.runInNewContext(readFileSync(new URL('../../druhy.js', import.meta.url), 'utf8'), { window: okno });
+vm.runInNewContext(readFileSync(new URL('../../web/druhy.js', import.meta.url), 'utf8'), { window: okno });
 const { DRUHY, druh, druhyPre, pohlavie } = okno.TaliraDruhy;
 
 test('každá podkategória s druhmi existuje v taxonómii', () => {

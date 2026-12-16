@@ -3,16 +3,9 @@
   "configurations": [
     {
       "name": "talira-web",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5500", "--bind", "127.0.0.1"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/server.mjs", "5500"],
       "port": 5500
-    },
-    {
-      "name": "talira-web-2",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5502", "--bind", "127.0.0.1"],
-      "port": 5502,
-      "autoPort": false
     }
   ]
 }

@@ -8,7 +8,7 @@
 //   - inak (hadaj: true) sa za značku vezme prvé slovo, ak naozaj vyzerá ako značka.
 // Zdvojenú značku zo e-shopu („JORDAN JORDAN Flight“, „THE NORTH FACE THE NORTH FACE …“) odstráni.
 //
-// Spätné doplnenie pre už uložené produkty: node src/doplnenie-znaciek.js  (bez --apply len vypíše)
+// Spätné doplnenie pre už uložené produkty: node src/jednorazove/doplnenie-znaciek.js  (bez --apply len vypíše)
 
 import { POVOLENE_ZNACKY_PARFUMY } from './filters.js';
 

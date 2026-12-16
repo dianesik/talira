@@ -1,4 +1,4 @@
-// Poskladá do dist/ LEN verejné súbory webu (Netlify: publish = "dist").
+// Poskladá do dist/ LEN verejné súbory webu z priečinka web/ (Netlify: publish = "dist").
 // Nová stránka alebo obrázok → doplniť sem. Chýbajúci odkazovaný súbor build zastaví.
 import { rmSync, mkdirSync, copyFileSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -14,11 +14,12 @@ export const SUBORY = [
 ];
 
 const koren = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const zdroj = join(koren, 'web');
 const dist = join(koren, 'dist');
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
-for (const s of SUBORY) copyFileSync(join(koren, s), join(dist, s));
+for (const s of SUBORY) copyFileSync(join(zdroj, s), join(dist, s));
 
 // Kontrola: každý lokálny odkaz v HTML musí byť v dist/
 const chyby = [];

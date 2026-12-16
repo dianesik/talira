@@ -34,7 +34,7 @@ const riadok = (id, produkt, extra = {}) => ({ id, eshop: 'Teta Drogéria', prod
 test('taxonomia.js je zhodná s kategorie.js', () => {
   const okno = {};
   // kategorie.js je skript pre prehliadač: zoznamy sa nastavia hneď, zvyšok (DOM) tu nepotrebujeme
-  try { vm.runInNewContext(readFileSync(new URL('../../kategorie.js', import.meta.url), 'utf8'), { window: okno }); } catch { /* DOM časť */ }
+  try { vm.runInNewContext(readFileSync(new URL('../../web/kategorie.js', import.meta.url), 'utf8'), { window: okno }); } catch { /* DOM časť */ }
   assert.equal(JSON.stringify(okno.TaliraKategorie.HLAVNE), JSON.stringify(HLAVNE));
   assert.equal(JSON.stringify(okno.TaliraKategorie.ZNAME_PODKATEGORIE), JSON.stringify(ZNAME_PODKATEGORIE));
 });

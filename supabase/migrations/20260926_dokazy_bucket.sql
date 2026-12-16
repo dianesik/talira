@@ -5,7 +5,7 @@
 -- objednavky/faktury priamo z pocitaca. Bez tohto bucketu upload vracia
 -- chybu a admin.html prepadne na Data URL fallback.
 --
--- Navod na spustenie (vid RUNBOOK.md):
+-- Navod na spustenie (vid docs/historia/RUNBOOK.md):
 --   1. ZALOHUJ DATA (RUNBOOK cast A)
 --   2. Tento skript spusti v Supabase SQL editore
 --   3. Over bucket:  select * from storage.buckets where id = 'dokazy';
