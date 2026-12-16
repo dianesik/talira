@@ -7,7 +7,7 @@
 - `nova_cena`, `povodna_cena`, `zlavnene_percento`
 - `obrazok_url`, `odkaz_url` (UNIQUE — de-facto produkt identifikátor)
 - `kupon_kod`, `eshop_akcia_id`
-- `status`: `'new'` → `'approved'` → `'published'` | `'rejected'`
+- `status`: `new` (Nové, `stitky` = dôvody) → `approved` (Čaká na publikovanie) → `published` | `rejected`
 - `platna_do`
 
 ### `zlavy` — publikované zľavy (hlavná web tabuľka)
@@ -15,7 +15,7 @@
 - `produkt`, `nova_cena`, `povodna_cena`, `zlavnene_percento`
 - `obrazok_url`, `odkaz_url`, `platna_do`, `je_aktivna`
 - `eshop_akcia_id` FK → `eshop_akcie`
-- `cena_historia` JSONB (existuje, zatiaľ nevyužité)
+- `cena_historia` JSONB (nevyužité; história je v tabuľke `ceny_historia`)
 - `varianty`, `skupina_id`, `modelovy_rad`, `akcia_id`
 - `produkt_id` UUID FK → `produkty_katalog` (nová kolumna z migrácie)
 
@@ -47,3 +47,9 @@
 - RLS: `is_admin()` funkcia (nie role `authenticated`) — pozri `mem:conventions`
 - DDL len cez Supabase Studio
 - `scraper_produkty.odkaz_url` je UNIQUE key
+
+### Ďalšie (od 12/2026)
+- `ceny_historia` — každá zmena ceny (zapisuje DB trigger): `eshop, odkaz_url, cena, cena_bez_kodu, povodna_cena, kupon_kod, zdroj, zaznamene_at`
+- `zlavy.archiv_dovod` (`rucne|recheck|nevidene|stare|cena`), `zlavy.farba`, `zlavy.eshop_akcie_ids`
+- `nocny_plan` (uloha, zapnute, dni 1–7, cas, spustit_teraz), `nocny_behy` (história), `nastavenia.planovac_ping`
+- účty: `profiles`, `wishlist`, `shopping_list`, `user_brands`, `user_categories`, `spatna_vazba`, `ai_limit`

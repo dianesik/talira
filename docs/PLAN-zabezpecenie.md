@@ -1,5 +1,7 @@
 # PLÁN — Zabezpečenie projektu „Talira"
 
+> **Historický dokument (september 2026).** Plán je zrealizovaný (beta checklist A0–A9). Hosting je Netlify, nie Cloudflare.
+
 ## 1. Ciele a ne-ciele
 
 **Ciele (aktuálna fáza):**

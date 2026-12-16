@@ -1,5 +1,7 @@
 # Zásady ochrany osobných údajov – Talira.sk
 
+> **Koncept, nie živé znenie.** Platí verzia na webe (`podmienky.html`, `ochrana-udajov.html`, verzia 1.2). Tento koncept je podklad pre platenú verziu (predplatné, odstúpenie) a obsahuje neplatné údaje (Cloudflare, Anthropic).
+
 **Verzia:** 1.0
 **Dátum vydania:** 24. 11. 2026
 **Účinné od:** [DÁTUM SPUSTENIA REGISTRÁCIÍ]

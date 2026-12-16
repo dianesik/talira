@@ -5,6 +5,9 @@ Postup pri pridávaní nového e-shopu. Skrátená verzia je aj v admin paneli
 
 V príkladoch je e-shop `Drogeria XY` (súbor `drogeriaxy-scraper.js`).
 
+> **Najprv prečítaj [`docs/scrapery.md`](../docs/scrapery.md).** Jeho pravidlá (prah 40 %, `platna_do` len z e-shopu,
+> varianty len vo veľkej zľave, spoločný postup po behu, kontrolný zoznam) majú prednosť pred týmto návodom.
+
 ## 1. Scraper — `scraper/src/[eshop]-scraper.js`
 
 Vychádzaj z existujúceho scrapera:
@@ -20,8 +23,9 @@ Povinné:
 - prepínač **`--dry-run`**: nič nezapisuje do DB (`const store = args.dryRun ? null : createStore();`)
 - pri ostrom behu bez `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` skonči s chybou
 - každý riadok má pole **`eshop`** s presným názvom (`'Drogeria XY'`), rovnakým všade (DB, admin, logá)
-- ukladaj cez `store.upsertDoKatalogu(rows)` (alebo `upsertProdukty`). Store po behu sám spustí
-  zlúčenie variantov a kategorizačnú pipeline (bod 6)
+- ukladaj cez `createStore()` zo `store.js`. Store po behu sám spustí spoločný postup
+  `po-behu.js` (bod 6); kto ukladá inak, na konci zavolá `spracujPoBehu`
+- `platna_do` len keď ju e-shop uvádza, inak `null` (žiadne „dnes + 30 dní“)
 - filtre zo `filters.js`: `jeVyluceny({ produkt, kategoria, znacka })` (zvieratá, audioknihy…)
 
 ## 2. npm skripty — `scraper/package.json`
@@ -72,14 +76,17 @@ npm run drogeriaxy:dry
 Skontroluj počty produktov, ceny, % zľavy, URL obrázkov a riadok `Vylúčené značky (...)`.
 Potom spusti testy: `npm test`.
 
-## 6. Kategorizačná pipeline
+## 6. Spoločný postup po behu
 
-Po ostrom behu `store.js` automaticky spustí (pre daný `eshop`):
+Po ostrom behu sa spustí `po-behu.js` (zlúčenie variantov, kategorizácia, auto-schválenie so štítkami,
+pohlavie parfémov, kontrola kvality, obnova webu). Podrobne v `docs/scrapery.md`.
 
-1. `zlucStaging` — zlúčenie veľkostí / vôní / odtieňov
-2. `kategorizujStaging` — návrh kategórie a podkategórie
-3. `reviewAuto` — schváli / zamietne podľa pravidiel (vrátane blocklistu značiek)
-4. `aiReview` — Gemini doplní pohlavie parfumov, potom znova `reviewAuto`
+## 7. Nočný beh a recheck
+
+- pridaj úlohu do `JOBY` v `src/nocny-beh.js` (`eshop` + `nula` = regex pre „nič nenašiel“); v admine sa objaví vypnutá,
+  deň a čas nastavíš v Nastavenia → Nočný beh
+- doplň kontrolu e-shopu do `KONTROLORI` v `src/recheck.js`, inak zľavy z webu nikto nestiahne
+- skúška: `node src/nocny-beh.js drogeriaxy --test`
 
 Ručne: `npm run review:auto -- --eshop "Drogeria XY"`, `npm run ai-review`.
 V admin paneli → Skener skontroluj nové / nezaradené kategórie a podkategórie.

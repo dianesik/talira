@@ -1,5 +1,7 @@
 # Bod 14 – neutrálny rod (vykanie/plurál): zoznam zmenených textov
 
+> **Historický dokument (bod 14, november 2026).** Web sa neskôr vrátil k tykaniu (beta checklist D1). Vykanie ostalo len v právnych textoch.
+
 Všetky texty prepísané z tykania a ženského rodu do neutrálnej podoby (vykanie/plurál).
 Súbory: `prihlasenie.html`, `index.html`, `wishlist.html`, `archiv.html`, `podmienky.html`, `ochrana-udajov.html`.
 

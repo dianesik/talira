@@ -1,5 +1,7 @@
 # RUNBOOK — Nasadenie zabezpečenia
 
+> **Historický dokument (september 2026).** Zabezpečenie je nasadené. Hosting je Netlify (`netlify.toml`), nie Cloudflare Pages.
+
 Tento postup spúšťa **správca projektu (vy)** v Supabase dashboarde a na hostingu.
 Kód a SQL sú už pripravené v repozitári. Postup je rozdelený na kroky A–H.
 **Nepreskakuj zálohu (A).**

@@ -84,7 +84,10 @@
     "sync": "node src/sync-skener-do-zliav.js",
     "sync:dry": "node src/sync-skener-do-zliav.js --dry-run",
     "sync:sportvision": "node src/sync-skener-do-zliav.js --eshop \"Sport Vision\"",
-    "sync:sportvision-dry": "node src/sync-skener-do-zliav.js --eshop \"Sport Vision\" --dry-run"
+    "sync:sportvision-dry": "node src/sync-skener-do-zliav.js --eshop \"Sport Vision\" --dry-run",
+    "zaloha": "node src/zaloha.js",
+    "zaloha:dry": "node src/zaloha.js --dry-run",
+    "noc:zaloha": "node src/nocny-beh.js zaloha"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.7.0",

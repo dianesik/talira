@@ -1,5 +1,7 @@
 # Talira – pripravenosť na betu (5. 12. 2026)
 
+> **Historický dokument.** Body sú prenesené do `docs/beta-checklist.md` (sekcia H), tam sa sleduje ich stav.
+
 Doplnok k `beta-checklist.md` (audit z 2. 12.). Kód ani databáza sa nemenili, z databázy sa iba čítalo.
 
 **Verdikt:** web vyzerá a drží sa dobre, ale cudzím ľuďom by som ho ešte neposlala. Najväčšie riziko je dôvera: neplatné zľavy. Najprv body 1–6, potom prvá malá vlna 5–10 ľudí.

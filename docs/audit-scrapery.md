@@ -1,5 +1,7 @@
 # Audit scraperov — 2026-11-29 (vetva `scrapery-audit`)
 
+> **Historický dokument (29. 11. 2026).** Väčšina bodov je vyriešená; aktuálny stav je v `docs/beta-checklist.md` a pravidlá v `docs/scrapery.md`.
+
 Rozsah: len `scraper/` (bez frontendu a bez zmeny DB schémy). Testy boli `--dry-run` na malých vzorkách, stav DB sa len čítal.
 
 ## Tabuľka

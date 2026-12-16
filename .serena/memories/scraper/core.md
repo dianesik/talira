@@ -1,32 +1,22 @@
 # Scraper — Core
 
-Všetky scripty sú ES modules, bežia z `scraper/` adresára. Pozri `mem:suggested_commands` pre príkazy.
+Pravidlá výstupu (záväzné pre každý scraper): `docs/scrapery.md`. Príkazy: `mem:suggested_commands`.
 
 ## Kľúčové súbory
 
 | Súbor | Čo robí |
 |---|---|
-| `store.js` | Shared Supabase helper — `upsertProdukty`, `autoRegistrujZnacky`, `nacitajBrandFilterPre`. Default `platna_do` = +30 dní. |
-| `index.js` | Alza scraper (ALZADNI kupón) |
-| `notino-scraper.js` | Notino scraper |
-| `vivantis-scraper.js` | Vivantis scraper (≥40% RRP) |
-| `vivantis-bf-scraper.js` | Vivantis Black Friday — posiela `platna_do: '2026-11-30'` |
-| `tetadrogeria-scraper.js` | Teta Drogéria scraper |
-| `sportvision-scraper.js` | Sport Vision scraper |
-| `parfumy-auto.js` | Auto-review parfumov zo staging: brand check → typ_parfumu → pohlavie → publikovanie |
-| `kozmetika-auto.js` | Dvojkrokový review kozmetiky: krok 1 generuj queue, krok 2 `--apply` publikuj |
-| `filters.js` | `priradPodkategoriu`, `priradZPravidiel` — kategorizačné funkcie |
-| `adapters/` | Per-eshop parsing logika (alza, notino, sportvision, tetadrogeria, vivantis) |
+| `store.js` | `createStore()` — ukladanie do Skenera; nové = `new`, existujúce len obnoví ceny; `platna_do` len z e-shopu |
+| `po-behu.js` | spoločný postup po behu: zlúčenie variantov, kategorizácia, review-auto, ai-review, kontrola kvality, obnova webu |
+| `nocny-beh.js` | `JOBY` + spúšťač (zámok, git pull, logy, e-mail/ALERT, deaktivácia nevidených) |
+| `planovac.js` | každých 15 min, číta `nocny_plan` z DB |
+| `recheck.js` | denne overí aktívne zľavy na webe (dostupnosť, cena); poistka pri veľa chybách |
+| `archivuj-stare.js`, `deaktivuj-nevidene.js` | archív zliav, ktoré nikto 10+ dní nevidel / scraper nenašiel |
+| `zaloha.js` | týždenná záloha obsahu DB mimo gitu |
+| scrapery | `index.js` (Alza dni), `notino-scraper.js`, `tetadrogeria-scraper.js`, `vivantis-scraper.js`, `pilulka-scraper.js`, `sport-scraper.js` (A3 Sport; Sport Vision vypnutý), `nay-bazar-scraper.js` |
 
-## Flow
+## Gotchas
 
-1. Scraper → UPSERT `scraper_produkty` (status='new')
-2. Auto-review (`parfumy-auto.js` / `kozmetika-auto.js`) → schválenie / zamietnutie
-3. Admin Skener (`admin.html`) → manuálny review zvyšku
-4. Publikovanie → INSERT/UPSERT `zlavy`
-
-## Dôležité gotchas
-- `store.js` lazy-loaduje brand filter cache — platí len počas jedného behu
-- Vivantis obrazky: niektoré URL vyžadujú referrer `vivantis.sk` → blank v admin paneli
-- `kozmetika-auto.js` krok 1 generuje `kozmetika-queue.json` — editovať pred krok 2
-- Brand filter: pozor na UNIQUE `(znacka, kategoria)` pri auto-registrácii
+- A3 Sport / Sport Vision: vypredaný produkt nemá Product JSON-LD, len text „Produkt je vypredaný“.
+- Bez výstupu 20 min nočný beh proces zabije → priebežne vypisovať.
+- `sync-skener-do-zliav.js` deaktivuje všetko mimo dávky — nebezpečné pri čiastočnom behu.

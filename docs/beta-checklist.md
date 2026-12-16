@@ -16,9 +16,8 @@
 | B18 | Šport: asi polovica zliav na webe je vypredaná, recheck od 16. 12. stojí | 🔴 | S (oprava hotová, čaká na nasadenie) |
 | B11 | Alza kódy končia 23. 12. (1 402 z 5 055 zliav) | 🔴 | rozhodnutie |
 | B10 | Vivantis: 75 zliav na webe, hoci sa mal pozastaviť | 🔴 | rozhodnutie |
-| B4 | E-mailové upozornenia: posledný známy pokus zlyhal na hesle | 🟠 | S |
+| B4 | E-mailové upozornenia nechodia (zlé heslo Gmailu) | 🟠 | S (Diana) |
 | H1 | Cesta nového človeka na telefóne | 🟠 | M |
-| H2 | Náhľad pri zdieľaní odkazu a favicon | 🟠 | S |
 
 ## Stav v číslach
 
@@ -47,11 +46,11 @@
 | ☑ | B1 | Nočný beh: plánovač `Talira-planovac`, plán sa mení v admine. Staré úlohy Windows (Recheck, Notino, Teta) sú vypnuté. | 🔴 | hotovo |
 | ☑ | B2 | Recheck beží denne o 7:00 a sťahuje vypredané zľavy. | 🔴 | hotovo |
 | ☑ | B3 | Recheck prepočítava Alza cenu po kóde. | 🔴 | hotovo |
-| ☐ | B4 | E-maily z nočného behu: 13. 12. Gmail odmietol heslo (`BadCredentials`). Odvtedy úspešné odoslanie overené nie je. | 🟠 | S (heslo aplikácie zadá majiteľka účtu) |
+| ☐ | B4 | E-maily z nočného behu nechodia: Gmail odmieta heslo (`BadCredentials`) od 7. 12., naposledy 16. 12. Upozornenia končia len v `logs/ALERT_*.txt`. | 🟠 | S (heslo aplikácie Gmailu do `SMTP_PASS` v `talira-prevadzka/scraper/.env` zadá majiteľka účtu) |
 | ☐ | B5 | Chýba upozornenie, keď úloha vôbec nezačne (vypnutý počítač). | 🟠 | M |
 | ☑ | B6, B7 | Publikovanie ostáva ručné, zaradenie sa kontroluje pred publikovaním. | 🟠 | netreba |
 | ☑ | B8 | Viditeľné parfémy sú už len pod názvom `Parfémy`. | ⚪ | hotovo |
-| ☐ | B9 | 516 názvov sa v rámci e-shopu opakuje (1 342 kariet, 16. 12.), takmer všetko A3 Sport a Sport Vision. Sú to farby staršie ako ukladanie farby (14. 12.), takže sa nezlúčili do jednej karty. | 🟠 | S–M |
+| ☑ | B9 | 516 názvov sa opakuje (farby A3 Sport a Sport Vision). Web ich už od 14. 12. spája do jednej karty s výberom farby; staršie karty ukazujú „Iná farba“, kým scraper pri ďalšom behu nedoplní jej názov. | ⚪ | hotovo |
 | ☐ | B10 | Vivantis sa mal pozastaviť (zľava z odporúčanej ceny je zdanlivá). Nočná úloha je vypnutá, ale 75 zliav je stále na webe. Cieľ neskôr: porovnávať trhové ceny. | 🔴 | rozhodnutie |
 | ☐ | B11 | Alza: 1 402 zliav platí len s kódom do 23. 12. | 🔴 | rozhodnutie |
 | ☑ | B12, B13 | Správanie neaktívnych zliav vysvetlené, sync má poistku. | 🟠 | hotovo |
@@ -98,7 +97,7 @@
 | ☑ | F1–F3, F6, F8 | Načítavanie kariet, počty e-shopov, archív, funkcie s prihláseným účtom, staré logo. | 🔴 | hotovo |
 | ☐ | F4 | Archív je z veľkej časti Šport (2 078 z 2 812). | ⚪ | rozhodnutie |
 | ☐ | F5 | 5 akcií e-shopov je bez termínu (NAY, Stylevana, ASOS, Notino, Vivantis). Overiť, že stále platia. | 🟠 | S |
-| ☐ | F7 | `overene-eshopy.html` je skrytá z menu, ale verejná a v `sitemap.xml`. | ⚪ | S |
+| ☑ | F7 | `sitemap.xml` obsahuje len verejné stránky (bez archívu a overených e-shopov), čisté adresy. Čaká na nasadenie webu. | ⚪ | hotovo |
 
 ## G. Spätná väzba a meranie
 
@@ -106,19 +105,19 @@
 |---|---|---|---|---|
 | ☑ | G1 | „Napíš nám“ a zoznam v admine. | 🔴 | hotovo |
 | ☐ | G2 | Návštevnosť v admine (`GOATCOUNTER_API_TOKEN`): od 2. 12. neoverené. | 🟠 | S |
-| ☐ | G3 | Zálohy databázy. Návrh: týždenný skript mimo gitu, posledných 8 záloh. | 🟠 | S |
+| ☑ | G3 | Záloha databázy: `scraper/src/zaloha.js`, úloha `zaloha` v nočnom behu (deň a čas sa nastaví v admine), súbory v `C:\Users\Dia\Projekty\talira-zalohy`, posledných 8, bez údajov používateľov. Prvá 16. 12. (2,7 MB). | 🟠 | hotovo |
 
 ## H. Z doplnku 5. 12.
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
 | ☐ | H1 | Vyskúšať celú cestu nového človeka na telefóne s novou schránkou. Wishlist má 0 položiek. | 🟠 | M |
-| ☐ | H2 | Chýba náhľad pri zdieľaní (`og:`) a favicon. | 🟠 | S |
+| ☑ | H2 | Náhľad pri zdieľaní (`og-obrazok.png`) a ikona webu. Čaká na nasadenie webu. | 🟠 | hotovo |
 | ☑ | H3 | Hľadanie bez diakritiky, čistenie názvov, kód na kartách. | 🔴 | hotovo |
 | ☑ | H4 | Do značiek v „Môj účet“ sa už neberú celé názvy produktov. | 🟠 | hotovo |
 | ☐ | H5 | Tlačidlo „späť“ pri otvorenom detaile: v kóde sa história nemení. Overiť na telefóne. | 🟠 | S |
 | ☐ | H6 | Na mobile sú nad zľavami kupóny a výber dňa. Od 5. 12. neoverené. | ⚪ | S |
-| ☐ | H7 | Chýba vlastná stránka 404. | ⚪ | S |
+| ☑ | H7 | Vlastná stránka 404. Čaká na nasadenie webu. | ⚪ | hotovo |
 
 ## Čo čaká na rozhodnutie
 
