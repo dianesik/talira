@@ -1,6 +1,6 @@
 // Spúšťač nočných úloh (volá ho Plánovač úloh Windows).
 //
-//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|recheck   ostrý beh
+//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|recheck|zaloha   ostrý beh
 //   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
 //   node src/nocny-beh.js teta --beh-id 42           (volá planovac.js) výsledok zapíše do nocny_behy #42
 //
@@ -67,6 +67,10 @@ export const JOBY = {
       // zľavy, ktoré scraper ani recheck nevideli 10+ dní → archív (aj keď recheck predtým spadol)
       { args: ['src/archivuj-stare.js'], nula: null, testArgs: [] },
     ],
+  },
+  zaloha: {
+    nazov: 'Záloha databázy',   // týždenne; súbory mimo gitu, posledných 8 (src/zaloha.js)
+    kroky: [{ args: ['src/zaloha.js'], nula: null, testArgs: [] }],
   },
 };
 
