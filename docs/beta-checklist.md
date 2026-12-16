@@ -45,7 +45,7 @@
 | ☑ | B2 | Recheck beží denne o 7:00 a sťahuje vypredané zľavy. | 🔴 | hotovo |
 | ☑ | B3 | Recheck prepočítava Alza cenu po kóde. | 🔴 | hotovo |
 | ☐ | B4 | E-maily z nočného behu nechodia: Gmail odmieta heslo (`BadCredentials`) od 7. 12., naposledy 16. 12. Upozornenia končia len v `logs/ALERT_*.txt`. Test 16. 12.: heslo v `SMTP_PASS` má tvar hesla aplikácie (16 písmen), ale Gmail ho odmieta s medzerami aj bez nich. Heslo je teda zrušené alebo patrí inému účtu ako `SMTP_USER`. | 🟠 | S (nové heslo aplikácie v účte zo `SMTP_USER`) |
-| ☐ | B5 | Chýba upozornenie, keď úloha vôbec nezačne (vypnutý počítač). | 🟠 | M |
+| ☐ | B5 | Upozornenie, keď úloha vôbec nezačne (vypnutý počítač). Hotové v kóde: Netlify funkcia `strazca` každú hodinu pošle e-mail, ak úloha hodinu po termíne neodštartovala. Ostáva: nasadiť web, spustiť migráciu `20261216_strazca_planovaca.sql` a v Netlify nastaviť `SMTP_USER`, `SMTP_PASS` a `NOTIFY_EMAIL` (po oprave B4). | 🟠 | S |
 | ☑ | B6, B7 | Publikovanie ostáva ručné, zaradenie sa kontroluje pred publikovaním. | 🟠 | netreba |
 | ☑ | B8 | Viditeľné parfémy sú už len pod názvom `Parfémy`. | ⚪ | hotovo |
 | ☑ | B9 | 516 názvov sa opakuje (farby A3 Sport a Sport Vision). Web ich už od 14. 12. spája do jednej karty s výberom farby; staršie karty ukazujú „Iná farba“, kým scraper pri ďalšom behu nedoplní jej názov. | ⚪ | hotovo |

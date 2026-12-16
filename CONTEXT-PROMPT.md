@@ -16,7 +16,7 @@ Slovenský agregátor zliav **od 40 %** zo slovenských e-shopov (šport, techni
 | Ručný zber pri blokovaní | [`docs/pasivny-dom-zberac.md`](docs/pasivny-dom-zberac.md) |
 | Web (vanilla HTML/JS) | `index.html` (zľavy), `prihlasenie.html` (vstup), `admin.html` (Skener + nastavenia), `ucet.html`, `wishlist.html`, `archiv.html` |
 | Build pre Netlify | `scripts/build-web.mjs` → `dist/` (na web ide len vymenované) |
-| Serverové funkcie | `netlify/functions/` (AI nákupný zoznam cez Gemini, návštevnosť GoatCounter) |
+| Serverové funkcie | `netlify/functions/` (AI nákupný zoznam cez Gemini, návštevnosť GoatCounter, `strazca` = každú hodinu e-mail, keď nočná úloha neodštartovala) |
 | DB migrácie | `supabase/migrations/` (spúšťajú sa ručne v Supabase → SQL Editor) |
 
 ## Prevádzka
