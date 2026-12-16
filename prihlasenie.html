@@ -373,6 +373,11 @@
         .paticka nav { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-ui); font-size: 0.78em; }
         .paticka nav a { text-decoration: none; border-bottom: 1px solid transparent; align-self: flex-start; }
         .paticka nav a:hover { border-bottom-color: #000; }
+        @media (pointer: coarse) {
+            /* na dotykovej obrazovke väčšia plocha na ťuknutie */
+            .paticka nav { gap: 2px; }
+            .paticka nav a, .paticka nav .odkaz-prihlasit { padding: 10px 0 !important; }
+        }
 
         /* ============ MODÁLNE OKNÁ ============ */
         .modal-obal {
@@ -749,18 +754,27 @@ function skryHlasku(id) { document.getElementById(id).className = 'hlaska'; }
 // ---------------------------------------------------------------
 // MODÁLNE OKNÁ
 // ---------------------------------------------------------------
+// Otvorené okno má záznam v histórii: „späť“ na telefóne zavrie okno, nie celú stránku.
+let modalVHistorii = false;
 function otvorModal(typ) {
     document.querySelectorAll('.modal-obal').forEach(m => m.classList.remove('otvoreny'));
     const m = document.getElementById('modal-' + typ);
     m.classList.add('otvoreny');
     document.body.classList.add('modal-otvoreny');
+    if (typ !== 'nove-heslo' && !modalVHistorii) { history.pushState({ taliraOkno: 1 }, ''); modalVHistorii = true; }
     const prve = m.querySelector('input:not([type=checkbox])');
     if (prve) setTimeout(() => prve.value ? m.querySelectorAll('input')[1]?.focus() : prve.focus(), 60);
 }
 function zatvorModaly() {
     document.querySelectorAll('.modal-obal').forEach(m => m.classList.remove('otvoreny'));
     document.body.classList.remove('modal-otvoreny');
+    if (modalVHistorii) { modalVHistorii = false; history.back(); }
 }
+window.addEventListener('popstate', () => {
+    if (!modalVHistorii) return;
+    modalVHistorii = false;
+    zatvorModaly();
+});
 document.querySelectorAll('.modal-obal').forEach(o => o.addEventListener('mousedown', e => {
     if (e.target === o && o.id !== 'modal-nove-heslo') zatvorModaly();
 }));

@@ -774,8 +774,16 @@ function vykresli() {
 // Prístupnosť: pri otvorení skočí kurzor klávesnice do okna (na ×), Tab ostáva v okne,
 // pri zavretí sa kurzor vráti na kartu / lístok, z ktorého sa okno otvorilo.
 let fokusPred = null;
+// Otvorené okno má záznam v histórii: „späť“ na telefóne zavrie okno, nie celú stránku.
+let oknoVHistorii = false;
+window.addEventListener('popstate', () => {
+    if (!oknoVHistorii) return;
+    oknoVHistorii = false;
+    zavriDetail();
+});
 function otvorOkno(html, uzke) {
     if (!document.getElementById('detail-obal').classList.contains('otvorene')) fokusPred = document.activeElement;
+    if (!oknoVHistorii) { history.pushState({ taliraOkno: 1 }, '', location.href); oknoVHistorii = true; }
     const d = document.getElementById('detail');
     d.className = 'detail' + (uzke ? ' uzky' : '');
     document.getElementById('detail-rama').className = 'detail-rama' + (uzke ? ' uzky' : '');
@@ -794,6 +802,7 @@ function zavriDetail() {
     document.body.classList.remove('zamknute');
     if (fokusPred && document.contains(fokusPred)) fokusPred.focus({ preventScroll: true });
     fokusPred = null;
+    if (oknoVHistorii) { oknoVHistorii = false; history.back(); }
 }
 // Tab / Shift+Tab krúži len medzi prvkami v okne
 function drzFokusVOkne(e) {

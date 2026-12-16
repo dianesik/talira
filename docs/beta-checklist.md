@@ -15,7 +15,7 @@
 |---|---|---|---|
 | B18 | Šport: asi polovica zliav na webe je vypredaná. Oprava rechecku je v masteri, overiť beh 17. 12. o 7:00. | 🔴 | S |
 | B4 | E-mailové upozornenia nechodia (Gmail odmieta heslo v `SMTP_PASS`) | 🟠 | S (Diana) |
-| H1 | Cesta nového človeka na telefóne | 🟠 | M |
+| H1 | Cesta nového človeka na telefóne: zostáva časť s novým účtom | 🟠 | S (Diana) |
 
 ## Stav v číslach
 
@@ -109,11 +109,11 @@
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☐ | H1 | Vyskúšať celú cestu nového človeka na telefóne s novou schránkou. Wishlist má 0 položiek. | 🟠 | M |
+| ☐ | H1 | Vyskúšať celú cestu nového človeka na telefóne s novou schránkou. Wishlist má 0 položiek. 16. 12. overená časť bez prihlásenia (iPhone 13): úvodná stránka bez vodorovného posunu a bez chýb, počítadlá, registrácia, detail z pásu. Väčšie odkazy v pätičke. Ostáva: registrácia s novou schránkou, potvrdzovací e-mail, prvé prihlásenie, výber kategórií, wishlist (spraví Diana, účet nevytváram ja). | 🟠 | S |
 | ☑ | H2 | Náhľad pri zdieľaní (`og-obrazok.png`) a ikona webu. Čaká na nasadenie webu. | 🟠 | hotovo |
 | ☑ | H3 | Hľadanie bez diakritiky, čistenie názvov, kód na kartách. | 🔴 | hotovo |
 | ☑ | H4 | Do značiek v „Môj účet“ sa už neberú celé názvy produktov. | 🟠 | hotovo |
-| ☐ | H5 | Tlačidlo „späť“ pri otvorenom detaile: v kóde sa história nemení. Overiť na telefóne. | 🟠 | S |
+| ☑ | H5 | Tlačidlo „späť“ pri otvorenom okne ho zavrie a neopustí stránku (index, archív, úvodná stránka). Na úvodnej stránke overené v prehliadači, na index a archív ešte ťuknúť po nasadení. Čaká na nasadenie webu. | ⚪ | hotovo |
 | ☐ | H6 | Na mobile sú nad zľavami kupóny a výber dňa. Od 5. 12. neoverené. | ⚪ | S |
 | ☑ | H7 | Vlastná stránka 404. Čaká na nasadenie webu. | ⚪ | hotovo |
 

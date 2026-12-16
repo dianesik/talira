@@ -2327,7 +2327,15 @@ async function prepniSrdce(e, id) {
 // ---------------------------------------------------------------
 // DETAIL PRODUKTU A OKNO
 // ---------------------------------------------------------------
+// Otvorené okno má záznam v histórii: „späť“ na telefóne zavrie okno, nie celú stránku.
+let oknoVHistorii = false;
+window.addEventListener('popstate', () => {
+    if (!oknoVHistorii) return;
+    oknoVHistorii = false;
+    zavriDetail();
+});
 function otvorOkno(html, uzke) {
+    if (!oknoVHistorii) { history.pushState({ taliraOkno: 1 }, '', location.href); oknoVHistorii = true; }
     const d = document.getElementById('detail');
     d.className = 'detail' + (uzke ? ' uzky' : '');
     document.getElementById('detail-rama').className = 'detail-rama' + (uzke ? ' uzky' : '');
@@ -2380,6 +2388,7 @@ function otvorDetail(id) {
 function zavriDetail() {
     document.getElementById('detail-obal').classList.remove('otvorene');
     document.body.classList.remove('zamknute');
+    if (oknoVHistorii) { oknoVHistorii = false; history.back(); }
 }
 document.getElementById('detail-obal').addEventListener('mousedown', e => { if (e.target.id === 'detail-obal') zavriDetail(); });
 document.addEventListener('keydown', e => {
