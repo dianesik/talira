@@ -949,7 +949,9 @@ async function nacitajData() {
 
     // Ak sa už na tomto zariadení prihlásila a vybrala si kategórie/značky, ukážeme najprv tie
     const moje = pole => { const m = mojeZlavy(pole); return m.length >= 3 ? m : null; };
-    vyplnBalicek(akt.length >= 3 ? (moje(akt) || akt) : (moje(arch) || arch));
+    // Do hero najprv zľavy z reálnej predajnej ceny; „oproti odporúčanej cene“ (napr. Vivantis) až keď iné nie sú
+    const realneNavrch = pole => [...pole.filter(z => !TaliraCeny.jeOdporucana(z)), ...pole.filter(z => TaliraCeny.jeOdporucana(z))];
+    vyplnBalicek(realneNavrch(akt.length >= 3 ? (moje(akt) || akt) : (moje(arch) || arch)));
     // Vstupný pás = skončené zľavy (bod 1). Podľa jej výberu; inak tie, ktoré admin označil hviezdičkou.
     const oznacene = arch.filter(z => z.banner_entry);
     vyplnPas(moje(arch) || (oznacene.length ? oznacene : arch), nastavenia);

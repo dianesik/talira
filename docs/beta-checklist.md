@@ -13,10 +13,8 @@
 
 | # | Problém | Záv. | Práca |
 |---|---|---|---|
-| B18 | Šport: asi polovica zliav na webe je vypredaná, recheck od 16. 12. stojí | 🔴 | S (oprava hotová, čaká na nasadenie) |
-| B11 | Alza kódy končia 23. 12. (1 402 z 5 055 zliav) | 🔴 | rozhodnutie |
-| B10 | Vivantis: 75 zliav na webe, hoci sa mal pozastaviť | 🔴 | rozhodnutie |
-| B4 | E-mailové upozornenia nechodia (zlé heslo Gmailu) | 🟠 | S (Diana) |
+| B18 | Šport: asi polovica zliav na webe je vypredaná. Oprava rechecku je v masteri, overiť beh 17. 12. o 7:00. | 🔴 | S |
+| B4 | E-mailové upozornenia nechodia (Gmail odmieta heslo v `SMTP_PASS`) | 🟠 | S (Diana) |
 | H1 | Cesta nového človeka na telefóne | 🟠 | M |
 
 ## Stav v číslach
@@ -46,13 +44,13 @@
 | ☑ | B1 | Nočný beh: plánovač `Talira-planovac`, plán sa mení v admine. Staré úlohy Windows (Recheck, Notino, Teta) sú vypnuté. | 🔴 | hotovo |
 | ☑ | B2 | Recheck beží denne o 7:00 a sťahuje vypredané zľavy. | 🔴 | hotovo |
 | ☑ | B3 | Recheck prepočítava Alza cenu po kóde. | 🔴 | hotovo |
-| ☐ | B4 | E-maily z nočného behu nechodia: Gmail odmieta heslo (`BadCredentials`) od 7. 12., naposledy 16. 12. Upozornenia končia len v `logs/ALERT_*.txt`. | 🟠 | S (heslo aplikácie Gmailu do `SMTP_PASS` v `talira-prevadzka/scraper/.env` zadá majiteľka účtu) |
+| ☐ | B4 | E-maily z nočného behu nechodia: Gmail odmieta heslo (`BadCredentials`) od 7. 12., naposledy 16. 12. Upozornenia končia len v `logs/ALERT_*.txt`. Test 16. 12.: heslo v `SMTP_PASS` má tvar hesla aplikácie (16 písmen), ale Gmail ho odmieta s medzerami aj bez nich. Heslo je teda zrušené alebo patrí inému účtu ako `SMTP_USER`. | 🟠 | S (nové heslo aplikácie v účte zo `SMTP_USER`) |
 | ☐ | B5 | Chýba upozornenie, keď úloha vôbec nezačne (vypnutý počítač). | 🟠 | M |
 | ☑ | B6, B7 | Publikovanie ostáva ručné, zaradenie sa kontroluje pred publikovaním. | 🟠 | netreba |
 | ☑ | B8 | Viditeľné parfémy sú už len pod názvom `Parfémy`. | ⚪ | hotovo |
 | ☑ | B9 | 516 názvov sa opakuje (farby A3 Sport a Sport Vision). Web ich už od 14. 12. spája do jednej karty s výberom farby; staršie karty ukazujú „Iná farba“, kým scraper pri ďalšom behu nedoplní jej názov. | ⚪ | hotovo |
-| ☐ | B10 | Vivantis sa mal pozastaviť (zľava z odporúčanej ceny je zdanlivá). Nočná úloha je vypnutá, ale 75 zliav je stále na webe. Cieľ neskôr: porovnávať trhové ceny. | 🔴 | rozhodnutie |
-| ☐ | B11 | Alza: 1 402 zliav platí len s kódom do 23. 12. | 🔴 | rozhodnutie |
+| ☑ | B10 | Vivantis sa pravidelne scrapovať nebude (16. 12.: zľavy z odporúčanej ceny sú zavádzajúce). Pridávajú sa len ručne nájdené zľavy. Zvyšné zľavy stráži denný recheck. Hero na úvodnej stránke dáva prednosť zľavám z reálnej ceny (čaká na nasadenie webu). | ⚪ | hotovo |
+| ☑ | B11 | Alza sa scrapuje ďalej. Zľavy s kódom do 23. 12. sa skryjú samy (`platna_do`), novú akciu prinesie najbližší beh (streda a sobota). | ⚪ | hotovo |
 | ☑ | B12, B13 | Správanie neaktívnych zliav vysvetlené, sync má poistku. | 🟠 | hotovo |
 | ☑ | B14 | Teta sa sťahuje v pondelok a piatok. | 🟠 | hotovo |
 | ☐ | B15 | Porovnanie s vlastnou históriou cien: história sa už zapisuje (od 13. 12.), porovnanie za 30 dní ešte nie. | ⚪ | M |
@@ -121,10 +119,8 @@
 
 ## Čo čaká na rozhodnutie
 
-1. Alza: čo po 23. 12. (B11).
-2. Vivantis: stiahnuť z webu, alebo nechať (B10).
-3. Termín a veľkosť prvej vlny bety (návrh: 5–10 ľudí po H1 a H2).
-4. Archív plný športu (F4).
+1. Termín a veľkosť prvej vlny bety (návrh: 5–10 ľudí po H1 a H2).
+2. Archív plný športu (F4).
 
 ## Neskôr: predplatné (po bete, zatiaľ neprogramovať)
 
