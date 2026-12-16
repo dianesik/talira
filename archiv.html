@@ -643,7 +643,24 @@ function filtrovaneZlavy() {
         cena_asc: (a, b) => (a.nova_cena || 0) - (b.nova_cena || 0),
         cena_desc: (a, b) => (b.nova_cena || 0) - (a.nova_cena || 0),
     }[stav.zorad] || ((a, b) => datum(b) - datum(a));
-    return v.sort(zorad);
+    v.sort(zorad);
+    return stav.kat === 'všetky' && stav.zorad === 'najnovsie' ? zmiesajKategorie(v) : v;
+}
+// V „Všetko, najnovšie“ sa kategórie v rámci jedného dňa konca striedajú
+// (inak jeden recheck športu s tisíckami kusov vytlačí z prvých strán všetko ostatné).
+function zmiesajKategorie(v) {
+    const vysl = [];
+    for (let i = 0; i < v.length;) {
+        const den = (koniecIso(v[i]) || '').slice(0, 10);
+        let j = i;
+        while (j < v.length && (koniecIso(v[j]) || '').slice(0, 10) === den) j++;
+        const skupiny = new Map();
+        for (const z of v.slice(i, j)) { if (!skupiny.has(z._kat)) skupiny.set(z._kat, []); skupiny.get(z._kat).push(z); }
+        const rady = [...skupiny.values()];
+        for (let k = 0; vysl.length < j; k++) rady.forEach(r => { if (k < r.length) vysl.push(r[k]); });
+        i = j;
+    }
+    return vysl;
 }
 function filtrovaneAkcie() {
     return akcie.filter(a => (stav.kat === 'všetky' || !Array.isArray(a.kategorie) || !a.kategorie.length || a.kategorie.some(k => KAT.hlavna(k) === stav.kat))

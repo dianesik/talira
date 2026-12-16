@@ -93,7 +93,7 @@
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
 | ☑ | F1–F3, F6, F8 | Načítavanie kariet, počty e-shopov, archív, funkcie s prihláseným účtom, staré logo. | 🔴 | hotovo |
-| ☐ | F4 | Archív je z veľkej časti Šport (2 078 z 2 812). | ⚪ | rozhodnutie |
+| ☑ | F4 | Archív je z veľkej časti Šport (2 078 z 2 812). V pohľade „Všetko, najnovšie“ sa kategórie v rámci dňa konca striedajú, filtre a iné zoradenia ostávajú bez zmeny. Čaká na nasadenie webu. | ⚪ | hotovo |
 | ☐ | F5 | 5 akcií e-shopov je bez termínu (NAY, Stylevana, ASOS, Notino, Vivantis). Overiť, že stále platia. | 🟠 | S |
 | ☑ | F7 | `sitemap.xml` obsahuje len verejné stránky (bez archívu a overených e-shopov), čisté adresy. Čaká na nasadenie webu. | ⚪ | hotovo |
 
@@ -120,7 +120,6 @@
 ## Čo čaká na rozhodnutie
 
 1. Termín a veľkosť prvej vlny bety (návrh: 5–10 ľudí po H1 a H2).
-2. Archív plný športu (F4).
 
 ## Neskôr: predplatné (po bete, zatiaľ neprogramovať)
 
