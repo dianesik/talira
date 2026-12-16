@@ -1,116 +1,84 @@
 # Talira – checklist pred uzavretou betou
 
-Audit z 2. 12. 2026, `master` = `origin/master` = `7b991a1`. Pri audite sa nemenil kód ani databáza (z DB sa len čítalo). Pribudol iba tento súbor.
-
-> Bloky A–G sú nasadené (PR #18–#22). Otvorené sú len riadky s ☐.
+**Stav k 16. 12. 2026.** Spája audit z 2. 12. a doplnok z 5. 12. (`audit-beta-2026-12-05.md`). `origin/master` = `fb370e7`, testy scraperov 179/179. Z databázy sa iba čítalo.
 
 **Hosting:** Netlify (`netlify.toml`, `netlify/functions`, DNS `www.talira.sk` → `bohatibezpenazi.netlify.app`).
 
-**Nasadzovanie (od 2. 12.):** commity len lokálne, jedno spoločné zlúčenie na konci (Netlify kredity: 15 za produkčné nasadenie).
+**Nasadzovanie:** commity voľne lokálne, do `master` naraz a len na pokyn (Netlify kredity). Prevádzka (`talira-prevadzka`) si ťahá `origin/master` sama.
 
 **Závažnosť:** 🔴 blokuje betu · 🟠 dôležité · ⚪ neskôr
 **Odhad práce:** S = do 1 h · M = pol dňa · L = 1–2 dni
 
-## Navrhované poradie blokov
+## Čo treba teraz
 
-1. **A – Bezpečnosť** (malé opravy s veľkým dopadom)
-2. **B – Dáta a scrapery**
-3. **C – Účty a uzavretá beta**
-4. **D – Texty a pravdivosť sľubov**
-5. **E – Právne**
-6. **F – UX a vizuál**
-7. **G – Spätná väzba a meranie**
+| # | Problém | Záv. | Práca |
+|---|---|---|---|
+| B11 | Alza kódy končia 23. 12. (1 402 z 5 055 zliav) | 🔴 | rozhodnutie |
+| B10 | Vivantis: 75 zliav na webe, hoci sa mal pozastaviť | 🔴 | rozhodnutie |
+| B4 | E-mailové upozornenia: posledný známy pokus zlyhal na hesle | 🟠 | S |
+| H1 | Cesta nového človeka na telefóne | 🟠 | M |
+| H2 | Náhľad pri zdieľaní odkazu a favicon | 🟠 | S |
 
-Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa dajú zosúladiť až vtedy, keď je jasné, ktoré funkcie ostávajú.
+## Stav v číslach
 
----
+| | 2. 12. | 16. 12. |
+|---|---|---|
+| Zľavy viditeľné na webe | 456 | 5 055 |
+| Pod 40 % bez kupónu / bez obrázka / rovnaká URL | 0 / 0 / 0 | 0 / 0 / 0 |
+| Skener: čaká na publikovanie / nové | – | 391 / 35 |
+| Účty / wishlist / spätná väzba | – | 5 / 0 / 1 |
+
+- **E-shopy:** A3 Sport 2 007, Sport Vision 1 443, Alza 1 407, Teta 96, Vivantis 75, Allegro 18, Notino 7, Pilulka 2.
+- **Kategórie:** Šport 3 727 (74 %), Technika 362, Domácnosť 294, Móda 196, Parfémy 99, Pleť 94, ostatné menej.
 
 ## A. Bezpečnosť
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☑ | A0 | **Nájdené cez A3:** do `zlavy`, `eshop_akcie`, `eshopy`, `eshop_recenzie`, `nastavenia` mohol zapisovať a mazať ktokoľvek (politiky `true`). Opravené v DB 2. 12. Kontrola dát: žiadne skripty ani zjavne cudzie domény; podvrhnuté ceny sa takto zistiť nedajú. | 🔴 | hotovo |
-| ☑ | A1 | `referral_codes` verejne čitateľné. Opravené v DB, overené (anon vidí 0). | 🔴 | hotovo |
-| ☑ | A2 | `sport_vylucene_znacky` mohol meniť každý prihlásený. Opravené v DB. | 🔴 | hotovo |
-| ☑ | A3 | Výpis `pg_policies` skontrolovaný. | 🔴 | hotovo |
-| ☑ | A4 | AI zoznam vyžaduje prihlásenie, má limit 20 denne, model Gemini nahradený. Overené na náhľade, zlúčené (PR #18). | 🔴 | hotovo |
-| ☑ | A5 | Omyl v audite: `connect-src` už `'self'` obsahuje. | – | netreba |
-| ☑ | A6 | Na web ide len `dist/`. Overené na náhľade. | 🔴 | hotovo (zlúčené 2. 12.) |
-| ☑ | A7 | `navstevy` len pre admina. Chýba ešte `GOATCOUNTER_API_TOKEN` (G2). | 🟠 | hotovo (zlúčené 2. 12.) |
-| ☑ | A8 | `admin.html` kontroluje `is_admin`. Overené na náhľade. | 🟠 | hotovo (zlúčené 2. 12.) |
-| ☑ | A9 | Používateľ si v profile mení len osobné údaje. SQL spustené a overené, PR #19. | ⚪ | hotovo |
-| ☐ | A10 | **Odložené 2. 12., treba raz dokončiť (najneskôr pred predplatným):** „len pre členov“ je iba presmerovanie vo frontende; `zlavy`, archív, história cien a katalóg sú verejne čitateľné. | ⚪ | M |
-| ☐ | A11 | **Odložené 2. 12., treba raz dokončiť:** GitHub repo je verejné (dôvod: Netlify pri súkromnom repe odmietal buildy pre viacerých autorov). V súboroch ani histórii sa kľúče nenašli. | ⚪ | S |
-| ☑ | A12 | `supabase-js` zafixovaný na 2.120.0 s kontrolou integrity; `admin.html` ošetrený (odkazy len http/https, údaje nejdú do JS v atribútoch). Verziu treba občas ručne zvýšiť. | ⚪ | hotovo (zlúčené 2. 12.) |
-
-**V poriadku:** vo frontende je len `sb_publishable_` kľúč; anon nevidí `profiles`, `wishlist`, `scraper_produkty`, `nastavenia`, `admin_users`; admin funkcie v DB kontrolujú `is_admin()`.
+| ☑ | A0–A9, A12 | Zápisy a čítanie v DB (RLS), AI zoznam s limitom, na web ide len `dist/`, kontrola admina, zafixovaný `supabase-js`. | 🔴 | hotovo |
+| ☐ | A10 | „Len pre členov“ je iba presmerovanie vo frontende; zľavy, archív, história cien a katalóg sú verejne čitateľné. Treba najneskôr pred predplatným. | ⚪ | M |
+| ☐ | A11 | GitHub repo je verejné (odložené 2. 12.; pri audite sa v ňom kľúče nenašli). | ⚪ | S |
 
 ## B. Dáta a scrapery
 
-**Stav DB 2. 12.:** 456 aktívnych zliav (Alza 357, Teta 79, Vivantis 20), 1812 neaktívnych. Aktívne po termíne: 0. Pod 40 %: 0. Rovnaká URL dvakrát: 0. Bez obrázka: 0. Testy scraperov: 101/101.
-
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☐ | B1 | **Odložené (rozhodnutie 2. 12.).** Nočný beh nebeží: úlohy boli jednorazové. | 🔴 | M |
-| ☐ | B2 | **Vypredané zľavy nikto nestrháva**, keďže recheck sa nespúšťa. | 🔴 | S (po B1) |
-| ☑ | B3 | Recheck pri Alza kupóne prepočíta cenu po kóde a stiahne zľavu pod 40 % alebo s neplatným kódom. PR #20. | 🔴 | hotovo |
-| ☐ | B4 | Upozornenia e-mailom nefungujú: v `scraper/.env` chýba `SMTP_USER`/`SMTP_PASS`. Alert ostane len ako súbor. | 🔴 | S (heslo aplikácie zadá majiteľka účtu) |
-| ☐ | B5 | Poistka nezachytí, ak nočná úloha vôbec nezačne (vypnutý PC). Chýba kontrola „posledný úspešný beh“. | 🟠 | M |
-| ☑ | B6 | Rozhodnuté: publikovanie ostáva ručné, `AUTO_PUBLISH` vypnuté. | 🟠 | netreba |
-| ☑ | B7 | Zaradenie produktov sa kontroluje ručne pred publikovaním (v samostatnom vlákne k scraperom), osobitná vzorka netreba. | 🟠 | netreba |
-| ☐ | B8 | Parfémy sú v DB pod dvoma názvami (`Parfum` 20, `Parfémy` 10). Web ich spája. Zjednotenie je úprava dát, najprv návrh. | ⚪ | S |
-| ☐ | B9 | 2 dvojice rovnaký e-shop + názov (rôzne URL), skontrolovať ručne. | 🟠 | S |
-| ☐ | B10 | **2. 12.: Vivantis sa pozastavuje** (zľava z odporúčanej ceny je zdanlivá). Otvorené: vypnúť už zverejnené? Odtiene pod 40 % v zozname odtieňov. **Cieľ:** porovnávať trhové ceny z viacerých e-shopov (odhad: zmestí sa do 500 MB, ak sa ukladajú len zmeny). | 🔴 | L |
-| ☐ | B11 | Alza: 357 z 456 zliav platí len s kódom `ALZADNI50` do 23. 12. Po tomto dni ostane približne 99 zliav (a menej, ak sa nebude scrapovať). | 🔴 | rozhodnutie |
-| ☑ | B12 | Neaktívne Notino zľavy boli ručné upratovanie v admine (potvrdené 2. 12.). Pozn.: schválený produkt, ktorý scraper znova nájde so zľavou od 40 %, sa zapne sám. | 🟠 | vysvetlené |
-| ☑ | B13 | Sync má poistku a nezapína neaktívne zľavy (PR #20). Pozn.: ceny po recheck ešte prepíše staršou cenou zo skenera. | 🟠 | hotovo |
-| ☐ | B14 | 18 zliav Teta má platnosť do 2. 12. a bez behu scrapera sa neobnovia. | 🟠 | vyrieši B1 |
-| ☐ | B15 | Porovnanie s vlastnou históriou cien (30 dní) neexistuje. | ⚪ | L |
+| ☑ | B1 | Nočný beh: plánovač `Talira-planovac`, plán sa mení v admine. Staré úlohy Windows (Recheck, Notino, Teta) sú vypnuté. | 🔴 | hotovo |
+| ☑ | B2 | Recheck beží denne o 7:00 a sťahuje vypredané zľavy. | 🔴 | hotovo |
+| ☑ | B3 | Recheck prepočítava Alza cenu po kóde. | 🔴 | hotovo |
+| ☐ | B4 | E-maily z nočného behu: 13. 12. Gmail odmietol heslo (`BadCredentials`). Odvtedy úspešné odoslanie overené nie je. | 🟠 | S (heslo aplikácie zadá majiteľka účtu) |
+| ☐ | B5 | Chýba upozornenie, keď úloha vôbec nezačne (vypnutý počítač). | 🟠 | M |
+| ☑ | B6, B7 | Publikovanie ostáva ručné, zaradenie sa kontroluje pred publikovaním. | 🟠 | netreba |
+| ☑ | B8 | Viditeľné parfémy sú už len pod názvom `Parfémy`. | ⚪ | hotovo |
+| ☐ | B9 | 466 názvov sa v rámci e-shopu opakuje (rôzne URL). Pravdepodobne farby a veľkosti, neoverené. | ⚪ | S |
+| ☐ | B10 | Vivantis sa mal pozastaviť (zľava z odporúčanej ceny je zdanlivá). Nočná úloha je vypnutá, ale 75 zliav je stále na webe. Cieľ neskôr: porovnávať trhové ceny. | 🔴 | rozhodnutie |
+| ☐ | B11 | Alza: 1 402 zliav platí len s kódom do 23. 12. | 🔴 | rozhodnutie |
+| ☑ | B12, B13 | Správanie neaktívnych zliav vysvetlené, sync má poistku. | 🟠 | hotovo |
+| ☑ | B14 | Teta sa sťahuje v pondelok a piatok. | 🟠 | hotovo |
+| ☐ | B15 | Porovnanie s vlastnou históriou cien: história sa už zapisuje (od 13. 12.), porovnanie za 30 dní ešte nie. | ⚪ | M |
+| ☐ | B16 | Sport Vision nemá vlastnú nočnú úlohu (13. 12. zlyhal a je vypnutý), hoci má 1 443 zliav. | 🟠 | M |
+| ☐ | B17 | Málo kozmetiky a drogérie: Notino 7, Pilulka 2. Publikovať čakajúce produkty zo Skenera (391). | 🟠 | M |
 
 ## C. Účty a uzavretá beta
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☑ | C1 | **Rozhodnutie 2. 12.:** počas bety otvorená registrácia, všetko zadarmo, nutný účet. Pozvánky sa nerobia. | – | netreba |
-| ☑ | C2 | Vlastné SMTP (`noreply@talira.sk`). Farebné šablóny v Supabase; obrázky v úložisku `dokazy/emaily` – nemazať. Sledovať, či e-maily nepadajú do spamu. | 🔴 | hotovo |
-| ☑ | C3 | Registrácia, potvrdenie, prihlásenie a obnova hesla vyskúšané s reálnou schránkou. | 🔴 | hotovo |
-| ☑ | C4 | Zrušenie účtu v „Môj účet“, vyskúšané. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | C5 | Úprava osobných údajov a zmena hesla v „Môj účet“. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | C6 | „Späť“ z Podmienok a Zásad vedie prihlásených na zľavy. | 🟠 | hotovo (nasadené 2. 12.) |
-| ☑ | C7 | Prihlásený ide zo vstupnej stránky rovno na zľavy. | 🟠 | hotovo (nasadené 2. 12.) |
-| ☑ | C8 | Kratšia registrácia (meno, e-mail, heslo, potvrdenie 16+ a podmienok). | 🔴 | hotovo (nasadené 2. 12.) |
+| ☑ | C1–C8 | Otvorená registrácia, vlastné SMTP, potvrdenie a obnova hesla, úprava a zrušenie účtu, krátka registrácia. | 🔴 | hotovo |
 
 ## D. Texty a pravdivosť sľubov
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☑ | D1 | Web tyká (rodovo neutrálne), Podmienky a Zásady vykajú. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | D2 | Sľuby upozornení a vymyslené ceny v ukážke odstránené. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | D3 | „Každé ráno“ a „overené“ odstránené. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | D4 | Veta o „členoch Taliry“ prepísaná. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | D5 | Úvod hovorí o všetkých kategóriách. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | D6 | Prepínač „Pre mňa“ filtruje podľa kategórií a značiek. Rozpočet zatiaľ nevyužitý. | 🟠 | hotovo (nasadené 2. 12.) |
+| ☑ | D1–D6 | Jednotné tykanie, odstránené nesplnené sľuby, „Pre mňa“ filtruje. Rozpočet zatiaľ nevyužitý. | 🔴 | hotovo |
 
 ## E. Právne
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☑ | E1 | Návrhový box, ružové miesta a interné poznámky odstránené z webu. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | E2 | Zásady uvádzajú Google Gemini. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | E3 | Doplnení poskytovatelia (Supabase, Netlify, Resend, Google, GoatCounter, Hostcreators). | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | E4 | Nefunkčné veci (SMS, upozornenia, predplatné) z dokumentov vypustené. Verzia 1.1. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☑ | E5 | Živnosť (2. 12.): obchodné meno, adresa, IČO, register a inšpektorát SOI doplnené do oboch dokumentov (verzia 1.2). DIČ zatiaľ nie. **Čaká na nasadenie.** | 🔴 | lokálne |
-| ☑ | E6 | Políčko 16+ a súhlas; ukladá sa dátum a verzia. | 🟠 | hotovo (nasadené 2. 12.) |
-| ☑ | E7 | Podmienky zladené so skutočnosťou. | 🟠 | hotovo (nasadené 2. 12.) |
+| ☑ | E1–E4, E6, E7 | Dokumenty zosúladené so skutočnosťou, súhlas a 16+. | 🔴 | hotovo |
+| ☑ | E5 | IČO a údaje prevádzkovateľa sú v oboch dokumentoch na živom webe. | 🔴 | hotovo |
 
-### Návrh k E1 (bez vymýšľania údajov)
-
-1. Odstrániť box `.poznamka-navrh` a ružové zvýraznenie.
-2. Odseky o veciach, ktoré neexistujú (predplatné, SMS, platobná brána, účtovníctvo, provízie), vybrať z verejnej verzie a odložiť do `docs/pravne/`.
-3. Chýbajúce údaje prevádzkovateľa nahradiť vetou, že ide o skúšobnú verziu, a skutočným kontaktom (po rozhodnutí E5). Interné poznámky nedávať ani do HTML komentárov, sú verejne viditeľné.
-4. Finálny text až po IČO a kontrole právnikom.
-
-### Overiť pred ostrým spustením (s právnikom / po IČO)
+### Overiť pred ostrým spustením (s právnikom)
 
 - [ ] DIČ doplniť, keď ho pridelí daňový úrad (IČ DPH len ak bude)
 - [ ] adresu inšpektorátu SOI overiť na soi.sk
@@ -123,36 +91,43 @@ Oproti zadaniu je bezpečnosť prvá. Texty idú pred právne, lebo dokumenty sa
 
 ## F. UX a vizuál
 
-Prejdené: vstupná stránka (mobil, notebook), index a archív (náhľad bez prihlásenia; mobil resp. veľký monitor), detail produktu. Bez chýb v konzole, na mobile (375 px) bez vodorovného posunu, odkazy do e-shopu sa otvárajú v novej karte.
+| ✓ | # | Problém | Záv. | Práca |
+|---|---|---|---|---|
+| ☑ | F1–F3, F6, F8 | Načítavanie kariet, počty e-shopov, archív, funkcie s prihláseným účtom, staré logo. | 🔴 | hotovo |
+| ☐ | F4 | Archív je z veľkej časti Šport (2 078 z 2 812). | ⚪ | rozhodnutie |
+| ☐ | F5 | 5 akcií e-shopov je bez termínu (NAY, Stylevana, ASOS, Notino, Vivantis). Overiť, že stále platia. | 🟠 | S |
+| ☐ | F7 | `overene-eshopy.html` je skrytá z menu, ale verejná a v `sitemap.xml`. | ⚪ | S |
+
+## G. Spätná väzba a meranie
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☑ | F1 | Karty majú sivý podklad so značkou, kým sa fotka načíta. | 🟠 | hotovo (nasadené 2. 12.) |
-| ☑ | F2 | Počet e-shopov ráta len tie s produktmi. | 🟠 | hotovo (nasadené 2. 12.) |
-| ☑ | F3 | Archív ukáže karty po prvej dávke. | 🟠 | hotovo (nasadené 2. 12.) |
-| ☐ | F4 | Archív tvorí z veľkej väčšiny Šport (1675 z 1812, skončená akcia Sport Vision). | ⚪ | rozhodnutie |
-| ☐ | F5 | Index: sporné akcie bez termínu („Platí do odvolania“) – overiť, že stále platia (Vivantis, Notino, Stylevana). | 🟠 | S |
-| ☑ | F6 | Vyskúšané s prihláseným účtom na ostrom webe (2. 12.): wishlist, „Pre mňa“, nákupný zoznam, „Napíš nám“, správy v admine. | 🔴 | hotovo |
-| ☐ | F7 | `overene-eshopy.html` je skrytá z menu, ale verejná a v `sitemap.xml`; v sitemap sú aj stránky vyžadujúce prihlásenie. | ⚪ | S |
-| ☑ | F8 | Staré logo sa už nepublikuje (overené: 404). | 🟠 | hotovo (nasadené 2. 12.) |
+| ☑ | G1 | „Napíš nám“ a zoznam v admine. | 🔴 | hotovo |
+| ☐ | G2 | Návštevnosť v admine (`GOATCOUNTER_API_TOKEN`): od 2. 12. neoverené. | 🟠 | S |
+| ☐ | G3 | Zálohy databázy. Návrh: týždenný skript mimo gitu, posledných 8 záloh. | 🟠 | S |
 
-## G. Beta
+## H. Z doplnku 5. 12.
 
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
-| ☑ | G1 | „Napíš nám“ + zoznam v admine; SQL spustené. | 🔴 | hotovo (nasadené 2. 12.) |
-| ☐ | G2 | GoatCounter skript na stránkach je. Pozrieť v admine, aký dôvod ukazuje pri návštevnosti. | 🟠 | čaká na teba |
-| ☐ | G3 | **Vrátiť sa neskôr (2. 12.):** zálohy databázy. Supabase zálohy sú platené; návrh: vlastný skript, ktorý raz týždenne stiahne tabuľky do priečinka mimo gitu a drží posledných 8. Neskôr automaticky s nočným behom. | 🟠 | S |
+| ☐ | H1 | Vyskúšať celú cestu nového človeka na telefóne s novou schránkou. Wishlist má 0 položiek. | 🟠 | M |
+| ☐ | H2 | Chýba náhľad pri zdieľaní (`og:`) a favicon. | 🟠 | S |
+| ☑ | H3 | Hľadanie bez diakritiky, čistenie názvov, kód na kartách. | 🔴 | hotovo |
+| ☑ | H4 | Do značiek v „Môj účet“ sa už neberú celé názvy produktov. | 🟠 | hotovo |
+| ☐ | H5 | Tlačidlo „späť“ pri otvorenom detaile: v kóde sa história nemení. Overiť na telefóne. | 🟠 | S |
+| ☐ | H6 | Na mobile sú nad zľavami kupóny a výber dňa. Od 5. 12. neoverené. | ⚪ | S |
+| ☐ | H7 | Chýba vlastná stránka 404. | ⚪ | S |
 
 ## Čo čaká na rozhodnutie
 
-1. Nočný beh scraperov (B1, B2, B14) – odložený.
-2. Alza: čo po 23. 12., keď skončí kód (B11).
-3. Archív plný športu (F4).
+1. Alza: čo po 23. 12. (B11).
+2. Vivantis: stiahnuť z webu, alebo nechať (B10).
+3. Termín a veľkosť prvej vlny bety (návrh: 5–10 ľudí po H1 a H2).
+4. Archív plný športu (F4).
 
 ## Neskôr: predplatné (po bete, zatiaľ neprogramovať)
 
 - Pár blízkych ľudí: prístup vždy zadarmo (účty sa im vytvoria a označia).
 - Ostatní: 1. mesiac zadarmo, potom platené.
 - Za pozvanie nového zákazníka ďalší mesiac zadarmo.
-- Predtým treba živnosť/IČO, platobnú bránu, podmienky a skutočné uzamknutie obsahu (A10).
+- Predtým treba platobnú bránu, podmienky a skutočné uzamknutie obsahu (A10).
