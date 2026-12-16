@@ -94,7 +94,7 @@
 |---|---|---|---|---|
 | ☑ | F1–F3, F6, F8 | Načítavanie kariet, počty e-shopov, archív, funkcie s prihláseným účtom, staré logo. | 🔴 | hotovo |
 | ☑ | F4 | Archív je z veľkej časti Šport (2 078 z 2 812). V pohľade „Všetko, najnovšie“ sa kategórie v rámci dňa konca striedajú, filtre a iné zoradenia ostávajú bez zmeny. Čaká na nasadenie webu. | ⚪ | hotovo |
-| ☐ | F5 | 5 akcií e-shopov je bez termínu (NAY, Stylevana, ASOS, Notino, Vivantis). Overiť, že stále platia. | 🟠 | S |
+| ☐ | F5 | 5 akcií e-shopov je bez termínu. Overené 16. 12.: ASOS platí (výpredaj do −80 %, kódy HALLO a HALLOAPP), Vivantis platí (kód 10VIVA pri produktoch na stránke „Zľava na heslo“). NAY bazár a Notino rozbalené sú trvalé programy. Stylevana (kód NSHALF18) sa nedá overiť automaticky, lebo stránka blokuje robotov. Ostáva ručne pozrieť v prehliadači. | ⚪ | S (Diana) |
 | ☑ | F7 | `sitemap.xml` obsahuje len verejné stránky (bez archívu a overených e-shopov), čisté adresy. Čaká na nasadenie webu. | ⚪ | hotovo |
 
 ## G. Spätná väzba a meranie
