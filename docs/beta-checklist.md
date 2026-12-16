@@ -120,6 +120,7 @@
 ## Čo čaká na rozhodnutie
 
 1. Termín a veľkosť prvej vlny bety (návrh: 5–10 ľudí po H1 a H2).
+2. Nový zdroj kozmetiky namiesto Vivantisu. Prieskum 16. 12.: **Douglas** (`douglas.sk/sk/c/sale/05`) sa načíta bez ochrany, dáta produktov sú priamo v stránke a pri každej zľave uvádza aj „Najnižšiu cenu za posledných 30 dní“. Zľavu by sme tak vedeli počítať poctivo. Na prvej strane bolo 41 zliav od 50 %. Marionnaud, Parfums.sk a Krasa.sk blokujú robotov. Fann a Brasty nemali na akciových stránkach zľavy od 40 %.
 
 ## Neskôr: predplatné (po bete, zatiaľ neprogramovať)
 
