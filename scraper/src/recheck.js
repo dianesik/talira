@@ -212,7 +212,7 @@ export function castDna(zlavy, { den = Math.floor(Date.now() / 86400000), pocet 
 }
 
 // Teta: server-side HTML, stačí obyčajný HTTPS fetch. 404/410 = produkt zmizol (stiahnuť).
-async function kontrolujHttpJsonLd(zlavy, log, pauzaMs = 1000) {
+async function kontrolujHttpJsonLd(zlavy, log, pauzaMs = 1000, upresni = v => v) {
   const vysledky = new Map();
   let n = 0;
   for (const z of zlavy) {
@@ -224,7 +224,7 @@ async function kontrolujHttpJsonLd(zlavy, log, pauzaMs = 1000) {
       else if (!r.ok) throw new Error(`HTTP ${r.status}`);
       else {
         const html = await r.text();
-        const v = parseProduktJsonLd(html);
+        const v = upresni(parseProduktJsonLd(html), html);
         // Teta: dáta pre vyhľadávače ešte hlásia skladom, ale stránka píše „Tovar už nie je v ponuke“
         if (/Tovar\s+už\s+nie\s+je\s+v\s+ponuke/i.test(html)) v.dostupne = false;
         vysledky.set(z.id, v);
@@ -238,9 +238,19 @@ async function kontrolujHttpJsonLd(zlavy, log, pauzaMs = 1000) {
   return vysledky;
 }
 
+/**
+ * A3 Sport / Sport Vision: úplne vypredaný produkt nemá na stránke Product JSON-LD (ani cenu),
+ * len text „Produkt je vypredaný…“. Bez tohto by bol „nečitateľný“ a recheck by ho nikdy nestiahol.
+ * (16. 12. 2026: 40 zo 40 nečitateľných stránok bolo takýchto.)
+ */
+export function upresniSportVypredane(v, html) {
+  if (v.cena == null && v.dostupne == null && /Produkt\s+je\s+vypredan/i.test(String(html || ''))) return { ...v, dostupne: false };
+  return v;
+}
+
 const kontrolujTeta = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
 // A3 Sport a Sport Vision: rovnaký Product JSON-LD (ponuka na každú veľkosť; dostupné = aspoň jedna veľkosť skladom)
-const kontrolujSport = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1200);
+const kontrolujSport = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1200, upresniSportVypredane);
 
 // Vivantis: Playwright (headless), JSON-LD ponuky variantov. Zľavy s kupónom/odtieňmi sa kontrolujú len na dostupnosť.
 async function kontrolujVivantis(zlavy, log) {

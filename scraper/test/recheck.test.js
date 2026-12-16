@@ -125,3 +125,13 @@ test('Alza: denne sa kontroluje len piatina zliav a v priebehu piatich dní prí
   assert.ok(dni.every(d => d.length === 20));
   assert.equal(new Set(dni.flat().map(z => z.id)).size, 100);
 });
+
+test('A3 Sport / Sport Vision: vypredaný produkt bez JSON-LD = nedostupný, inak sa nič nemení', async () => {
+  const { upresniSportVypredane, parseProduktJsonLd } = await import('../src/recheck.js');
+  const vypredany = '<span title="*Produkt je vypredaný, ak chcete, aby sme vás informovali o dostupnosti">x</span>';
+  assert.equal(upresniSportVypredane(parseProduktJsonLd(vypredany), vypredany).dostupne, false);
+  // bez textu ostáva nečitateľné (poistka proti zmene webu)
+  assert.deepEqual(upresniSportVypredane(parseProduktJsonLd('<html></html>'), '<html></html>'), { dostupne: null, cena: null });
+  // s cenou sa text ignoruje
+  assert.deepEqual(upresniSportVypredane({ dostupne: true, cena: 20 }, vypredany), { dostupne: true, cena: 20 });
+});
