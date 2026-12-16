@@ -120,7 +120,7 @@
 ## Čo čaká na rozhodnutie
 
 1. Termín a veľkosť prvej vlny bety (návrh: 5–10 ľudí po H1 a H2).
-2. Nový zdroj kozmetiky namiesto Vivantisu. Prieskum 16. 12.: **Douglas** (`douglas.sk/sk/c/sale/05`) sa načíta bez ochrany, dáta produktov sú priamo v stránke a pri každej zľave uvádza aj „Najnižšiu cenu za posledných 30 dní“. Zľavu by sme tak vedeli počítať poctivo. Na prvej strane bolo 41 zliav od 50 %. Marionnaud, Parfums.sk a Krasa.sk blokujú robotov. Fann a Brasty nemali na akciových stránkach zľavy od 40 %.
+2. Douglas: od čoho počítať zľavu. Scraper je hotový (`npm run douglas:dry`, úloha `douglas` v nočnom behu, recheck). 16. 12. bolo vo výpredaji 2 056 produktov so zľavou, 94 z nich od 40 % voči pôvodnej cene, 55 sa dalo objednať. Voči najnižšej cene za posledných 30 dní (Douglas ju uvádza pri každej zľave) by prešlo len 9. Predvolene sa počíta voči pôvodnej cene ako pri ostatných e-shopoch, prísnejšie `--voci-najnizsej`. Pred zapnutím: logo v admine (Nastavenia → Logá e-shopov), deň a čas v Nastavenia → Nočný beh.
 
 ## Neskôr: predplatné (po bete, zatiaľ neprogramovať)
 

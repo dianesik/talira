@@ -1,6 +1,6 @@
 // Spúšťač nočných úloh (volá ho Plánovač úloh Windows).
 //
-//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|recheck|zaloha   ostrý beh
+//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|douglas|recheck|zaloha   ostrý beh
 //   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
 //   node src/nocny-beh.js teta --beh-id 42           (volá planovac.js) výsledok zapíše do nocny_behy #42
 //
@@ -59,6 +59,10 @@ export const JOBY = {
   pilulka: {
     nazov: 'Pilulka', eshop: 'Pilulka',   // eshop = po behu archivuje zľavy, ktoré scraper už nevidel
     kroky: [{ args: ['src/pilulka-scraper.js', '--min-zlava', '40'], nula: /Spracovaných 0,/, testArgs: ['--max-strani', '2', '--limit', '5'] }],
+  },
+  douglas: {
+    nazov: 'Douglas', eshop: 'Douglas',
+    kroky: [{ args: ['src/douglas-scraper.js'], nula: /Spracovaných 0,/, testArgs: ['--max-stran', '2', '--limit', '5'] }],
   },
   recheck: {
     nazov: 'Recheck zliav',

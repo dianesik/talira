@@ -6,7 +6,7 @@
 //   cena sa zmenila, zľava stále ≥ MIN_ZLAVA_PERC     → aktualizuje cenu a percento
 //   inak                                              → bez zmeny
 //
-// Spustenie:  node src/recheck.js --eshop Notino|Alza|Teta Drogéria|A3 Sport|Sport Vision|Vivantis|vsetky [--dry-run] [--limit 20]
+// Spustenie:  node src/recheck.js --eshop Notino|Alza|Teta Drogéria|A3 Sport|Sport Vision|Vivantis|Douglas|vsetky [--dry-run] [--limit 20]
 //             npm run recheck / npm run recheck:dry
 //
 // Poistka: ak sa nepodarí prečítať viac ako 30 % stránok (výpadok webu, zmena vzhľadu) alebo by sa
@@ -293,7 +293,10 @@ async function kontrolujVivantis(zlavy, log) {
 }
 
 // Alza je posledná: je najpomalšia, ostatné e-shopy sa tak vždy stihnú skontrolovať.
-const KONTROLORI = { Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza };
+// Douglas: Product JSON-LD na stránke variantu (InStock / OutOfStock, cena); zmazaný produkt = 404
+const kontrolujDouglas = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
+
+const KONTROLORI = { Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
