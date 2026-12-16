@@ -13,6 +13,7 @@
 
 | # | Problém | Záv. | Práca |
 |---|---|---|---|
+| B18 | Šport: asi polovica zliav na webe je vypredaná, recheck od 16. 12. stojí | 🔴 | S (oprava hotová, čaká na nasadenie) |
 | B11 | Alza kódy končia 23. 12. (1 402 z 5 055 zliav) | 🔴 | rozhodnutie |
 | B10 | Vivantis: 75 zliav na webe, hoci sa mal pozastaviť | 🔴 | rozhodnutie |
 | B4 | E-mailové upozornenia: posledný známy pokus zlyhal na hesle | 🟠 | S |
@@ -50,14 +51,15 @@
 | ☐ | B5 | Chýba upozornenie, keď úloha vôbec nezačne (vypnutý počítač). | 🟠 | M |
 | ☑ | B6, B7 | Publikovanie ostáva ručné, zaradenie sa kontroluje pred publikovaním. | 🟠 | netreba |
 | ☑ | B8 | Viditeľné parfémy sú už len pod názvom `Parfémy`. | ⚪ | hotovo |
-| ☐ | B9 | 466 názvov sa v rámci e-shopu opakuje (rôzne URL). Pravdepodobne farby a veľkosti, neoverené. | ⚪ | S |
+| ☐ | B9 | 516 názvov sa v rámci e-shopu opakuje (1 342 kariet, 16. 12.), takmer všetko A3 Sport a Sport Vision. Sú to farby staršie ako ukladanie farby (14. 12.), takže sa nezlúčili do jednej karty. | 🟠 | S–M |
 | ☐ | B10 | Vivantis sa mal pozastaviť (zľava z odporúčanej ceny je zdanlivá). Nočná úloha je vypnutá, ale 75 zliav je stále na webe. Cieľ neskôr: porovnávať trhové ceny. | 🔴 | rozhodnutie |
 | ☐ | B11 | Alza: 1 402 zliav platí len s kódom do 23. 12. | 🔴 | rozhodnutie |
 | ☑ | B12, B13 | Správanie neaktívnych zliav vysvetlené, sync má poistku. | 🟠 | hotovo |
 | ☑ | B14 | Teta sa sťahuje v pondelok a piatok. | 🟠 | hotovo |
 | ☐ | B15 | Porovnanie s vlastnou históriou cien: história sa už zapisuje (od 13. 12.), porovnanie za 30 dní ešte nie. | ⚪ | M |
 | ☐ | B16 | Sport Vision nemá vlastnú nočnú úlohu (13. 12. zlyhal a je vypnutý), hoci má 1 443 zliav. | 🟠 | M |
-| ☐ | B17 | Málo kozmetiky a drogérie: Notino 7, Pilulka 2. Publikovať čakajúce produkty zo Skenera (391). | 🟠 | M |
+| ☐ | B17 | Málo kozmetiky a drogérie: Notino 7, Pilulka 2. Z 391 čakajúcich v Skeneri je kozmetika len 37 (Notino 19, Pilulka 14, Teta 4). Zvyšok je Alza 148, A3 Sport 198, Allegro 8. Kozmetiku treba doplniť novým zdrojom. | 🟠 | M–L |
+| ☐ | B18 | A3 Sport a Sport Vision: úplne vypredaný produkt nemá na stránke cenu, recheck ho bral ako „nečitateľný“ a 16. 12. ho zastavila poistka (989 z 2 192 a 780 z 1 567). Vzorka 40 + 40: všetky nečitateľné boli vypredané. Oprava na vetve `fix/recheck-vypredane-sport`, skúšobný beh: 0 nečitateľných. Bez nasadenia platnosť ~3 300 zliav vyprší 21.–22. 12. | 🔴 | S |
 
 ## C. Účty a uzavretá beta
 
