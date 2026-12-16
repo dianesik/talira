@@ -48,6 +48,8 @@ test('parfum: zľava voči pôvodnej aj najnižšej cene, kategória, typ, pohla
 test('vypredané, bez zľavy a iný sortiment', () => {
   assert.equal(spracujProdukt({ ...parfum, availability: { code: 'AVAILABLE_IN_FUTURE' } }).dostupny, false);
   assert.equal(spracujProdukt({ ...parfum, availability: { code: 'SOLD_OUT' } }).dostupny, false);
+  assert.equal(spracujProdukt({ ...parfum, stock: { stockLevelStatus: 'outOfStock' } }).dostupny, false);
+  assert.equal(spracujProdukt({ ...parfum, stock: { stockLevelStatus: 'lowStock' } }).dostupny, true);
   const bez = spracujProdukt({ ...parfum, price: { value: 99, originalValue: 99 } });
   assert.deepEqual([bez.zlavnene_percento, bez.povodna_cena], [0, null]);
   const krem = spracujProdukt({ ...parfum, classifications: [{ name: 'Krém na ruky' }] });

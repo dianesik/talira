@@ -98,8 +98,9 @@ export function spracujProdukt(p) {
     zlavnene_percento: maZlavu ? Math.round((1 - cena / povodna) * 100) : 0,
     najnizsia_30d: Number.isFinite(najnizsia) && najnizsia > 0 ? zaokruhli(najnizsia) : null,
     zlava_voci_najnizsej: Number.isFinite(najnizsia) && najnizsia > cena ? Math.round((1 - cena / najnizsia) * 100) : 0,
-    // objednať sa dá len AVAILABLE (AVAILABLE_IN_FUTURE / SOLD_OUT = vypredané)
-    dostupny: p.availability?.code === 'AVAILABLE',
+    // len skladom: AVAILABLE_IN_FUTURE (na webe „Momentálne nedostupné“) / SOLD_OUT = vypredané;
+    // navyše stav skladu nesmie byť outOfStock (poistka, keby Douglas poslal nesúlad)
+    dostupny: p.availability?.code === 'AVAILABLE' && p.stock?.stockLevelStatus !== 'outOfStock',
     marketplace: !!p.marketplaceProduct,
     druh,
     popis: [druh, p.imagesAltText].filter(Boolean).join(' | ') || null,
