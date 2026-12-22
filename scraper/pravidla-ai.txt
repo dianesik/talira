@@ -28,5 +28,6 @@ Kaše (ovsené, ryžové, čirokové), müsli a raňajkové zmesi sú Jedlo › 
 Múky, sladidlá, sirupy, soľ, korenie, horčica, oleje na varenie, pektín a iné suroviny sú Jedlo › varenie a pečenie.
 Detské sušienky, kolieska a príkrmy sú Jedlo › detská výživa.
 Detské video a audio pestúnky (aj náhradné jednotky) a chrániče sluchu pre deti sú Deti › pestúnky a bezpečnosť.
-Vrecia na odpadky (aj voňavé), alobal, fólie, mopy a súpravy na upratovanie sú Domácnosť › kuchynské a domáce potreby, nie vône ani čistiace prostriedky.
+Vrecia na odpadky (aj voňavé, napr. Aluflexy), mopy, metly a súpravy na upratovanie sú Domácnosť › upratovanie a odpad. Alobal, fólie a vrecká na potraviny sú kuchynské a domáce potreby.
+Toaletný papier (aj vlhčený), papierové vreckovky a osviežujúce obrúsky na telo sú Hygiena › toaletný papier a obrúsky, nie mydlá.
 Náhradné hlavice a trysky k zubným kefkám a ústnym sprchám sú Hygiena › zubná starostlivosť.
