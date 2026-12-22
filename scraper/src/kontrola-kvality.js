@@ -34,10 +34,18 @@ export function opravNazov(nazov) {
     .replace(/\s{2,}/g, ' ').trim();
 }
 
+const DRUHY = /(^|\s)(lak|rúž|lesk|gél|farba|fén|žehlička|kulma|sérum|krém|šampón|kondicionér|maska|púder|lícenka|tiene|ceruzka|riasenka|make-up|olej|sprej)(?=$|\s)/gi;
+/** Varianty, ktoré pomenúvajú rôzne druhy tovaru → nie sú to varianty jedného produktu. */
+export function rozneDruhy(varianty) {
+  const druhy = new Set((varianty || []).flatMap(v => (String(v.nazov || '').toLowerCase().match(DRUHY) || []).map(s => s.trim())));
+  return druhy.size > 1;
+}
+
 /** Názov, v ktorom po zlúčení chýba podstatná časť — nedá sa opraviť len orezaním. */
 export function nazovPokazeny(nazov) {
   const n = String(nazov || '').trim();
   return n.length < 4
+    || /\s-\s+(na|pre|s|so|do)\s+\S+$/i.test(n)  // "Wad - na vlasy"
     || /[–-]\s+[–-]/.test(n)                 // "DC – – figúrka"
     || /\s[–-]\s*\(/.test(n)                 // "Michael Kors - (Ag 925/1000)"
     || /:\s*[–-]\s/.test(n)                  // "Creator DLC: - PC Digital"

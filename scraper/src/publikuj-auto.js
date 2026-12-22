@@ -80,8 +80,13 @@ export function vyhodnotKontrolu(r, odpoved, taxonomia) {
     // AI „opravila" na tú istú hodnotu → v skutočnosti ok
     if (n.kategoria === kat && n.podkategoria === (pod || null)) return jeOk();
     // AI sama neprepisuje existujúcu kategóriu ani podkategóriu → ručná kontrola
-    if (n.kategoria !== kat) return { akcia: 'nejasne', dovod: 'ai_meni_kategoriu' };
-    if (pod) return { akcia: 'nejasne', dovod: 'ai_meni_podkategoriu' };
+    if (n.kategoria !== kat || (pod && n.podkategoria !== pod)) {
+      if (!n.podkategoria) return { akcia: 'nejasne', dovod: 'ai_bez_podkategorie' };
+      return {
+        akcia: 'nejasne', dovod: n.kategoria !== kat ? 'ai_meni_kategoriu' : 'ai_meni_podkategoriu',
+        oprava: { kategoria: nazovHlavnej(n.kategoria), podkategoria: velkePismeno(n.podkategoria), potrebuje_kategoriu: false },
+      };
+    }
     // tu: rovnaká kategória, podkategória chýba
     if (!n.podkategoria) {
       return ziadna || taxonomia[kat].size === 0
@@ -293,7 +298,7 @@ export async function publikujAuto({
 
     // Dopĺňané podkategórie (chýbala, AI navrhla) potvrdí druhé kolo AI: musí navrhnúť to isté.
     const vysledky = davka.map((r, j) => vyhodnotKontrolu(r, podlaIndexu.get(j), taxonomia));
-    const naPotvrdenie = davka.map((r, j) => j).filter(j => vysledky[j].dovod === 'doplnena');
+    const naPotvrdenie = davka.map((r, j) => j).filter(j => vysledky[j].dovod === 'doplnena' || vysledky[j].oprava);
     if (naPotvrdenie.length > 0) {
       let druhe = [];
       try { druhe = await kontrola(naPotvrdenie.map(j => davka[j]), taxonomia); }
@@ -301,6 +306,13 @@ export async function publikujAuto({
       const druheIdx = new Map((druhe || []).map(o => [o.i, o]));
       naPotvrdenie.forEach((j, k) => {
         const v2 = vyhodnotKontrolu(davka[j], druheIdx.get(k), taxonomia);
+        const o1 = vysledky[j].oprava;
+        if (o1) {
+          if (v2.oprava && v2.oprava.kategoria === o1.kategoria && v2.oprava.podkategoria === o1.podkategoria) {
+            vysledky[j] = { akcia: 'publikuj', patch: o1, dovod: 'doplnena' };
+          }
+          return;
+        }
         if (v2.dovod !== 'doplnena' || v2.patch.podkategoria !== vysledky[j].patch.podkategoria) {
           vysledky[j] = { akcia: 'nejasne', dovod: 'ai_nepotvrdila_podkategoriu' };
         }

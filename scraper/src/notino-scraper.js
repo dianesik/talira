@@ -33,7 +33,8 @@ import {
   extrahujMetaZDetailu,
   signalNedostupnostiNotino,
 } from './adapters/notino.js';
-import { jeVyluceny, priradPodkategoriu, priradZPravidiel } from './filters.js';
+import { jeVyluceny, priradPodkategoriu } from './filters.js';
+import { pevnePravidlo } from './pevne-pravidla.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 
 async function nacitajPodkatPravidlaZDB() {
@@ -472,7 +473,8 @@ async function main() {
 
       najd++;
       const kategoriaZUrl_ = kategoriaZUrl(args.listingUrl);
-      const prirad = priradZPravidiel(d.name, podkatPravidla);
+      // len pevné pravidlá (celé slová); tip podľa kúska slova robil z „tyčinky s SPF“ sladkosť. Zvyšok zaradí AI.
+      const prirad = pevnePravidlo(d.name, podkatPravidla) || {};
       const row = {
         eshop: 'Notino',
         produkt: d.brand ? `${d.brand} - ${d.name}` : d.name,

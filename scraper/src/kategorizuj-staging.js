@@ -172,11 +172,9 @@ export async function kategorizujStaging({
       const podlaIndexu = new Map((odpoved || []).map(o => [o.i, o]));
       davka.forEach((r, j) => {
         const n = overNavrh(podlaIndexu.get(j), taxonomia);
-        if (jeNavrh(r) && male(r.kategoria) !== 'kozmetika') {
-          // nezhoda s návrhom → nič sa neprepíše, ostáva na ručnú kontrolu
-          if (n && n.kategoria === male(r.kategoria) && n.podkategoria === male(r.podkategoria)) { zapis(r, n, 'AI potvrdila'); pocetAi++; }
-          return;
-        }
+        // AI bez podkategórie návrh neprepíše (stratili by sme údaj)
+        if (jeNavrh(r) && n && !n.podkategoria) return;
+        if (jeNavrh(r) && !n) return;
         if (n) { zapis(r, n, 'AI'); pocetAi++; } else bezAi.push(r);
       });
     }
