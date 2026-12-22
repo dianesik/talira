@@ -158,12 +158,13 @@ async function kontrolaKategorii({ supabase, riadky, klasifikuj, obrazok, log })
     catch (e) { log(`  WARN AI kontrola kategórií: ${String(e.message).slice(0, 120)}`); continue; }
     for (const [j, r] of davka.entries()) {
       let n = overNavrh((odpoved || []).find(o => o.i === j), taxonomia);
-      const prazdne = !r.kategoria || !r.podkategoria;
+      const cudzia = !taxonomia[male(r.kategoria)];          // napr. „Drogéria“ prevzatá z e-shopu
+      const prazdne = cudzia || !taxonomia[male(r.kategoria)].has(male(r.podkategoria));
       if (prazdne && !n?.podkategoria && r.obrazok_url) {
         try { n = (await obrazok(r, taxonomia)) || n; } catch (e) { log(`  WARN obrázok ${r.produkt}: ${String(e.message).slice(0, 80)}`); }
       }
       if (!n) continue;
-      if (prazdne && (n.podkategoria || !r.kategoria) && (!r.kategoria || male(r.kategoria) === n.kategoria)) {
+      if (prazdne && (n.podkategoria || !r.kategoria) && (cudzia || male(r.kategoria) === n.kategoria)) {
         vysledok.set(r.id, { opravy: {
           kategoria: nazovHlavnej(n.kategoria),
           podkategoria: n.podkategoria ? velke(n.podkategoria) : null,

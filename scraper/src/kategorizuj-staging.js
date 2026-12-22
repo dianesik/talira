@@ -69,7 +69,10 @@ function vytvorPrompt(riadky, taxonomia) {
     ...poznamkyPreAi(),
     'Odpovedz IBA platným JSON poľom v tvare [{"i":0,"kategoria":"vlasy","podkategoria":"šampóny"}], jeden objekt na produkt, kategórie a podkategórie presne ako v zozname (malými písmenami).',
     'Produkty:',
-    JSON.stringify(riadky.map((r, i) => (r.popis ? { i, produkt: r.produkt, popis: String(r.popis).slice(0, 160) } : { i, produkt: r.produkt }))),
+    JSON.stringify(riadky.map((r, i) => {
+      const adresa = String(r.odkaz_url || '').split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop();
+      return { i, produkt: r.produkt, ...(r.popis ? { popis: String(r.popis).slice(0, 160) } : {}), ...(adresa ? { adresa } : {}) };
+    })),
   ].join('\n');
 }
 
@@ -91,7 +94,7 @@ export async function klasifikujGemini(riadky, taxonomia) {
         return Array.isArray(data) ? data : [];
       } catch (e) {
         posledna = e;
-        if (!/(503|429|500|502|504)/.test(String(e.message))) break;       // iná chyba → ďalší model
+        if (!/\b(503|429|500|502|504)\b|fetch failed|Error fetching|ECONN|ETIMEDOUT/i.test(String(e.message))) break;       // iná chyba → ďalší model
         await new Promise(r => setTimeout(r, 3000 * (pokus + 1)));
       }
     }
@@ -164,11 +167,15 @@ export async function kategorizujStaging({
   const bezAi = [];
   let pocetAi = 0;
   if (pouzitAi && (process.env.GEMINI_API_KEY || klasifikuj !== klasifikujGemini)) {
-    for (let i = 0; i < riadky.length; i += DAVKA_AI) {
-      const davka = riadky.slice(i, i + DAVKA_AI);
+    const davky = [];
+    for (let i = 0; i < riadky.length; i += DAVKA_AI) davky.push({ davka: riadky.slice(i, i + DAVKA_AI), cislo: davky.length + 1 });
+    for (const { davka, cislo, druhy } of davky) {
       let odpoved = [];
       try { odpoved = await klasifikuj(davka, taxonomia); }
-      catch (e) { log(`  WARN AI zaradenie zlyhalo (${String(e.message).slice(0, 120)}) — dávka ${i / DAVKA_AI + 1} preskočená`); }
+      catch (e) {
+        log(`  WARN AI zaradenie zlyhalo (${String(e.message).slice(0, 120)}) — dávka ${cislo}${druhy ? ' preskočená' : ' sa skúsi znova'}`);
+        if (!druhy) { davky.push({ davka, cislo, druhy: true }); continue; }
+      }
       const podlaIndexu = new Map((odpoved || []).map(o => [o.i, o]));
       davka.forEach((r, j) => {
         const n = overNavrh(podlaIndexu.get(j), taxonomia);

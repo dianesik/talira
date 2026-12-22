@@ -52,7 +52,31 @@ async function nacitajUrlSchvalenychVariantov(supabase, eshop) {
   return urls;
 }
 
-export async function zlucStaging({ supabase, eshop = null, dryRun = false, log = console.log } = {}) {
+/**
+ * Posúdi AI, či sú zlučované záznamy naozaj varianty jedného výrobku.
+ * @param skupiny [{ nazov, varianty: [názvy] }] @returns [true|false] v rovnakom poradí
+ */
+export async function overZlucenieAi(skupiny) {
+  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  const prompt = [
+    'Pre každú skupinu rozhodni, či sú položky varianty TOHO ISTÉHO výrobku: líšia sa len odtieňom, farbou, veľkosťou, objemom, vôňou alebo príchuťou.',
+    'Ak sú to rôzne výrobky tej istej značky (iný druh tovaru, iné zloženie či účel, napr. „vrecia na odpadky“ a „vrecká so zipsom“, „izotonický nápoj“ a „L-carnitine“), odpovedz false.',
+    'Odpovedz IBA JSON poľom [{"i":0,"rovnaky":true}].',
+    JSON.stringify(skupiny.map((s, i) => ({ i, ...s }))),
+  ].join('\n');
+  let posledna;
+  for (const nazov of [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'].filter(Boolean)) {
+    try {
+      const model = genAI.getGenerativeModel({ model: nazov, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
+      const data = JSON.parse((await model.generateContent(prompt)).response.text());
+      return skupiny.map((_, i) => data.find(o => o.i === i)?.rovnaky === true);
+    } catch (e) { posledna = e; }
+  }
+  throw posledna;
+}
+
+export async function zlucStaging({ supabase, eshop = null, dryRun = false, log = console.log, over = null } = {}) {
   if (!supabase) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
       log('  zlučovanie variantov preskočené (chýba SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)');
@@ -86,7 +110,21 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
 
   const aktualizacie = [];   // { id, patch }
   for (const [e, zoznam] of podlaEshopu) {
-    const zluceneZaznamy = zlucPodlaNazvu(zoznam).filter(p => p._clenovia);
+    let zluceneZaznamy = zlucPodlaNazvu(zoznam).filter(p => p._clenovia);
+    if (over && zluceneZaznamy.length) {
+      const verdikty = [];
+      for (let i = 0; i < zluceneZaznamy.length; i += 40) {
+        const cast = zluceneZaznamy.slice(i, i + 40);
+        const skupiny = cast.map(m => ({ nazov: m.produkt, varianty: m._clenovia.map(c => c.produkt) }));
+        // bez odpovede AI radšej nezlučuj — skúsi sa pri ďalšom behu
+        try { verdikty.push(...await over(skupiny)); }
+        catch (err) { log(`  WARN AI kontrola zlučovania: ${String(err.message).slice(0, 100)}`); verdikty.push(...cast.map(() => false)); }
+      }
+      zluceneZaznamy = zluceneZaznamy.filter((m, i) => {
+        if (!verdikty[i]) log(`  [${e}] nezlučujem (AI: rôzne produkty): ${m._clenovia.map(c => c.produkt).join(' | ').slice(0, 160)}`);
+        return verdikty[i];
+      });
+    }
     for (const m of zluceneZaznamy) {
       const clenovia = m._clenovia;
       // rôzne produkty sa nezlučujú: useknutý názov alebo veľmi rozdielne ceny (mimo veľkostí)

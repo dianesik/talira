@@ -156,6 +156,7 @@ async function main() {
     .filter(p => p.zlavnene_percento >= args.minZlava)
     .filter(p => p.dostupny && !p.len_pre_pro)
     .filter(p => !jeVyluceny({ produkt: p.produkt, kategoria: p.kategorie[0], znacka: p.znacka }))
+    .filter(p => p.kategorie[0] !== 'Pre maznáčikov')   // krmivá a potreby pre zvieratá Talira neberie
     .filter(p => !jeVylucenaZnacka({ znacka: p.znacka, produkt: p.produkt }, vyluceneZnacky))
     .sort((a, b) => b.zlavnene_percento - a.zlavnene_percento)
     .slice(0, args.limit === Infinity ? undefined : args.limit);
