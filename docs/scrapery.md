@@ -74,3 +74,5 @@ Najviac 2 rôzne e-shopy naraz (`NOC_SUBEZNE`), ten istý nikdy dvakrát; kontro
 ## Príručka pre AI
 
 `scraper/pravidla-ai.txt` je spoločná príručka zaraďovania pre všetky AI kroky. Každá podkategória v nej musí byť (test `prirucka.test.js`). Po chybe AI sa dopĺňa sem.
+
+Keď používateľka pošle zle zaradený produkt, doplň pravidlo (s produktom ako príkladom) do `pravidla-ai.txt`, oprav ho v Skeneri aj na webe a prenes do prevádzky.
