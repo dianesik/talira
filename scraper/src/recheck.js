@@ -6,7 +6,7 @@
 //   cena sa zmenila, zľava stále ≥ MIN_ZLAVA_PERC     → aktualizuje cenu a percento
 //   inak                                              → bez zmeny
 //
-// Spustenie:  node src/recheck.js --eshop Notino|Alza|Teta Drogéria|A3 Sport|Sport Vision|Vivantis|Douglas|vsetky [--dry-run] [--limit 20]
+// Spustenie:  node src/recheck.js --eshop Notino|Alza|Teta Drogéria|A3 Sport|Sport Vision|Vivantis|Douglas|Pilulka|vsetky [--dry-run] [--limit 20]
 //             npm run recheck / npm run recheck:dry
 //
 // Poistka: ak sa nepodarí prečítať viac ako 30 % stránok (výpadok webu, zmena vzhľadu) alebo by sa
@@ -296,7 +296,14 @@ async function kontrolujVivantis(zlavy, log) {
 // Douglas: Product JSON-LD na stránke variantu (InStock / OutOfStock, cena); zmazaný produkt = 404
 const kontrolujDouglas = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
 
-const KONTROLORI = { Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas };
+// Pilulka: Product JSON-LD. Pri akciách typu 1+1 sa cena za kus nedá porovnať → len dostupnosť.
+async function kontrolujPilulka(zlavy, log) {
+  const v = await kontrolujHttpJsonLd(zlavy, log, 1000);
+  for (const z of zlavy) if (z.akcia_typ && v.has(z.id)) v.set(z.id, { ...v.get(z.id), lenDostupnost: true });
+  return v;
+}
+
+const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
@@ -389,6 +396,13 @@ export async function recheck({ supabase, eshop, dryRun = false, limit = null, p
       if (error) { log(`    WARN zlavy ${z.id}: ${error.message}`); continue; }
       if ((v.akcia === 'stiahni' || v.akcia === 'obnov') && z.produkt_id) {
         await supabase.from('produkty_katalog').update({ je_aktivny: v.akcia === 'obnov' }).eq('id', z.produkt_id);
+      }
+      if (patch.nova_cena != null && z.odkaz_url) {
+        const cena = z.kupon_kod ? { cena_po_kupone: patch.nova_cena } : { nova_cena: patch.nova_cena };
+        const { error: errSk } = await supabase.from('scraper_produkty')
+          .update({ ...cena, ...(patch.zlavnene_percento != null ? { zlavnene_percento: patch.zlavnene_percento } : {}) })
+          .eq('eshop', eshop).eq('odkaz_url', z.odkaz_url);
+        if (errSk) log(`    WARN Skener cena: ${errSk.message}`);
       }
       if (v.akcia === 'aktualizuj_platnost') continue; // len predĺženie platnosti, nie zmena ceny → bez záznamu v histórii
       await supabase.from('zlavy_historia').insert({
