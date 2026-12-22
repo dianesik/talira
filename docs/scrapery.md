@@ -53,3 +53,7 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 - [ ] má úlohu v `nocny-beh.js` (JOBY) s detekciou nuly (`nula`) a `eshop`, aby fungovala deaktivácia nevidených
 - [ ] počas behu priebežne vypisuje postup (inak ho nočný beh po 20 min ticha zastaví)
 - [ ] test v `scraper/test/`
+
+## Zmazanie v admine (od 22. 12. 2026)
+
+„Zmazať“ v Skeneri aj v Produktoch odstráni produkt z webu, Skenera aj archívu. Odkaz sa zapamätá v `nastavenia` (kľúč `vymazane:<odkaz>`) a scrapery ho preskočia (`src/vymazane.js`). Na dočasné skrytie slúži archív.
