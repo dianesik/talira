@@ -22,7 +22,7 @@ import { createClient } from '@supabase/supabase-js';
 import { MIN_ZLAVA_PERC, MAX_ZLAVA_PERC, platnostSkoncila, updateSoStitkami } from './review-auto.js';
 import { nechcene } from './kontrola-kvality.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
-import { povolenaTaxonomia, overNavrh } from './kategorizuj-staging.js';
+import { povolenaTaxonomia, overNavrh, poznamkyPreAi } from './kategorizuj-staging.js';
 import { HLAVNE } from './taxonomia.js';
 
 const DAVKA_AI = 30;
@@ -145,6 +145,7 @@ function vytvorPrompt(riadky, taxonomia) {
     'Pre každý produkt posúď, či zadaná kategória a podkategória zodpovedajú názvu produktu.',
     'Povolené kategórie (kľúče) a ich podkategórie (hodnoty v poli):',
     JSON.stringify(zoznam),
+    ...poznamkyPreAi(),
     'Verdikt pre každý produkt:',
     '- "ok": zadaná kategória aj podkategória sú správne. Ak sú správne, VŽDY daj "ok" — nikdy nevracaj "oprav" s rovnakými hodnotami, aké sú zadané.',
     '- "ok" aj bez podkategórie: ak podkategória chýba a v zozname kategórie nie je žiadna, ktorá by produkt vystihovala (napr. obočie pri Líčení), daj "ok" a pridaj "ziadna_podkategoria": true. Radšej nechaj podkategóriu prázdnu, než vnútiť nevhodnú.',

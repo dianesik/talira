@@ -70,3 +70,7 @@ Po každom behu príde notifikácia cez ntfy (`NTFY_TOPIC` v `.env`).
 ## Súbežné behy
 
 Najviac 2 rôzne e-shopy naraz (`NOC_SUBEZNE`), ten istý nikdy dvakrát; kontrola cien a záloha samy. `po-behu.js` beží po jednom (`src/zamok.js`).
+
+## Príručka pre AI
+
+`scraper/pravidla-ai.txt` je spoločná príručka zaraďovania pre všetky AI kroky. Každá podkategória v nej musí byť (test `prirucka.test.js`). Po chybe AI sa dopĺňa sem.

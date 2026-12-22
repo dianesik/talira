@@ -1,37 +1,79 @@
-# Poznámky pre AI pri zaraďovaní do kategórií. Jeden riadok = jedna poznámka. Riadky s # sa ignorujú.
-# Sem patrí to, čo sa nedá zachytiť jedným slovom. Jednoznačné veci daj radšej do pravidiel v admine (Podkategórie, poradie 1–9).
-Maľovanky, omaľovánky, samolepkové knižky, „Maľuj vodou“, vyfarbovanie a detské knižky sú Zábava › knihy a tvorenie.
-Opaľovacie prípravky so SPF (na tvár aj telo) a samoopaľovacie pomôcky sú Pleť › opaľovanie.
-Balzamy a vody po holení (after-shave) sú Hygiena › holenie a zastrihávače, nie parfémy.
-IPL a iné epilátory sú Hygiena › holenie a zastrihávače.
-Fény, kulmy a žehličky na vlasy sú Vlasy › styling.
-Korektory sú Líčenie › make-up a púdre; laky a spevňovače na nechty sú Líčenie › nechty.
-Kancelárske stoličky a pracovné stoly (AlzaErgo, STX) sú Technika › kancelária a ergonómia.
-Vitamíny, minerály a bylinné kapsuly (GymBeam, ashwagandha, omega 3) sú Zdravie › doplnky stravy, nikdy Jedlo.
-Slovo „organic“ alebo „bio“ v názve kozmetiky neznamená jedlo.
-Značka Florencino sú vonné sviečky (Domácnosť › dekorácie), aj keď názov znie ako jedlo alebo nápoj (Gingerbread, Mulled Wine).
-Cyklistické prilby a športové okuliare (100% Speedlab, Alpina) patria do Šport › cyklistika.
-Klasické ručičkové aj digitálne hodinky sú Móda › hodinky; Technika › smart hodinky a fitness je len pre SMART hodinky a náramky.
-Značka Karl Lagerfeld s kódom KLAY… sú šperky, s kódom R0553… sú hodinky.
-Fľaše na pitie (aj detské a s motívom) sú Šport › fľaše, nie Jedlo › nápoje.
-Kuchynské nádoby, panvice, nože a riad sú Domácnosť › kuchynské a domáce potreby; elektrické prístroje sú kuchynské spotrebiče.
-Rakety a pálky na tenis, stolný tenis, pickleball, bedminton a squash sú Šport › rakety, nie ostatné vybavenie.
-Termo oblečenie (termotričká, termoprádlo, funkčné spodné vrstvy, thermal) je Šport › termoprádlo.
-Balzamy, masky a starostlivosť o pery (lip balm, lip mask) sú Pleť › starostlivosť o pery, nie pleťové krémy. Farebné rúže a lesky ostávajú Líčenie › rúže a lesky.
-Batérie (alkalické, AA, AAA, 9V, gombíkové, nabíjacie články) sú Technika › batérie.
-Tonery a atramentové náplne do tlačiarní sú Technika › tonery a atramenty.
-Polohovacie podložky, hniezdka, spacie vaky a mantinely pre bábätká sú Deti › spánok a polohovanie.
-Tónovacie a tónované krémy, BB a CC krémy, skin tint, tinted moisturizer a foundation sú Líčenie › make-up a púdre, nie pleťové krémy a nikdy nie doplnky stravy (aj keď obsahujú vitamíny).
-Osviežovače vzduchu a ich náplne, vonné sviečky, difuzéry a vonné tyčinky (Air Wick, Glade, Ambi Pur) sú Domácnosť › vône a osviežovače, nie čistiace prostriedky.
-Autosedačky, kočíky, fusaky a príslušenstvo ku kočíkom sú Deti › kočíky a autosedačky; hamaky, kolísky a ležadlá pre bábätká sú Deti › spánok a polohovanie.
-Kaše (ovsené, ryžové, čirokové), müsli a raňajkové zmesi sú Jedlo › kaše a raňajky, nie sladkosti.
-Múky, sladidlá, sirupy, soľ, korenie, horčica, oleje na varenie, pektín a iné suroviny sú Jedlo › varenie a pečenie.
-Detské sušienky, kolieska a príkrmy sú Jedlo › detská výživa.
-Detské video a audio pestúnky (aj náhradné jednotky) a chrániče sluchu pre deti sú Deti › pestúnky a bezpečnosť.
-Vrecia na odpadky (aj voňavé, napr. Aluflexy), mopy, metly a súpravy na upratovanie sú Domácnosť › upratovanie a odpad. Alobal, fólie a vrecká na potraviny sú kuchynské a domáce potreby.
-Toaletný papier (aj vlhčený), papierové vreckovky a osviežujúce obrúsky na telo sú Hygiena › toaletný papier a obrúsky, nie mydlá.
-Náhradné hlavice a trysky k zubným kefkám a ústnym sprchám sú Hygiena › zubná starostlivosť.
-Detské bicykle a odrážadlá sú Šport › cyklistika, nie hračky.
-Puzzle (aj 3D) sú Zábava › stolné hry.
-Technika › elektromobilita je len pre elektrické vozidlá (e-bike, elektrická kolobežka); obyčajné bicykle sú Šport › cyklistika.
-Herné podložky (playmat) ku kartovým hrám sú Zábava › stolné hry, nie šport.
+# PRÍRUČKA ZARAĎOVANIA pre Gemini (všetky kroky po zbere ju dostávajú celú).
+# Jeden riadok = jedno pravidlo. Riadky s # sa ignorujú. Novú podkategóriu treba popísať aj tu (stráži to test).
+VŠEOBECNE: Najprv urči, ČO produkt fyzicky je (z názvu, popisu a adresy), až potom hľadaj podkategóriu. Značka, vôňa, príchuť, motív ani slová bio, organic, vegan neurčujú kategóriu.
+VŠEOBECNE: Nikdy nevyber „najbližšiu“ podkategóriu, ak do nej produkt nepatrí; radšej daj null.
+NEPREDÁVAME: potreby a krmivo pre zvieratá, erotické pomôcky, CBD, zbrane, nože na boj, obranné a paprikové spreje (TW1000), koberce a poťahy do auta. Detské autosedačky PREDÁVAME.
+Pleť › čistenie a odlíčenie: odličovače, micelárne vody, pleťové čistiace gély a peny, pleťové peelingy.
+Pleť › opaľovanie: prípravky so SPF na tvár aj telo, po opaľovaní, samoopaľovacie prípravky a pomôcky.
+Pleť › pleťové krémy: denné, nočné a očné krémy. Tónované, BB a CC krémy patria do Líčenie › make-up a púdre.
+Pleť › pleťové masky: masky a náplasti na tvár a očné okolie.
+Pleť › séra a oleje: pleťové séra, očné séra, pleťové oleje.
+Pleť › tonikum a esencia: toniká, esencie, pleťové hmly.
+Pleť › starostlivosť o pery: balzamy a masky na pery. Farebné rúže a lesky sú Líčenie › rúže a lesky.
+Líčenie › make-up a púdre: make-up, korektory, púdre, podkladové bázy, foundation, skin tint.
+Líčenie › nechty: laky, gélové laky, spevňovače a starostlivosť o nechty.
+Líčenie › obočie: ceruzky, gély a farby na obočie.
+Líčenie › očné tiene: tiene a paletky tieňov.
+Líčenie › riasenky: maskary a umelé mihalnice.
+Líčenie › rúže a lesky: rúže, lesky, tekuté rúže, ceruzky na pery (lipliner).
+Líčenie › tvárenky a bronzery: lícenky, bronzery, rozjasňovače.
+Líčenie › očné linky a ceruzky: ceruzky a linky na OČI (nie na pery ani obočie).
+Vlasy › šampóny: šampóny vrátane suchých.
+Vlasy › kondicionéry: kondicionéry, aj tónovacie.
+Vlasy › masky a kúry: masky, kúry a ampulky na vlasy.
+Vlasy › séra a oleje: vlasové séra, oleje, esencie.
+Vlasy › styling: laky, gély, peny, pasty, pomády na vlasy, fény, kulmy, žehličky, trvalá.
+Vlasy › farby na vlasy: farby, tónovacie gély, odfarbovače, oxidanty.
+Parfémy › dámske, pánske, unisex: LEN parfumy, parfumované a toaletné vody. Voda po holení sem nepatrí.
+Telo › peelingy: telové peelingy.
+Telo › telové mlieka a krémy: mlieka, krémy, maslá a oleje na telo a ruky.
+Hygiena › dámska hygiena: vložky, tampóny, menštruačné poháriky, intímne umývanie.
+Hygiena › deodoranty: deodoranty a antiperspiranty.
+Hygiena › mydlá a sprchovanie: mydlá, sprchové gély a oleje, prísady do kúpeľa.
+Hygiena › toaletný papier a obrúsky: toaletný papier (aj vlhčený), papierové vreckovky, osviežujúce obrúsky na telo.
+Hygiena › zubná starostlivosť: pasty, kefky, elektrické kefky, náhradné hlavice a trysky, ústne sprchy.
+Hygiena › holenie a zastrihávače: holiace strojčeky a žiletky, peny, vody a balzamy po holení, zastrihávače, epilátory, IPL.
+Zdravie › doplnky stravy: vitamíny, minerály, bylinné kapsuly, proteíny, aminokyseliny, šumivé tablety. Nikdy Jedlo.
+Zdravie › lieky a zdravotnícke potreby: náplasti, obväzy, masti, teplomery, tlakomery, repelenty, tejpovacie pásky.
+Zdravie › masáže a relaxácia: masážne prístroje a pomôcky (nie erotické).
+Deti › hračky: hračky, plyšáci, stavebnice, bábiky a ich kočíky a nábytok.
+Deti › prebaľovanie: plienky, detské vlhčené obrúsky, prebaľovacie podložky.
+Deti › spánok a polohovanie: hniezdka, spacie vaky, mantinely, hamaky, kolísky, ležadlá.
+Deti › kočíky a autosedačky: kočíky a autosedačky pre skutočné deti, fusaky a príslušenstvo k nim.
+Deti › pestúnky a bezpečnosť: video a audio pestúnky a ich jednotky, chrániče sluchu pre deti, zábrany.
+Móda › hodinky: ručičkové aj digitálne hodinky, ktoré nie sú smart (Karl Lagerfeld s kódom R0553…).
+Móda › šperky: šperky a bižutéria (Karl Lagerfeld s kódom KLAY…).
+Móda › okuliare: slnečné a dioptrické okuliare (športové patria do Šport › cyklistika).
+Móda › peňaženky, tašky a kufre: peňaženky, kabelky, mestské tašky, cestovné kufre.
+Šport › cyklistika: bicykle vrátane detských a odrážadiel, prilby, cyklistické doplnky, športové okuliare (Speedlab, Alpina, R2).
+Šport › obuv: tenisky, kopačky, zimná obuv, členková obuv, šľapky, žabky, sandále, stielka — podľa druhu topánky.
+Šport › vrch: tričká s krátkym rukávom, tričká s dlhým rukávom, polo tričká, tielka, crop top, košele, mikiny, sveter, bundy, vetrovky, vesty, body, dresy, šaty, súpravy.
+Šport › spodok: tepláky, nohavice, legíny, šortky, bermudy, cyklistické šortky, sukne.
+Šport › bielizeň: termoprádlo (termotričká, funkčné vrstvy), podprsenky, spodné prádlo, spodné kompresné prádlo, horné kompresné prádlo, kompresné prádlo-komplet, boxerky, ponožky, štulpne.
+Šport › plavky: bikiny, jednodielne plavky, horný diel plaviek, spodný diel plaviek, plavecké šortky; doplnky plavecké okuliare, plavecká čiapka, plavecké štuple do uší.
+Šport › doplnky: batoh, taška, malá taška, tréningová taška, šiltovka, čiapka, kukla, šatka, rukavice, potítka, rukáv, fľaše (aj detské, nie Jedlo › nápoje), peňaženky.
+Šport › náradie: rakety (aj pálky na stolný tenis, pickleball, bedminton, squash), lopty, chrániče, chrániče kolena, brankárske rukavice, podpery na kľuky, podložky, fitness a posilňovanie.
+Šport › ostatné: outdoor a kempovanie, zimné športy, vodné športy, dekorácia (fanúšikovské predmety), ostatné vybavenie.
+Domácnosť › dekorácie: vázy, obrazy, sviečky (aj značka Florencino, hoci znie ako jedlo).
+Domácnosť › vône a osviežovače: osviežovače, difuzéry, vonné sviečky a tyčinky (Yankee, Millefiori, Air Wick).
+Domácnosť › kuchynské a domáce potreby: riad, hrnce, panvice, nože, dózy, boxy, alobal, fólie, vrecká na potraviny.
+Domácnosť › upratovanie a odpad: vrecia na odpadky (aj voňavé, Aluflexy), koše, mopy, metly, súpravy na upratovanie.
+Domácnosť › čistiace prostriedky, pracie prostriedky, umývanie riadu: chemické prostriedky podľa účelu (pranie, riad, ostatné upratovanie).
+Domácnosť › náradie a dielňa; záhradná technika: ručné a elektrické náradie; kosačky, píly a náradie do záhrady.
+Domácnosť › papiernictvo: zošity, písacie potreby, nástenky, tabule.
+Domácnosť › veľké spotrebiče: chladničky a mrazničky, práčky a sušičky, umývačky riadu, rúry a varné dosky, odsávače pár, klimatizácie.
+Domácnosť › malé spotrebiče: kávovary, mixéry a roboty, grily a toastery, mikrovlnné rúry, ostatné kuchynské spotrebiče.
+Domácnosť › ostatné spotrebiče: osobné váhy, žehlenie, ventilátory a ohrievače, čistenie vzduchu (aj zvlhčovače), vysávače, ostatné domáce spotrebiče.
+Domácnosť › smart home a svietidlá: svetlá, žiarovky, zásuvky, inteligentná domácnosť, kamery na stráženie domu.
+Technika: foto a gadgety (fotopríslušenstvo, lupy, drobné vychytávky), káble a adaptéry, kancelária a ergonómia (stoličky, stoly, držiaky), myši a klávesnice, obaly a ochranné sklá, slúchadlá a audio.
+Technika: tv a video príslušenstvo, televízie (len televízory), mobily, notebooky, tablety (aj grafické), monitory, projektory, počítače, počítačové komponenty, počítačové príslušenstvo (aj herné ovládače).
+Technika: smart hodinky a fitness (len SMART), drony a kamery, nabíjačky a powerbanky, batérie, tonery a atramenty.
+Technika › elektromobilita: LEN elektrické vozidlá (e-bike, elektrická kolobežka). Obyčajný bicykel je Šport › cyklistika.
+Jedlo › detská výživa: príkrmy, detské kaše, sušienky a kolieska pre deti.
+Jedlo › kaše a raňajky: ovsené, ryžové a iné kaše, müsli, raňajkové zmesi — nie sladkosti.
+Jedlo › varenie a pečenie: múky, sladidlá, sirupy, soľ, korenie, horčica, oleje na varenie, pektín.
+Jedlo › káva a čaj; nápoje; orechy a sušené plody; sladkosti a snacky: podľa druhu potraviny.
+Zábava › stolné hry: spoločenské a kartové hry, puzzle (aj 3D a puzzle gule), herné podložky (playmat) a doplnky ku kartovým hrám.
+Zábava › videohry: hry a herné edície pre konzoly a PC.
+Zábava › figúrky: akčné a zberateľské figúrky.
+Zábava › knihy a tvorenie: detské knižky, maľovanky, samolepkové knižky, „Maľuj vodou“, kresliace a tvorivé sady, kresliace LCD tabuľky.
