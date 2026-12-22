@@ -5,7 +5,7 @@
 //   node src/nocny-beh.js teta --beh-id 42           (volá planovac.js) výsledok zapíše do nocny_behy #42
 //
 // Čo robí:
-//   1. počká na zámok (v jednom okamihu beží len jedna úloha → Notino scraper a recheck sa nebijú)
+//   1. počká na voľné miesto (zamok.js: najviac 2 e-shopy naraz, recheck a záloha samy)
 //   2. git pull --ff-only (na vetve master; na vetve prevadzka z origin/master; pri chybe pokračuje so starým kódom a upozorní)
 //   3. spustí scraper/recheck, výstup ukladá do logs/RRRR-MM-DD_HHMM_<úloha>.log
 //   4. vyhodnotí beh: pád (kód ≠ 0), "0 produktov", zastavenie poistkou (STOP:)
@@ -14,19 +14,17 @@
 
 import 'dotenv/config';
 import { spawn, execFile } from 'node:child_process';
-import { createWriteStream, mkdirSync, writeFileSync, readFileSync, unlinkSync, statSync, existsSync } from 'node:fs';
+import { createWriteStream, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { posliEmail } from './notify.js';
+import { ziskajZamok } from './zamok.js';
 import { ZNAK, zhrnutieRechecku, zhrnutieZberu } from './dennik.js';
 import { nacitajVidene, deaktivujNevidene, zmazSubor } from './deaktivuj-nevidene.js';
 
 const KOREN = resolve(dirname(fileURLToPath(import.meta.url)), '..');   // scraper/
 const REPO = resolve(KOREN, '..');
 const LOGY = join(KOREN, 'logs');
-const ZAMOK = join(LOGY, '.zamok.json');
-const MAX_CAKANIE_MS = 12 * 3600 * 1000;      // ako dlho čaká na zámok (Alza beží aj niekoľko hodín)
-const STARY_ZAMOK_MS = 14 * 3600 * 1000;      // zámok starší ako toto sa ignoruje (viac než najdlhší limit behu)
 const LIMIT_BEHU_MS = Number(process.env.NOC_LIMIT_HODIN || 4) * 3600 * 1000;
 const TICHO_MS = Number(process.env.NOC_TICHO_MINUT || 20) * 60 * 1000;   // zaseknutý scraper = žiadny výstup tak dlho → ukončiť
 
@@ -133,39 +131,6 @@ function casovaZnacka(d = new Date()) {
   return `${d.getFullYear()}-${dvaCisla(d.getMonth() + 1)}-${dvaCisla(d.getDate())}_${dvaCisla(d.getHours())}${dvaCisla(d.getMinutes())}`;
 }
 
-// ── Zámok ────────────────────────────────────────────────────────────────────
-
-function procesZije(pid) {
-  try { process.kill(pid, 0); return true; } catch { return false; }
-}
-
-async function ziskajZamok(job, log) {
-  const start = Date.now();
-  for (;;) {
-    try {
-      writeFileSync(ZAMOK, JSON.stringify({ pid: process.pid, job, od: new Date().toISOString() }), { flag: 'wx' });
-      return;
-    } catch {
-      let stary = false;
-      try {
-        const z = JSON.parse(readFileSync(ZAMOK, 'utf8'));
-        stary = !procesZije(z.pid) || Date.now() - statSync(ZAMOK).mtimeMs > STARY_ZAMOK_MS;
-      } catch { stary = true; }
-      if (stary) { try { unlinkSync(ZAMOK); } catch {} continue; }
-      if (Date.now() - start > MAX_CAKANIE_MS) throw new Error('zámok sa neuvoľnil do 12 hodín (beží iná úloha)');
-      log('Beží iná úloha, čakám na zámok…');
-      await new Promise(r => setTimeout(r, 60000));
-    }
-  }
-}
-
-function uvolniZamok() {
-  try {
-    const z = JSON.parse(readFileSync(ZAMOK, 'utf8'));
-    if (z.pid === process.pid) unlinkSync(ZAMOK);
-  } catch {}
-}
-
 // ── Spustenie ────────────────────────────────────────────────────────────────
 
 function spustiProces(args, logStream, env = process.env, limitMs = LIMIT_BEHU_MS, priebeh = null) {
@@ -233,13 +198,13 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
   let vsetkoOk = true;
   const vystup = [];
   let odZberu = null;
-  let maZamok = false;
+  let zamok = null;
   try {
-    await ziskajZamok(nazovJobu, log);
-    maZamok = true;
+    zamok = await ziskajZamok(nazovJobu, log);
     await zapisBeh(sb, behId, { stav: 'bezi', zaciatok: new Date().toISOString() }, log);
     // NOC_BEZ_PULL=1: prevádzkový priečinok na lokálnej vetve, kód sa neaktualizuje sám
-    if (!test && !process.env.NOC_BEZ_PULL) {
+    // kód sa neťahá, kým beží iný e-shop
+    if (!test && zamok.sam && !process.env.NOC_BEZ_PULL) {
       const gp = await gitPull(log);
       if (gp) problemy.push(`upozornenie: ${gp}`);
     }
@@ -275,7 +240,7 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
   } catch (e) {
     problemy.push(`spúšťač zlyhal: ${e.message}`);
   } finally {
-    if (maZamok) uvolniZamok();
+    zamok?.uvolni();
     if (videneSubor) zmazSubor(videneSubor);
   }
 

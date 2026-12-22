@@ -9,7 +9,7 @@
 //     (zmeškaný beh pri vypnutom počítači sa dobehne po zapnutí),
 //   - od toho času ešte nebežala a plán sa odvtedy nemenil,
 //   - alebo v admine stlačíš „Spustiť teraz“ (aj pri vypnutej úlohe).
-// Úlohy sa spúšťajú cez nocny-beh.js, ten ich radí do fronty (zámok), takže nikdy nebežia naraz.
+// Úlohy sa spúšťajú cez nocny-beh.js; koľko ich beží naraz, rozhoduje zamok.js (ostatné čakajú).
 
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
@@ -104,7 +104,9 @@ export async function planovac({ nahlad = false, log = console.log } = {}) {
     if (e4) { log(`WARN záznam behu ${r.uloha}: ${e4.message} — preskakujem`); continue; }
     spustene.push({ ...r, id: beh.id });
   }
-  for (const r of spustene) {
+  // odštartujú v poradí z plánu, ďalej sa zoradia samy
+  await Promise.all(spustene.map(async (r, i) => {
+    await new Promise(res => setTimeout(res, i * 3000));
     log(`spúšťam ${r.uloha} (beh #${r.id})`);
     const kod = await new Promise(res => {
       const p = spawn(process.execPath, ['src/nocny-beh.js', r.uloha, '--beh-id', String(r.id)], { cwd: KOREN, stdio: 'inherit', windowsHide: true });
@@ -112,7 +114,7 @@ export async function planovac({ nahlad = false, log = console.log } = {}) {
       p.on('error', e => { log(`chyba spustenia: ${e.message}`); res(1); });
     });
     log(`${r.uloha} skončil, kód ${kod}`);
-  }
+  }));
   return spustene;
 }
 

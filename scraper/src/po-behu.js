@@ -23,6 +23,7 @@ import { reviewAuto, MIN_ZLAVA_PERC, MAX_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
 import { kontrolaKvality } from './kontrola-kvality.js';
 import { publikujAuto } from './publikuj-auto.js';
+import { sPoradim } from './zamok.js';
 
 /** Cena, ktorú zákazník zaplatí, a zľava z nej (s kódom, ak ho produkt má). */
 export function cenaNaWeb(sp) {
@@ -149,7 +150,12 @@ export async function obnovWeb({ supabase, eshop, od, dryRun = false, log = cons
  * Celý spoločný postup pre jeden e-shop. Chyba v jednom kroku nezastaví ďalšie.
  * @param od  ISO čas začiatku behu scrapera (čo je „z tohto behu")
  */
-export async function spracujPoBehu({
+// Po jednom, aj keď bežia dva e-shopy naraz.
+export function spracujPoBehu(volby) {
+  return sPoradim('po-behu', () => postup(volby), volby.log);
+}
+
+async function postup({
   supabase, eshop, od, napovedy = new Map(),
   zlucit = true, kategorizovat = true, kontrolovat = true, log = console.log,
 }) {
