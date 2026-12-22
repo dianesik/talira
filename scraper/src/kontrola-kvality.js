@@ -167,7 +167,7 @@ async function kontrolaKategorii({ supabase, riadky, klasifikuj, obrazok, log })
         vysledok.set(r.id, { opravy: {
           kategoria: nazovHlavnej(n.kategoria),
           podkategoria: n.podkategoria ? velke(n.podkategoria) : null,
-          potrebuje_kategoriu: true,                // v admine so štítkom „Návrh“
+          potrebuje_kategoriu: false,               // nič nečaká na potvrdenie; pred zverejnením skontroluje AI ešte raz
         } });
       } else if (r.kategoria && male(r.kategoria) !== n.kategoria) {
         vysledok.set(r.id, { problem: `kategória „${r.kategoria}“, AI navrhuje „${nazovHlavnej(n.kategoria)}${n.podkategoria ? ' › ' + n.podkategoria : ''}“` });
