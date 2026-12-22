@@ -65,7 +65,7 @@ export function podozriveVarianty(varianty) {
 const NECHCENE = [
   [/spot-?on|antiparazit|dogsafe|\bpre (psov|psy|mačky|mačku)\b|\bkrmivo\b|\bobojok\b/i, 'produkt pre zvieratá'],
   [/\bCBD\b/, 'CBD produkt'],
-  [/lovecký nôž|\bmacemaker\b|taktický nôž|\bmačeta\b/i, 'nôž / zbraň'],
+  [/lovecký nôž|\bTW1000\b|obranný sprej|paprikový sprej|\bmacemaker\b|taktický nôž|\bmačeta\b/i, 'nôž / zbraň'],
   [/textilné koberce|autokoberce|gumové koberce/i, 'doplnok do auta'],
   [/vibrátor|masturbátor|(^|\s)dildo|erotick|análn[ye]/i, 'erotický sortiment'],
 ];

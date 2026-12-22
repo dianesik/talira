@@ -34,3 +34,4 @@ Náhradné hlavice a trysky k zubným kefkám a ústnym sprchám sú Hygiena ›
 Detské bicykle a odrážadlá sú Šport › cyklistika, nie hračky.
 Puzzle (aj 3D) sú Zábava › stolné hry.
 Technika › elektromobilita je len pre elektrické vozidlá (e-bike, elektrická kolobežka); obyčajné bicykle sú Šport › cyklistika.
+Herné podložky (playmat) ku kartovým hrám sú Zábava › stolné hry, nie šport.

@@ -26,7 +26,7 @@ export async function rozhodniGemini(riadky, taxonomia) {
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const prompt = [
     'Si posledný kontrolór slovenského obchodu so zľavami. Pre každý produkt musíš rozhodnúť, nikto ho už po tebe nekontroluje.',
-    '"predavat": false len pre: potreby a krmivo pre zvieratá, erotické pomôcky, CBD, zbrane a nože na boj, koberce a poťahy do auta. Detské autosedačky sa PREDÁVAJÚ. Inak true.',
+    '"predavat": false len pre: potreby a krmivo pre zvieratá, erotické pomôcky, CBD, zbrane, nože na boj, obranné a paprikové spreje, koberce a poťahy do auta. Detské autosedačky sa PREDÁVAJÚ. Inak true.',
     'Vyber kategóriu a podkategóriu VÝHRADNE zo zoznamu. Ak naozaj žiadna podkategória nesedí, daj podkategoria null.',
     '"nazov": len ak je názov neúplný (chýba druh tovaru), doplň ho podľa adresy a popisu a zachovaj „Značka - …“; inak null.',
     JSON.stringify(Object.fromEntries(Object.entries(taxonomia).map(([k, v]) => [k, [...v]]))),
