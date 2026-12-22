@@ -155,8 +155,10 @@ export async function kategorizujStaging({
     pocetPevnych++;
   }
   // „Kozmetika" je priveľmi všeobecná a v Talire neexistuje → zaradí sa nanovo, aj keď už má podkategóriu
+  // nepotvrdený návrh (potrebuje_kategoriu) → AI ho posúdi: potvrdí sa len vtedy, keď navrhne presne to isté
+  const jeNavrh = r => r.potrebuje_kategoriu === true && !!String(r.podkategoria || '').trim();
   const riadky = vsetky.filter(r => !vyriesene.has(r.id)
-    && (!String(r.podkategoria || '').trim() || String(r.kategoria || '').toLowerCase() === 'kozmetika'));
+    && (jeNavrh(r) || !String(r.podkategoria || '').trim() || String(r.kategoria || '').toLowerCase() === 'kozmetika'));
 
   // 1. AI — vyberá len zo zoznamu kategórií a podkategórií Talira
   const bezAi = [];
@@ -170,6 +172,11 @@ export async function kategorizujStaging({
       const podlaIndexu = new Map((odpoved || []).map(o => [o.i, o]));
       davka.forEach((r, j) => {
         const n = overNavrh(podlaIndexu.get(j), taxonomia);
+        if (jeNavrh(r) && male(r.kategoria) !== 'kozmetika') {
+          // nezhoda s návrhom → nič sa neprepíše, ostáva na ručnú kontrolu
+          if (n && n.kategoria === male(r.kategoria) && n.podkategoria === male(r.podkategoria)) { zapis(r, n, 'AI potvrdila'); pocetAi++; }
+          return;
+        }
         if (n) { zapis(r, n, 'AI'); pocetAi++; } else bezAi.push(r);
       });
     }
@@ -182,6 +189,7 @@ export async function kategorizujStaging({
   let pocetPravidla = 0;
   let bezNavrhu = 0;
   for (const r of bezAi) {
+    if (jeNavrh(r)) { bezNavrhu++; continue; }   // návrh bez AI neprepisujeme
     const p = priradZPravidiel([r.produkt, r.popis].filter(Boolean).join(' '), (pravidla || []).filter(x => !jePevne(x)));
     const n = overNavrh({ kategoria: p.kategoria, podkategoria: p.podkategoria }, taxonomia);
     if (n && n.podkategoria) { zapis(r, n, 'pravidlo'); pocetPravidla++; } else bezNavrhu++;

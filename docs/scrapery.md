@@ -31,7 +31,7 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 | 4. pohlavie parfémov | `ai-review.js` | |
 | 5. kontrola kvality | `kontrola-kvality.js` | sporné späť do Nové so štítkom |
 | 6. obnova webu | `po-behu.js` → `obnovWeb` | zverejneným produktom, ktoré scraper videl, obnoví cenu na webe; platnú zľavu vráti z archívu (okrem ručne archivovaných) |
-| 7. auto-publikovanie | `publikuj-auto.js` | len pri `AUTO_PUBLISH=1`, inak nič |
+| 7. auto-publikovanie | `publikuj-auto.js` | len pri `AUTO_PUBLISH=1` (od 22. 12. 2026 zapnuté): po druhej AI kontrole zverejní všetko schválené; neistému pridá štítok; skončené zľavy, vylúčené značky, erotický sortiment a ručne archivované nezverejní |
 
 ## Stavy v Skeneri (rovnaké pre všetky e-shopy)
 

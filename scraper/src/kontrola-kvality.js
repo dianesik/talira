@@ -59,6 +59,7 @@ const NECHCENE = [
   [/\bCBD\b/, 'CBD produkt'],
   [/lovecký nôž|\bmacemaker\b|taktický nôž|\bmačeta\b/i, 'nôž / zbraň'],
   [/textilné koberce|autokoberce|gumové koberce/i, 'doplnok do auta'],
+  [/vibrátor|masturbátor|(^|\s)dildo|erotick|análn[ye]/i, 'erotický sortiment'],
 ];
 export const nechcene = nazov => NECHCENE.find(([re]) => re.test(String(nazov || '')))?.[1] || null;
 

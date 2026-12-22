@@ -19,7 +19,9 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
-import { MIN_ZLAVA_PERC } from './review-auto.js';
+import { MIN_ZLAVA_PERC, MAX_ZLAVA_PERC, platnostSkoncila, updateSoStitkami } from './review-auto.js';
+import { nechcene } from './kontrola-kvality.js';
+import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { povolenaTaxonomia, overNavrh } from './kategorizuj-staging.js';
 import { HLAVNE } from './taxonomia.js';
 
@@ -44,6 +46,9 @@ export function dovodNepublikovania(r) {
   const cena = (r.kupon_kod && r.cena_po_kupone != null) ? r.cena_po_kupone : r.nova_cena;
   if (cena == null || Number(cena) <= 0) return 'chyba_cena';
   if (efektivnaZlavaRiadku(r) < MIN_ZLAVA_PERC) return 'zlava_pod_minimum';
+  if (efektivnaZlavaRiadku(r) > MAX_ZLAVA_PERC) return 'zlava_nad_maximum';
+  if (platnostSkoncila(r)) return 'platnost_skoncila';
+  if (nechcene(r.produkt)) return 'nechceny_sortiment';
   if (!r.kategoria) return 'chyba_kategoria';
   return null;
 }
@@ -259,8 +264,9 @@ export async function publikujAuto({
 
   // 1. Základné poistky
   const naAi = [];
+  const blocklist = await nacitajVsetkyVyluceneZnacky({ supabase, log });
   for (const r of kandidati) {
-    const dovod = dovodNepublikovania(r);
+    const dovod = jeVylucenaZnacka({ produkt: r.produkt }, blocklist.get(r.eshop) || []) ? 'vylucena_znacka' : dovodNepublikovania(r);
     if (dovod) {
       log(`  — PRESKOČENÉ [${(r.eshop || '').padEnd(12)}] ${String(r.produkt).substring(0, 50)} (${dovod})`);
       vysledok.preskocene++;
@@ -309,6 +315,7 @@ export async function publikujAuto({
       if (v.akcia !== 'publikuj') {
         log(`  ? NEJASNÉ   ${meno} (${v.dovod}) — ostáva approved na ručnú kontrolu`);
         vysledok.nejasne++;
+        if (!dryRun) await updateSoStitkami(supabase, { stitky: ['AI si nie je istá kategóriou'] }, r.id);
         continue;
       }
 
@@ -341,10 +348,12 @@ export async function publikujAuto({
 async function publikujJeden(supabase, sp, patchStaging) {
   const zlavaRow = zostavZlavaRow(sp);
 
-  const { data: existuje } = await supabase.from('zlavy').select('id').eq('odkaz_url', sp.odkaz_url).limit(1);
+  const { data: existuje } = await supabase.from('zlavy').select('id, je_aktivna, archiv_dovod').eq('odkaz_url', sp.odkaz_url).limit(1);
+  // ručne archivovanú zľavu automatika nikdy neobnoví
+  if (existuje?.[0] && !existuje[0].je_aktivna && existuje[0].archiv_dovod === 'rucne') throw new Error('ručne archivovaná, neobnovujem');
   if (existuje && existuje.length > 0) {
     const { error } = await supabase.from('zlavy')
-      .update({ je_aktivna: true, platna_do: zlavaRow.platna_do, nova_cena: zlavaRow.nova_cena,
+      .update({ je_aktivna: true, archiv_dovod: null, platna_do: zlavaRow.platna_do, nova_cena: zlavaRow.nova_cena,
                 povodna_cena: zlavaRow.povodna_cena, zlavnene_percento: zlavaRow.zlavnene_percento,
                 kategoria: zlavaRow.kategoria, podkategoria: zlavaRow.podkategoria })
       .eq('odkaz_url', sp.odkaz_url);

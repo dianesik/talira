@@ -22,7 +22,7 @@ import { kategorizujStaging } from './kategorizuj-staging.js';
 import { reviewAuto, MIN_ZLAVA_PERC, MAX_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
 import { kontrolaKvality } from './kontrola-kvality.js';
-import { publikujAuto, nacitajApprovedIds } from './publikuj-auto.js';
+import { publikujAuto } from './publikuj-auto.js';
 
 /** Cena, ktorú zákazník zaplatí, a zľava z nej (s kódom, ak ho produkt má). */
 export function cenaNaWeb(sp) {
@@ -156,8 +156,6 @@ export async function spracujPoBehu({
   const krok = async (nazov, f) => {
     try { return await f(); } catch (e) { console.warn(`  WARN ${nazov} (${eshop}): ${e.message}`); return null; }
   };
-  // snímka schválených pred behom: auto-publikujú sa len tie, čo schváli tento beh
-  const zaklad = kontrolovat ? await krok('snímka schválených', () => nacitajApprovedIds(supabase, eshop)) : null;
   if (zlucit) await krok('zlučovanie variantov', () => zlucStaging({ supabase, eshop }));
   if (kategorizovat) await krok('zaraďovanie do kategórií', () => kategorizujStaging({ supabase, eshop, napovedy }));
   if (kontrolovat) {
@@ -167,7 +165,7 @@ export async function spracujPoBehu({
   }
   if (od) await krok('obnova webu', () => obnovWeb({ supabase, eshop, od, log }));
   if (od) await krok('farba na web', () => prenesFarbu({ supabase, eshop, od, log }));
-  if (kontrolovat && zaklad) await krok('publikuj-auto', () => publikujAuto({ supabase, eshop, vynechajIds: zaklad }));
+  if (kontrolovat) await krok('publikuj-auto', () => publikujAuto({ supabase, eshop }));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

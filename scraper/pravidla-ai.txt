@@ -1,5 +1,14 @@
 # Poznámky pre AI pri zaraďovaní do kategórií. Jeden riadok = jedna poznámka. Riadky s # sa ignorujú.
 # Sem patrí to, čo sa nedá zachytiť jedným slovom. Jednoznačné veci daj radšej do pravidiel v admine (Podkategórie, poradie 1–9).
+Maľovanky, omaľovánky, samolepkové knižky, „Maľuj vodou“, vyfarbovanie a detské knižky sú Zábava › knihy a tvorenie.
+Opaľovacie prípravky so SPF (na tvár aj telo) a samoopaľovacie pomôcky sú Pleť › opaľovanie.
+Balzamy a vody po holení (after-shave) sú Hygiena › holenie a zastrihávače, nie parfémy.
+IPL a iné epilátory sú Hygiena › holenie a zastrihávače.
+Fény, kulmy a žehličky na vlasy sú Vlasy › styling.
+Korektory sú Líčenie › make-up a púdre; laky a spevňovače na nechty sú Líčenie › nechty.
+Kancelárske stoličky a pracovné stoly (AlzaErgo, STX) sú Technika › kancelária a ergonómia.
+Vitamíny, minerály a bylinné kapsuly (GymBeam, ashwagandha, omega 3) sú Zdravie › doplnky stravy, nikdy Jedlo.
+Slovo „organic“ alebo „bio“ v názve kozmetiky neznamená jedlo.
 Značka Florencino sú vonné sviečky (Domácnosť › dekorácie), aj keď názov znie ako jedlo alebo nápoj (Gingerbread, Mulled Wine).
 Cyklistické prilby a športové okuliare (100% Speedlab, Alpina) patria do Šport › cyklistika.
 Klasické ručičkové aj digitálne hodinky sú Móda › hodinky; Technika › smart hodinky a fitness je len pre SMART hodinky a náramky.

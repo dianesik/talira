@@ -32,6 +32,11 @@ const PLATNE_KATEGORIE = new Set(HLAVNE.map(([kluc, nazov]) => [kluc, nazov.toLo
 
 // ── Pomocné funkcie ──────────────────────────────────────────────────────────
 
+/** platna_do je vrátane: skončila až deň po ňom. */
+export function platnostSkoncila(r, teraz = new Date()) {
+  return !!r.platna_do && String(r.platna_do).slice(0, 10) < teraz.toLocaleDateString('sv-SE');
+}
+
 function norm(s) {
   return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
@@ -118,7 +123,7 @@ async function nacitajNove(supabase, eshop) {
   let vsetky = [];
   for (let od = 0; ; od += DAVKA) {
     let q = supabase.from('scraper_produkty')
-      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url, status, zlavnene_percento, potrebuje_kategoriu')
+      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url, status, zlavnene_percento, potrebuje_kategoriu, platna_do')
       .eq('status', 'new')
       .order('id', { ascending: true })
       .range(od, od + DAVKA - 1);
@@ -136,6 +141,7 @@ async function nacitajNove(supabase, eshop) {
 export const STITKY_DOVODOV = {
   zlava_pod_minimum: 'zľava pod 40 %',
   zlava_nad_maximum: 'podozrivo veľká zľava',
+  platnost_skoncila: 'platnosť skončila',
   chyba_kategoria: 'chýba kategória',
   chyba_podkategoria: 'chýba podkategória',
   kategoria_navrh: 'kategória na potvrdenie',
@@ -182,6 +188,11 @@ export function skontrolujProdukt(r, blocklist = new Map()) {
   // 2c. Poistka: zľava nad MAX_ZLAVA_PERC % je takmer iste chyba v cene → ručná kontrola.
   if (Number(r.zlavnene_percento) > MAX_ZLAVA_PERC) {
     return { akcia: 'skip', patch: {}, dovod: 'zlava_nad_maximum' };
+  }
+
+  // 2d. Skončená zľava sa neschváli.
+  if (platnostSkoncila(r)) {
+    return { akcia: 'skip', patch: {}, dovod: 'platnost_skoncila' };
   }
 
   // 3. Musí mať kategóriu a musí byť z Talirovej taxonomie
