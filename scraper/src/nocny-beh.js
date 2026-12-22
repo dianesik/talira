@@ -18,6 +18,7 @@ import { createWriteStream, mkdirSync, writeFileSync, readFileSync, unlinkSync, 
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { posliEmail } from './notify.js';
+import { ZNAK, zhrnutieRechecku, zhrnutieZberu } from './dennik.js';
 import { nacitajVidene, deaktivujNevidene, zmazSubor } from './deaktivuj-nevidene.js';
 
 const KOREN = resolve(dirname(fileURLToPath(import.meta.url)), '..');   // scraper/
@@ -167,7 +168,7 @@ function uvolniZamok() {
 
 // ── Spustenie ────────────────────────────────────────────────────────────────
 
-function spustiProces(args, logStream, env = process.env, limitMs = LIMIT_BEHU_MS) {
+function spustiProces(args, logStream, env = process.env, limitMs = LIMIT_BEHU_MS, priebeh = null) {
   return new Promise(resolvePromise => {
     const riadky = [];
     const dieta = spawn(process.execPath, args, { cwd: KOREN, env, windowsHide: false });
@@ -180,6 +181,9 @@ function spustiProces(args, logStream, env = process.env, limitMs = LIMIT_BEHU_M
     let posledny = Date.now();
     dieta.stdout.on('data', () => { posledny = Date.now(); });
     dieta.stderr.on('data', () => { posledny = Date.now(); });
+    // priebeh do denníka: raz za minútu posledný riadok výstupu
+    const hlasenie = priebeh && setInterval(() => { if (riadky.length) priebeh(riadky[riadky.length - 1]); }, 60000);
+    dieta.on('close', () => clearInterval(hlasenie));
     const strazca = setInterval(() => {
       if (Date.now() - posledny > TICHO_MS) {
         const stop = `STOP: scraper sa zasekol (žiadny výstup ${Math.round(TICHO_MS / 60000)} min), proces ukončený`;
@@ -227,6 +231,8 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
   // Deaktivácia zliav, ktoré scraper už nenašiel: len pri ostrom behu scrapera a len ak prešli VŠETKY kroky bez problému.
   const videneSubor = (!test && job.eshop) ? join(LOGY, `.videne-${nazovJobu}-${process.pid}.jsonl`) : null;
   let vsetkoOk = true;
+  const vystup = [];
+  let odZberu = null;
   let maZamok = false;
   try {
     await ziskajZamok(nazovJobu, log);
@@ -237,11 +243,14 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
       const gp = await gitPull(log);
       if (gp) problemy.push(`upozornenie: ${gp}`);
     }
+    odZberu = new Date().toISOString();
     for (const krok of job.kroky) {
       const args = [...krok.args, ...(test ? ['--dry-run', ...krok.testArgs] : [])];
       log(`spúšťam: node ${args.join(' ')}`);
       const env = { ...process.env, ...(videneSubor ? { TALIRA_VIDENE_SUBOR: videneSubor } : {}) };
-      const { kod, riadky } = await spustiProces(args, logStream, env, job.limitHodin ? job.limitHodin * 3600 * 1000 : undefined);
+      const { kod, riadky } = await spustiProces(args, logStream, env, job.limitHodin ? job.limitHodin * 3600 * 1000 : undefined,
+        sb && behId ? r => zapisBeh(sb, behId, { sprava: ZNAK + r.trim().slice(0, 200) }, log) : null);
+      vystup.push(...zhrnutieRechecku(riadky));
       const pk = vyhodnotKrok({ kod, riadky, nula: krok.nula });
       problemy.push(...pk);
       vsetkoOk = vsetkoOk && pk.length === 0;
@@ -273,7 +282,12 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
   const trvanie = Math.round((Date.now() - zaciatok) / 60000);
   const vazne = problemy.filter(p => !p.startsWith('upozornenie:'));
   log(`=== koniec: ${vazne.length ? 'PROBLÉM' : 'v poriadku'}, trvanie ${trvanie} min ===`);
-  await zapisBeh(sb, behId, { ...stavBehu(problemy), koniec: new Date().toISOString() }, log);
+  if (sb && odZberu && nazovJobu !== 'recheck' && nazovJobu !== 'zaloha') {
+    try { vystup.push(...await zhrnutieZberu(sb, job.eshop || job.nazov, odZberu)); }
+    catch (e) { log(`WARN zhrnutie do denníka: ${e.message}`); }
+  }
+  const stav = stavBehu(problemy);
+  await zapisBeh(sb, behId, { ...stav, sprava: [...vystup, stav.sprava].filter(Boolean).join('\n').slice(0, 2000) || null, koniec: new Date().toISOString() }, log);
 
   if (problemy.length) {
     const predmet = `[Talira] ${job.nazov}: ${vazne.length ? 'PROBLÉM pri nočnom behu' : 'upozornenie'}`;

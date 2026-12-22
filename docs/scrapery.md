@@ -57,3 +57,7 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 ## Zmazanie v admine (od 22. 12. 2026)
 
 „Zmazať“ v Skeneri aj v Produktoch odstráni produkt z webu, Skenera aj archívu. Odkaz sa zapamätá v `nastavenia` (kľúč `vymazane:<odkaz>`) a scrapery ho preskočia (`src/vymazane.js`). Na dočasné skrytie slúži archív.
+
+## Denník scraperov
+
+Admin → Nastavenia → Denník scraperov číta `nocny_behy`. Riadky `sprava` so začiatkom „» “ sú výsledok behu (`src/dennik.js`), ostatné sú problémy.

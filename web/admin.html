@@ -2035,6 +2035,7 @@
             <button class="nav-tab" data-tab="podkategorie" onclick="prepniNasTab('podkategorie')">Podkategórie</button>
             <button class="nav-tab" data-tab="znacky" onclick="prepniNasTab('znacky')">Filtre značiek</button>
             <button class="nav-tab" data-tab="nocny-beh" onclick="prepniNasTab('nocny-beh')">Nočný beh</button>
+            <button class="nav-tab" data-tab="dennik" onclick="prepniNasTab('dennik'); nacitajNocnyBeh()">Denník scraperov</button>
           </div>
 
           <!-- Tab: Bežiaci pás – zvlášť pre index a vchod (pas.js) -->
@@ -2159,6 +2160,12 @@
 
           <!-- Tab: Filtre značiek — blocklist pre každý e-shop (tabuľka eshop_vylucene_znacky) -->
           <!-- Tab: Nočný beh – plán scraperov (nocny_plan), počítač ho číta každých 15 minút (scraper/src/planovac.js) -->
+          <div class="tab-panel" id="nas-tab-dennik">
+            <div class="card">
+              <p class="text-muted" style="margin-top:0"><strong>Zber nových</strong> hľadá v e-shope nové zľavy. <strong>Kontrola cien</strong> len overuje tie, čo už máš, a nič nové nepridáva.</p>
+              <div id="nb-historia" style="overflow-x:auto"></div>
+            </div>
+          </div>
           <div class="tab-panel" id="nas-tab-nocny-beh">
             <p class="nas-intro">
               Kedy sa scrapery spúšťajú na počítači. Zmeny sa uložia hneď a počítač si ich prečíta do 15 minút.
@@ -2169,10 +2176,6 @@
             <div class="nb-zoznam" id="nb-zoznam" aria-live="polite">
               <div class="card"><div class="skeleton" style="width:40%"></div></div>
               <div class="card"><div class="skeleton" style="width:55%"></div></div>
-            </div>
-            <div class="card">
-              <div class="card-title">Posledné behy</div>
-              <div id="nb-historia" style="overflow-x:auto"></div>
             </div>
           </div>
 
@@ -6609,8 +6612,7 @@
     // kým je záložka otvorená, stav behov sa obnovuje každú minútu
     clearInterval(_nbObnova);
     _nbObnova = setInterval(function() {
-      var panel = document.getElementById('nas-tab-nocny-beh');
-      if (!panel || !panel.classList.contains('aktivny') || document.hidden) return;
+      if (!document.querySelector('#nas-tab-nocny-beh.aktivny, #nas-tab-dennik.aktivny') || document.hidden) return;
       nacitajNocnyBeh();
     }, 60000);
   }
@@ -6660,11 +6662,20 @@
     if (!_nbBehy.length) { el.innerHTML = '<p class="text-muted" style="margin:0">Zatiaľ žiadne behy.</p>'; return; }
     var nazvy = {};
     _nbPlan.forEach(function(p) { nazvy[p.uloha] = p.nazov; });
-    el.innerHTML = '<table class="nb-historia"><thead><tr><th>Scraper</th><th>Začiatok</th><th>Trvanie</th><th>Stav</th><th>Poznámka</th></tr></thead><tbody>' +
+    el.innerHTML = '<table class="nb-historia"><thead><tr><th>Kedy</th><th>E-shop</th><th>Typ</th><th>Stav</th><th>Výsledok</th><th>Poznámka</th></tr></thead><tbody>' +
       _nbBehy.map(function(b) {
-        return '<tr><td><strong>' + _escHtml(nazvy[b.uloha] || b.uloha) + '</strong><br><span class="text-muted" style="font-size:12px">' + (NB_SPOSOB[b.sposob] || _escHtml(b.sposob)) + '</span></td>' +
-          '<td>' + nbCasText(b.zaciatok) + '</td><td>' + nbTrvanie(b) + '</td><td>' + nbStavBadge(b) + '</td>' +
-          '<td class="nb-sprava">' + _escHtml(b.sprava || '') + '</td></tr>';
+        var riadky = String(b.sprava || '').split('\n').filter(Boolean);
+        var vysledok = riadky.filter(function(r) { return r.indexOf('» ') === 0; }).map(function(r) { return _escHtml(r.slice(2)); });
+        var poznamka = riadky.filter(function(r) { return r.indexOf('» ') !== 0; }).map(_escHtml);
+        var recheck = b.uloha === 'recheck';
+        var typ = recheck ? 'Kontrola cien' : b.uloha === 'zaloha' ? 'Záloha' : 'Zber nových';
+        // „beží“ staršie ako 14 hodín = počítač sa medzitým vypol
+        var prerusene = (b.stav === 'bezi' || b.stav === 'caka') && Date.now() - new Date(b.zaciatok) > 14 * 3600000;
+        return '<tr><td>' + nbCasText(b.zaciatok) + (nbTrvanie(b) ? '<br><span class="text-muted" style="font-size:12px">' + nbTrvanie(b) + '</span>' : '') + '</td>' +
+          '<td><strong>' + _escHtml(recheck ? 'Všetky e-shopy' : (nazvy[b.uloha] || b.uloha)) + '</strong><br><span class="text-muted" style="font-size:12px">' + (NB_SPOSOB[b.sposob] || _escHtml(b.sposob)) + '</span></td>' +
+          '<td>' + typ + '</td><td>' + (prerusene ? '<span class="badge badge-gray">Prerušený</span>' : nbStavBadge(b)) + '</td>' +
+          '<td>' + (vysledok.join('<br>') || '<span class="text-muted">–</span>') + '</td>' +
+          '<td class="nb-sprava">' + poznamka.join('<br>') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
 
