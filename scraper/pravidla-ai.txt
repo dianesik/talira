@@ -31,3 +31,6 @@ Detské video a audio pestúnky (aj náhradné jednotky) a chrániče sluchu pre
 Vrecia na odpadky (aj voňavé, napr. Aluflexy), mopy, metly a súpravy na upratovanie sú Domácnosť › upratovanie a odpad. Alobal, fólie a vrecká na potraviny sú kuchynské a domáce potreby.
 Toaletný papier (aj vlhčený), papierové vreckovky a osviežujúce obrúsky na telo sú Hygiena › toaletný papier a obrúsky, nie mydlá.
 Náhradné hlavice a trysky k zubným kefkám a ústnym sprchám sú Hygiena › zubná starostlivosť.
+Detské bicykle a odrážadlá sú Šport › cyklistika, nie hračky.
+Puzzle (aj 3D) sú Zábava › stolné hry.
+Technika › elektromobilita je len pre elektrické vozidlá (e-bike, elektrická kolobežka); obyčajné bicykle sú Šport › cyklistika.
