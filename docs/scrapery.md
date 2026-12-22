@@ -62,6 +62,11 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 
 Admin → Nastavenia → Denník scraperov číta `nocny_behy`. Riadky `sprava` so začiatkom „» “ sú výsledok behu (`src/dennik.js`), ostatné sú problémy.
 
+## Rozhodca a notifikácie
+
+Posledný krok po behu (`src/rozhodni.js`): v Nových ani čakajúcich nič neostáva na ručnú prácu. Dočasný dôvod (cena, zľava, platnosť) záznam zo Skenera zmaže, trvalý zamietne, zvyšok AI zaradí a zverejní.
+Po každom behu príde notifikácia cez ntfy (`NTFY_TOPIC` v `.env`).
+
 ## Súbežné behy
 
 Najviac 2 rôzne e-shopy naraz (`NOC_SUBEZNE`), ten istý nikdy dvakrát; kontrola cien a záloha samy. `po-behu.js` beží po jednom (`src/zamok.js`).

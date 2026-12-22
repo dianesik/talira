@@ -357,7 +357,7 @@ export async function publikujAuto({
 }
 
 /** Zapíše do zlavy (insert alebo update podľa odkaz_url) a nastaví status 'published'. */
-async function publikujJeden(supabase, sp, patchStaging) {
+export async function publikujJeden(supabase, sp, patchStaging) {
   const zlavaRow = zostavZlavaRow(sp);
 
   const { data: existuje } = await supabase.from('zlavy').select('id, je_aktivna, archiv_dovod').eq('odkaz_url', sp.odkaz_url).limit(1);

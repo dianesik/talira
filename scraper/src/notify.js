@@ -9,6 +9,19 @@
 
 import tls from 'node:tls';
 
+/** Notifikácia do mobilu cez ntfy.sh (NTFY_TOPIC v .env). Posiela sa len e-shop, stav a počty. */
+export async function posliPush({ nazov, text, problem = false }) {
+  const kanal = process.env.NTFY_TOPIC;
+  if (!kanal) return false;
+  try {
+    const r = await fetch('https://ntfy.sh/', {
+      method: 'POST', signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ topic: kanal, title: nazov, message: text, priority: problem ? 4 : 3 }),
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
 const b64 = s => Buffer.from(s, 'utf8').toString('base64');
 const zalom = s => s.replace(/(.{76})/g, '$1\r\n');
 

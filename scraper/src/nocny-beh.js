@@ -17,7 +17,7 @@ import { spawn, execFile } from 'node:child_process';
 import { createWriteStream, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { posliEmail } from './notify.js';
+import { posliEmail, posliPush } from './notify.js';
 import { ziskajZamok } from './zamok.js';
 import { ZNAK, zhrnutieRechecku, zhrnutieZberu } from './dennik.js';
 import { nacitajVidene, deaktivujNevidene, zmazSubor } from './deaktivuj-nevidene.js';
@@ -253,6 +253,15 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
   }
   const stav = stavBehu(problemy);
   await zapisBeh(sb, behId, { ...stav, sprava: [...vystup, stav.sprava].filter(Boolean).join('\n').slice(0, 2000) || null, koniec: new Date().toISOString() }, log);
+
+  if (!test) {
+    const pocty = vystup.map(s => s.replace(ZNAK, ''));
+    await posliPush({
+      nazov: `Talira: ${job.nazov} ${vazne.length ? '– PROBLÉM' : 'dobehlo'}`,
+      text: [...pocty, vazne.length ? 'Podrobnosti v Denníku scraperov.' : `Trvanie ${trvanie} min.`].join('\n'),
+      problem: vazne.length > 0,
+    });
+  }
 
   if (problemy.length) {
     const predmet = `[Talira] ${job.nazov}: ${vazne.length ? 'PROBLÉM pri nočnom behu' : 'upozornenie'}`;

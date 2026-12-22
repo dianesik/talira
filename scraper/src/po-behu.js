@@ -23,6 +23,7 @@ import { reviewAuto, MIN_ZLAVA_PERC, MAX_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
 import { kontrolaKvality } from './kontrola-kvality.js';
 import { publikujAuto } from './publikuj-auto.js';
+import { rozhodniZvysok } from './rozhodni.js';
 import { sPoradim } from './zamok.js';
 
 /** Cena, ktorú zákazník zaplatí, a zľava z nej (s kódom, ak ho produkt má). */
@@ -172,6 +173,7 @@ async function postup({
   if (od) await krok('obnova webu', () => obnovWeb({ supabase, eshop, od, log }));
   if (od) await krok('farba na web', () => prenesFarbu({ supabase, eshop, od, log }));
   if (kontrolovat) await krok('publikuj-auto', () => publikujAuto({ supabase, eshop }));
+  if (kontrolovat) await krok('rozhodca', () => rozhodniZvysok({ supabase, eshop, log }));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
