@@ -3308,7 +3308,8 @@
     if (bar) bar.style.opacity = '0.5';
 
     const ids = Array.from(_vybrate);
-    const { error } = await _supabase.from('zlavy').delete().in('id', ids);
+    let { error } = await _zmazUplne(_vsetkyProdukty.filter(function(z) { return _vybrate.has(z.id); }).map(function(z) { return z.odkaz_url; }));
+    if (!error) ({ error } = await _supabase.from('zlavy').delete().in('id', ids));
 
     if (bar) bar.style.opacity = '1';
 
@@ -3892,7 +3893,8 @@
   async function vymazProdukt(id, btn) {
     if (!confirm('Naozaj zmazať tento produkt? Táto akcia je nevratná.')) return;
     if (btn) { btn.disabled = true; }
-    const { error } = await _supabase.from('zlavy').delete().eq('id', id);
+    let { error } = await _zmazUplne(_vsetkyProdukty.filter(function(z) { return z.id === id; }).map(function(z) { return z.odkaz_url; }));
+    if (!error) ({ error } = await _supabase.from('zlavy').delete().eq('id', id));
     if (error) {
       zobrazToast('Chyba mazania: ' + error.message, 'danger');
       if (btn) btn.disabled = false;
@@ -4860,10 +4862,28 @@
     _refreshSkenerStats();
   }
 
+  // Zmazať = preč z webu, zo Skenera aj z archívu. Zapamätá sa len odkaz, aby ho scraper nevrátil.
+  async function _zmazUplne(odkazy) {
+    var u = Array.from(new Set(odkazy.filter(Boolean)));
+    var teraz = new Date().toISOString();
+    for (var i = 0; i < u.length; i += 40) {
+      var kus = u.slice(i, i + 40);
+      var r = await _supabase.from('nastavenia').upsert(kus.map(function(x) { return { kluc: 'vymazane:' + x, hodnota: teraz }; }), { onConflict: 'kluc' });
+      if (r.error) return r;   // bez zapamätania nemažeme, produkt by sa vrátil
+      r = await _supabase.from('produkty_katalog').update({ je_aktivny: false }).in('odkaz_url', kus);
+      if (r.error) return r;
+      r = await _supabase.from('zlavy').delete().in('odkaz_url', kus);
+      if (r.error) return r;
+      r = await _supabase.from('scraper_produkty').delete().in('odkaz_url', kus);
+      if (r.error) return r;
+    }
+    return {};
+  }
+
   async function vymazVybrateSkener() {
     var pocet = _vybrateSkener.size;
     if (pocet === 0) return;
-    if (!confirm('Naozaj zmazať ' + pocet + (pocet < 5 ? ' produkty?' : ' produktov?'))) return;
+    if (!confirm('Naozaj zmazať ' + pocet + (pocet < 5 ? ' produkty?' : ' produktov?') + ' Zmažú sa aj z webu a archívu a scraper ich už nevráti.')) return;
     var bar = document.getElementById('sk-bulk-bar');
     var pocetEl = document.getElementById('sk-bulk-pocet');
     if (bar) bar.style.opacity = '0.5';
@@ -4871,7 +4891,14 @@
     var chunks = _chunkArr(ids, 200);
     var hadError = false;
     for (var i = 0; i < chunks.length; i++) {
-      var { error } = await _supabase.from('scraper_produkty').delete().in('id', chunks[i]);
+      var nacitane = await _supabase.from('scraper_produkty').select('odkaz_url, alza_url, varianty').in('id', chunks[i]);
+      var error = nacitane.error;
+      if (!error) {
+        var odkazy = [];
+        nacitane.data.forEach(function(p) { odkazy.push(p.odkaz_url, p.alza_url); (p.varianty || []).forEach(function(v) { odkazy.push(v.url); }); });
+        error = (await _zmazUplne(odkazy)).error;
+      }
+      if (!error) error = (await _supabase.from('scraper_produkty').delete().in('id', chunks[i])).error;
       if (error) { hadError = true; zobrazToast('Chyba mazania (batch ' + (i+1) + '): ' + error.message, 'danger'); break; }
     }
     if (!hadError) {
@@ -6790,7 +6817,7 @@
   function vykresliVyberDna() { nacitajVyberDna(); }
 
   async function nacitajNastavenia() {
-    const { data } = await _supabase.from('nastavenia').select('kluc, hodnota');
+    const { data } = await _supabase.from('nastavenia').select('kluc, hodnota').not('kluc', 'like', 'vymazane:%');
     if (!data) return;
     var m = {};
     data.forEach(function(r) { m[r.kluc] = r.hodnota; });

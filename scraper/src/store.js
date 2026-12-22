@@ -4,6 +4,7 @@ import { generujMatchKey } from './matching.js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { spracujPoBehu } from './po-behu.js';
 import { lenZlavneneVarianty } from './varianty.js';
+import { nacitajVymazane, jeVymazany } from './vymazane.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { sBrandom, nacitajSlovnik } from './znacka.js';
 
@@ -79,7 +80,13 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
   }
 
   // Vyhodí riadky, ktorých značka je vylúčená pre ich e-shop.
-  async function _filtrujBlocklist(rows) {
+  // Produkty zmazané v admine (vymazane.js) sa znova neukladajú.
+  let _vymazanePromise = null;
+  async function _filtrujBlocklist(vstup) {
+    if (!_vymazanePromise) _vymazanePromise = nacitajVymazane(supabase);
+    const vymazane = await _vymazanePromise;
+    const rows = vymazane.size ? vstup.filter(r => !jeVymazany(r, vymazane)) : vstup;
+    if (rows.length < vstup.length) console.log(`  Zmazané v admine: vynechaných ${vstup.length - rows.length} produktov`);
     const blocklist = await _nacitajBlocklist();
     if (blocklist.size === 0) return rows;
     const ponechane = rows.filter(r =>

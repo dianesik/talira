@@ -21,6 +21,7 @@ import { createClient } from '@supabase/supabase-js';
 import { extrahujVelkostiZDetailu, specifikacia } from './adapters/sportvision.js';
 import { podkatPodlaUrl } from './kategoria-z-url.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
+import { nacitajVymazane, jeVymazany } from './vymazane.js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { spracujPoBehu } from './po-behu.js';
 import { sBrandom } from './znacka.js';
@@ -131,11 +132,13 @@ async function spracuj(eshop) {
     await sleep(500 + Math.random() * 500);
   }
   const vylucene = await nacitajVyluceneZnacky(eshop);
+  const vymazane = await nacitajVymazane(supabase);
   // Detské produkty Talira neberie (rovnako ako doterajšie behy)
   const jeDetske = k => /deti|detsk|dojč|mládež|junior|kids/.test(k.cesta) || DETSKE_NAZOV.test(k.nazov);
   let produkty = [...najdene.values()]
     .filter(k => !jeVylucenaZnacka({ znacka: k.znacka, produkt: k.nazov }, vylucene))
-    .filter(k => !jeDetske(k));
+    .filter(k => !jeDetske(k))
+    .filter(k => !jeVymazany(k, vymazane));
   console.log(`Vo výpise: ${najdene.size}, po vylúčených značkách: ${produkty.length}${celyVypis ? '' : ' (výpis NEÚPLNÝ)'}`);
 
   // ── 2. Čo už je v databáze ────────────────────────────────────────────────
