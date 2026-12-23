@@ -12,11 +12,10 @@ import { MIN_ZLAVA_PERC } from './review-auto.js';
 // stranami mieša a produkty sa opakujú. Douglas vráti najviac ~51 strán (≈2 450 výsledkov), ďalšie strany
 // opakujú predošlé: keď je výsledkov viac, prejde sa zoznam aj od najdrahšieho a výsledky sa spoja.
 //
-// Zľava = voči pôvodnej cene Douglasu (ako pri ostatných e-shopoch). Douglas uvádza aj najnižšiu cenu
-// za 30 dní: --voci-najnizsej počíta % voči nej (prísnejšie, prejde len zopár produktov).
+// Zľava = voči najnižšej cene za 30 dní (nie voči „pôvodnej cene“, čo je u Douglasu odporúčaná cena výrobcu).
 // Ukladá sa len to, čo sa dá objednať (availability AVAILABLE).
 //
-//   node src/douglas-scraper.js [--dry-run] [--limit N] [--max-stran N] [--voci-najnizsej]
+//   node src/douglas-scraper.js [--dry-run] [--limit N] [--max-stran N]
 
 const ZOZNAM = '/sk/c/sale/05';
 const FILTER = 'flags:discountFlag';
@@ -24,12 +23,11 @@ const NA_STRANU = 48;
 const LIMIT_VYSLEDKOV = 2400;     // nad toto Douglas stránky opakuje → druhý prechod od najdrahšieho
 
 function parseArgs(argv) {
-  const a = { dryRun: false, limit: Infinity, maxStran: 60, vociNajnizsej: false };
+  const a = { dryRun: false, limit: Infinity, maxStran: 60 };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--dry-run')                  a.dryRun = true;
     if (argv[i] === '--limit' && argv[i + 1])     a.limit = parseInt(argv[++i], 10);
     if (argv[i] === '--max-stran' && argv[i + 1]) a.maxStran = parseInt(argv[++i], 10);
-    if (argv[i] === '--voci-najnizsej')           a.vociNajnizsej = true;
   }
   return a;
 }
@@ -103,7 +101,7 @@ async function main() {
     console.error('Chyba: skopíruj scraper/.env.example → scraper/.env a vyplň SUPABASE_SERVICE_ROLE_KEY.');
     process.exit(1);
   }
-  console.log(`Douglas scraper | filter: ≥${MIN_ZLAVA_PERC} % voči ${args.vociNajnizsej ? 'najnižšej cene za 30 dní' : 'pôvodnej cene'}`);
+  console.log(`Douglas scraper | filter: ≥${MIN_ZLAVA_PERC} % voči najnižšej cene za 30 dní`);
   if (args.dryRun) console.log('(DRY-RUN: žiadne ukladanie do DB)');
   const store = args.dryRun ? null : createStore();
 
@@ -121,7 +119,7 @@ async function main() {
   // === FÁZA 2: filter ===
   console.log(`\nFáza 2 — filter ≥${MIN_ZLAVA_PERC} %...`);
   const spracovane = [...mapa.values()].map(spracujProdukt).filter(Boolean);
-  const zlava = p => (args.vociNajnizsej ? p.zlava_voci_najnizsej : p.zlavnene_percento);
+  const zlava = p => p.zlavnene_percento;
   const vyluceneZnacky = await nacitajVyluceneZnacky(ESHOP);
   if (vyluceneZnacky.length) console.log(`  Vylúčené značky (${vyluceneZnacky.length}): ${vyluceneZnacky.join(', ')}`);
 
@@ -135,18 +133,12 @@ async function main() {
     .slice(0, args.limit === Infinity ? undefined : args.limit);
 
   console.log(`  Spracovaných ${spracovane.length}, nad ${MIN_ZLAVA_PERC} %: ${nadPrahom.length}, vypredané vynechané: ${nedostupne.length}, na uloženie: ${filtrovane.length}`);
-  if (!args.vociNajnizsej) {
-    const ajNajnizsia = filtrovane.filter(p => p.zlava_voci_najnizsej >= MIN_ZLAVA_PERC).length;
-    console.log(`  Z nich aj ≥${MIN_ZLAVA_PERC} % voči najnižšej cene za 30 dní: ${ajNajnizsia}`);
-  }
-
   // === FÁZA 3: uloženie ===
   console.log(`\nFáza 3 — ${args.dryRun ? 'výpis (dry-run)' : 'ukladanie do DB'}...`);
   let ulozenych = 0, zlyhane = 0;
   for (let i = 0; i < filtrovane.length; i++) {
     const p = filtrovane[i];
-    const naj = p.najnizsia_30d ? ` (najnižšia za 30 dní ${p.najnizsia_30d} €)` : '';
-    console.log(`  ${args.dryRun ? '[dry]' : 'ULOŽENÝ'} ${zlava(p)}% | ${p.nova_cena} € ← ${p.povodna_cena} €${naj} | ${p.kategoria || p.druh || '?'}${p.podkategoria ? '/' + p.podkategoria : ''} | ${p.produkt}`);
+    console.log(`  ${args.dryRun ? '[dry]' : 'ULOŽENÝ'} ${zlava(p)}% | ${p.nova_cena} € ← ${p.povodna_cena} € (30 dní) | ${p.kategoria || p.druh || '?'}${p.podkategoria ? '/' + p.podkategoria : ''} | ${p.produkt}`);
     if (store) {
       try { ulozenych += (await store.upsertProdukty([toRow(p, zlava(p))])).length; }
       catch (e) { zlyhane++; console.warn(`  WARN upsert: ${e.message}`); }

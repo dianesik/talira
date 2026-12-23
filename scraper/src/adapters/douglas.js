@@ -74,15 +74,15 @@ export function nazovProduktu(p) {
 const zaokruhli = x => Math.round(x * 100) / 100;
 
 /**
- * Produkt z výpisu → riadok pre scraper. % zľavy voči pôvodnej cene Douglasu (ako pri ostatných e-shopoch);
- * najnižšia cena za 30 dní je v `najnizsia_30d` a % voči nej v `zlava_voci_najnizsej`.
+ * Produkt z výpisu → riadok pre scraper. „Pôvodná cena“ Douglasu je odporúčaná cena výrobcu (na stránke
+ * produktu sa ani neukazuje prečiarknutá) a aktuálna cena býva vyššia než nedávne minimum, preto sa zľava
+ * počíta len voči najnižšej cene za 30 dní. Percentá sa zaokrúhľujú nadol (39,7 % nie je 40 %).
  */
 export function spracujProdukt(p) {
   const cena = Number(p?.price?.value);
-  const povodna = Number(p?.price?.originalValue);
   if (!p?.url || !Number.isFinite(cena) || cena <= 0) return null;
-  const maZlavu = Number.isFinite(povodna) && povodna > cena;
   const najnizsia = Number(p.price.lowestValue);
+  const maZlavu = Number.isFinite(najnizsia) && najnizsia > cena;
   const druh = String(p.classifications?.[0]?.name || '').trim();
   const typ = (TYP_PARFUMU.find(([re]) => re.test(druh)) || [])[1] || null;
   const pohlavie = pohlavieZAltu(p.imagesAltText);
@@ -94,10 +94,8 @@ export function spracujProdukt(p) {
     url: ZAKLAD_URL + p.url,
     obrazok_url: p.images?.[0]?.url || null,
     nova_cena: zaokruhli(cena),
-    povodna_cena: maZlavu ? zaokruhli(povodna) : null,
-    zlavnene_percento: maZlavu ? Math.round((1 - cena / povodna) * 100) : 0,
-    najnizsia_30d: Number.isFinite(najnizsia) && najnizsia > 0 ? zaokruhli(najnizsia) : null,
-    zlava_voci_najnizsej: Number.isFinite(najnizsia) && najnizsia > cena ? Math.round((1 - cena / najnizsia) * 100) : 0,
+    povodna_cena: maZlavu ? zaokruhli(najnizsia) : null,
+    zlavnene_percento: maZlavu ? Math.floor((1 - cena / najnizsia) * 100 + 1e-6) : 0,
     // len skladom: AVAILABLE_IN_FUTURE (na webe „Momentálne nedostupné“) / SOLD_OUT = vypredané;
     // navyše stav skladu nesmie byť outOfStock (poistka, keby Douglas poslal nesúlad)
     dostupny: p.availability?.code === 'AVAILABLE' && p.stock?.stockLevelStatus !== 'outOfStock',

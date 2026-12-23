@@ -35,12 +35,13 @@ test('pohlavie z textu obrázka', () => {
   assert.equal(pohlavieZAltu(''), null);
 });
 
-test('parfum: zľava voči pôvodnej aj najnižšej cene, kategória, typ, pohlavie', () => {
+test('parfum: zľava len voči najnižšej cene za 30 dní, kategória, typ, pohlavie', () => {
   const p = spracujProdukt(parfum);
   assert.equal(p.url, 'https://www.douglas.sk/sk/p/5012096098');
-  assert.equal(p.zlavnene_percento, 47);
-  assert.equal(p.najnizsia_30d, 50);
-  assert.equal(p.zlava_voci_najnizsej, 0);          // aktuálna cena je nad najnižšou za 30 dní
+  assert.deepEqual([p.zlavnene_percento, p.povodna_cena], [0, null]);   // 52,95 € je nad najnižšou za 30 dní (50 €), 99 € je len odporúčaná cena
+  const zlava = spracujProdukt({ ...parfum, price: { value: 29.95, originalValue: 99, lowestValue: 50 } });
+  assert.deepEqual([zlava.zlavnene_percento, zlava.povodna_cena], [40, 50]);
+  assert.equal(spracujProdukt({ ...parfum, price: { value: 120, originalValue: 300, lowestValue: 199 } }).zlavnene_percento, 39);
   assert.deepEqual([p.kategoria, p.podkategoria, p.typ_parfumu], ['parfémy', 'pánske', 'EDP']);
   assert.equal(p.dostupny, true);
 });
