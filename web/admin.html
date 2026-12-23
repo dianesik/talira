@@ -3580,6 +3580,23 @@
   let _dragStartX, _dragStartY, _dragSelEl = null;
   let _bannerStlpceChybaju = false;  // true = migrácia 20261128 ešte nebola spustená (skryjeme hviezdičky)
 
+  /* Všetky riadky dotazu (Supabase vracia max 1000 na požiadavku): 4 strany naraz namiesto jednej po druhej.
+     dotaz(od, po) vracia dotaz s .range(od, po); poradie musí byť jednoznačné (order podľa id). */
+  async function _vsetkyStrany(dotaz) {
+    var out = [];
+    for (var strana = 0; ; strana += 4) {
+      var odpovede = await Promise.all([0, 1, 2, 3].map(function(i) {
+        return dotaz((strana + i) * 1000, (strana + i) * 1000 + 999);
+      }));
+      for (var i = 0; i < odpovede.length; i++) {
+        if (odpovede[i].error) return { data: out, error: odpovede[i].error };
+        var d = odpovede[i].data || [];
+        out = out.concat(d);
+        if (d.length < 1000) return { data: out, error: null };
+      }
+    }
+  }
+
   async function nacitajProdukty() {
     document.getElementById('prd-kontajner').innerHTML =
       '<div class="produkt-grid">' + Array(6).fill(
@@ -3587,30 +3604,24 @@
         '<div class="pk-body"><div class="skeleton" style="margin-bottom:6px;width:40%"></div><div class="skeleton" style="margin-bottom:4px"></div><div class="skeleton" style="width:60%;height:10px"></div></div></div>'
       ).join('') + '</div>';
 
-    const _zlavyData = [];
-    let _zp = 0;
     // banner_index/banner_entry pribudnú až migráciou 20261128 – ak ešte nie sú, načítame bez nich
     const STLPCE_PLNE = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, banner_index, banner_entry, hero_vyber, hero_poradie, skupina_id, created_at, odkaz_url';
     const STLPCE_ZAKLAD = 'id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, je_aktivna, platna_do, skupina_id, created_at, odkaz_url';
-    let _stlpce = _bannerStlpceChybaju ? STLPCE_ZAKLAD : STLPCE_PLNE;
-    while (true) {
-      let { data, error } = await _supabase.from('zlavy')
-        .select(_stlpce)
-        .order('created_at', { ascending: false })
-        .range(_zp * 1000, (_zp + 1) * 1000 - 1);
-      if (error && !_bannerStlpceChybaju && /banner_index|banner_entry|column/i.test(error.message)) {
-        // migrácia ešte nebola spustená – skúsime bez banner stĺpcov a skryjeme hviezdičky
-        _bannerStlpceChybaju = true;
-        _stlpce = STLPCE_ZAKLAD;
-        continue;
-      }
-      if (error) { zobrazToast('Chyba načítania produktov: ' + error.message, 'danger'); return; }
-      _zlavyData.push(...(data || []));
-      if ((data || []).length < 1000) break;
-      _zp++;
+    var nacitaj = function(stlpce) {
+      return _vsetkyStrany(function(od, po) {
+        return _supabase.from('zlavy').select(stlpce).order('created_at', { ascending: false }).order('id').range(od, po);
+      });
+    };
+    var videne = _nacitajVidene();   // beží súčasne so zľavami
+    var res = await nacitaj(_bannerStlpceChybaju ? STLPCE_ZAKLAD : STLPCE_PLNE);
+    if (res.error && !_bannerStlpceChybaju && /banner_index|banner_entry|column/i.test(res.error.message)) {
+      // migrácia ešte nebola spustená – skúsime bez banner stĺpcov a skryjeme hviezdičky
+      _bannerStlpceChybaju = true;
+      res = await nacitaj(STLPCE_ZAKLAD);
     }
-    _vsetkyProdukty = _zlavyData;
-    await _doplnVidene(_vsetkyProdukty);
+    if (res.error) { zobrazToast('Chyba načítania produktov: ' + res.error.message, 'danger'); return; }
+    _vsetkyProdukty = res.data;
+    _doplnVidene(_vsetkyProdukty, await videne);
     _naplnFilteryProdukty();
     filtrovatProdukty();
   }
@@ -3630,18 +3641,21 @@
   }
 
   /* Kedy scraper (alebo recheck) zľavu naposledy videl: scraper_produkty.naposledy_scrapnute podľa e-shopu a odkazu */
-  async function _doplnVidene(zoznam) {
+  async function _nacitajVidene() {
+    var res = await _vsetkyStrany(function(od, po) {
+      return _supabase.from('scraper_produkty').select('eshop, odkaz_url, naposledy_scrapnute')
+        .not('odkaz_url', 'is', null).order('id').range(od, po);
+    });
+    if (res.error) return null;   // bez migrácie 20261210 sa „videné" jednoducho nezobrazí
     var mapa = {};
-    for (var od = 0; ; od += 1000) {
-      var res = await _supabase.from('scraper_produkty').select('eshop, odkaz_url, naposledy_scrapnute')
-        .not('odkaz_url', 'is', null).order('id').range(od, od + 999);
-      if (res.error) return;   // bez migrácie 20261210 sa „videné" jednoducho nezobrazí
-      (res.data || []).forEach(function(r) {
-        var k = r.eshop + '|' + r.odkaz_url;
-        if (r.naposledy_scrapnute && (!mapa[k] || mapa[k] < r.naposledy_scrapnute)) mapa[k] = r.naposledy_scrapnute;
-      });
-      if (!res.data || res.data.length < 1000) break;
-    }
+    res.data.forEach(function(r) {
+      var k = r.eshop + '|' + r.odkaz_url;
+      if (r.naposledy_scrapnute && (!mapa[k] || mapa[k] < r.naposledy_scrapnute)) mapa[k] = r.naposledy_scrapnute;
+    });
+    return mapa;
+  }
+  function _doplnVidene(zoznam, mapa) {
+    if (!mapa) return;
     zoznam.forEach(function(z) { z._videne = z.odkaz_url ? mapa[z.eshop + '|' + z.odkaz_url] || null : null; });
   }
   function _dniOdVidenia(z) {
@@ -3944,32 +3958,25 @@
   async function _nacitajZlavyStavImpl() {
     var dnes = new Date().toISOString().slice(0, 10);
     var mapa = {};
-    var p = 0;
-    while (true) {
-      var { data, error } = await _supabase.from('zlavy').select('id, odkaz_url, je_aktivna, platna_do')
-        .not('odkaz_url', 'is', null).order('id').range(p * 1000, p * 1000 + 999);
-      if (error) { zobrazToast('Chyba načítania stavu zliav: ' + error.message, 'danger'); break; }
-      (data || []).forEach(function(z) {
-        var expirovana = !!z.platna_do && String(z.platna_do).slice(0, 10) < dnes;
-        var aktivna = z.je_aktivna !== false && !expirovana;
-        var m = mapa[z.odkaz_url] || (mapa[z.odkaz_url] = { ids: [], stav: 'arch', expirovana: true });
-        m.ids.push(z.id);
-        if (aktivna) m.stav = 'idx';
-        if (!expirovana) m.expirovana = false;
-      });
-      if (!data || data.length < 1000) break;
-      p++;
-    }
+    var [zl, pub] = await Promise.all([
+      _vsetkyStrany(function(od, po) {
+        return _supabase.from('zlavy').select('id, odkaz_url, je_aktivna, platna_do').not('odkaz_url', 'is', null).order('id').range(od, po);
+      }),
+      _vsetkyStrany(function(od, po) {
+        return _supabase.from('scraper_produkty').select('id, odkaz_url').eq('status', 'published').order('id').range(od, po);
+      }),
+    ]);
+    if (zl.error) zobrazToast('Chyba načítania stavu zliav: ' + zl.error.message, 'danger');
+    zl.data.forEach(function(z) {
+      var expirovana = !!z.platna_do && String(z.platna_do).slice(0, 10) < dnes;
+      var aktivna = z.je_aktivna !== false && !expirovana;
+      var m = mapa[z.odkaz_url] || (mapa[z.odkaz_url] = { ids: [], stav: 'arch', expirovana: true });
+      m.ids.push(z.id);
+      if (aktivna) m.stav = 'idx';
+      if (!expirovana) m.expirovana = false;
+    });
     var idx = 0, arch = 0;
-    p = 0;
-    while (true) {
-      var { data: pub, error: e2 } = await _supabase.from('scraper_produkty').select('id, odkaz_url')
-        .eq('status', 'published').order('id').range(p * 1000, p * 1000 + 999);
-      if (e2) break;
-      (pub || []).forEach(function(r) { if (mapa[r.odkaz_url] && mapa[r.odkaz_url].stav === 'idx') idx++; else arch++; });
-      if (!pub || pub.length < 1000) break;
-      p++;
-    }
+    pub.data.forEach(function(r) { if (mapa[r.odkaz_url] && mapa[r.odkaz_url].stav === 'idx') idx++; else arch++; });
     var sumar = { idx: idx, arch: arch };
     _zlavyStav = { mapa: mapa, sumar: sumar };
     return sumar;
@@ -3984,20 +3991,16 @@
   async function _skenerPublikovane(selStr, f, stav) {
     await _nacitajZlavyStav();
     if (!/odkaz_url/.test(selStr)) selStr += ', odkaz_url';
-    var out = [], from = 0;
-    while (true) {
-      var qq = _supabase.from('scraper_produkty').select(selStr).eq('status', 'published').order('id').range(from, from + 999);
+    var res = await _vsetkyStrany(function(od, po) {
+      var qq = _supabase.from('scraper_produkty').select(selStr).eq('status', 'published').order('id').range(od, po);
       if (f.q)     qq = qq.or('produkt.ilike.%' + f.q + '%,eshop.ilike.%' + f.q + '%');
       if (f.eshop) qq = qq.eq('eshop', f.eshop);
       if (f.kat)   qq = qq.eq('kategoria', f.kat);
       if (f.minZlava > 0) qq = qq.gte('zlavnene_percento', f.minZlava);
-      qq = _skenerDatumFilter(qq, f.datum);
-      var { data, error } = await qq;
-      if (error) return { error: error };
-      out = out.concat(data || []);
-      if (!data || data.length < 1000) break;
-      from += 1000;
-    }
+      return _skenerDatumFilter(qq, f.datum);
+    });
+    if (res.error) return { error: res.error };
+    var out = res.data;
     return { data: out.filter(function(r) { return _skenerZstav(r) === stav; }) };
   }
 
@@ -4070,15 +4073,12 @@
   /* Zoznam rôznych hodnôt stĺpca zo scraper_produkty. Supabase vráti max 1000 riadkov na požiadavku
      (.limit(5000) to nezmení), preto stránkujeme – inak by v zozname chýbali e-shopy z „ďalších“ riadkov. */
   async function _skenerRozneHodnoty(stlpec) {
-    var hodnoty = {}, p = 0;
-    while (true) {
-      var { data, error } = await _supabase.from('scraper_produkty').select(stlpec)
-        .not(stlpec, 'is', null).order('id').range(p * 1000, p * 1000 + 999);
-      if (error) return { data: null, error: error };
-      (data || []).forEach(function(r) { hodnoty[r[stlpec]] = true; });
-      if (!data || data.length < 1000) break;
-      p++;
-    }
+    var res = await _vsetkyStrany(function(od, po) {
+      return _supabase.from('scraper_produkty').select(stlpec).not(stlpec, 'is', null).order('id').range(od, po);
+    });
+    if (res.error) return { data: null, error: res.error };
+    var hodnoty = {};
+    res.data.forEach(function(r) { hodnoty[r[stlpec]] = true; });
     return { data: Object.keys(hodnoty).map(function(h) { var o = {}; o[stlpec] = h; return o; }), error: null };
   }
 
