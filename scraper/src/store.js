@@ -207,7 +207,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
       if (naUpsert.length === 0) return [];
       const { data, error } = await sCasomAleboBez(
         rs => supabase.from('scraper_produkty').upsert(rs, { onConflict: 'alza_url' }).select('id, produkt, alza_url'),
-        naUpsert.map(sCasomScrapu),
+        // značka slúži len na doplnenie názvu a blocklist; scraper_produkty taký stĺpec nemá
+        naUpsert.map(({ znacka, ...r }) => sCasomScrapu(r)),
       );
       if (error) throw error;
       return data || [];

@@ -142,20 +142,25 @@ async function main() {
 
   // === FÁZA 3: uloženie ===
   console.log(`\nFáza 3 — ${args.dryRun ? 'výpis (dry-run)' : 'ukladanie do DB'}...`);
-  let ulozenych = 0;
+  let ulozenych = 0, zlyhane = 0;
   for (let i = 0; i < filtrovane.length; i++) {
     const p = filtrovane[i];
     const naj = p.najnizsia_30d ? ` (najnižšia za 30 dní ${p.najnizsia_30d} €)` : '';
     console.log(`  ${args.dryRun ? '[dry]' : 'ULOŽENÝ'} ${zlava(p)}% | ${p.nova_cena} € ← ${p.povodna_cena} €${naj} | ${p.kategoria || p.druh || '?'}${p.podkategoria ? '/' + p.podkategoria : ''} | ${p.produkt}`);
     if (store) {
       try { ulozenych += (await store.upsertProdukty([toRow(p, zlava(p))])).length; }
-      catch (e) { console.warn(`  WARN upsert: ${e.message}`); }
+      catch (e) { zlyhane++; console.warn(`  WARN upsert: ${e.message}`); }
     }
   }
 
   console.log(`\n${'='.repeat(50)}`);
   console.log(args.dryRun ? `NA ULOŽENIE (dry-run): ${filtrovane.length}` : `CELKOVO ULOŽENÝCH: ${ulozenych}`);
   if (chyba) console.log('POZOR: zber skončil predčasne pre chybu siete');
+  if (zlyhane) {
+    // beh, ktorý nič neuložil, nesmie v denníku vyzerať ako v poriadku
+    console.error(`CHYBA: ${zlyhane} z ${filtrovane.length} produktov sa nepodarilo uložiť`);
+    process.exitCode = 1;
+  }
   console.log('='.repeat(50));
 }
 
