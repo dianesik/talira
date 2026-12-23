@@ -7,7 +7,8 @@
 //                node src/zluc-staging.js --eshop Notino
 //
 // Pravidlá spájania sú v odtiene.js (zlucPodlaNazvu). Záznamy, ktoré už varianty majú
-// (odtiene z Notina / Vivantisu, Teta drogéria), sa nemenia. Schválené / zamietnuté sa nedotýkame.
+// (odtiene z Notina / Vivantisu), sa nemenia. Zamietnuté sa nedotýkame. Výnimka: Teta – nová karta
+// s rovnakým názvom a cenou sa pripojí k už zverejnenej (pripojKZverejnenym).
 
 import 'dotenv/config';
 import { fileURLToPath } from 'url';
@@ -52,6 +53,61 @@ async function nacitajUrlSchvalenychVariantov(supabase, eshop) {
   return urls;
 }
 
+// Teta: každá príchuť je samostatný produkt a karta sa skladá z nich. Keď scraper prinesie kartu s iným
+// prvým variantom, patrí do už zverejnenej karty (rovnaký názov aj ceny), nie ako druhá karta vedľa nej.
+export const PRIPAJAT_K_ZVEREJNENYM = ['Teta Drogéria'];
+const klucKarty = r => [r.eshop, cistyNazovProduktu(r.produkt).toLowerCase().replace(/\s[-–]\s/g, ' ').replace(/\s+/g, ' ').trim(), Number(r.nova_cena), Number(r.povodna_cena)].join('|');
+
+/** Čistá funkcia: [{ host, varianty, noveIds }] – nové karty, ktoré patria do už zverejnenej. */
+export function pripojKZverejnenym(nove, zverejnene) {
+  const hostia = new Map();
+  for (const h of zverejnene) {
+    if (!PRIPAJAT_K_ZVEREJNENYM.includes(h.eshop) || !maVarianty(h)) continue;
+    const k = klucKarty(h);
+    if (!hostia.has(k) || hostia.get(k).varianty.length < h.varianty.length) hostia.set(k, h);
+  }
+  const vysl = new Map();
+  for (const r of nove) {
+    if (!maVarianty(r)) continue;
+    // karta, ktorej všetky varianty už niektorá zverejnená má, je duplicita aj pri inom názve
+    const h = hostia.get(klucKarty(r)) || zverejnene.find(x => x.eshop === r.eshop && PRIPAJAT_K_ZVEREJNENYM.includes(x.eshop) && maVarianty(x)
+      && r.varianty.every(v => v.url && x.varianty.some(y => y.url === v.url)));
+    if (!h) continue;
+    const z = vysl.get(h.id) || { host: h, varianty: [...h.varianty], noveIds: [] };
+    for (const v of r.varianty) if (!z.varianty.some(x => x.url === v.url)) z.varianty.push(v);
+    z.noveIds.push(r.id);
+    vysl.set(h.id, z);
+  }
+  return [...vysl.values()];
+}
+
+async function pripoj(supabase, riadky, { dryRun, log }) {
+  const pripojene = new Set();
+  for (const eshop of PRIPAJAT_K_ZVEREJNENYM) {
+    const nove = riadky.filter(r => r.eshop === eshop && maVarianty(r));
+    if (!nove.length) continue;
+    const zverejnene = [];
+    for (let od = 0; ; od += 1000) {
+      const { data, error } = await supabase.from('scraper_produkty').select('*').eq('eshop', eshop)
+        .in('status', ['approved', 'published']).order('id', { ascending: true }).range(od, od + 999);
+      if (error) { log(`  WARN pripájanie variantov: ${error.message}`); break; }
+      zverejnene.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    for (const { host, varianty, noveIds } of pripojKZverejnenym(nove, zverejnene)) {
+      log(`  [${eshop}] ${host.produkt}: nové varianty pripojené k zverejnenej karte (${varianty.map(v => v.nazov).join(', ')})`);
+      if (!dryRun) {
+        const { error } = await supabase.from('scraper_produkty').update({ varianty }).eq('id', host.id);
+        if (error) { log(`  WARN pripojenie ${host.id}: ${error.message}`); continue; }
+        const { error: e2 } = await supabase.from('zlavy').update({ varianty }).eq('eshop', eshop).eq('odkaz_url', host.odkaz_url || host.alza_url);
+        if (e2) log(`  WARN web varianty: ${e2.message}`);
+      }
+      noveIds.forEach(id => pripojene.add(id));
+    }
+  }
+  return pripojene;
+}
+
 /**
  * Posúdi AI, či sú zlučované záznamy naozaj varianty jedného výrobku.
  * @param skupiny [{ nazov, varianty: [názvy] }] @returns [true|false] v rovnakom poradí
@@ -85,10 +141,12 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
 
-  const riadky = await nacitajNove(supabase, eshop);
+  let riadky = await nacitajNove(supabase, eshop);
+  const pripojene = await pripoj(supabase, riadky, { dryRun, log });
+  riadky = riadky.filter(r => !pripojene.has(r.id));
   const hostitelia = riadky.filter(maVarianty);
   const kandidati = riadky.filter(r => !maVarianty(r));
-  const naZmazanie = new Set();
+  const naZmazanie = new Set(pripojene);
   let zlucenych = 0;
 
   // Riadky, ktoré scraper znova vložil, hoci ich URL už je medzi variantmi zlúčeného produktu → preč
