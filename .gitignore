@@ -17,3 +17,6 @@ node_modules/
 
 # Vystup buildu pre Netlify
 dist/
+
+# Osobny filter zliav (About You), nezdielat
+scraper/vystup/

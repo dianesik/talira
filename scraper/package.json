@@ -35,6 +35,7 @@
     "pilulka:akcie-dry": "node src/pilulka-scraper.js --min-zlava 40 --dry-run --vypis-vsetko",
     "douglas": "node src/douglas-scraper.js",
     "douglas:dry": "node src/douglas-scraper.js --dry-run",
+    "aboutyou": "node src/aboutyou-scraper.js",
     "nay-bazar": "node src/nay-bazar-scraper.js",
     "nay-bazar:dry": "node src/nay-bazar-scraper.js --dry-run",
     "sport": "node src/sport-scraper.js",

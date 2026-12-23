@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About You: filter zliav</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#1c1c1c;background:#f6f5f3}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #ddd;padding:12px 16px}
+h1{font-size:18px;margin:0 0 8px}
+form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}
+label{font-size:12px;color:#555;display:grid;gap:2px}
+input,select{font:inherit;padding:6px 8px;border:1px solid #bbb;border-radius:6px;background:#fff;max-width:180px}
+input[type=number]{width:84px}
+#stav{margin:12px 16px 0;color:#555}
+#zoznam{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:12px 16px}
+#zoznam a{background:#fff;border-radius:8px;overflow:hidden;color:inherit;text-decoration:none;display:flex;flex-direction:column}
+#zoznam a:hover,#zoznam a:focus-visible{outline:2px solid #1c1c1c}
+.obr{aspect-ratio:3/4;background:#eee;display:grid;place-items:center;color:#777;font-size:13px}
+.obr img{width:100%;height:100%;object-fit:contain}
+.t{padding:8px 10px 12px;display:grid;gap:3px}
+.m{font-size:12px;color:#666}
+.c{font-size:18px;font-weight:700}
+.z{color:#b3202a}
+#dalsie{display:block;margin:4px auto 32px;font:inherit;padding:10px 20px;border:1px solid #1c1c1c;border-radius:6px;background:#fff;cursor:pointer}
+[hidden]{display:none!important}
+@media(max-width:700px){header{position:static}#zoznam{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<h1>About You: filter zliav</h1>
+<form id="f">
+<label>Hľadať<input name="q" type="search"></label>
+<label>Zľava voči<select name="zaklad"><option value="zlava30">najnižšej cene za 30 dní</option><option value="zlavaPovodna">pôvodnej cene</option></select></label>
+<label>Zľava od (%)<input name="min" type="number" min="0" max="99"></label>
+<label>Cena do (€)<input name="max" type="number" min="0"></label>
+<label>Pre koho<select name="pohlavie"><option value="">všetci</option></select></label>
+<label>Druh<select name="druh"><option value="">všetky</option></select></label>
+<label>Značka<select name="znacka"><option value="">všetky</option></select></label>
+<label>Veľkosť<select name="velkost"><option value="">všetky</option></select></label>
+<label>Zoradiť<select name="zorad"><option value="zlava">najväčšia zľava</option><option value="cena">najlacnejšie</option></select></label>
+</form>
+</header>
+<p id="stav" role="status"></p>
+<main id="zoznam"></main>
+<button id="dalsie" type="button">Zobraziť ďalšie</button>
+<script>
+const DATA = /*DATA*/null;
+const f = document.getElementById('f'), zoznam = document.getElementById('zoznam'), dalsie = document.getElementById('dalsie');
+const eur = x => x.toLocaleString('sk-SK', { style: 'currency', currency: 'EUR' });
+const bezD = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const hlavny = p => (p.druh || '').split(' / ')[0];
+const napln = (meno, hodnoty) => [...new Set(hodnoty.filter(Boolean))]
+  .sort((a, b) => a.localeCompare(b, 'sk', { numeric: true })).forEach(h => f[meno].add(new Option(h, h)));
+napln('pohlavie', DATA.produkty.map(p => p.pohlavie));
+napln('druh', DATA.produkty.map(hlavny));
+napln('znacka', DATA.produkty.map(p => p.znacka));
+napln('velkost', DATA.produkty.flatMap(p => p.velkosti));
+f.min.value = DATA.minZlava;
+const el = (tag, trieda, text) => { const e = document.createElement(tag); if (trieda) e.className = trieda; if (text) e.textContent = text; return e; };
+let vysledok = [], ukazane = 0;
+function karta(p) {
+  const a = el('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  const o = el('div', 'obr');
+  if (p.obrazok) {
+    const i = el('img'); i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.alt = p.nazov; i.src = p.obrazok;
+    i.onerror = () => { o.textContent = 'obrázok chýba'; }; o.append(i);
+  } else o.textContent = 'obrázok chýba';
+  const t = el('div', 't');
+  t.append(el('b', '', p.znacka), el('span', '', p.nazov), el('span', 'c', (p.od ? 'od ' : '') + eur(p.cena)));
+  if (p.min30) t.append(el('span', p.zlava30 ? 'z' : 'm', `30 dní: ${eur(p.min30)}${p.zlava30 ? ` (−${p.zlava30} %)` : ' (bez zľavy)'}`));
+  if (p.povodna) t.append(el('span', 'm', `pôvodne: ${eur(p.povodna)}${p.zlavaPovodna ? ` (−${p.zlavaPovodna} %)` : ''}`));
+  t.append(el('span', 'm', p.velkosti.length ? 'Veľkosti: ' + p.velkosti.join(', ') : 'Veľkosti pozri v e-shope'));
+  a.append(o, t); return a;
+}
+function ukaz() {
+  zoznam.append(...vysledok.slice(ukazane, ukazane + 60).map(karta));
+  ukazane = Math.min(ukazane + 60, vysledok.length);
+  dalsie.hidden = ukazane >= vysledok.length;
+}
+function filtruj() {
+  const z = f.zaklad.value, q = bezD(f.q.value.trim()), min = +f.min.value || 0, max = +f.max.value || Infinity;
+  vysledok = DATA.produkty.filter(p => p[z] >= min && p.cena <= max
+    && (!f.pohlavie.value || p.pohlavie === f.pohlavie.value) && (!f.druh.value || hlavny(p) === f.druh.value)
+    && (!f.znacka.value || p.znacka === f.znacka.value) && (!f.velkost.value || p.velkosti.includes(f.velkost.value))
+    && (!q || bezD(`${p.znacka} ${p.nazov} ${p.druh || ''}`).includes(q)));
+  vysledok.sort(f.zorad.value === 'cena' ? (a, b) => a.cena - b.cena : (a, b) => b[z] - a[z]);
+  document.getElementById('stav').textContent = `${vysledok.length} z ${DATA.produkty.length} produktov, stiahnuté ${new Date(DATA.vytvorene).toLocaleString('sk-SK')}`;
+  zoznam.replaceChildren(); ukazane = 0; ukaz();
+}
+f.addEventListener('input', filtruj); f.addEventListener('submit', e => e.preventDefault()); dalsie.onclick = ukaz;
+filtruj();
+</script>
+</body>
+</html>
