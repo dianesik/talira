@@ -7,10 +7,9 @@ import { MIN_ZLAVA_PERC } from './review-auto.js';
 
 // Douglas.sk — výpredaj /sk/c/sale/05 (SSR, stačí obyčajný HTTPS fetch, feed nemá).
 //
-// Zber: len produkty so značkou „%“ (filter flags:discountFlag). Produkty bez nej majú zľavu najviac
-// okolo 37 % (overené 16. 12. 2026). Radenie podľa ceny, lebo predvolené „Najobľúbenejšie“ sa medzi
-// stranami mieša a produkty sa opakujú. Douglas vráti najviac ~51 strán (≈2 450 výsledkov), ďalšie strany
-// opakujú predošlé: keď je výsledkov viac, prejde sa zoznam aj od najdrahšieho a výsledky sa spoja.
+// Zber: len produkty so značkou „%“ (filter flags:discountFlag). Radenie podľa ceny, lebo predvolené
+// „Najobľúbenejšie“ sa medzi stranami mieša a produkty sa opakujú. Douglas neukáže všetky výsledky v jednom
+// poradí, preto sa zoznam prejde aj od najdrahšieho a výsledky sa spoja.
 //
 // Zľava = voči najnižšej cene za 30 dní (nie voči „pôvodnej cene“, čo je u Douglasu odporúčaná cena výrobcu).
 // Ukladá sa len to, čo sa dá objednať (availability AVAILABLE).
@@ -20,7 +19,6 @@ import { MIN_ZLAVA_PERC } from './review-auto.js';
 const ZOZNAM = '/sk/c/sale/05';
 const FILTER = 'flags:discountFlag';
 const NA_STRANU = 48;
-const LIMIT_VYSLEDKOV = 2400;     // nad toto Douglas stránky opakuje → druhý prechod od najdrahšieho
 
 function parseArgs(argv) {
   const a = { dryRun: false, limit: Infinity, maxStran: 60 };
@@ -63,7 +61,7 @@ async function prejdi(zoradenie, mapa, args) {
     let nove = 0;
     for (const p of vypis.produkty) if (p?.code && !mapa.has(String(p.code))) { mapa.set(String(p.code), p); nove++; }
     if (n === 1 || n % 10 === 0) console.log(`  ${zoradenie} strana ${n}/${strany ?? '?'}: +${nove} → spolu ${mapa.size}${celkom ? ` / ${celkom}` : ''}`);
-    if (vypis.produkty.length === 0 || nove === 0) break;   // za limitom Douglas opakuje predošlé strany
+    if (vypis.produkty.length === 0 || (nove === 0 && zoradenie === 'price-asc')) break;   // za limitom Douglas opakuje predošlé strany
     await spi(800);
   }
   return { celkom, chyba };
@@ -110,8 +108,8 @@ async function main() {
   const mapa = new Map();
   const prvy = await prejdi('price-asc', mapa, args);
   let chyba = prvy.chyba;
-  if (prvy.celkom && prvy.celkom > LIMIT_VYSLEDKOV && mapa.size < prvy.celkom) {
-    console.log(`  Výsledkov je ${prvy.celkom}, Douglas ukáže najviac ~${LIMIT_VYSLEDKOV} → druhý prechod od najdrahšieho`);
+  if (prvy.celkom && mapa.size < prvy.celkom) {
+    console.log(`  Z ${prvy.celkom} výsledkov zozbieraných ${mapa.size} → druhý prechod od najdrahšieho`);
     chyba = (await prejdi('price-desc', mapa, args)).chyba || chyba;
   }
   if (prvy.celkom && mapa.size < prvy.celkom * 0.95) console.warn(`VAROVANIE: zozbieraných ${mapa.size} z ${prvy.celkom}, časť ponuky môže chýbať`);

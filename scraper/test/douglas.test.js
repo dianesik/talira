@@ -41,6 +41,8 @@ test('parfum: zľava len voči najnižšej cene za 30 dní, kategória, typ, poh
   assert.deepEqual([p.zlavnene_percento, p.povodna_cena], [0, null]);   // 52,95 € je nad najnižšou za 30 dní (50 €), 99 € je len odporúčaná cena
   const zlava = spracujProdukt({ ...parfum, price: { value: 29.95, originalValue: 99, lowestValue: 50 } });
   assert.deepEqual([zlava.zlavnene_percento, zlava.povodna_cena], [40, 50]);
+  // chybná „najnižšia cena“ Douglasu: vyššia než odporúčaná cena → zľava sa neuzná
+  assert.equal(spracujProdukt({ ...parfum, price: { value: 47.94, originalValue: 47.95, lowestValue: 205 } }).zlavnene_percento, 0);
   assert.equal(spracujProdukt({ ...parfum, price: { value: 120, originalValue: 300, lowestValue: 199 } }).zlavnene_percento, 39);
   assert.deepEqual([p.kategoria, p.podkategoria, p.typ_parfumu], ['parfémy', 'pánske', 'EDP']);
   assert.equal(p.dostupny, true);

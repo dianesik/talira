@@ -82,7 +82,11 @@ export function spracujProdukt(p) {
   const cena = Number(p?.price?.value);
   if (!p?.url || !Number.isFinite(cena) || cena <= 0) return null;
   const najnizsia = Number(p.price.lowestValue);
-  const maZlavu = Number.isFinite(najnizsia) && najnizsia > cena;
+  // Douglas má pri časti produktov chybnú „najnižšiu cenu“ (napr. 205 € pri tovare s cenou 47,95 €),
+  // preto sa porovnáva s nižšou z oboch cien.
+  const povodna = Number(p.price.originalValue);
+  const zaklad = povodna > 0 ? Math.min(najnizsia, povodna) : najnizsia;
+  const maZlavu = Number.isFinite(zaklad) && zaklad > cena;
   const druh = String(p.classifications?.[0]?.name || '').trim();
   const typ = (TYP_PARFUMU.find(([re]) => re.test(druh)) || [])[1] || null;
   const pohlavie = pohlavieZAltu(p.imagesAltText);
@@ -94,8 +98,8 @@ export function spracujProdukt(p) {
     url: ZAKLAD_URL + p.url,
     obrazok_url: p.images?.[0]?.url || null,
     nova_cena: zaokruhli(cena),
-    povodna_cena: maZlavu ? zaokruhli(najnizsia) : null,
-    zlavnene_percento: maZlavu ? Math.floor((1 - cena / najnizsia) * 100 + 1e-6) : 0,
+    povodna_cena: maZlavu ? zaokruhli(zaklad) : null,
+    zlavnene_percento: maZlavu ? Math.floor((1 - cena / zaklad) * 100 + 1e-6) : 0,
     // len skladom: AVAILABLE_IN_FUTURE (na webe „Momentálne nedostupné“) / SOLD_OUT = vypredané;
     // navyše stav skladu nesmie byť outOfStock (poistka, keby Douglas poslal nesúlad)
     dostupny: p.availability?.code === 'AVAILABLE' && p.stock?.stockLevelStatus !== 'outOfStock',
