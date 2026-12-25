@@ -132,6 +132,10 @@ export async function overZlucenieAi(skupiny) {
   throw posledna;
 }
 
+// Alza: kusy s kódom a kusy s 1+1 (cena len pri kúpe dvoch) nepatria na jednu kartu.
+const jeBonusAlza = r => r.eshop === 'Alza' && r.akcia_typ === 'bonus';
+export const podlaPodmienky = zoznam => [zoznam.filter(r => !jeBonusAlza(r)), zoznam.filter(jeBonusAlza)].filter(z => z.length);
+
 export async function zlucStaging({ supabase, eshop = null, dryRun = false, log = console.log, over = null } = {}) {
   if (!supabase) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -168,7 +172,7 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
 
   const aktualizacie = [];   // { id, patch }
   for (const [e, zoznam] of podlaEshopu) {
-    let zluceneZaznamy = zlucPodlaNazvu(zoznam).filter(p => p._clenovia);
+    let zluceneZaznamy = podlaPodmienky(zoznam).flatMap(z => zlucPodlaNazvu(z)).filter(p => p._clenovia);
     if (over && zluceneZaznamy.length) {
       const verdikty = [];
       for (let i = 0; i < zluceneZaznamy.length; i += 40) {
@@ -192,7 +196,7 @@ export async function zlucStaging({ supabase, eshop = null, dryRun = false, log 
       }
       m.produkt = opravNazov(m.produkt);
       // už existuje zlúčený produkt s rovnakým názvom? → varianty sa pripoja k nemu
-      const existujuci = hostitelia.find(h => h.eshop === e && cistyNazovProduktu(h.produkt).toLowerCase() === m.produkt.toLowerCase());
+      const existujuci = hostitelia.find(h => h.eshop === e && jeBonusAlza(h) === jeBonusAlza(clenovia[0]) && cistyNazovProduktu(h.produkt).toLowerCase() === m.produkt.toLowerCase());
       let cielId = m.id;
       let varianty = m.varianty;
       let cena = { nova: m.nova_cena, stara: m.povodna_cena, perc: m.zlavnene_percento, kupon: m };

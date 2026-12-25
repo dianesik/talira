@@ -189,7 +189,12 @@ async function kontrolujAlza(zlavy, log) {
       if (++hotovo % 10 === 0) log(`  … Alza: skontrolovaných ${hotovo} z ${zlavy.length}`);
       try {
         const html = await f.get(z.odkaz_url);
-        vysledky.set(z.id, { ...parseAlzaDetail(html), kupony: parseAlzaKupony(html) });
+        const v = { ...parseAlzaDetail(html), kupony: parseAlzaKupony(html) };
+        if (z.akcia_typ) {   // 1+1: cena za kus sa nedá porovnať, overí sa, či akcia na stránke ešte je
+          v.lenDostupnost = true;
+          if (v.cena != null && !/Akcia\s+\d\s*\+\s*\d/i.test(html)) v.dostupne = false;
+        }
+        vysledky.set(z.id, v);
       } catch (e) {
         log(`    chyba ${z.odkaz_url}: ${e.message}`);
         vysledky.set(z.id, { dostupne: null, cena: null });

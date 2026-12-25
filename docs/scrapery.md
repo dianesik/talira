@@ -72,7 +72,7 @@ Admin → Nastavenia → Denník scraperov číta `nocny_behy`. Riadky `sprava` 
 
 ## Množstevné akcie Alzy (1+1)
 
-Ikonka `buy-some-get-other-free` na karte = produkt je v akcii 1+1 (`mnozstevne-akcie.js`). Pripojí sa k akcii e-shopu „1+1 zadarmo“ cez `eshop_akcie_ids`, popri Mega výpredaji. Cena ani zľava sa nemenia: zadarmo je najlacnejší kus v košíku, takže cena za kus závisí od druhého produktu. Preto sa produkt len s 1+1 (bez kódu od 40 %) neukladá.
+Ikonka `buy-some-get-other-free` na karte = produkt je v akcii 1+1 (`mnozstevne-akcie.js`). Pripojí sa k akcii e-shopu „1+1 zadarmo“ cez `eshop_akcie_ids`, popri Mega výpredaji. Produkt s kódom od 40 % si necháva cenu s kódom. Bez takého kódu sa 1+1 ráta ako **zľava 50 %** (Diana 25. 12. 2026): `akcia_typ = bonus`, podmienka v `akcia_poznamka`, bez kódu a platnosti. 2+1 je 33 %, samo osebe sa neukladá. Po kategóriách sa prejdú aj celé stránky značiek, ktoré 1+1 majú.
 
 Kód 30ALZAPOWERGUARD je len akcia e-shopu s odkazom (`config.mega.js` → `kuponoveAkcie`).
 

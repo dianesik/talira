@@ -47,7 +47,7 @@ export const JOBY = {
     kroky: [{ args: ['src/index.js', '--alzadni-odkryt'], nula: /Skenovanych 0 produktov/, testArgs: ['--limit', '20'] }],
   },
   'alza-mega': {
-    nazov: 'Alza Mega výpredaj', eshop: 'Alza', lenKod: /^VYPREDAJ/i,   // nevidené sa posudzujú len medzi zľavami tejto akcie
+    nazov: 'Alza Mega výpredaj', eshop: 'Alza', lenKod: /^VYPREDAJ/i, ajTyp: 'bonus',   // nevidené sa posudzujú len medzi zľavami tejto akcie
     limitHodin: 12,
     kroky: [{ args: ['src/alza-mega-scraper.js'], nula: /Skenovanych 0 produktov/, testArgs: ['--limit', '60'] }],
   },
@@ -234,7 +234,7 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
         try {
           const { createClient } = await import('@supabase/supabase-js');
           const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-          const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop), { lenKod: job.lenKod });
+          const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop), { lenKod: job.lenKod, ajTyp: job.ajTyp });
           log(`deaktivácia nevidených zliav: ${v.ok ? `deaktivovaných ${v.deaktivovanych} z ${v.aktivnych} aktívnych (videných ${v.videnych})` : `PRESKOČENÁ — ${v.dovod}`}`);
           if (!v.ok) problemy.push(`upozornenie: deaktivácia nevidených zliav preskočená — ${v.dovod}`);
         } catch (e) {

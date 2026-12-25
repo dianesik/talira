@@ -2185,7 +2185,7 @@ function karta(z, i = 0) {
             ${(ak => ak.length && !z.kupon_kod ? `<div class="karta-kupon">+ ${esc(ak.map(a => a.zlava_text).filter(Boolean).join(' · '))}</div>` : '')(akciePre(z))}
             ${cashbackPre(z) ? `<div class="karta-kupon">+ cashback ${esc(cashbackPre(z).hodnota.toLowerCase())}</div>` : ''}
             ${klubText(z) ? `<div class="karta-klub">${esc(klubText(z))}</div>` : ''}
-            ${akciePre(z).filter(jeMnozstevna).map(a => `<div class="karta-klub">${esc(a.nazov_akcie)}</div>`).join('')}
+            ${(klubText(z) ? [] : akciePre(z).filter(jeMnozstevna)).map(a => `<div class="karta-klub">${esc(a.nazov_akcie)}</div>`).join('')}
             <div class="karta-ceny">
                 <div class="ceny-maly">
                     ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}

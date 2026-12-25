@@ -1,6 +1,8 @@
 // Množstevné akcie Alzy (1+1, 2+1 zadarmo…): spoznajú sa podľa ikonky na karte produktu.
 // Produkt sa pripojí k akcii e-shopu cez eshop_akcie_ids popri iných akciách (napr. Mega výpredaj).
-// Cena sa nemení: zadarmo je najlacnejší kus v košíku, takže cena za kus závisí od druhého produktu.
+// Produkt s kódom od 40 % si necháva cenu s kódom. Produkt bez takého kódu sa pri 1+1 berie ako zľava 50 %
+// (Diana 25. 12. 2026): cena za kus pri kúpe 2 kusov v rovnakej cene, podmienka je v akcia_poznamka.
+import { MIN_ZLAVA_PERC } from './review-auto.js';
 
 /** '1+1' z ikonky na karte, inak null. */
 export function mnozstevnaZKarty(html) {
@@ -9,6 +11,47 @@ export function mnozstevnaZKarty(html) {
   let typ;
   try { typ = decodeURIComponent(m[1]).replace(/\s+/g, ''); } catch { return null; }
   return /^\d\+\d$/.test(typ) ? typ : null;
+}
+
+/**
+ * Produkt s cenou za kus podľa množstevnej akcie (1+1 = 50 %), alebo null, ak ju nemá alebo je pod 40 % (2+1 = 33 %).
+ * Ráta sa z bežnej ceny bez kódu.
+ */
+export function cenaZaKus(p) {
+  const m = String(p.mnozstevna || '').match(/^(\d)\+(\d)$/);
+  if (!m) return null;
+  const plati = Number(m[1]), spolu = plati + Number(m[2]);
+  if (Math.round((1 - plati / spolu) * 100) < MIN_ZLAVA_PERC) return null;
+  const bezna = p.kupon_kod ? p.povodna_cena : p.nova_cena;
+  if (!(bezna > 0)) return null;
+  return {
+    ...p, povodna_cena: bezna, nova_cena: Math.round(bezna * plati / spolu * 100) / 100,
+    kupon_kod: null, kupon_zlava_perc: null, cena_po_kupone: null,
+    akcia_typ: 'bonus',   // „bonus s podmienkou": web ukáže akcia_poznamka
+    akcia_poznamka: `${p.mnozstevna} zadarmo · cena za kus pri kúpe ${spolu} rôznych v rovnakej cene`,
+  };
+}
+
+/** Zosúladí podmienku pri už uložených záznamoch: `bonusy` = Map(url → poznámka), `sKodom` = url, ktoré majú znova kód od 40 %. */
+export async function zapisPodmienky({ supabase, bonusy, sKodom = [], log = console.log }) {
+  for (const tabulka of ['scraper_produkty', 'zlavy']) {
+    const podlaTextu = new Map();
+    for (const [url, text] of bonusy) podlaTextu.set(text, [...(podlaTextu.get(text) || []), url]);
+    for (const [text, urls] of podlaTextu) {
+      // kód a platnosť z predošlej akcie (napr. Alza dni) už neplatia
+      const patch = { akcia_typ: 'bonus', akcia_poznamka: text, kupon_kod: null, platna_do: null,
+        ...(tabulka === 'scraper_produkty' ? { kupon_zlava_perc: null, cena_po_kupone: null } : {}) };
+      for (let i = 0; i < urls.length; i += 40) {
+        const { error } = await supabase.from(tabulka).update(patch).eq('eshop', 'Alza').in('odkaz_url', urls.slice(i, i + 40));
+        if (error) log(`  WARN podmienka 1+1 (${tabulka}): ${error.message}`);
+      }
+    }
+    for (let i = 0; i < sKodom.length; i += 40) {
+      const { error } = await supabase.from(tabulka).update({ akcia_typ: null, akcia_poznamka: null })
+        .eq('eshop', 'Alza').eq('akcia_typ', 'bonus').in('odkaz_url', sKodom.slice(i, i + 40));
+      if (error) log(`  WARN zrušenie podmienky 1+1 (${tabulka}): ${error.message}`);
+    }
+  }
 }
 
 /** Nové eshop_akcie_ids, alebo null = bez zmeny. `akcieTypov` = Map(typ → id akcie). */

@@ -18,6 +18,9 @@ export const CONFIG = {
   kuponoveAkcie: [{
     kupon: '30ALZAPOWERGUARD', nazov: 'AlzaPower a AlzaGuard', zlavaText: '-30 % s kódom 30ALZAPOWERGUARD',
     odkazUrl: 'https://www.alza.sk/alzapower-alzaguard-zlava/18905801.htm',
+    info: 'Kód platí na príslušenstvo značiek AlzaPower (napríklad powerbanky, nabíjačky, káble, batérie a predlžovačky) a AlzaGuard (napríklad ochranné sklá na mobil). '
+      + 'Stačí kúpiť aj jeden kus, zľava 30 % sa ráta z ceny každého z nich. Tlačidlo nižšie otvorí zoznam týchto produktov na Alze. '
+      + 'Kód funguje len tam, kde je pri produkte napísané „Kúpiť s kódom 30ALZAPOWERGUARD“. Niektoré produkty majú iný kód, vtedy použi ten, ktorý je pri nich uvedený.',
   }],
 
   blokujZdroje: true,

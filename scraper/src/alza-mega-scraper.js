@@ -17,7 +17,7 @@ import { parsujTermin, synchronizujProdukty } from './alzadni-akcia.js';
 import { kodVyhovuje, najdiKategorie, zaistiMegaAkciu, zosuladVarianty } from './alza-mega.js';
 import { spracujPoBehu } from './po-behu.js';
 import { zaistiAkciuKupon } from './akcia-kupon.js';
-import { prepojMnozstevne } from './mnozstevne-akcie.js';
+import { cenaZaKus, prepojMnozstevne, zapisPodmienky } from './mnozstevne-akcie.js';
 import { createClient } from '@supabase/supabase-js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +28,7 @@ function parseArgs(argv) {
     dryRun: false,
     dump: false,
     bezReview: false,
+    znacky: false,     // --znacky: aj s --url prejsť celé stránky značiek, ktoré majú 1+1
     urls: []           // --url <adresa> (aj viackrát): prejdú sa len tieto stránky
   };
   for (let i = 0; i < argv.length; i++) {
@@ -35,6 +36,7 @@ function parseArgs(argv) {
     if (argv[i] === '--dump') a.dump = true;
     if (argv[i] === '--dry-run') a.dryRun = true;
     if (argv[i] === '--bez-review') a.bezReview = true;
+    if (argv[i] === '--znacky') a.znacky = true;
     if (argv[i] === '--url' && argv[i + 1]) a.urls.push(argv[++i]);
   }
   return a;
@@ -111,7 +113,8 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
     if (dostupne.length < noveFiltered.length) {
       console.log(`  (preskocene: ${noveFiltered.length - dostupne.length} vypredanych/nedostupnych)`);
     }
-    const zhodaKupon = dostupne.filter(p => kodVyhovuje(p.kupon_kod, CONFIG.cislaKodov));
+    // kód od 40 %, inak 1+1 ako zľava 50 % (mnozstevne-akcie.js)
+    const zhodaKupon = dostupne.map(p => kodVyhovuje(p.kupon_kod, CONFIG.cislaKodov) ? p : cenaZaKus(p)).filter(Boolean);
     // Brand blocklist (eshop_vylucene_znacky, eshop = 'Alza')
     const zhoda = zhodaKupon.filter(p => !jeVylucenaZnacka({ znacka: p.znacka, produkt: p.produkt }, vyluceneZnacky));
     if (zhoda.length < zhodaKupon.length) {
@@ -122,10 +125,16 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
     stats.celkovo += nove.length;
     for (const p of nove) if (p.kupon_kod) stats.kody.set(p.kupon_kod, (stats.kody.get(p.kupon_kod) || 0) + 1);
     for (const p of produkty) stats.mnozstevne.set(p.odkaz_url, p.mnozstevna);
-    for (const p of zhoda) stats.vybrane.set(p.alza_url, { nova: p.cena_po_kupone ?? p.nova_cena, stara: p.povodna_cena });
+    for (const p of zhoda) {
+      (p.akcia_typ ? stats.bonusove : stats.vybrane).set(p.alza_url, { nova: p.cena_po_kupone ?? p.nova_cena, stara: p.povodna_cena, poznamka: p.akcia_poznamka });
+    }
+    for (const p of produkty) if (p.mnozstevna) {
+      const z = p.produkt.split(/\s/)[0].toUpperCase();
+      if (!stats.znacky.has(z)) stats.znacky.set(z, { url: p.odkaz_url, kategoria: kategoria.nazov, ma50: !!cenaZaKus(p) });
+    }
 
     const kuponSuhrn = [...najdeneKupony.entries()].sort((a,b) => b[1]-a[1]).slice(0,5).map(([k,n]) => `${k}:${n}`).join(', ');
-    console.log(`  strana ${strana + 1}: ${produkty.length} produktov, ${zhoda.length} x kód ${CONFIG.cislaKodov.join('/')} | kupony: ${kuponSuhrn}`);
+    console.log(`  strana ${strana + 1}: ${produkty.length} produktov, ${zhoda.length} x kód ${CONFIG.cislaKodov.join('/')} alebo 1+1 | kupony: ${kuponSuhrn}`);
 
     if (zhoda.length === 0) continue;
 
@@ -153,13 +162,19 @@ async function scrapujKategoriu({ kategoria, fetcher, stranka, mapping, args, vi
         cena_po_kupone: p.cena_po_kupone,
         popis: p.popis ?? null,   // iba napoveda pre AI zaradenie do kategorie, do DB sa neuklada
         // akcia e-shopu „Mega výpredaj": prepojenie a platnost podla terminu konania z event stranky
-        ...(akcia ? { eshop_akcia_id: akcia.id, ...(akcia.platna_do ? { platna_do: akcia.platna_do } : {}) } : {}),
+        ...(p.akcia_typ ? { akcia_typ: p.akcia_typ, akcia_poznamka: p.akcia_poznamka }
+          : akcia ? { eshop_akcia_id: akcia.id, ...(akcia.platna_do ? { platna_do: akcia.platna_do } : {}) } : {}),
         pocet_kusov: p.pocet_kusov ?? null,
         status: 'new'
       };
     });
 
-    const res = store ? await store.upsertDoKatalogu(radky) : null;
+    const sKodom = radky.filter(r => !r.akcia_typ), bonusy = radky.filter(r => r.akcia_typ);
+    const res = store ? await store.upsertDoKatalogu(sKodom) : null;
+    if (store && bonusy.length) {
+      await store.upsertProdukty(bonusy);
+      res.staging += bonusy.length;
+    }
     if (store) await store.doplnPopisy(radky);   // starším záznamom doplní popis (typ produktu) pre AI zaradenie
     const pocetUlozenych = res ? (res.staging + res.snapshots) : radky.length; // dry-run: počet, ktorý by sa uložil
     lokalneUlozene += pocetUlozenych;
@@ -196,7 +211,7 @@ async function main() {
     retryBaseMs: CONFIG.retryBaseMs
   });
 
-  const stats = { celkovo: 0, skenovanych: 0, ulozenych: 0, kody: new Map(), vybrane: new Map(), mnozstevne: new Map(), nedokoncene: [] };
+  const stats = { celkovo: 0, skenovanych: 0, ulozenych: 0, kody: new Map(), vybrane: new Map(), bonusove: new Map(), znacky: new Map(), mnozstevne: new Map(), nedokoncene: [] };
   const videno = new Set();
 
   console.log(`Scraping Alza.sk | Mega výpredaj | kódy s číslom ${CONFIG.cislaKodov.join(', ')}`);
@@ -263,7 +278,22 @@ async function main() {
       }
     }
 
-    if (db && stats.vybrane.size) {
+    // 1+1 platí na produkty značky aj mimo Mega výpredaja: prejdú sa celé stránky týchto značiek
+    if ((!args.urls.length || args.znacky) && stats.celkovo < args.limit) {
+      for (const [znacka, z] of [...stats.znacky]) {
+        if (!z.ma50) continue;
+        try {
+          const detail = await fetcher.get(z.url);
+          const url = (detail.match(/href="(https:\/\/www\.alza\.sk\/[^"\/]+\/v\d+\.htm)"/) || [])[1];
+          if (!url) { console.warn(`  WARN značka ${znacka}: odkaz na stránku značky sa nenašiel`); continue; }
+          console.log(`\nZnačka s 1+1: ${znacka} → ${url}`);
+          await scrapujKategoriu({ kategoria: { nazov: z.kategoria, url }, fetcher, stranka: null, mapping, args, videno, store, stats, vyluceneZnacky, akcia });
+        } catch (e) { console.warn(`  WARN značka ${znacka}: ${e.message}`); }
+      }
+    }
+
+    if (db && stats.vybrane.size + stats.bonusove.size) {
+      await zapisPodmienky({ supabase: db, sKodom: [...stats.vybrane.keys()], bonusy: new Map([...stats.bonusove].map(([u, v]) => [u, v.poznamka])) });
       const kupony = [...stats.kody.keys()].filter(k => kodVyhovuje(k, CONFIG.cislaKodov));
       const uplny = args.limit === Infinity && !args.urls.length && !stats.nedokoncene.length;
       const prepoj = async () => {
@@ -272,6 +302,7 @@ async function main() {
       };
       await prepoj();   // pred spracovaním, inak by kontrola kvality skrátila platnosť podľa skončených Alza dní
       if (uplny) await zosuladVarianty({ supabase: db, videne: stats.vybrane });
+      if (uplny) await zosuladVarianty({ supabase: db, videne: stats.bonusove });
       if (!args.bezReview) {
         await spracujPoBehu({ supabase: db, eshop: 'Alza', od: zaciatok });
         await prepoj();   // zľavy, ktoré spracovanie práve zverejnilo alebo vrátilo z archívu
@@ -287,7 +318,7 @@ async function main() {
 
   console.log(`Kódy v akcii: ${[...stats.kody].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`);
   console.log(`S množstevnou akciou (1+1…): ${[...stats.mnozstevne.values()].filter(Boolean).length}`);
-  console.log(`Vybraných (kód s číslom ${CONFIG.cislaKodov.join('/')}): ${stats.vybrane.size}`);
+  console.log(`Vybraných (kód s číslom ${CONFIG.cislaKodov.join('/')}): ${stats.vybrane.size}, s 1+1 ako 50 %: ${stats.bonusove.size}`);
   if (stats.nedokoncene.length) {
     console.error(`STOP: nedokončené kategórie (chyby webu): ${stats.nedokoncene.join(', ')}`);
     process.exitCode = 2;
