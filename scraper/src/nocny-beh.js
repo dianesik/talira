@@ -42,9 +42,14 @@ export const JOBY = {
     ],
   },
   alza: {
-    nazov: 'Alza Dni', eshop: 'Alza',
+    nazov: 'Alza Dni', eshop: 'Alza', lenKod: /^ALZADNI/i,
     limitHodin: 12,   // stovky strán s pauzami; predvolené 4 hodiny nestačia
     kroky: [{ args: ['src/index.js', '--alzadni-odkryt'], nula: /Skenovanych 0 produktov/, testArgs: ['--limit', '20'] }],
+  },
+  'alza-mega': {
+    nazov: 'Alza Mega výpredaj', eshop: 'Alza', lenKod: /^VYPREDAJ/i,   // nevidené sa posudzujú len medzi zľavami tejto akcie
+    limitHodin: 12,
+    kroky: [{ args: ['src/alza-mega-scraper.js'], nula: /Skenovanych 0 produktov/, testArgs: ['--limit', '60'] }],
   },
   vivantis: {
     nazov: 'Vivantis', eshop: 'Vivantis',
@@ -66,6 +71,8 @@ export const JOBY = {
   recheck: {
     nazov: 'Recheck zliav',
     kroky: [
+      // zľavy po platnosti → archív; pred recheckom, aby nespustili jeho poistku
+      { args: ['src/archivuj-skoncene.js'], nula: null, testArgs: [] },
       { args: ['src/recheck.js', '--eshop', 'vsetky'], nula: null, testArgs: ['--limit', '3'] },
       // zľavy, ktoré scraper ani recheck nevideli 10+ dní → archív (aj keď recheck predtým spadol)
       { args: ['src/archivuj-stare.js'], nula: null, testArgs: [] },
@@ -227,7 +234,7 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
         try {
           const { createClient } = await import('@supabase/supabase-js');
           const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-          const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop));
+          const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop), { lenKod: job.lenKod });
           log(`deaktivácia nevidených zliav: ${v.ok ? `deaktivovaných ${v.deaktivovanych} z ${v.aktivnych} aktívnych (videných ${v.videnych})` : `PRESKOČENÁ — ${v.dovod}`}`);
           if (!v.ok) problemy.push(`upozornenie: deaktivácia nevidených zliav preskočená — ${v.dovod}`);
         } catch (e) {

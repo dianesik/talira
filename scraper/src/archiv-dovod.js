@@ -3,6 +3,7 @@
 //   recheck  — recheck: nedostupné, kód neplatí, zľava klesla
 //   nevidene — scraper ju v úspešnom behu nenašiel
 //   stare    — 10+ dní ju nikto nevidel (archivuj-stare.js)
+//   skoncene — uplynula platnosť (archivuj-skoncene.js)
 //   cena     — scraper ju videl so zľavou pod 40 % (po-behu.js)
 // Bez migrácie sa dôvod vynechá a zápis prebehne bez neho.
 let bezDovodu = false;

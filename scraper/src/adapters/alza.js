@@ -104,7 +104,8 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
   //  - cislo v kode kuponu ("ALZADNI50 581,90 €" by sa inak citalo ako "50 581,90")
   const textBezUspor = text
     .replace(/U[šs]etr[ií]te\s+\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€/gi, ' ')
-    .replace(/ALZADNI\d+/gi, ' ');
+    .replace(/ALZADNI\d+/gi, ' ')
+    .replaceAll(kupon_kod || '\0', ' ');   // aj iné kódy s číslom (VYPREDAJ40SK)
   const vsetkyCeny = [...new Set(
     (textBezUspor.match(/\d{1,3}(?:[ .]\d{3})*(?:,\d{2})?\s*€(?!\s*(?:mesačne|na mesiac|\/))/gi) || [])
       .map(parsePrice)

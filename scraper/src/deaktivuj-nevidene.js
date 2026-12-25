@@ -43,7 +43,7 @@ async function nacitajAktivne(supabase, eshop) {
   const vysl = [];
   for (let od = 0; ; od += 1000) {
     const { data, error } = await supabase.from('zlavy')
-      .select('id, odkaz_url, produkt_id').eq('eshop', eshop).eq('je_aktivna', true)
+      .select('id, odkaz_url, produkt_id, kupon_kod').eq('eshop', eshop).eq('je_aktivna', true)
       .order('id').range(od, od + 999);
     if (error) throw error;
     vysl.push(...(data || []));
@@ -53,8 +53,9 @@ async function nacitajAktivne(supabase, eshop) {
 }
 
 /** Deaktivuje nevidené aktívne zľavy e-shopu. `dryRun` len vypíše počet. */
-export async function deaktivujNevidene(supabase, eshop, videne, { dryRun = false } = {}) {
-  const aktivne = await nacitajAktivne(supabase, eshop);
+export async function deaktivujNevidene(supabase, eshop, videne, { dryRun = false, lenKod = null } = {}) {
+  // lenKod: e-shop s viacerými akciami (Alza dni, Mega výpredaj) – úloha posudzuje len zľavy so svojím kódom
+  const aktivne = (await nacitajAktivne(supabase, eshop)).filter(z => !lenKod || lenKod.test(z.kupon_kod || ''));
   const v = vyberNaDeaktivaciu(aktivne, videne);
   if (!v.bezpecne) return { eshop, deaktivovanych: 0, aktivnych: aktivne.length, videnych: videne.size, dovod: v.dovod, ok: false };
   if (!dryRun) {

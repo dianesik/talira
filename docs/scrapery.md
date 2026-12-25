@@ -13,7 +13,8 @@ Platí pre **všetky** scrapery Talira, aj pre každý nový. Rozhodla Diana 13.
 3. Na webe (`zlavy`) nič nepublikuje ani nemaže sám.
 4. **Platnosť (`platna_do`) len keď ju e-shop uvádza** (Alza dni, „Cena platí do“ na Tete). Žiadny vymyslený dátum „dnes + 30 dní“: zľavy, ktoré scraper prestane vidieť, archivuje `archivuj-stare.js` a `deaktivuj-nevidene.js`. Výnimka: A3 Sport a NAY bazár majú krátku poistku 3 dni (tovar sa rýchlo vypredáva, ďalší beh ju predĺži).
 5. **Varianty len vo veľkej zľave.** Odtiene a veľkosti za plnú cenu sa k produktu neukladajú (`varianty.js` → `lenZlavneneVarianty`, robí to `store.js`). Hlavná cena produktu = najlacnejší zľavnený variant.
-6. **Vypredané alebo stiahnuté z ponuky sa neukladá.** Ak detail hlási „nie je v ponuke“, „vypredané“ a pod., produkt sa preskočí; ak už je v Skeneri, ide do Zamietnutých so štítkom *nie je v ponuke* a zo stránky do archívu.
+6. **Parfumy len pod 1 € za 1 ml** (Diana 25. 12. 2026): 100 ml pod 100 €, 50 ml pod 50 €. Počíta sa cena s kódom. Robí to `store.js` cez `parfum-cena.js`, pred zverejnením ešte `publikuj-auto.js`. Scraper, ktorého e-shop nemá objem v názve, ho pošle v `objem_ml` (nejde do databázy); parfum bez známeho objemu sa neuloží.
+7. **Vypredané alebo stiahnuté z ponuky sa neukladá.** Ak detail hlási „nie je v ponuke“, „vypredané“ a pod., produkt sa preskočí; ak už je v Skeneri, ide do Zamietnutých so štítkom *nie je v ponuke* a zo stránky do archívu.
 
 Najjednoduchšie je ukladať cez `createStore()` zo `store.js`. Kto ukladá inak (napr. `sport-scraper.js`), zavolá na konci:
 
@@ -39,7 +40,7 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 - **Nové** = treba Dianin zásah. Produkt má štítky (`scraper_produkty.stitky`) s dôvodom: chýba kategória, chýba pohlavie, zľava pod 40 %, podozrivo veľká zľava, chýba obrázok, duplicitný záznam…
 - **Čaká na publikovanie** = prešiel všetkými kontrolami, publikuje sa ručne.
 - **V indexe** = zverejnený a aktívny na webe.
-- **V archíve** = zverejnený, ale na webe vypnutý. Dôvod je v `zlavy.archiv_dovod`: `rucne`, `recheck`, `nevidene`, `stare`, `cena`.
+- **V archíve** = zverejnený, ale na webe vypnutý. Dôvod je v `zlavy.archiv_dovod`: `rucne`, `recheck`, `nevidene`, `stare`, `cena`, `skoncene`.
 - **Zamietnuté** = vylúčená značka alebo nechcený sortiment.
 
 ## Nový scraper: kontrolný zoznam
@@ -62,6 +63,16 @@ await spracujPoBehu({ supabase, eshop, od: zaciatokBehu });
 ## Denník scraperov
 
 Admin → Nastavenia → Denník scraperov číta `nocny_behy`. Riadky `sprava` so začiatkom „» “ sú výsledok behu (`src/dennik.js`), ostatné sú problémy.
+
+## Alza: dve úlohy
+
+- `alza` (`index.js`) = Alza dni, kódy ALZADNI40/50. Mimo akcie nemá čo zbierať, v pláne má byť vypnutá.
+- `alza-mega` (`alza-mega-scraper.js`) = Mega výpredaj (25. 12. 2026 – 25. 1. 2027), kódy s číslom 40, 45 alebo 50 (`config.mega.js`).
+- `lenKod` v JOBY: každá úloha archivuje nevidené len medzi zľavami so svojím kódom.
+
+## Skončené zľavy
+
+`archivuj-skoncene.js` beží denne pred recheckom: aktívne zľavy po `platna_do` presunie do archívu. Recheck by ich inak chcel stiahnuť naraz a zastavila by ho poistka (Alza dni, 24. 12. 2026).
 
 ## Rozhodca a notifikácie
 
