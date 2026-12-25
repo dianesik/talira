@@ -132,6 +132,7 @@ export function zostavZlavaRow(sp) {
   if (sp.akcia_poznamka)       row.akcia_poznamka = sp.akcia_poznamka;
   // prepojenie s akciou e-shopu (napr. A3 Sport −50 % na druhý kus) a údaje z detailu (migrácia 20261206_pohlavie_ucel)
   if (sp.eshop_akcia_id)       row.eshop_akcia_id = sp.eshop_akcia_id;
+  if (sp.eshop_akcie_ids?.length) row.eshop_akcie_ids = sp.eshop_akcie_ids;   // viac akcií naraz (Mega výpredaj + 1+1)
   if (sp.pohlavie)             row.pohlavie = sp.pohlavie;
   if (sp.ucel)                 row.ucel = sp.ucel;
   if (sp.vek)                  row.vek = sp.vek;

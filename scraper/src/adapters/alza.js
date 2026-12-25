@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import { parsePrice } from '../normalize.js';
 import { POVOLENE_ZNACKY_PARFUMY } from '../filters.js';
+import { mnozstevnaZKarty } from '../mnozstevne-akcie.js';
 
 // Brandy zoradené zostupne podľa dĺžky — dlhší brand matchuje prednostne
 const ALZA_BRANDY = [
@@ -190,6 +191,7 @@ export function extrahujProdukt(segment, eshop = 'Alza') {
     cena_po_kupone: kupon_kod ? nova_cena : null,
     kupon_kod,
     kupon_zlava_perc,
+    mnozstevna: mnozstevnaZKarty(segment.html),   // '1+1' podľa ikonky, inak null
     popis,
     pocet_kusov: parsiPocetKusov(text),
     dostupnost,

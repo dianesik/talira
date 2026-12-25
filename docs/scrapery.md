@@ -70,6 +70,12 @@ Admin → Nastavenia → Denník scraperov číta `nocny_behy`. Riadky `sprava` 
 - `alza-mega` (`alza-mega-scraper.js`) = Mega výpredaj (25. 12. 2026 – 25. 1. 2027), kódy s číslom 40, 45 alebo 50 (`config.mega.js`).
 - `lenKod` v JOBY: každá úloha archivuje nevidené len medzi zľavami so svojím kódom.
 
+## Množstevné akcie Alzy (1+1)
+
+Ikonka `buy-some-get-other-free` na karte = produkt je v akcii 1+1 (`mnozstevne-akcie.js`). Pripojí sa k akcii e-shopu „1+1 zadarmo“ cez `eshop_akcie_ids`, popri Mega výpredaji. Cena ani zľava sa nemenia: zadarmo je najlacnejší kus v košíku, takže cena za kus závisí od druhého produktu. Preto sa produkt len s 1+1 (bez kódu od 40 %) neukladá.
+
+Kód 30ALZAPOWERGUARD je len akcia e-shopu s odkazom (`config.mega.js` → `kuponoveAkcie`).
+
 ## Skončené zľavy
 
 `archivuj-skoncene.js` beží denne pred recheckom: aktívne zľavy po `platna_do` presunie do archívu. Recheck by ich inak chcel stiahnuť naraz a zastavila by ho poistka (Alza dni, 24. 12. 2026).

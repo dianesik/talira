@@ -13,6 +13,13 @@ export const CONFIG = {
   // Odkazy bez názvu v adrese (/mega-vypredaj/<id>-e49.htm)
   nazvyPodlaId: { 18855843: 'SmartHome', 18876334: 'Potraviny', 18855766: 'Drogéria' },
 
+  // Ďalšie kódy s vlastnou stránkou: vedú sa ako akcia e-shopu, kým kód na stránke je.
+  // Produkty sa z nich neukladajú (30 % je pod hranicou 40 %).
+  kuponoveAkcie: [{
+    kupon: '30ALZAPOWERGUARD', nazov: 'AlzaPower a AlzaGuard', zlavaText: '-30 % s kódom 30ALZAPOWERGUARD',
+    odkazUrl: 'https://www.alza.sk/alzapower-alzaguard-zlava/18905801.htm',
+  }],
+
   blokujZdroje: true,
   maxPages: Infinity,
   delayMinMs: 4000,

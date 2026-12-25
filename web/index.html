@@ -1072,6 +1072,8 @@ function akciePre(z) {
     const ids = [...(Array.isArray(z.eshop_akcie_ids) ? z.eshop_akcie_ids : []), z.eshop_akcia_id].filter(Boolean).map(Number);
     return [...new Set(ids)].map(id => akcie.find(a => a.id === id && !a.kod && !a.cashback && a.id !== undefined)).filter(Boolean);
 }
+// Množstevná akcia (1+1 zadarmo, 2+1 zadarmo) – ukazuje sa aj pri produkte s kódom
+const jeMnozstevna = a => /^\d\+\d\b/.test(a.nazov_akcie || '');
 function cashbackPre(z) {
     const n = `${z.znacka || ''} ${z.produkt || ''}`;
     return akcie.find(a => a.cashback && a.znacky.test(n) && (!a.len || a.len(z)) && (!a.minCena || Number(z.nova_cena) >= a.minCena));
@@ -1377,6 +1379,10 @@ function otvorAkciu(id) {
         ? [`Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož do košíka aspoň dva produkty.`,
            'Zľava na druhý, lacnejší kus sa odpočíta v košíku automaticky.',
            'Pred zaplatením si skontroluj cenu v košíku.']
+        : jeMnozstevna(a)
+        ? [`Otvor produkty označené ${esc(a.nazov_akcie)} a vlož do košíka ${a.nazov_akcie.split(/\D+/).slice(0, 2).reduce((x, y) => x + Number(y), 0)} rôzne z nich.`,
+           'Najlacnejší z nich sa odpočíta v košíku automaticky.',
+           'Pred zaplatením si skontroluj cenu v košíku.']
         : a.kod
         ? [`Skopíruj kód <span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(a.kod)}</span>`,
            `Otvor e-shop ${esc(a.eshop)} cez tlačidlo nižšie a vlož produkty do košíka.`,
@@ -1397,17 +1403,17 @@ function otvorAkciu(id) {
                 <span>${a.platna_do ? `Platí do <b>${new Date(a.platna_do).toLocaleDateString('sk-SK')}</b>` : '<b>Platí do odvolania</b>'}${a.platna_od ? ` · od ${new Date(a.platna_od).toLocaleDateString('sk-SK')}` : ''}</span>
                 ${a.rytmus_obmeny ? `<span>${esc(a.rytmus_obmeny)}</span>` : ''}
             </div>
-            ${a.cashback ? cashbackProdukty(a) : ''}
+            ${akciaProdukty(a)}
             ${jeNayBazar(a) ? nayBazarKategorie() : ''}
             <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky a registrácia' : `Prejsť do e-shopu ${esc(a.eshop)}`} ↗︎</a>
         </div>`, true);
 }
-// Produkty v Talire, na ktoré sa cashback vzťahuje
-function cashbackProdukty(a) {
-    const p = zlavy.filter(z => cashbackPre(z) === a);
+// Produkty v Talire, na ktoré sa akcia alebo cashback vzťahuje
+function akciaProdukty(a) {
+    const p = zlavy.filter(z => a.cashback ? cashbackPre(z) === a : akciePre(z).includes(a));
     if (!p.length) return '';
     return `<div class="detail-nadpis-maly">V zľavách na Talire (${p.length})</div>
-        <ul class="cashback-produkty">${p.slice(0, 6).map(z => `<li><button type="button" onclick="otvorDetail(${Number(z.id)})"><span>${esc(z.znacka ? z.znacka + ' ' : '')}${esc(z.nazov)}</span><b>${cena(z.nova_cena)}</b></button></li>`).join('')}</ul>`;
+        <ul class="cashback-produkty">${p.slice(0, a.cashback ? 6 : 30).map(z => `<li><button type="button" onclick="otvorDetail(${Number(z.id)})"><span>${esc(z.znacka ? z.znacka + ' ' : '')}${esc(z.nazov)}</span><b>${cena(z.nova_cena)}</b></button></li>`).join('')}</ul>`;
 }
 
 // ---------------------------------------------------------------
@@ -2179,6 +2185,7 @@ function karta(z, i = 0) {
             ${(ak => ak.length && !z.kupon_kod ? `<div class="karta-kupon">+ ${esc(ak.map(a => a.zlava_text).filter(Boolean).join(' · '))}</div>` : '')(akciePre(z))}
             ${cashbackPre(z) ? `<div class="karta-kupon">+ cashback ${esc(cashbackPre(z).hodnota.toLowerCase())}</div>` : ''}
             ${klubText(z) ? `<div class="karta-klub">${esc(klubText(z))}</div>` : ''}
+            ${akciePre(z).filter(jeMnozstevna).map(a => `<div class="karta-klub">${esc(a.nazov_akcie)}</div>`).join('')}
             <div class="karta-ceny">
                 <div class="ceny-maly">
                     ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
@@ -2367,7 +2374,7 @@ function otvorDetail(id) {
             ${TaliraCeny.popis(z)}
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
             ${klubText(z) ? `<div class="detail-kupon">${esc(klubText(z))}</div>` : ''}
-            ${z.kupon_kod ? '' : akciePre(z).map(a => `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${a.id})"><span><b>Akcia e-shopu: ${esc(a.zlava_text)}</b><br>${esc(a.nazov_akcie)}${a.platna_do ? `, platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : ''}.</span><span class="ako-na-to">Ako na to →</span></button>`).join('')}
+            ${akciePre(z).filter(a => !z.kupon_kod || jeMnozstevna(a)).map(a => `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${a.id})"><span><b>Akcia e-shopu: ${esc(a.zlava_text)}</b><br>${jeMnozstevna(a) ? 'Najlacnejší produkt z ponuky v košíku' : esc(a.nazov_akcie)}${a.platna_do ? `, platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : ''}.</span><span class="ako-na-to">Ako na to →</span></button>`).join('')}
             ${(cb => cb ? `<button type="button" class="detail-kupon detail-cashback" onclick="otvorAkciu(${cb.id})"><span><b>Cashback od výrobcu: ${esc(cb.hodnota.toLowerCase())} späť</b><br>${esc(cb.eshop)} vráti časť ceny, nákup do ${new Date(cb.do).toLocaleDateString('sk-SK')}.</span><span class="ako-na-to">Ako na to →</span></button>` : '')(cashbackPre(z))}
             ${z._ine ? `<div class="detail-ine"><span class="detail-ine-nadpis">Ten istý produkt aj v iných e-shopoch</span>${z._ine.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${logo(o.eshop)}<span>${esc(o.eshop)}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
             ${z._farby ? `<div class="detail-ine detail-farby"><span class="detail-ine-nadpis">${pocetFarieb(z._farby.length)} – vyber si</span>${z._farby.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${o.obrazok_url ? `<img src="${esc(o.obrazok_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span>${o.farba ? esc(velke(o.farba)) : (o.id === z.id ? 'Na obrázku hore' : 'Iná farba')}${o.zlavnene_percento ? ` <small>−${esc(o.zlavnene_percento)} %</small>` : ''}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
