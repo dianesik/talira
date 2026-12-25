@@ -6,6 +6,7 @@ import { spracujPoBehu } from './po-behu.js';
 import { lenZlavneneVarianty } from './varianty.js';
 import { nacitajVymazane, jeVymazany } from './vymazane.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
+import { ohranicParfum } from './parfum-cena.js';
 import { sBrandom, nacitajSlovnik } from './znacka.js';
 
 // Efektívna zľava (%) = väčšia z priamej zľavy a zľavy po kupóne (cena_po_kupone vs povodna_cena).
@@ -19,6 +20,17 @@ export function efektivnaZlava(r) {
 function splnaMinimumZlavy(r) {
   if (r.zlavnene_percento == null && !r.cena_po_kupone) return true;
   return efektivnaZlava(r) >= MIN_ZLAVA_PERC;
+}
+
+// Parfumy len pod 1 € za 1 ml (parfum-cena.js). Vynechaný sa nepočíta ani ako videný, takže zverejnený
+// parfum, ktorý zdražel, prejde do archívu (deaktivuj-nevidene.js). objem_ml nie je stĺpec v databáze.
+function ohranicParfumy(rows) {
+  return (rows || []).flatMap(r => {
+    const { riadok, dovod } = ohranicParfum(r);
+    if (!riadok) { console.log(`  Parfum neuložený: ${r.produkt} (${dovod})`); return []; }
+    const { objem_ml, ...zvysok } = riadok;
+    return [zvysok];
+  });
 }
 
 // --bez-review: scraper po sebe nespustí zlučovanie, kategorizáciu, review-auto ani ai-review
@@ -144,7 +156,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
       return nove;
     },
 
-    async upsertProdukty(vstupneRows) {
+    async upsertProdukty(vsetkyRows) {
+      const vstupneRows = ohranicParfumy(vsetkyRows);
       zaznamenajVidene(vstupneRows);
       // Zľavy pod MIN_ZLAVA_PERC sa do databázy vôbec neukladajú (chýbajúce % sa ukladá,
       // review-auto ho nechá na ručnú kontrolu).
@@ -251,7 +264,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
      * @param {Array} rows  Rovnaký formát ako upsertProdukty (odkaz_url alebo alza_url).
      * @returns {{ staging, snapshots, aktivovane, deaktivovane }}
      */
-    async upsertDoKatalogu(rows) {
+    async upsertDoKatalogu(vsetkyRows) {
+      const rows = ohranicParfumy(vsetkyRows);
       if (!rows || rows.length === 0) {
         return { staging: 0, snapshots: 0, aktivovane: 0, deaktivovane: 0 };
       }
@@ -448,6 +462,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             obrazok_url:       r.obrazok_url,
             platna_do:         r.platna_do,
             je_aktivna:        true,
+            kupon_kod:         r.kupon_kod       || null,   // inak by ostal kód zo starej akcie
             eshop_akcia_id:    r.eshop_akcia_id  || null,
             ...(Object.prototype.hasOwnProperty.call(r, 'varianty') ? { varianty: Array.isArray(r.varianty) && r.varianty.length ? r.varianty : null } : {}),
           });

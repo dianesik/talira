@@ -31,8 +31,7 @@ import { odtieneZNotina, percentoZlavy } from './odtiene.js';
 import {
   extrahujCenyZDetailu,
   extrahujMetaZDetailu,
-  signalNedostupnostiNotino,
-} from './adapters/notino.js';
+  signalNedostupnostiNotino, objemZNotina } from './adapters/notino.js';
 import { jeVyluceny, priradPodkategoriu } from './filters.js';
 import { pevnePravidlo } from './pevne-pravidla.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
@@ -389,6 +388,7 @@ async function detailData(page, url) {
     name: meta.name || '',
     img: meta.imageUrl || '',
     pocetKusov,
+    objemMl: objemZNotina(html, ceny.price),
   };
 }
 
@@ -492,6 +492,7 @@ async function main() {
         pocet_kusov: d.pocetKusov,
         status: 'new',
         ...(d.varianty ? { varianty: d.varianty } : {}),
+        ...(d.objemMl ? { objem_ml: d.objemMl } : {}),   // len pre pravidlo parfumov (parfum-cena.js), do DB nejde
       };
       console.log(`  [${sken}/${urls.length}] ${d.brand} | ${d.name.substring(0, 45)} | -${d.pct}% | ${d.price}€ (bolo ${d.orig}€)`);
       vysledky.push(row);

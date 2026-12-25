@@ -24,6 +24,7 @@ import { nechcene } from './kontrola-kvality.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { povolenaTaxonomia, overNavrh, poznamkyPreAi } from './kategorizuj-staging.js';
 import { HLAVNE } from './taxonomia.js';
+import { parfumDrahy } from './parfum-cena.js';
 
 const DAVKA_AI = 30;
 const male = s => String(s || '').trim().toLowerCase();
@@ -48,6 +49,7 @@ export function dovodNepublikovania(r) {
   if (efektivnaZlavaRiadku(r) < MIN_ZLAVA_PERC) return 'zlava_pod_minimum';
   if (efektivnaZlavaRiadku(r) > MAX_ZLAVA_PERC) return 'zlava_nad_maximum';
   if (platnostSkoncila(r)) return 'platnost_skoncila';
+  if (parfumDrahy(r)) return 'parfum_drahy';
   if (nechcene(r.produkt)) return 'nechceny_sortiment';
   if (!r.kategoria) return 'chyba_kategoria';
   return null;

@@ -145,6 +145,13 @@ export function extrahujCenyZDetailu(html, produktUrl) {
  * Extrakt metadat produktu z detail stranky.
  * Vrati { name, brandName, imageUrl, annotation, url } alebo null.
  */
+/** Objem balenia (ml), ku ktorému patrí daná cena; pri zhode ceny platí menší objem. Nenájdené = null. */
+export function objemZNotina(html, cena) {
+  const objemy = [...String(html || '').matchAll(/"parameters":\{"__typename":"Parameters","amount":(\d+(?:\.\d+)?),"package":[^,]*,"unit":"ml"\},"price":\{"__typename":"Price","value":(\d+(?:\.\d+)?)/g)]
+    .filter(m => Math.abs(Number(m[2]) - Number(cena)) < 0.005).map(m => Number(m[1])).filter(ml => ml > 0);
+  return objemy.length ? Math.min(...objemy) : null;
+}
+
 export function extrahujMetaZDetailu(html, produktUrl) {
   const $ = cheerio.load(html);
 

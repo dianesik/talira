@@ -17,7 +17,7 @@ import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklis
 import { HLAVNE } from './taxonomia.js';
 
 const DAVKA = 30;
-const DOCASNE = new Set(['chyba_nazov_alebo_url', 'chyba_cena', 'zlava_pod_minimum', 'zlava_nad_maximum', 'platnost_skoncila']);
+const DOCASNE = new Set(['chyba_nazov_alebo_url', 'chyba_cena', 'zlava_pod_minimum', 'zlava_nad_maximum', 'platnost_skoncila', 'parfum_drahy']);
 const velke = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const nazovHlavnej = k => (HLAVNE.find(h => h[0] === k) || [k, k])[1];
 
