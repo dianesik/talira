@@ -19,7 +19,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="https://talira.sk/">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
-    <script src="kategorie.js?v=16"></script>
+    <script src="kategorie.js?v=17"></script>
     <script src="druhy.js?v=1"></script>
     <script src="pas.js?v=4"></script>
     <script src="posuv.js?v=1"></script>
@@ -378,6 +378,7 @@
         .vyber .nalepka { font-size: 0.9em; padding: 7px 11px; }
 
         /* ============ KARTA PRODUKTU ============ */
+        .znak { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; }
         .pre-mna-riadok { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 14px; }
         .pre-mna-pomoc { font-size: 0.9em; color: var(--farba-textu-jemny); }
         .pre-mna-pomoc a { color: var(--farba-akcent); }
@@ -763,7 +764,7 @@
         <div class="pod-lista" id="pod-lista" aria-label="Podkategórie"></div>
         <div class="vybrane" id="vybrane"></div>
         <div class="pre-mna-riadok">
-            <button type="button" class="chip" id="pre-mna" aria-pressed="false" onclick="prepniPreMna()">♥︎ Pre mňa</button>
+            <button type="button" class="chip" id="pre-mna" aria-pressed="false" onclick="prepniPreMna()"><svg class="znak" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.6 1.2 4.6 2.7C12 6.2 13.6 5 15.6 5 19 5 20.7 8.4 19.2 11.4 17 15.6 12 20 12 20z"/></svg> Pre mňa</button>
             <span class="pre-mna-pomoc" id="pre-mna-pomoc" role="status"></span>
         </div>
         <button class="filtre-tlacidlo" id="filtre-tlacidlo" onclick="prepniFiltre(true)">Filtre a zoradenie</button>
@@ -1269,7 +1270,7 @@ function listok(a) {
         <div class="listok-ustrizok">
             ${a.hodnota ? `<div class="listok-zlava ${a.hodnota.length > 7 ? 'dlhe' : ''}">${esc(a.hodnota)}</div>` : ''}
             ${a.kod ? `<span class="kod" role="button" tabindex="0" data-kod="${esc(a.kod)}" onclick="kopirujKod(event, this.dataset.kod)" title="Skopírovať kód">${esc(a.kod)}</span>` : ''}
-            <a class="do-eshopu" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky' : 'Do e-shopu'} ↗︎</a>
+            <a class="do-eshopu" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky' : 'Do e-shopu'} ${IKONA_SIPKA}</a>
         </div>
     </article>`;
 }
@@ -1364,7 +1365,7 @@ function otvorTip(id) {
             <ol class="kroky">${t.kroky.map(k => `<li><span>${k}</span></li>`).join('')}</ol>
             <div class="detail-nadpis-maly">Dobré vedieť</div>
             ${zoznam(t.dobre)}
-            <div class="tip-tlacidla">${t.odkazy.map(([n, u]) => `<a class="btn-tmave" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗︎</a>`).join('')}</div>
+            <div class="tip-tlacidla">${t.odkazy.map(([n, u]) => `<a class="btn-tmave" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ${IKONA_SIPKA}</a>`).join('')}</div>
         </div>`, true);
 }
 
@@ -1405,7 +1406,7 @@ function otvorAkciu(id) {
             </div>
             ${akciaProdukty(a)}
             ${jeNayBazar(a) ? nayBazarKategorie() : ''}
-            <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky a registrácia' : `Prejsť do e-shopu ${esc(a.eshop)}`} ↗︎</a>
+            <a class="btn-tmave" href="${esc(a.odkaz_url || '#')}" target="_blank" rel="noopener">${a.cashback ? 'Podmienky a registrácia' : `Prejsť do e-shopu ${esc(a.eshop)}`} ${IKONA_SIPKA}</a>
         </div>`, true);
 }
 // Produkty v Talire, na ktoré sa akcia alebo cashback vzťahuje
@@ -1503,6 +1504,8 @@ function katFadeOkraje() {
 const KP_NAJPRV = 6;
 const dalsie = n => `+ ${n} ${n === 1 ? 'ďalšia' : n < 5 ? 'ďalšie' : 'ďalších'}`;
 const jeUzke = window.matchMedia('(max-width: 960px)');
+// kreslená ikona: znak šípky ukazujú niektoré telefóny ako emoji
+const IKONA_SIPKA = '<svg class="znak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 const IKONA_LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 
 function skupinyKategorie(kat, vKat) {
