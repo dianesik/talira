@@ -23,6 +23,7 @@
     <script src="druhy.js?v=1"></script>
     <script src="pas.js?v=4"></script>
     <script src="posuv.js?v=1"></script>
+    <script src="poradie.js?v=1"></script>
     <script src="uvod.js?v=3"></script>
     <script src="ceny.js?v=2"></script>
     <script src="ucet.js?v=2" data-chranena></script>
@@ -380,6 +381,7 @@
         /* ============ KARTA PRODUKTU ============ */
         .znak { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; }
         .pre-mna-riadok { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 14px; }
+        .ako-zoradujeme { font: inherit; font-size: 0.9em; background: none; border: none; padding: 6px 0; color: var(--farba-textu-jemny); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
         .pre-mna-pomoc { font-size: 0.9em; color: var(--farba-textu-jemny); }
         .pre-mna-pomoc a { color: var(--farba-akcent); }
         .mriezka { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--min-karta), 1fr)); gap: var(--medzera-mriezky); }
@@ -766,6 +768,7 @@
         <div class="pre-mna-riadok">
             <button type="button" class="chip" id="pre-mna" aria-pressed="false" onclick="prepniPreMna()"><svg class="znak" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.6 1.2 4.6 2.7C12 6.2 13.6 5 15.6 5 19 5 20.7 8.4 19.2 11.4 17 15.6 12 20 12 20z"/></svg> Pre mňa</button>
             <span class="pre-mna-pomoc" id="pre-mna-pomoc" role="status"></span>
+            <button type="button" class="ako-zoradujeme" onclick="otvorPoradie()">Ako zoraďujeme zľavy</button>
         </div>
         <button class="filtre-tlacidlo" id="filtre-tlacidlo" onclick="prepniFiltre(true)">Filtre a zoradenie</button>
         <div class="filtre-clona" id="filtre-clona" onclick="prepniFiltre(false)"></div>
@@ -1069,6 +1072,24 @@ function nayBazarKategorie() {
 const aktivneCashbacky = () => CASHBACKY.filter(c => c.od <= dnes() && c.do >= dnes())
     .map(c => ({ ...c, platna_do: c.do, kod: '', cashback: true }));
 // Akcie e-shopu pri produkte (viac naraz: eshop_akcie_ids, staršie záznamy len eshop_akcia_id)
+// Poradie „Odporúčané“ (poradie.js): dobré zľavy hore, e-shopy a kategórie sa striedajú
+const odporucane = pole => TaliraPoradie.zorad(pole, {
+    den: dnes(),
+    znamaZnacka: z => KAT.poradieZnacky(z.znacka, z._kat) !== Infinity,
+    istaUspora: z => !maVarianty(z),
+    odporucana: TaliraCeny.jeOdporucana
+});
+// Výber dňa: každý deň iné z najlepších (nie stále tie isté 4)
+const vyberDna = pole => premiesajDna(odporucane(pole).slice(0, 60));
+
+// Anonymné počítanie krokov cez GoatCounter (bez cookies, bez účtu a bez toho, ktorý produkt to bol)
+function zmeraj(krok) {
+    try { window.goatcounter?.count?.({ path: krok, title: krok, event: true }); } catch (e) {}
+}
+document.addEventListener('click', e => {
+    if (e.target.closest('#detail a[target="_blank"], #listky a[target="_blank"]')) zmeraj('klik-do-eshopu');
+});
+
 function akciePre(z) {
     const ids = [...(Array.isArray(z.eshop_akcie_ids) ? z.eshop_akcie_ids : []), z.eshop_akcia_id].filter(Boolean).map(Number);
     return [...new Set(ids)].map(id => akcie.find(a => a.id === id && !a.kod && !a.cashback && a.id !== undefined)).filter(Boolean);
@@ -2139,8 +2160,9 @@ function filtrovane() {
         (stav.maxZlava >= ZLAVA_MAX || Number(z.zlavnene_percento) <= stav.maxZlava) &&
         (!stav.cenaMin || Number(z.nova_cena) >= stav.cenaMin) &&
         (!stav.cenaMax || Number(z.nova_cena) <= stav.cenaMax));
-    if (stav.zorad === 'dna') v = premiesajDna(v);
-    if (stav.zorad === 'dna' && !stav.preMna && maPreferencie()) v = v.filter(jeMoje).concat(v.filter(z => !jeMoje(z)));
+    if (stav.zorad === 'dna') v = !stav.preMna && maPreferencie()
+        ? odporucane(v.filter(jeMoje)).concat(odporucane(v.filter(z => !jeMoje(z))))
+        : odporucane(v);
     if (stav.zorad === 'zlava') v.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
     if (stav.zorad === 'nove') v.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     if (stav.zorad === 'lacne') v.sort((a, b) => (a.nova_cena || 0) - (b.nova_cena || 0));
@@ -2217,7 +2239,7 @@ function vykresli(posunNaVrch) {
         const osobne = [];
         if (maPreferencie()) {
             const pocty = {};
-            for (const z of premiesajDna(zlavy.filter(z => jeMoje(z) && z.obrazok_url && (z.zlavnene_percento || 0) >= 40))) {
+            for (const z of vyberDna(zlavy.filter(z => jeMoje(z) && z.obrazok_url && (z.zlavnene_percento || 0) >= 40))) {
                 if ((pocty[z.eshop] || 0) >= 2) continue;
                 pocty[z.eshop] = (pocty[z.eshop] || 0) + 1;
                 osobne.push(z);
@@ -2233,7 +2255,7 @@ function vykresli(posunNaVrch) {
             heroPouzite = true;
         } else {
             const pocty = {};
-            for (const z of premiesajDna(zlavy.filter(z => BEAUTY.includes(z._kat) && !jePanske(z) && z.obrazok_url && (z.zlavnene_percento || 0) >= 45))) {
+            for (const z of vyberDna(zlavy.filter(z => BEAUTY.includes(z._kat) && !jePanske(z) && z.obrazok_url && (z.zlavnene_percento || 0) >= 45))) {
                 if ((pocty[z.eshop] || 0) >= 2) continue;
                 pocty[z.eshop] = (pocty[z.eshop] || 0) + 1;
                 vyber.push(z);
@@ -2331,6 +2353,7 @@ async function prepniSrdce(e, id) {
         oznacSrdcia(id, ma);
         return toast('Nepodarilo sa uložiť. Skús to znova.');
     }
+    if (!ma) zmeraj('ulozene-do-wishlistu');
     toast(ma ? 'Odstránené z wishlistu' : 'Uložené do wishlistu');
 }
 
@@ -2355,9 +2378,27 @@ function otvorOkno(html, uzke) {
     document.body.classList.add('zamknute');
 }
 
+// Hlavné kritériá poradia – musia sedieť s poradie.js
+function otvorPoradie() {
+    otvorOkno(`
+        <div class="detail-telo">
+            <h2>Ako zoraďujeme <span class="kurziva">zľavy</span></h2>
+            <p>V poradí „Odporúčané“ sú vyššie zľavy, ktoré:</p>
+            <ol class="kroky">
+                <li><span>patria do tvojich obľúbených kategórií a značiek, ak ich máš vybrané,</span></li>
+                <li><span>majú veľkú zľavu a ušetria veľa eur,</span></li>
+                <li><span>pribudli nedávno,</span></li>
+                <li><span>sú od známej značky.</span></li>
+            </ol>
+            <p>Najväčšiu váhu majú obľúbené kategórie a značky, potom výška zľavy a ušetrené eurá. E-shopy a kategórie striedame a každý deň poradie trochu obmeníme.</p>
+            <div class="detail-info"><span>E-shopy si u nás <b>nemôžu zaplatiť</b> vyššie miesto.</span></div>
+        </div>`, true);
+}
+
 function otvorDetail(id) {
     const z = najdiZlavu(id);
     if (!z) return;
+    zmeraj('otvoreny-detail');
     const od = maVarianty(z) ? 'od ' : '';
     const usetris = (!maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
     const srdceAkt = wishlist.has(z.id);

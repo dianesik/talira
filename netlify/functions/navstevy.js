@@ -28,7 +28,8 @@ exports.handler = async function (event) {
     const r = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } });
     if (!r.ok) { const t = await r.text().catch(function () { return ''; }); throw new Error('GoatCounter ' + r.status + ' ' + t.slice(0, 120)); }
     const d = await r.json();
-    return Number(d.total) || 0;
+    // total obsahuje aj udalosti (otvorený detail, klik do e-shopu) – do návštevnosti nepatria
+    return Math.max(0, (Number(d.total) || 0) - (Number(d.total_events) || 0));
   }
 
   try {

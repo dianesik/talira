@@ -23,7 +23,7 @@ function siet({ rpcStav = 200, rpcData = true, gemini = 200 } = {}) {
     const odpoved = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => 'TAJNY DETAIL' });
     if (url.includes('/rest/v1/rpc/')) return odpoved(rpcStav, rpcData);
     if (url.includes('generativelanguage')) return odpoved(gemini, { candidates: [{ content: { parts: [{ text: '{"polozky":[]}' }] } }] });
-    return odpoved(200, { total: 5 });
+    return odpoved(200, { total: 5, total_events: 2 });
   };
 }
 const poziadavka = (token, text = 'krém') => ({
@@ -53,5 +53,6 @@ test('ai-zoznam: úspech, chyba AI neprezradí detail, vypnutý model → ďalš
 test('navstevy: len pre admina', async () => {
   siet(); assert.equal((await nav({ headers: {} })).statusCode, 401); assert.equal(volania.length, 0);
   siet({ rpcData: false }); assert.equal((await nav({ headers: { authorization: 'Bearer t' } })).statusCode, 403); assert.equal(volania.length, 1);
-  siet(); assert.equal((await nav({ headers: { authorization: 'Bearer t' } })).statusCode, 200);
+  siet(); const r = await nav({ headers: { authorization: 'Bearer t' } });
+  assert.equal(r.statusCode, 200); assert.equal(JSON.parse(r.body).dnes, 3);   // bez udalostí
 });
