@@ -87,7 +87,7 @@ Zľava, ktorú scraper v zozname akcií nenašiel, sa archivuje až po otvorení
 ## Rozhodca a notifikácie
 
 Posledný krok po behu (`src/rozhodni.js`): dočasný dôvod (cena, zľava, platnosť) záznam zo Skenera zmaže, trvalý zamietne, zvyšok AI zaradí v dvoch kolách a zverejní, len keď sa obe zhodnú. Inak sa produkt nezverejní a skúsi sa pri ďalšom behu. Po 3 neistých behoch ostane v Nových so štítkom **otázka: kam patrí?** (`src/neiste.js`). Keď Diana kategóriu zmení alebo produkt zverejní, jej odpoveď slúži AI ako príklad.
-Po každom behu príde notifikácia cez ntfy (`NTFY_TOPIC` v `.env`).
+Po každom behu príde notifikácia cez ntfy (`NTFY_TOPIC` v `.env`). Keď sa úloha nespustí (vypnutý počítač), upozorní cez ten istý kanál strážca na Netlify (`NTFY_TOPIC` v nastaveniach Netlify).
 
 ## Súbežné behy
 

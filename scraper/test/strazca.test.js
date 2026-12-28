@@ -41,3 +41,13 @@ test('počítač sa ozýva, ale úloha nebeží → iný text', () => {
   const v = vyhodnot({ ping: '2026-12-16T07:05:00Z', plan: [recheck], behy: [] }, new Date('2026-12-16T07:10:00Z'));
   assert.match(v.text, /Počítač sa ozýva/);
 });
+
+test('strážca posiela do ntfy; bez kanála ani pri chybe nespadne', async () => {
+  const { posliPush } = require('../../netlify/lib/push.js');
+  let telo;
+  const posli = async (_, o) => { telo = JSON.parse(o.body); return { ok: true }; };
+  assert.equal((await posliPush({ nazov: 'N', text: 'T', problem: true, env: { NTFY_TOPIC: 'k' }, posli })).odoslane, true);
+  assert.deepEqual(telo, { topic: 'k', title: 'N', message: 'T', priority: 4 });
+  assert.equal((await posliPush({ nazov: 'N', text: 'T', env: {}, posli })).odoslane, false);
+  assert.equal((await posliPush({ nazov: 'N', text: 'T', env: { NTFY_TOPIC: 'k' }, posli: async () => { throw new Error('x'); } })).odoslane, false);
+});
