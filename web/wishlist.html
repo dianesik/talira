@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
-    <script src="ceny.js?v=2"></script>
+    <script src="ceny.js?v=3"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -221,11 +221,12 @@ function karta(p, i) {
     const { znacka, nazov } = rozdelNazov(TaliraText.cistyNazov(z.produkt || p.nazov));
     const aktivna = !!p.zlavy && jeAktivna(z);
     const od = maVarianty(z) ? 'od ' : '';
-    const usetris = (aktivna && !maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
+    const stitky = TaliraCeny.stitky(z);
+    const zlacnelo = aktivna ? TaliraCeny.zlacneloOd(p.cena_pri_pridani, z.nova_cena) : 0;
     const obr = bezpecnaUrl(z.obrazok_url);
     const odkaz = bezpecnaUrl(z.odkaz_url || p.url);
     const nalepka = !aktivna ? `<span class="nalepka skoncena">Skončila</span>`
-        : z.zlavnene_percento ? `<span class="nalepka">−${esc(z.zlavnene_percento)} %</span>` : '';
+        : stitky.nalepka ? `<span class="nalepka">${esc(stitky.nalepka)}</span>` : '';
     const obsah = `
             <div class="karta-foto">
                 ${nalepka}
@@ -240,11 +241,12 @@ function karta(p, i) {
                     ${aktivna ? `
                     <div class="ceny-maly">
                         ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
-                        ${usetris >= 1 ? `<span class="usetris">−${cena(Math.round(usetris)).replace(',00', '')}</span>` : ''}
+                        ${stitky.maly ? `<span class="usetris">${esc(stitky.maly)}</span>` : ''}
                     </div>
                     <span class="cena">${od}${cena(z.nova_cena)}</span>`
                     : `<span class="karta-stav">Zľava už skončila${p.cena_pri_pridani ? ` · pri uložení ${cena(p.cena_pri_pridani)}` : ''}</span>`}
                 </div>
+                ${zlacnelo ? `<div class="karta-kupon">Od uloženia zlacnelo o ${cena(zlacnelo)}</div>` : ''}
                 ${aktivna ? TaliraCeny.popis(z) : ''}
             </div>`;
     return `

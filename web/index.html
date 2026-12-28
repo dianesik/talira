@@ -25,7 +25,7 @@
     <script src="posuv.js?v=1"></script>
     <script src="poradie.js?v=1"></script>
     <script src="uvod.js?v=3"></script>
-    <script src="ceny.js?v=2"></script>
+    <script src="ceny.js?v=3"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -541,6 +541,14 @@
         .bazar-kategorie summary:hover span:first-child { color: var(--farba-akcent); }
         .bazar-odkazy { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 14px; }
         .bazar-odkazy .chip { text-decoration: none; color: inherit; font-size: 0.66em; padding: 6px 11px; white-space: normal; }
+        .karta-koniec { font-size: 0.78em; color: var(--farba-textu-jemny); margin-top: 3px; }
+        .podobne { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        .podobne button { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; background: none; border: none; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+        .podobne img { width: 100%; aspect-ratio: 1; object-fit: contain; padding: 8px; border: 1px solid var(--farba-hairline); border-radius: 12px; background: #fff; }
+        .podobne span { font-size: 0.78em; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .podobne button:hover span { color: var(--farba-akcent); }
+        .podobne b { font-family: var(--font-ui); font-size: 0.76em; font-weight: 800; margin-top: auto; white-space: nowrap; }
+        @media (max-width: 600px) { .podobne { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .cashback-produkty { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--farba-hairline); }
         .cashback-produkty li { border-bottom: 1px solid var(--farba-hairline); }
         .cashback-produkty button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; background: none; border: none; cursor: pointer; text-align: left; font: inherit; font-size: 0.9em; color: inherit; }
@@ -2190,13 +2198,15 @@ function klubText(z) {
 
 function karta(z, i = 0) {
     const od = maVarianty(z) ? 'od ' : '';
-    const usetris = (!maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
+    const stitky = TaliraCeny.stitky(z);
+    const koniec = TaliraCeny.koniec(z, akcie);
+    const konciCoskoro = koniec && (Date.parse(koniec) - Date.parse(dnes())) / 864e5 <= 3;
     const obr = String(z.obrazok_url || '').trim();
     const srdceAkt = wishlist.has(z.id);
     return `
     <article class="karta zjav" style="--i:${i % 12}" onclick="otvorDetail(${Number(z.id)})" tabindex="0">
         <div class="karta-foto">
-            ${z.zlavnene_percento ? `<span class="nalepka">−${esc(z.zlavnene_percento)} %</span>` : ''}
+            ${stitky.nalepka ? `<span class="nalepka">${esc(stitky.nalepka)}</span>` : ''}
             <button class="srdce ${srdceAkt ? 'aktivne' : ''}" data-srdce="${Number(z.id)}" onclick="prepniSrdce(event, ${Number(z.id)})" aria-label="Uložiť do wishlistu" aria-pressed="${srdceAkt}">
                 <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.6 1.2 4.6 2.7C12 6.2 13.6 5 15.6 5 19 5 20.7 8.4 19.2 11.4 17 15.6 12 20 12 20z"/></svg>
             </button>
@@ -2214,11 +2224,12 @@ function karta(z, i = 0) {
             <div class="karta-ceny">
                 <div class="ceny-maly">
                     ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
-                    ${usetris >= 1 ? `<span class="usetris">−${cena(Math.round(usetris)).replace(',00', '')}</span>` : ''}
+                    ${stitky.maly ? `<span class="usetris">${esc(stitky.maly)}</span>` : ''}
                 </div>
                 <span class="cena">${od}${cena(z.nova_cena)}</span>
             </div>
             ${TaliraCeny.popis(z)}
+            ${konciCoskoro ? `<div class="karta-koniec">Platí do ${datum(koniec)}</div>` : ''}
         </div>
     </article>`;
 }
@@ -2378,6 +2389,20 @@ function otvorOkno(html, uzke) {
     document.body.classList.add('zamknute');
 }
 
+// Podobné zľavy v detaile: rovnaká podkategória (a druh, ak ho poznáme), podobná cena, nie pre iné pohlavie
+function podobneZlavy(z) {
+    if (!z._pod) return '';
+    const c = Number(z.nova_cena) || 0;
+    const hodiSa = o => o.id !== z.id && o._kat === z._kat && o._pod === z._pod && o.obrazok_url
+        && (!z._druh || o._druh === z._druh)
+        && (!z.pohlavie || !o.pohlavie || z.pohlavie === 'unisex' || o.pohlavie === 'unisex' || z.pohlavie === o.pohlavie)
+        && Number(o.nova_cena) >= c / 2 && Number(o.nova_cena) <= c * 2;
+    const p = odporucane(zlavy.filter(hodiSa)).slice(0, 4);
+    if (p.length < 2) return '';
+    return `<div class="detail-nadpis-maly">Podobné zľavy</div>
+        <div class="podobne">${p.map(o => `<button type="button" onclick="otvorDetail(${Number(o.id)})"><img src="${esc(o.obrazok_url)}" alt="" loading="lazy"><span>${esc(o.znacka ? o.znacka + ' ' : '')}${esc(o.nazov)}</span><b>${maVarianty(o) ? 'od ' : ''}${cena(o.nova_cena)}</b></button>`).join('')}</div>`;
+}
+
 // Hlavné kritériá poradia – musia sedieť s poradie.js
 function otvorPoradie() {
     otvorOkno(`
@@ -2400,11 +2425,12 @@ function otvorDetail(id) {
     if (!z) return;
     zmeraj('otvoreny-detail');
     const od = maVarianty(z) ? 'od ' : '';
-    const usetris = (!maVarianty(z) && !TaliraCeny.jeOdporucana(z) && z.povodna_cena && z.nova_cena) ? Number(z.povodna_cena) - Number(z.nova_cena) : 0;
+    const usetris = TaliraCeny.uspora(z), stitky = TaliraCeny.stitky(z);
+    const koniec = TaliraCeny.koniec(z, akcie);
     const srdceAkt = wishlist.has(z.id);
     otvorOkno(`
         <div class="detail-foto">
-            ${z.zlavnene_percento ? `<span class="nalepka">−${esc(z.zlavnene_percento)} %</span>` : ''}
+            ${stitky.nalepka ? `<span class="nalepka">${esc(stitky.nalepka)}</span>` : ''}
             ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" alt="${esc(z.produkt)}" onerror="this.remove()">` : ''}
         </div>
         <div class="detail-telo">
@@ -2413,7 +2439,7 @@ function otvorDetail(id) {
             <div class="detail-ceny">
                 <span class="cena">${od}${cena(z.nova_cena)}</span>
                 ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
-                ${usetris >= 1 ? `<span class="usetris">Ušetríš ${cena(usetris)}</span>` : ''}
+                ${usetris ? `<span class="usetris">Ušetríš ${cena(usetris)}${z.zlavnene_percento ? ` (${esc(z.zlavnene_percento)} %)` : ''}</span>` : ''}
             </div>
             ${TaliraCeny.popis(z)}
             ${z.kupon_kod ? `<div class="detail-kupon">Zadaj kód v košíku <span class="kod" role="button" tabindex="0" data-kod="${esc(z.kupon_kod)}" onclick="kopirujKod(event, this.dataset.kod)">${esc(z.kupon_kod)}</span></div>` : ''}
@@ -2424,6 +2450,7 @@ function otvorDetail(id) {
             ${z._farby ? `<div class="detail-ine detail-farby"><span class="detail-ine-nadpis">${pocetFarieb(z._farby.length)} – vyber si</span>${z._farby.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${o.obrazok_url ? `<img src="${esc(o.obrazok_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span>${o.farba ? esc(velke(o.farba)) : (o.id === z.id ? 'Na obrázku hore' : 'Iná farba')}${o.zlavnene_percento ? ` <small>−${esc(o.zlavnene_percento)} %</small>` : ''}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
             ${maStavy(z) ? `<div class="detail-ine"><span class="detail-ine-nadpis">Bazárové kusy – vyber si stav</span>${z.varianty.map(v => `<a href="${esc(v.url || z.odkaz_url || '#')}" target="_blank" rel="noopener"><span>${esc(v.nazov)}${v.poznamka ? `<br><small>${esc(v.poznamka)}</small>` : ''}</span><b>${cena(v.nova)}</b><em>→</em></a>`).join('')}</div>` : ''}
             <div class="detail-info">
+                ${koniec ? `<span>Zľava platí do <b>${new Date(koniec).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
                 ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
                 ${maVarianty(z) && !maStavy(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
                 <span>Cenu si pred nákupom skontroluj v košíku e-shopu.</span>
@@ -2434,6 +2461,7 @@ function otvorDetail(id) {
                     <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.6 1.2 4.6 2.7C12 6.2 13.6 5 15.6 5 19 5 20.7 8.4 19.2 11.4 17 15.6 12 20 12 20z"/></svg>
                 </button>
             </div>
+            ${podobneZlavy(z)}
         </div>`);
 }
 function zavriDetail() {

@@ -1,6 +1,6 @@
 # Psychológia nakupovania a Talira
 
-Stav k 28. 12. 2026. Bod 1 je naprogramovaný (`web/poradie.js`, nenasadené), ostatné sú návrhy.
+Stav k 28. 12. 2026. Body 1, 3, 4, 5 a 6 sú naprogramované (nenasadené, 29. 12.). Bod 2 čaká na údaje, z bodu 3 ostávajú e-maily.
 
 **Zásada:** pomáhame človeku rýchlejšie nájsť dobrú zľavu a veriť jej. Netlačíme ho do nákupu, ktorý nechce.
 
@@ -31,7 +31,7 @@ Návštevy e-shopov sa delia na štyri typy: idem kúpiť konkrétnu vec, porovn
 
 - **Dnes:** prečiarknutá cena a percentá od e-shopu. História cien sa zapisuje od 13. 12., návštevník ju nevidí.
 - **Výskum:** pri „bolo/teraz“ si ľudia menej často vyberú najvýhodnejšiu ponuku a menej porovnávajú (simulácia, vyše 8 000 ľudí, [Citizens Advice](https://www.citizensadvice.org.uk/policy/publications/online-choice-architecture-and-vulnerability-understanding-the-impact-of/)). Overená cena je teda miesto, kde vie byť Talira poctivejšia než e-shopy. Či to zvýši dôveru, sme priamo doložené nenašli.
-- **Návrh:** v detaile „Najnižšia cena, akú sme za 30 dní videli“, len keď to naše údaje naozaj ukazujú. Prvých 30 dní histórie bude 12. 1. 2027. Súvisí s B15 v `beta-checklist.md`.
+- **Návrh:** v detaile „Najnižšia cena, akú sme za 30 dní videli“, len keď to naše údaje naozaj ukazujú. Prvých 30 dní histórie bude 12. 1. 2027. Kontrola 29. 12.: históriu dlhšiu než 30 dní má len 42 z 3 644 aktívnych zliav, staré záznamy navyše môžu byť bez zľavy po kóde. Súvisí s B15 v `beta-checklist.md`.
 - **Práca:** M.
 
 ### 3. Wishlist, ktorý povie, že vec zlacnela
@@ -39,28 +39,26 @@ Návštevy e-shopov sa delia na štyri typy: idem kúpiť konkrétnu vec, porovn
 - **Dnes:** cena pri uložení sa ukladá (`cena_pri_pridani`), ale ukáže sa až po skončení zľavy.
 - **Výskum:** pripomenutie vecí v košíku zvýšilo mieru nákupu o 29,9 % oproti zacieleniu bez košíka, no príliš skoré pripomenutie môže uškodiť ([Luo a kol.](https://ximarketing.github.io/class/papers/retargeting.pdf), [Li a kol.](https://pubsonline.informs.org/doi/pdf/10.1287/isre.2019.0859)). Wishlist priamo netestovali.
 - **Návrh:** „Od uloženia zlacnelo o 8 €“. E-mail až neskôr, len so súhlasom a len pri skutočnej zmene ceny.
-- **Práca:** S na webe, e-maily M.
+- **Hotové 29. 12.:** text vo wishliste, len pri poklese aspoň o 0,50 €. E-maily ostávajú (M).
 
 ### 4. Pri drahých veciach ukázať najprv eurá
 
 - **Dnes:** nálepka je vždy v percentách.
 - **Výskum:** pri drahších produktoch pôsobí lepšie suma než percentá. Pod 100 (dolárov) vyšiel opačný smer, ale nepreukázane ([González a kol. 2016](https://bvbvf1.bib-bvb.de/vufind/PrimoRecord/cdi_proquest_miscellaneous_1780145868)).
 - **Návrh:** od 100 € na nálepke „−150 €“ a percentá menšie vedľa. Nie pri odporúčaných cenách a variantoch.
-- **Práca:** S.
+- **Hotové 29. 12.:** `TaliraCeny.stitky()` v `web/ceny.js`, hranica 100 € podľa pôvodnej ceny.
 
 ### 5. Podobné zľavy v detaile
 
 - **Dnes:** detail je slepá ulica, dá sa len kúpiť alebo zavrieť.
 - **Výskum:** odporúčania fungujú hlavne tým, že rozšíria okruh vecí, o ktorých človek uvažuje (Li, Grahl, Hinz, vyššie).
-- **Návrh:** 4 zľavy z rovnakej podkategórie a podobnej ceny.
-- **Práca:** S.
+- **Hotové 29. 12.:** 4 zľavy z rovnakej podkategórie s cenou od polovice po dvojnásobok (`podobneZlavy()` v `web/index.html`).
 
 ### 6. Skutočný koniec zľavy
 
 - **Dnes:** dátum konca vidno pri akciách, pri produkte nie, hoci ho niekedy poznáme (`platna_do`).
 - **Výskum:** časové obmedzenie funguje najmä pri veciach, nad ktorými človek viac rozmýšľa ([131 štúdií, Barton a kol.](https://research.monash.edu/en/publications/scarcity-tactics-in-marketing-a-meta-analysis-of-product-scarcity/)). Odpočítavacie hodiny v inom pokuse nákupy preukázateľne nezvýšili ([Luguri a Strahilevitz](https://academic.oup.com/jla/article/13/1/43/6180579)).
-- **Návrh:** pokojný text „Platí do 31. 12.“ len pri dátume od e-shopu. Pozor: A3 Sport a NAY bazár majú v `platna_do` našu trojdňovú poistku, tam sa ukázať nesmie.
-- **Práca:** S.
+- **Hotové 29. 12.:** v detaile „Zľava platí do…“, na karte „Platí do…“ posledné 3 dni. Pozor: `platna_do` samo osebe nie je skutočný koniec. Recheck ho pri zľavách bez kódu predlžuje o 7 dní, aj pri Tete a Notine. Dátum sa preto ukáže, len keď sa zhoduje s termínom prepojenej akcie e-shopu (`TaliraCeny.koniec()`), teraz pri 1 206 zľavách Alzy.
 
 ## Čomu sa vyhnúť
 
