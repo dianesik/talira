@@ -60,6 +60,8 @@
         .znacky-obal { max-height: 320px; overflow-y: auto; }
         .pref-prazdne { color: var(--farba-textu-jemny); font-size: 0.9em; }
         .nastavenie-info { background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); border-radius: 12px; padding: 12px 16px; font-size: 0.88em; color: #2d5a0b; margin-top: 18px; }
+        .upozornenia-volba { display: flex; align-items: flex-start; gap: 12px; max-width: 620px; cursor: pointer; }
+        .upozornenia-volba input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #000; }
         .udaje { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 620px; }
         .udaje label { display: flex; flex-direction: column; gap: 5px; font-size: 0.88em; color: var(--farba-textu-jemny); }
         .udaje input, .udaje select { font: inherit; color: var(--farba-textu); padding: 11px 15px; border: 1.5px solid var(--farba-hairline); border-radius: 12px; background: var(--farba-plocha); width: 100%; }
@@ -118,6 +120,12 @@
             <button type="button" id="znacka-pridat">+ Pridať vlastnú</button>
         </div>
         <div class="znacky-obal"><div class="pref-chipy" id="znacky"><span class="pref-prazdne">Načítavam…</span></div></div>
+    </section>
+
+    <section class="sekcia" id="upozornenia-sekcia" hidden>
+        <h2>Daj mi <span class="kurziva">vedieť</span></h2>
+        <p class="sekcia-popis">Najviac raz denne ti pošleme e-mail, keď zlacnie niečo z tvojho wishlistu, keď je nová zľava značky, ktorú sleduješ, alebo keď je v tvojich kategóriách zľava od 60 %. Keď nič nie je, nepríde nič.</p>
+        <label class="upozornenia-volba"><input type="checkbox" id="upozornenia"> <span>Chcem dostávať e-maily o zľavách. Odhlásiť sa dá kedykoľvek tu alebo odkazom v e-maile.</span></label>
     </section>
 
     <section class="sekcia">
@@ -191,6 +199,23 @@ document.getElementById('udaje-forma').addEventListener('submit', async e => {
     toast(error || !data || !data.length ? 'Nepodarilo sa uložiť.' : 'Údaje sú uložené.');
 });
 
+// ---- UPOZORNENIA „DAJ MI VEDIEŤ“ ----
+// Bez migrácie 20261229_upozornenia sa sekcia neukáže.
+async function nacitajUpozornenia() {
+    const { data, error } = await _supabase.from('notification_prefs').select('upozornenia').eq('user_id', pouzivatel).maybeSingle();
+    if (error) return;
+    document.getElementById('upozornenia').checked = !!(data && data.upozornenia);
+    document.getElementById('upozornenia-sekcia').hidden = false;
+}
+document.getElementById('upozornenia').addEventListener('change', async e => {
+    const el = e.target, chcem = el.checked;
+    el.disabled = true;
+    const { data, error } = await _supabase.from('notification_prefs').upsert({ user_id: pouzivatel, upozornenia: chcem }, { onConflict: 'user_id' }).select('upozornenia');
+    el.disabled = false;
+    if (error || !data || !data.length) { el.checked = !chcem; toast('Nepodarilo sa uložiť.'); return; }
+    toast(chcem ? 'Zapnuté. Dáme ti vedieť.' : 'E-maily o zľavách sú vypnuté.');
+});
+
 // ---- HESLO ----
 document.getElementById('heslo-forma').addEventListener('submit', async e => {
     e.preventDefault();
@@ -226,6 +251,7 @@ TaliraUcet.relacia.then(async s => {
     if (!s) return;  // chránená stránka presmeruje neprihlásených
     pouzivatel = s.user.id;
     nacitajUdaje();
+    nacitajUpozornenia();
     try {
         const { data: prof } = await _supabase.from('profiles').select('meno').eq('id', pouzivatel).maybeSingle();
         if (prof && prof.meno) document.getElementById('pozdrav').textContent = `${prof.meno}, vyber si značky a kategórie, ktoré ťa bavia, a ulož si ich k účtu.`;

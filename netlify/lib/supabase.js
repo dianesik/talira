@@ -28,4 +28,4 @@ async function rpc(nazov, token) {
   }
 }
 
-module.exports = { json, tokenZ, rpc };
+module.exports = { json, tokenZ, rpc, SUPABASE_URL, SUPABASE_KEY };

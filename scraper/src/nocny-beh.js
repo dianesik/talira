@@ -78,6 +78,10 @@ export const JOBY = {
       { args: ['src/archivuj-stare.js'], nula: null, testArgs: [] },
     ],
   },
+  upozornenia: {
+    nazov: 'Upozornenia pre ľudí',   // „Daj mi vedieť“; pri skúške nič neposiela
+    kroky: [{ args: ['src/upozornenia.js', '--posli'], nula: null, testArgs: ['--nahlad'] }],
+  },
   zaloha: {
     nazov: 'Záloha databázy',   // týždenne; súbory mimo gitu, posledných 8 (src/zaloha.js)
     kroky: [{ args: ['src/zaloha.js'], nula: null, testArgs: [] }],
@@ -261,7 +265,7 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
   const trvanie = Math.round((Date.now() - zaciatok) / 60000);
   const vazne = problemy.filter(p => !p.startsWith('upozornenie:'));
   log(`=== koniec: ${vazne.length ? 'PROBLÉM' : 'v poriadku'}, trvanie ${trvanie} min ===`);
-  if (sb && odZberu && nazovJobu !== 'recheck' && nazovJobu !== 'zaloha') {
+  if (sb && odZberu && !['recheck', 'zaloha', 'upozornenia'].includes(nazovJobu)) {
     try { vystup.push(...await zhrnutieZberu(sb, job.eshop || job.nazov, odZberu)); }
     catch (e) { log(`WARN zhrnutie do denníka: ${e.message}`); }
   }

@@ -64,7 +64,7 @@
 
 <main class="obal">
     <h1>Ochrana <em>osobných údajov</em></h1>
-    <div class="ucinnost">Verzia 1.2 pre skúšobnú (beta) prevádzku</div>
+    <div class="ucinnost">Verzia 1.3 pre skúšobnú (beta) prevádzku</div>
     
     <section class="zhrnutie">
         <h2>Stručne</h2>
@@ -90,8 +90,9 @@
         <table>
             <thead><tr><th>Účel</th><th>Údaje</th><th>Právny základ</th></tr></thead>
             <tbody>
-                <tr><td>Vytvorenie a vedenie účtu, prihlásenie</td><td>meno, e-mail, heslo (uložené len v zašifrovanej podobe, nevidíme ho), dátum registrácie a posledného prihlásenia, záznam o prijatí podmienok (dátum a verzia). Pri registrácii sa automaticky vytvorí odporúčací kód a predvolené nastavenia upozornení, ktoré sa zatiaľ nepoužívajú.</td><td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td></tr>
+                <tr><td>Vytvorenie a vedenie účtu, prihlásenie</td><td>meno, e-mail, heslo (uložené len v zašifrovanej podobe, nevidíme ho), dátum registrácie a posledného prihlásenia, záznam o prijatí podmienok (dátum a verzia). Pri registrácii sa automaticky vytvorí odporúčací kód a nastavenia upozornení, ktoré sú na začiatku vypnuté.</td><td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td></tr>
                 <tr><td>Výber zliav podľa vás</td><td>sledované značky a kategórie</td><td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td></tr>
+                <tr><td>E-maily o zľavách („Daj mi vedieť“)</td><td>e-mail, wishlist, sledované značky a kategórie, dátum súhlasu a odhlásenia, zoznam zliav, na ktoré sme vás už upozornili</td><td>súhlas – čl. 6 ods. 1 písm. a) GDPR; dávate ho zapnutím v sekcii Môj účet a kedykoľvek ho odvoláte tam alebo odkazom v e-maile</td></tr>
                 <tr><td>Doplnkové údaje profilu</td><td>priezvisko, telefón, dátum narodenia, pohlavie, rozpočet (všetko dobrovoľné)</td><td>súhlas – čl. 6 ods. 1 písm. a) GDPR; vyplnením ho dávate a zmazaním údajov ho kedykoľvek odvoláte</td></tr>
                 <tr><td>Wishlist a nákupný zoznam</td><td>produkty a texty, ktoré si uložíte</td><td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td></tr>
                 <tr><td>Hľadanie v nákupnom zozname s AI</td><td>text požiadavky a počet hľadaní za deň</td><td>plnenie zmluvy – čl. 6 ods. 1 písm. b) GDPR</td></tr>
@@ -102,7 +103,7 @@
             </tbody>
         </table>
     </div>
-    <p>Posielame vám e-maily potrebné na fungovanie účtu (potvrdenie e-mailu, obnova hesla). Marketingové e-maily neposielame. Ak by sme ich začali posielať, len s vaším samostatným súhlasom.</p>
+    <p>Posielame vám e-maily potrebné na fungovanie účtu (potvrdenie e-mailu, obnova hesla). E-maily o zľavách posielame, len ak si ich sami zapnete, najviac raz denne.</p>
     
     <h3>Nákupný zoznam s umelou inteligenciou</h3>
     <p>Keď v nákupnom zozname hľadáte, text vašej požiadavky pošleme spolu so zoznamom aktuálnych zliav službe Google Gemini, ktorá vyberie vhodné produkty. Vaše meno ani e-mail neposielame. Do nákupného zoznamu preto nepíšte citlivé údaje, napríklad o svojom zdraví. Na základe AI nerobíme žiadne rozhodnutia, ktoré by mali pre vás právne alebo podobne závažné účinky (čl. 22 GDPR).</p>
@@ -112,7 +113,7 @@
     <ul>
         <li><strong>Supabase</strong> – databáza a prihlasovanie,</li>
         <li><strong>Netlify</strong> – hosting webu a serverové funkcie,</li>
-        <li><strong>Resend</strong> – odosielanie e-mailov k účtu,</li>
+        <li><strong>Resend</strong> – odosielanie e-mailov k účtu a e-mailov o zľavách,</li>
         <li><strong>Google</strong> – spracovanie textu v nákupnom zozname (Gemini),</li>
         <li><strong>GoatCounter</strong> – meranie návštevnosti bez cookies,</li>
         <li><strong>Hostcreators</strong> – doména a e-mailová pošta Taliry.</li>
