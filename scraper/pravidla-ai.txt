@@ -3,13 +3,19 @@
 VŠEOBECNE: Najprv urči, ČO produkt fyzicky je (z názvu, popisu a adresy), až potom hľadaj podkategóriu. Značka, vôňa, príchuť, motív ani slová bio, organic, vegan neurčujú kategóriu.
 VŠEOBECNE: Nikdy nevyber „najbližšiu“ podkategóriu, ak do nej produkt nepatrí; radšej daj null.
 NEPREDÁVAME: potreby a krmivo pre zvieratá, erotické pomôcky, CBD, zbrane, nože na boj, obranné a paprikové spreje (TW1000), koberce a poťahy do auta. Detské autosedačky PREDÁVAME.
+VŠEOBECNE: Náhradný diel, hlavica alebo náplň patrí tam, kam patrí samotný prístroj (hlavica na masáž tela je Zdravie › masáže a relaxácia, hlavica čistiacej kefky na tvár je Pleť › pomôcky a prístroje).
+VŠEOBECNE: Zmiešaná sada (sprchový gél a krém) patrí podľa PRVÉHO produktu v názve. Darčekové sety majú len Pleť, Telo a Vlasy; sada s prvým výrobkom inej kategórie patrí k tomuto výrobku.
+VŠEOBECNE: SPF samo osebe neurčuje kategóriu. Rozhoduje hlavný účel: opaľovací prípravok je Pleť › opaľovanie, denný krém so SPF je Pleť › pleťové krémy, make-up alebo tónovací krém so SPF je Líčenie › make-up a púdre, balzam na pery so SPF je Pleť › starostlivosť o pery.
+VŠEOBECNE: Kozmetika určená deťom alebo bábätkám (krém, šampón, umývacia pena) patrí do Deti › detská kozmetika. Výnimky: detské opaľovacie prípravky sú Pleť › opaľovanie, detské zubné pasty a kefky Hygiena › zubná starostlivosť, plienky a vlhčené obrúsky Deti › prebaľovanie, detské náplasti a prípravky proti všiam Zdravie › lieky a zdravotnícke potreby.
 Pleť › čistenie a odlíčenie: odličovače, micelárne vody, pleťové čistiace gély a peny, pleťové peelingy.
-Pleť › opaľovanie: prípravky so SPF na tvár aj telo, po opaľovaní, samoopaľovacie prípravky a pomôcky.
+Pleť › opaľovanie: opaľovacie krémy, mlieka a oleje na tvár aj telo (hlavný účel je ochrana pred slnkom), po opaľovaní, samoopaľovacie prípravky a pomôcky.
 Pleť › pleťové krémy: denné, nočné a očné krémy. Tónované, BB a CC krémy patria do Líčenie › make-up a púdre.
 Pleť › pleťové masky: masky a náplasti na tvár a očné okolie.
 Pleť › séra a oleje: pleťové séra, očné séra, pleťové oleje.
 Pleť › tonikum a esencia: toniká, esencie, pleťové hmly.
 Pleť › starostlivosť o pery: balzamy a masky na pery. Farebné rúže a lesky sú Líčenie › rúže a lesky.
+Pleť › pomôcky a prístroje: pomôcky na TVÁR – jadeitový valček, gua sha, čistiace kefky, mikrodermabrázia, LED masky a ich náhradné hlavice.
+Pleť › darčekové sety; Telo › darčekové sety; Vlasy › darčekové sety: darčekové a cestovné sady viacerých výrobkov, podľa prvého výrobku v názve.
 Líčenie › make-up a púdre: make-up, korektory, púdre, podkladové bázy, foundation, skin tint.
 Líčenie › nechty: laky, gélové laky, spevňovače a starostlivosť o nechty.
 Líčenie › obočie: ceruzky, gély a farby na obočie.
@@ -27,6 +33,7 @@ Vlasy › farby na vlasy: farby, tónovacie gély, odfarbovače, oxidanty.
 Parfémy › dámske, pánske, unisex: LEN parfumy, parfumované a toaletné vody. Voda po holení sem nepatrí.
 Telo › peelingy: telové peelingy.
 Telo › telové mlieka a krémy: mlieka, krémy, maslá a oleje na telo a ruky.
+Telo › hmly a spreje: telové hmly, body mist, parfumované spreje na telo a vlasy (nie deodoranty ani parfumy).
 Hygiena › dámska hygiena: vložky, tampóny, menštruačné poháriky, intímne umývanie.
 Hygiena › deodoranty: deodoranty a antiperspiranty.
 Hygiena › mydlá a sprchovanie: mydlá, sprchové gély a oleje, prísady do kúpeľa.
@@ -35,12 +42,13 @@ Hygiena › zubná starostlivosť: pasty, kefky, elektrické kefky, náhradné h
 Hygiena › holenie a zastrihávače: holiace strojčeky a žiletky, peny, vody a balzamy po holení, zastrihávače, epilátory, IPL.
 Zdravie › doplnky stravy: vitamíny, minerály, bylinné kapsuly, proteíny, aminokyseliny, šumivé tablety. Nikdy Jedlo.
 Zdravie › lieky a zdravotnícke potreby: náplasti, obväzy, masti, teplomery, tlakomery, repelenty, tejpovacie pásky.
-Zdravie › masáže a relaxácia: masážne prístroje a pomôcky (nie erotické).
+Zdravie › masáže a relaxácia: masážne prístroje a pomôcky na telo (nie erotické). Pomôcky na tvár sú Pleť › pomôcky a prístroje.
 Deti › hračky: hračky, plyšáci, stavebnice, bábiky a ich kočíky a nábytok.
 Deti › prebaľovanie: plienky, detské vlhčené obrúsky, prebaľovacie podložky.
 Deti › spánok a polohovanie: hniezdka, spacie vaky, mantinely, hamaky, kolísky, ležadlá.
 Deti › kočíky a autosedačky: kočíky a autosedačky pre skutočné deti, fusaky a príslušenstvo k nim.
 Deti › pestúnky a bezpečnosť: video a audio pestúnky a ich jednotky, chrániče sluchu pre deti, zábrany.
+Deti › detská kozmetika: detské krémy, oleje, šampóny, mydlá a umývacie peny pre deti a bábätká.
 Móda › hodinky: ručičkové aj digitálne hodinky, ktoré nie sú smart (Karl Lagerfeld s kódom R0553…).
 Móda › šperky: šperky a bižutéria (Karl Lagerfeld s kódom KLAY…).
 Móda › okuliare: slnečné a dioptrické okuliare (športové patria do Šport › cyklistika).

@@ -1967,6 +1967,8 @@
               <option>chýba kategória</option>
               <option>chýba podkategória</option>
               <option>kategória na potvrdenie</option>
+              <option>AI si nie je istá kategóriou</option>
+              <option>otázka: kam patrí?</option>
               <option>nie je v ponuke</option>
               <option>neznáma kategória</option>
               <option>chýba pohlavie</option>
@@ -4679,6 +4681,14 @@
     return { error: null };
   }
 
+  /* Zverejnený produkt: žiadne štítky ani „Návrh“ – zverejnením je kategória potvrdená */
+  function _stavZverejneny(cas) {
+    var p = { status: 'published', published_at: cas, potrebuje_kategoriu: false };
+    if (_skMaStitky) p.stitky = [];
+    return p;
+  }
+  function _bezKategorie(r) { return !String(r.kategoria || '').trim() || !String(r.podkategoria || '').trim(); }
+
   async function _publikujSkenerKlik(id, btn) {
     if (btn) { btn.disabled = true; btn.textContent = '…'; }
 
@@ -4694,6 +4704,12 @@
       return;
     }
 
+    if (_bezKategorie(sp)) {
+      zobrazToast('Najprv doplň kategóriu a podkategóriu, bez nich sa produkt nezverejní.', 'warning');
+      if (btn) { btn.disabled = false; btn.textContent = '✓ Pub.'; }
+      return;
+    }
+
     var { error: errZapis } = await _zapisDoZliav([sp]);
     if (errZapis) {
       zobrazToast('Chyba publikovania: ' + errZapis.message, 'danger');
@@ -4703,7 +4719,7 @@
 
     var { error: errStatus } = await _supabase
       .from('scraper_produkty')
-      .update({ status: 'published', published_at: new Date().toISOString() })
+      .update(_stavZverejneny(new Date().toISOString()))
       .eq('id', id);
 
     if (errStatus) {
@@ -4922,7 +4938,7 @@
     var ids = Array.from(_vybrateSkener);
     var chunks = _chunkArr(ids, 200);
     var now = new Date().toISOString();
-    var hadError = false;
+    var hadError = false, bezKat = 0;
     for (var i = 0; i < chunks.length; i++) {
       var { data: produkty, error: fetchErr } = await _supabase
         .from('scraper_produkty')
@@ -4932,14 +4948,18 @@
         hadError = true;
         zobrazToast('Chyba načítania (batch ' + (i+1) + '): ' + (fetchErr ? fetchErr.message : ''), 'danger'); break;
       }
+      bezKat += produkty.filter(_bezKategorie).length;
+      produkty = produkty.filter(function(r) { return !_bezKategorie(r); });
+      if (!produkty.length) continue;
       var { error: insertErr } = await _zapisDoZliav(produkty);
       if (insertErr) { hadError = true; zobrazToast('Chyba publikovania (batch ' + (i+1) + '): ' + insertErr.message, 'danger'); break; }
       var { error: statusErr } = await _supabase
-        .from('scraper_produkty').update({ status: 'published', published_at: now }).in('id', chunks[i].map(String));
+        .from('scraper_produkty').update(_stavZverejneny(now)).in('id', produkty.map(function(r) { return String(r.id); }));
       if (statusErr) zobrazToast('Upozornenie (batch ' + (i+1) + '): ' + statusErr.message, 'warning');
     }
     if (!hadError) {
-      zobrazToast('Zverejnených ' + pocet + (pocet < 5 ? ' produkty' : ' produktov') + ' ✓', 'success');
+      pocet -= bezKat;
+      zobrazToast('Zverejnených ' + pocet + (pocet < 5 ? ' produkty' : ' produktov') + (bezKat ? '. Bez kategórie, nezverejnených: ' + bezKat : ' ✓'), bezKat ? 'warning' : 'success');
       _skenerBulkKoniec(bar, pocetEl);
     } else {
       if (bar) bar.style.opacity = '1';

@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs';
 import { priradZPravidiel } from './filters.js';
 import { pevnePravidlo, jePevne } from './pevne-pravidla.js';
 import { HLAVNE, ZNAME_PODKATEGORIE } from './taxonomia.js';
+import { maOtazku } from './neiste.js';
 
 const DAVKA_AI = 30;
 const male = s => String(s || '').trim().toLowerCase();
@@ -46,12 +47,21 @@ export function overNavrh(navrh, taxonomia) {
   return { kategoria: kat, podkategoria: pod && taxonomia[kat].has(pod) ? pod : null };
 }
 
-/** Ručne dopĺňané poznámky z scraper/pravidla-ai.txt. */
+// Dianine odpovede na otázky „kam patrí?“ (neiste.js); nastaví ich po-behu.js na začiatku.
+let priklady = [];
+export function nastavPriklady(riadky = []) {
+  priklady = riadky.map(r => `- „${r.produkt}“ → ${r.kategoria} › ${r.podkategoria}`);
+}
+
+/** Ručne dopĺňané poznámky z scraper/pravidla-ai.txt a Dianine odpovede. */
 export function poznamkyPreAi() {
   try {
     const riadky = readFileSync(new URL('../pravidla-ai.txt', import.meta.url), 'utf8')
       .split(/\r?\n/).map(r => r.trim()).filter(r => r && !r.startsWith('#'));
-    return riadky.length ? ['Dodržuj tieto pravidlá obchodu:', ...riadky.map(r => `- ${r}`)] : [];
+    return [
+      ...(riadky.length ? ['Dodržuj tieto pravidlá obchodu:', ...riadky.map(r => `- ${r}`)] : []),
+      ...(priklady.length ? ['Takto rozhodla majiteľka obchodu, podobné produkty zaraď rovnako:', ...priklady] : []),
+    ];
   } catch { return []; }
 }
 
@@ -102,7 +112,7 @@ export async function klasifikujGemini(riadky, taxonomia) {
   throw posledna;
 }
 
-async function nacitajNove(supabase, eshop, stlpce = 'id, eshop, produkt, odkaz_url, popis, kategoria, podkategoria, potrebuje_kategoriu') {
+async function nacitajNove(supabase, eshop, stlpce = 'id, eshop, produkt, odkaz_url, popis, kategoria, podkategoria, potrebuje_kategoriu, stitky') {
   let vsetky = [];
   for (let od = 0; ; od += 1000) {
     let q = supabase.from('scraper_produkty').select(stlpce)
@@ -132,7 +142,8 @@ export async function kategorizujStaging({
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
 
-  const vsetky = (await nacitajNove(supabase, eshop))
+  // produkt s otázkou čaká na odpoveď, AI mu kategóriu neprepisuje
+  const vsetky = (await nacitajNove(supabase, eshop)).filter(r => !maOtazku(r))
     .map(r => ({ ...r, popis: napovedy.get(r.odkaz_url) || r.popis || null }));
   const { data: pravidla } = await supabase.from('podkategorie_pravidla')
     .select('kategoria, podkategoria, keywords, poradie').order('poradie');

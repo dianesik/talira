@@ -25,6 +25,7 @@ import { nacitajVymazane, jeVymazany } from './vymazane.js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { spracujPoBehu } from './po-behu.js';
 import { sBrandom } from './znacka.js';
+import { maOtazku } from './neiste.js';
 
 process.loadEnvFile('.env');
 
@@ -145,7 +146,7 @@ async function spracuj(eshop) {
   // farba (migrácia 20261214_farba): bez stĺpca sa nečíta ani nezapisuje
   const { error: errFarba } = await supabase.from('scraper_produkty').select('farba').limit(1);
   const maFarbu = !errFarba;
-  const existujuce = await nacitajVsetko('scraper_produkty', 'id, odkaz_url, status, varianty, pohlavie' + (maFarbu ? ', farba' : ''),
+  const existujuce = await nacitajVsetko('scraper_produkty', 'id, odkaz_url, status, stitky, varianty, pohlavie' + (maFarbu ? ', farba' : ''),
     q => q.eq('eshop', eshop));
   const cislo = u => ((u || '').match(/\/(\d+)-[^/]*$/) || [])[1];
   const podlaCisla = new Map(existujuce.map(r => [cislo(r.odkaz_url), r]));
@@ -211,6 +212,7 @@ async function spracuj(eshop) {
 
     const e = podlaUrl.get(k.url);
     if (e) {
+      if (maOtazku(e)) delete zmena.podkategoria;   // kategóriu určí Diana (neiste.js)
       if (!DRY) {
         const { error } = await supabase.from('scraper_produkty').update(zmena).eq('id', e.id);
         if (error) { chyby++; console.warn(`  WARN ${k.nazov}: ${error.message}`); continue; }

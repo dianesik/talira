@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { klasifikujGemini, overNavrh, povolenaTaxonomia } from './kategorizuj-staging.js';
 import { HLAVNE } from './taxonomia.js';
+import { maOtazku } from './neiste.js';
 import { posliEmail } from './notify.js';
 
 const MIN_ZLAVA = 40;
@@ -201,7 +202,7 @@ export async function kontrolaKvality({
   supabase, eshop = null, od = null, dryRun = false, pouzitAi = true,
   klasifikuj = klasifikujGemini, obrazok = klasifikujObrazok, posli = posliEmail, log = console.log, zapisSpravu = true,
 } = {}) {
-  const nove = await nacitaj(supabase, eshop, 'new');
+  const nove = (await nacitaj(supabase, eshop, 'new')).filter(r => !maOtazku(r));   // s otázkou čaká na Dianu
   const schvalene = await nacitaj(supabase, eshop, 'approved', od);
   const riadky = [...nove, ...schvalene];
   const jeZBehu = r => !od || String(r.created_at) >= od;

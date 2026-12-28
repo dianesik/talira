@@ -2,8 +2,8 @@
 //   - dočasný dôvod (zľava pod 40 %, podozrivo veľká, skončila, chýba cena) → záznam sa zo Skenera zmaže,
 //     pri ďalšej platnej akcii ho scraper nájde znova,
 //   - trvalý dôvod (nechcený sortiment, vylúčená značka, AI: nepredávame) → zamietnuté,
-//   - všetko ostatné AI definitívne zaradí a zverejní.
-// Ostane len to, pri čom AI nebeží (skúsi sa pri ďalšom behu) alebo nemá vhodnú podkategóriu.
+//   - ostatné AI zaradí v dvoch kolách; zverejní sa, len keď sa obe zhodnú,
+//   - nezhoda alebo žiadna vhodná podkategória → skúsi sa pri ďalšom behu, po 3 behoch otázka v Nových (neiste.js).
 //
 //   node src/rozhodni.js [--eshop Alza] [--dry-run]
 import 'dotenv/config';
@@ -15,6 +15,7 @@ import { nazovPokazeny } from './kontrola-kvality.js';
 import { povolenaTaxonomia, overNavrh, poznamkyPreAi } from './kategorizuj-staging.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { HLAVNE } from './taxonomia.js';
+import { nacitajNeiste, ulozNeiste, zmazNeiste, zaradenie, MAX_POKUSOV, STITOK_NEISTE, STITOK_OTAZKA } from './neiste.js';
 
 const DAVKA = 30;
 const DOCASNE = new Set(['chyba_nazov_alebo_url', 'chyba_cena', 'zlava_pod_minimum', 'zlava_nad_maximum', 'platnost_skoncila', 'parfum_drahy']);
@@ -25,9 +26,9 @@ export async function rozhodniGemini(riadky, taxonomia) {
   const { GoogleGenerativeAI } = await import('@google/generative-ai');
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const prompt = [
-    'Si posledný kontrolór slovenského obchodu so zľavami. Pre každý produkt musíš rozhodnúť, nikto ho už po tebe nekontroluje.',
+    'Si posledný kontrolór slovenského obchodu so zľavami. Čo zaradíš, to sa hneď zverejní.',
     '"predavat": false len pre: potreby a krmivo pre zvieratá, erotické pomôcky, CBD, zbrane, nože na boj, obranné a paprikové spreje, koberce a poťahy do auta. Detské autosedačky sa PREDÁVAJÚ. Inak true.',
-    'Vyber kategóriu a podkategóriu VÝHRADNE zo zoznamu. Ak naozaj žiadna podkategória nesedí, daj podkategoria null.',
+    'Vyber kategóriu a podkategóriu VÝHRADNE zo zoznamu. Ak žiadna podkategória nesedí alebo si nie si istý, daj podkategoria null, NEHÁDAJ.',
     '"nazov": len ak je názov neúplný (chýba druh tovaru), doplň ho podľa adresy a popisu a zachovaj „Značka - …“; inak null.',
     JSON.stringify(Object.fromEntries(Object.entries(taxonomia).map(([k, v]) => [k, [...v]]))),
     ...poznamkyPreAi(),
@@ -72,6 +73,31 @@ export async function rozhodniZvysok({ supabase, eshop = null, dryRun = false, a
   };
 
   const blocklist = await nacitajVsetkyVyluceneZnacky({ supabase, log });
+  const neiste = await nacitajNeiste(supabase, log);
+  const zverejni = async (r, patch) => {
+    log(`  ✓ zverejnené: ${patch.produkt || r.produkt} → ${patch.kategoria} › ${patch.podkategoria}`);
+    if (!dryRun) {
+      try { await publikujJeden(supabase, { ...r, ...patch }, patch); }
+      catch (e) {
+        if (/ručne archivovaná/.test(e.message)) { await zamietni(r, 'ručne archivované'); return; }
+        log(`    WARN: ${e.message}`); v.ostava++; return;
+      }
+      const stav = neiste.get(String(r.id));
+      if (stav && !stav.otazka) await zmazNeiste(supabase, r.id);   // odpovede na otázky ostávajú ako príklady pre AI
+    }
+    v.zverejnene++;
+  };
+  const odloz = async (r, dovod) => {
+    v.ostava++;
+    const n = (neiste.get(String(r.id))?.n || 0) + 1;
+    const otazka = n >= MAX_POKUSOV;
+    log(`  ? ${otazka ? 'otázka pre Dianu' : `neisté, pokus ${n} z ${MAX_POKUSOV}`}: ${r.produkt} (${dovod})`);
+    if (dryRun) return;
+    const chyba = await ulozNeiste(supabase, r.id, { n, otazka, povodne: zaradenie(r) });
+    if (chyba) log(`    WARN počítadlo neistých: ${chyba.message}`);
+    await updateSoStitkami(supabase, otazka ? { status: 'new', stitky: [STITOK_OTAZKA] } : { stitky: [STITOK_NEISTE] }, r.id);
+  };
+
   const naAi = [];
   for (const r of riadky) {
     if (jeVylucenaZnacka({ produkt: r.produkt }, blocklist.get(r.eshop) || [])) { await zamietni(r, 'vylúčená značka'); continue; }
@@ -84,6 +110,13 @@ export async function rozhodniZvysok({ supabase, eshop = null, dryRun = false, a
       if (!dryRun) await supabase.from('scraper_produkty').delete().eq('id', r.id);
       continue;
     }
+    const stav = neiste.get(String(r.id));
+    if (stav?.otazka) {
+      // odpoveď = Diana zmenila kategóriu; bez nej produkt čaká
+      if (r.kategoria && r.podkategoria && zaradenie(r) !== stav.povodne) await zverejni(r, { kategoria: r.kategoria, podkategoria: r.podkategoria });
+      else v.ostava++;
+      continue;
+    }
     naAi.push(r);
   }
 
@@ -91,30 +124,23 @@ export async function rozhodniZvysok({ supabase, eshop = null, dryRun = false, a
   const taxonomia = povolenaTaxonomia(pravidla);
   for (let i = 0; i < naAi.length; i += DAVKA) {
     const davka = naAi.slice(i, i + DAVKA);
-    let odpoved;
-    try { odpoved = await ai(davka, taxonomia); }
+    let odpoved, druha;
+    try {
+      odpoved = await ai(davka, taxonomia);
+      druha = await ai([...davka].reverse(), taxonomia);   // druhé kolo v opačnom poradí
+    }
     catch (e) { log(`  WARN rozhodca: AI neodpovedala (${String(e.message).slice(0, 100)}), skúsi sa pri ďalšom behu`); v.ostava += davka.length; continue; }
     for (const [j, r] of davka.entries()) {
       const o = (odpoved || []).find(x => x.i === j);
-      if (o?.predavat === false) { await zamietni(r, 'nechcený sortiment'); continue; }
-      const n = overNavrh(o, taxonomia);
-      if (!n?.podkategoria) {
-        v.ostava++;
-        log(`  ? ostáva: ${r.produkt} (žiadna vhodná podkategória)`);
-        if (!dryRun) await updateSoStitkami(supabase, { stitky: ['chýba vhodná podkategória'] }, r.id);
-        continue;
-      }
-      const patch = { kategoria: nazovHlavnej(n.kategoria), podkategoria: velke(n.podkategoria), potrebuje_kategoriu: false, stitky: [] };
+      const o2 = (druha || []).find(x => x.i === davka.length - 1 - j);
+      if (o?.predavat === false && o2?.predavat === false) { await zamietni(r, 'nechcený sortiment'); continue; }
+      const n = overNavrh(o, taxonomia), n2 = overNavrh(o2, taxonomia);
+      if (o?.predavat === false || o2?.predavat === false) { await odloz(r, 'nejasné, či sa predáva'); continue; }
+      if (!n?.podkategoria) { await odloz(r, 'žiadna vhodná podkategória'); continue; }
+      if (n.kategoria !== n2?.kategoria || n.podkategoria !== n2?.podkategoria) { await odloz(r, 'dve kolá AI sa nezhodli'); continue; }
+      const patch = { kategoria: nazovHlavnej(n.kategoria), podkategoria: velke(n.podkategoria) };
       if (nazovPokazeny(r.produkt) && o.nazov && !nazovPokazeny(o.nazov)) patch.produkt = o.nazov;
-      log(`  ✓ zverejnené: ${patch.produkt || r.produkt} → ${patch.kategoria} › ${patch.podkategoria}`);
-      if (!dryRun) {
-        try { await publikujJeden(supabase, { ...r, ...patch }, patch); }
-        catch (e) {
-          if (/ručne archivovaná/.test(e.message)) { await zamietni(r, 'ručne archivované'); continue; }
-          log(`    WARN: ${e.message}`); v.ostava++; continue;
-        }
-      }
-      v.zverejnene++;
+      await zverejni(r, patch);
     }
   }
   log(`ROZHODCA${eshop ? ` (${eshop})` : ''}${dryRun ? ' [DRY-RUN]' : ''}: zverejnených ${v.zverejnene}, zamietnutých ${v.zamietnute}, odstránených ${v.zmazane}, ostáva ${v.ostava}`);

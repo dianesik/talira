@@ -379,9 +379,9 @@ export async function publikujJeden(supabase, sp, patchStaging) {
     if (error) throw error;
   }
 
-  const { error: errStatus } = await supabase.from('scraper_produkty')
-    .update({ ...patchStaging, status: 'published', published_at: new Date().toISOString() })
-    .eq('id', sp.id);
+  // zverejnený produkt nemá štítky ani návrh na potvrdenie
+  const { error: errStatus } = await updateSoStitkami(supabase,
+    { potrebuje_kategoriu: false, ...patchStaging, stitky: [], status: 'published', published_at: new Date().toISOString() }, sp.id);
   if (errStatus) throw errStatus;
 }
 

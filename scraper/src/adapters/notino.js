@@ -38,6 +38,12 @@ export function extrahujZListingu(html) {
 export function extrahujCenyZDetailu(html, produktUrl) {
   const $ = cheerio.load(html);
 
+  // --- Zdroj 0: hlavná cena, ktorú vidí zákazník ---
+  // Produkt s viacerými veľkosťami má v dátach pre vyhľadávače ako prvú inú veľkosť, než akú stránka
+  // ukazuje (MOOD gél: 4,20 € za 400 ml namiesto 3,50 € za 200 ml, 28. 12. 2026).
+  const viditelna = cenaZTextu($('[data-testid="pd-price"]').first().text());
+  if (viditelna) return { price: viditelna, originalPrice: null, percentDiscount: null };
+
   let price = null;
   let originalPrice = null;
   let priceFoundViaUrl = false;
@@ -178,6 +184,24 @@ export function extrahujMetaZDetailu(html, produktUrl) {
     imageUrl,
     annotation: ''
   };
+}
+
+/** "1 234,50 €" → 1234.5; nenájdené = null */
+function cenaZTextu(s) {
+  const m = String(s || '').replace(/\s/g, '').match(/(\d+)[,.](\d{2})/);
+  return m ? parseFloat(`${m[1]}.${m[2]}`) : null;
+}
+
+/**
+ * Skutočná zľava zo stránky: preškrtnutá cena + „Ušetríte X %“.
+ * „O X % výhodnejšie“ je porovnanie s odporúčanou cenou dodávateľa, nie zľava → null.
+ * @returns {{ pct: number|null, povodna: number|null }}
+ */
+export function zlavaZHtmlNotino(html) {
+  const obal = cheerio.load(String(html || ''))('[data-testid="originalPriceDiscountWrapper"]').first();
+  const m = obal.text().match(/Ušetríte\s*(\d+)\s*%/i);
+  if (!m) return { pct: null, povodna: null };
+  return { pct: parseInt(m[1], 10), povodna: cenaZTextu(obal.find('[data-testid="originalPriceWrapper"]').first().text()) };
 }
 
 /**

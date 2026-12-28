@@ -80,9 +80,13 @@ Kód 30ALZAPOWERGUARD je len akcia e-shopu s odkazom (`config.mega.js` → `kupo
 
 `archivuj-skoncene.js` beží denne pred recheckom: aktívne zľavy po `platna_do` presunie do archívu. Recheck by ich inak chcel stiahnuť naraz a zastavila by ho poistka (Alza dni, 24. 12. 2026).
 
+## Nevidené zľavy
+
+Zľava, ktorú scraper v zozname akcií nenašiel, sa archivuje až po otvorení stránky produktu (`recheck.js` → `overNevidene`, Diana 28. 12. 2026). Ak stránka stále ukazuje aspoň 40 %, ostáva na webe. Nečitateľná stránka sa nearchivuje, skúsi sa pri ďalšom behu. Najviac 100 stránok za beh.
+
 ## Rozhodca a notifikácie
 
-Posledný krok po behu (`src/rozhodni.js`): v Nových ani čakajúcich nič neostáva na ručnú prácu. Dočasný dôvod (cena, zľava, platnosť) záznam zo Skenera zmaže, trvalý zamietne, zvyšok AI zaradí a zverejní.
+Posledný krok po behu (`src/rozhodni.js`): dočasný dôvod (cena, zľava, platnosť) záznam zo Skenera zmaže, trvalý zamietne, zvyšok AI zaradí v dvoch kolách a zverejní, len keď sa obe zhodnú. Inak sa produkt nezverejní a skúsi sa pri ďalšom behu. Po 3 neistých behoch ostane v Nových so štítkom **otázka: kam patrí?** (`src/neiste.js`). Keď Diana kategóriu zmení alebo produkt zverejní, jej odpoveď slúži AI ako príklad.
 Po každom behu príde notifikácia cez ntfy (`NTFY_TOPIC` v `.env`).
 
 ## Súbežné behy

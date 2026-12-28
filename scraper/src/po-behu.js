@@ -18,7 +18,8 @@ import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 import { zlucStaging, overZlucenieAi } from './zluc-staging.js';
-import { kategorizujStaging } from './kategorizuj-staging.js';
+import { kategorizujStaging, nastavPriklady } from './kategorizuj-staging.js';
+import { nacitajNeiste, nacitajOdpovede } from './neiste.js';
 import { reviewAuto, MIN_ZLAVA_PERC, MAX_ZLAVA_PERC } from './review-auto.js';
 import { aiReview } from './ai-review.js';
 import { kontrolaKvality } from './kontrola-kvality.js';
@@ -163,6 +164,7 @@ async function postup({
   const krok = async (nazov, f) => {
     try { return await f(); } catch (e) { console.warn(`  WARN ${nazov} (${eshop}): ${e.message}`); return null; }
   };
+  await krok('príklady pre AI', async () => nastavPriklady(await nacitajOdpovede(supabase, await nacitajNeiste(supabase, log), log)));
   if (zlucit) await krok('zlučovanie variantov', () => zlucStaging({ supabase, eshop, over: process.env.GEMINI_API_KEY ? overZlucenieAi : null }));
   if (kategorizovat) await krok('zaraďovanie do kategórií', () => kategorizujStaging({ supabase, eshop, napovedy }));
   if (kontrolovat) {

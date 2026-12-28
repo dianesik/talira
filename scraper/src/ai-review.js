@@ -18,6 +18,7 @@ import 'dotenv/config';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 import { reviewAuto } from './review-auto.js';
+import { maOtazku } from './neiste.js';
 
 const DAVKA = 30;
 
@@ -45,7 +46,7 @@ async function nacitajNaCekanie(supabase, eshop) {
   let vsetky = [];
   for (let od = 0; ; od += DAVKA_DB) {
     let q = supabase.from('scraper_produkty')
-      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url')
+      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url, stitky')
       .eq('status', 'new')
       .order('id', { ascending: true })
       .range(od, od + DAVKA_DB - 1);
@@ -60,6 +61,7 @@ async function nacitajNaCekanie(supabase, eshop) {
   // (beží pred ai-review), takže v čakárni ostali len povolené.
   return vsetky.filter(r =>
     jeParfum(r) &&
+    !maOtazku(r) &&
     !jeKozmetika(r.produkt) &&
     !r.podkategoria
   );

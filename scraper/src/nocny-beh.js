@@ -234,8 +234,15 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
         try {
           const { createClient } = await import('@supabase/supabase-js');
           const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-          const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop), { lenKod: job.lenKod, ajTyp: job.ajTyp });
-          log(`deaktivácia nevidených zliav: ${v.ok ? `deaktivovaných ${v.deaktivovanych} z ${v.aktivnych} aktívnych (videných ${v.videnych})` : `PRESKOČENÁ — ${v.dovod}`}`);
+          const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop), {
+            lenKod: job.lenKod, ajTyp: job.ajTyp,
+            over: async zlavy => {
+              log(`overujem ${zlavy.length} nevidených zliav priamo na stránke produktu`);
+              const { overNevidene } = await import('./recheck.js');
+              return overNevidene(job.eshop, zlavy, { log });
+            },
+          });
+          log(`deaktivácia nevidených zliav: ${v.ok ? `deaktivovaných ${v.deaktivovanych} z ${v.aktivnych} aktívnych (videných ${v.videnych}, stále platných ${v.ponechanych}, neoverených ${v.neoverenych})` : `PRESKOČENÁ — ${v.dovod}`}`);
           if (!v.ok) problemy.push(`upozornenie: deaktivácia nevidených zliav preskočená — ${v.dovod}`);
         } catch (e) {
           problemy.push(`upozornenie: deaktivácia nevidených zliav zlyhala: ${e.message}`);

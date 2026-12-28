@@ -19,6 +19,7 @@ import { createClient } from '@supabase/supabase-js';
 import { jeVyluceny } from './filters.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { HLAVNE, ZNAME_PODKATEGORIE } from './taxonomia.js';
+import { maOtazku } from './neiste.js';
 
 // Minimálna zľava (%) pre schválenie — univerzálne pre všetky e-shopy.
 export const MIN_ZLAVA_PERC = 40;
@@ -123,7 +124,7 @@ async function nacitajNove(supabase, eshop) {
   let vsetky = [];
   for (let od = 0; ; od += DAVKA) {
     let q = supabase.from('scraper_produkty')
-      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url, status, zlavnene_percento, potrebuje_kategoriu, platna_do')
+      .select('id, eshop, produkt, kategoria, podkategoria, typ_parfumu, odkaz_url, status, zlavnene_percento, potrebuje_kategoriu, platna_do, stitky')
       .eq('status', 'new')
       .order('id', { ascending: true })
       .range(od, od + DAVKA - 1);
@@ -253,7 +254,7 @@ export async function reviewAuto({
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
 
-  const riadky = await nacitajNove(supabase, eshop);
+  const riadky = (await nacitajNove(supabase, eshop)).filter(r => !maOtazku(r));   // s otázkou rozhodne rozhodca
   if (riadky.length === 0) {
     log('review-auto: nič na kontrolu.');
     return { approved: 0, rejected: 0, skipped: 0 };

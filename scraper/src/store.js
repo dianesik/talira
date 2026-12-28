@@ -4,6 +4,7 @@ import { generujMatchKey } from './matching.js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { spracujPoBehu } from './po-behu.js';
 import { lenZlavneneVarianty } from './varianty.js';
+import { maOtazku } from './neiste.js';
 import { nacitajVymazane, jeVymazany } from './vymazane.js';
 import { nacitajVsetkyVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { ohranicParfum } from './parfum-cena.js';
@@ -192,10 +193,10 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         const urls = [...new Set(rowsSDatumom.map(r => r.alza_url).filter(Boolean))];
         if (urls.length > 0) {
           const { data: existing, error: errSel } = await supabase
-            .from('scraper_produkty').select('alza_url, status').in('alza_url', urls);
+            .from('scraper_produkty').select('alza_url, status, stitky').in('alza_url', urls);
           if (!errSel && existing) {
             const kontrolovane = new Set(
-              existing.filter(e => e.status && e.status !== 'new').map(e => e.alza_url)
+              existing.filter(e => (e.status && e.status !== 'new') || maOtazku(e)).map(e => e.alza_url)
             );
             naUpsert    = rowsSDatumom.filter(r => !kontrolovane.has(r.alza_url));
             naObnovenie = rowsSDatumom.filter(r =>  kontrolovane.has(r.alza_url));
@@ -348,8 +349,8 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         const notinoUrls = stagingRows.map(r => r.notino_url).filter(Boolean);
         if (notinoUrls.length > 0) {
           const { data: ex } = await supabase
-            .from('scraper_produkty').select('notino_url, status').in('notino_url', notinoUrls);
-          const kontrolovane = new Set((ex || []).filter(e => e.status && e.status !== 'new').map(e => e.notino_url));
+            .from('scraper_produkty').select('notino_url, status, stitky').in('notino_url', notinoUrls);
+          const kontrolovane = new Set((ex || []).filter(e => (e.status && e.status !== 'new') || maOtazku(e)).map(e => e.notino_url));
           for (let i = stagingRows.length - 1; i >= 0; i--) {
             const r = stagingRows[i];
             if (!kontrolovane.has(r.notino_url)) continue;
@@ -367,9 +368,9 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
         const alzaUrls = stagingRows.map(r => r.alza_url).filter(Boolean);
         for (let i = 0; i < alzaUrls.length; i += 200) {
           const { data: ex, error: errEx } = await supabase
-            .from('scraper_produkty').select('alza_url, status').in('alza_url', alzaUrls.slice(i, i + 200));
+            .from('scraper_produkty').select('alza_url, status, stitky').in('alza_url', alzaUrls.slice(i, i + 200));
           if (errEx) throw errEx;   // radšej nič neuložiť, než prepísať skontrolované
-          const kontrolovane = new Set((ex || []).filter(e => e.status && e.status !== 'new').map(e => e.alza_url));
+          const kontrolovane = new Set((ex || []).filter(e => (e.status && e.status !== 'new') || maOtazku(e)).map(e => e.alza_url));
           for (let j = stagingRows.length - 1; j >= 0; j--) {
             const r = stagingRows[j];
             if (!r.alza_url || !kontrolovane.has(r.alza_url)) continue;

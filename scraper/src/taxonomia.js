@@ -20,14 +20,14 @@ export const HLAVNE = [
 ];
 
 export const ZNAME_PODKATEGORIE = {
-  'pleť': ['čistenie a odlíčenie', 'opaľovanie', 'pleťové krémy', 'pleťové masky', 'séra a oleje', 'tonikum a esencia', 'starostlivosť o pery'],
+  'pleť': ['čistenie a odlíčenie', 'opaľovanie', 'pleťové krémy', 'pleťové masky', 'séra a oleje', 'tonikum a esencia', 'starostlivosť o pery', 'pomôcky a prístroje', 'darčekové sety'],
   'líčenie': ['make-up a púdre', 'nechty', 'obočie', 'očné tiene', 'riasenky', 'rúže a lesky', 'tvárenky a bronzery', 'očné linky a ceruzky'],
-  'vlasy': ['kondicionéry', 'masky a kúry', 'séra a oleje', 'styling', 'šampóny', 'farby na vlasy'],
+  'vlasy': ['kondicionéry', 'masky a kúry', 'séra a oleje', 'styling', 'šampóny', 'farby na vlasy', 'darčekové sety'],
   'parfémy': ['dámske', 'pánske', 'unisex'],
-  'telo': ['peelingy', 'telové mlieka a krémy'],
+  'telo': ['peelingy', 'telové mlieka a krémy', 'hmly a spreje', 'darčekové sety'],
   'hygiena': ['dámska hygiena', 'deodoranty', 'mydlá a sprchovanie', 'toaletný papier a obrúsky', 'zubná starostlivosť', 'holenie a zastrihávače'],
   'zdravie': ['doplnky stravy', 'lieky a zdravotnícke potreby', 'masáže a relaxácia'],
-  'deti': ['hračky', 'prebaľovanie', 'spánok a polohovanie', 'kočíky a autosedačky', 'pestúnky a bezpečnosť'],
+  'deti': ['hračky', 'prebaľovanie', 'spánok a polohovanie', 'kočíky a autosedačky', 'pestúnky a bezpečnosť', 'detská kozmetika'],
   'móda': ['hodinky', 'okuliare', 'peňaženky', 'šperky', 'tašky a kufre'],
   'šport': ['fitness a posilňovanie', 'tenisky', 'kopačky', 'zimná obuv', 'členková obuv', 'šľapky', 'žabky', 'sandále', 'tričká s krátkym rukávom', 'tričká s dlhým rukávom', 'polo tričká', 'tielka', 'crop top', 'košele', 'mikiny', 'sveter', 'bundy', 'vetrovky', 'vesty', 'tepláky', 'nohavice', 'legíny', 'šortky', 'bermudy', 'cyklistické šortky', 'šaty', 'sukne', 'súpravy', 'body', 'dresy', 'termoprádlo', 'podprsenky', 'spodné prádlo', 'spodné kompresné prádlo', 'horné kompresné prádlo', 'ponožky', 'štulpne', 'boxerky', 'kompresné prádlo-komplet', 'bikiny', 'jednodielne plavky', 'horný diel plaviek', 'spodný diel plaviek', 'plavecké šortky', 'plavecké okuliare', 'plavecká čiapka', 'plavecké štuple do uší', 'batoh', 'taška', 'malá taška', 'tréningová taška', 'šiltovka', 'čiapka', 'kukla', 'šatka', 'rukavice', 'potítka', 'fľaše', 'peňaženky', 'rakety', 'lopty', 'chrániče', 'chrániče kolena', 'brankárske rukavice', 'podpery na kľuky', 'podložky', 'rukáv', 'ostatné vybavenie', 'dekorácia', 'cyklistika', 'outdoor a kempovanie', 'zimné športy', 'vodné športy', 'stielka'],
   'domácnosť': ['dekorácie', 'kuchynské a domáce potreby', 'náradie a dielňa', 'papiernictvo', 'veľké spotrebiče', 'chladničky a mrazničky', 'práčky a sušičky', 'umývačky riadu', 'rúry a varné dosky', 'odsávače pár', 'klimatizácie', 'kávovary', 'mixéry a roboty', 'grily a toastery', 'mikrovlnné rúry', 'ostatné kuchynské spotrebiče', 'osobné váhy', 'žehlenie', 'ventilátory a ohrievače', 'čistenie vzduchu', 'ostatné domáce spotrebiče', 'vysávače', 'smart home a svietidlá', 'pracie prostriedky', 'čistiace prostriedky', 'umývanie riadu', 'upratovanie a odpad', 'vône a osviežovače', 'záhradná technika'],

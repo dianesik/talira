@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { Fetcher } from './fetch-browser.js';
-import { extrahujCenyZDetailu, signalNedostupnostiNotino } from './adapters/notino.js';
+import { extrahujCenyZDetailu, signalNedostupnostiNotino, zlavaZHtmlNotino } from './adapters/notino.js';
 import { updateZlavy } from './archiv-dovod.js';
 // import notino-scraper.js zároveň zapne stealth plugin pre playwright-extra chromium
 import { BASE as NOTINO_BASE, UA as NOTINO_UA, nahodnyViewport, odklikniSuhlas, fetchHtml as notinoFetchHtml } from './notino-scraper.js';
@@ -98,7 +98,7 @@ export function parseNotinoDetail(html, cesta) {
   const ceny = extrahujCenyZDetailu(html, cesta);
   const cena = ceny && ceny.price > 0 ? ceny.price : null;
   const signal = signalNedostupnostiNotino(html);
-  return { dostupne: signal ? false : (cena ? true : null), cena, signal };
+  return { dostupne: signal ? false : (cena ? true : null), cena, signal, zlavaStranky: zlavaZHtmlNotino(html) };
 }
 
 /**
@@ -136,6 +136,48 @@ export function vyhodnotZmenu(z, aktualne, minZlava = MIN_ZLAVA_PERC) {
     return { akcia: 'aktualizuj', dovod: 'zmena_ceny', patch: { nova_cena: cena, zlavnene_percento: zlava } };
   }
   return { akcia: 'bez_zmeny', dovod: 'ok' };
+}
+
+/**
+ * Zľava, ktorú scraper v zozname akcií nenašiel: archivuje sa až podľa samotnej stránky produktu
+ * (Diana 28. 12. 2026). Na webe ostane len pri dôkaze, že zľava stále platí.
+ * @returns {{ akcia: 'nechaj'|'archivuj'|'neoverene', patch?: object }}  neoverene = stránka sa nedala prečítať
+ */
+export function vyhodnotNevidenu(z, aktualne, minZlava = MIN_ZLAVA_PERC) {
+  if (!aktualne || (aktualne.dostupne == null && aktualne.cena == null)) return { akcia: 'neoverene' };
+  if (aktualne.dostupne === false) return { akcia: 'archivuj' };
+  if (aktualne.zlavaStranky) {   // Notino píše zľavu priamo na stránke
+    const { pct, povodna } = aktualne.zlavaStranky;
+    if (!(pct >= minZlava)) return { akcia: 'archivuj' };
+    if (z.kupon_kod || aktualne.cena == null) return { akcia: 'nechaj' };   // na webe je cena po kóde, neprepisujeme ju
+    const patch = { nova_cena: aktualne.cena, zlavnene_percento: pct, ...(povodna ? { povodna_cena: povodna } : {}) };
+    return { akcia: 'nechaj', patch };
+  }
+  if (z.akcia_typ && aktualne.lenDostupnost) return { akcia: 'nechaj' };   // 1+1: akcia na stránke stále je
+  const v = vyhodnotZmenu({ ...z, varianty: null }, aktualne, minZlava);
+  if (v.akcia === 'neznamy') return { akcia: 'neoverene' };
+  if (v.akcia === 'aktualizuj') return { akcia: 'nechaj', patch: v.patch };
+  return { akcia: v.akcia === 'bez_zmeny' && v.dovod === 'ok' ? 'nechaj' : 'archivuj' };
+}
+
+/** Otvorí stránky nevidených zliav. Vráti Map(id → vyhodnotNevidenu). */
+export async function overNevidene(eshop, zlavy, { log = console.log, kontrolor = KONTROLORI[eshop] } = {}) {
+  if (!kontrolor) return new Map(zlavy.map(z => [z.id, { akcia: 'archivuj' }]));
+  // odtiene: otvorí sa ten, ktorého cena je na webe
+  const naOtvorenie = zlavy.map(z => {
+    const v = (Array.isArray(z.varianty) ? z.varianty : []).find(x => x.url && Math.abs(Number(x.nova) - Number(z.nova_cena)) < 0.005);
+    return v ? { ...z, odkaz_url: v.url } : z;
+  });
+  const aktualne = await kontrolor(naOtvorenie, log);
+  return new Map(zlavy.map((z, i) => {
+    const v = vyhodnotNevidenu(z, aktualne.get(z.id));
+    // cena otvoreného odtieňa sa zmení aj v zozname odtieňov
+    if (v.patch?.nova_cena && naOtvorenie[i] !== z) {
+      v.patch.varianty = z.varianty.map(x => (x.url === naOtvorenie[i].odkaz_url
+        ? { ...x, nova: v.patch.nova_cena, ...(v.patch.povodna_cena ? { stara: v.patch.povodna_cena } : {}) } : x));
+    }
+    return [z.id, v];
+  }));
 }
 
 /** Poistka: vráti dôvod zastavenia alebo null. */
