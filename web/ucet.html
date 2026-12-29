@@ -33,6 +33,7 @@
         .hlavicka { border-bottom: 1px solid var(--farba-hairline); }
         .hlavicka-riadok { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; max-width: 1320px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
         .logo-blok { text-decoration: none; }
+        .logo img { display: block; height: 50px; width: auto; }
         .logo { font-family: var(--font-logo); font-weight: 500; font-size: 30px; letter-spacing: 0.115em; line-height: 1; }
         .tagline { font-size: 0.72em; color: var(--farba-textu-jemny); }
         .hlavicka-akcie { display: flex; align-items: center; gap: 18px; }
@@ -75,7 +76,7 @@
         .pref-chip:focus-visible, .odkaz-ui:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
         @media (min-width: 1680px) { body { font-size: 17px; } .obal { max-width: 1000px; } }
         @media (max-width: 600px) {
-            .uvod h1 { font-size: 1.9em; } .logo { font-size: 27px; }
+            .uvod h1 { font-size: 1.9em; } .logo img { height: 44px; }
             .tagline { display: none; }
             .hlavicka-riadok { padding-top: 14px; padding-bottom: 14px; }
             .hlavicka-akcie { gap: 12px; }
@@ -91,7 +92,7 @@
 
 <header class="hlavicka">
     <div class="hlavicka-riadok">
-        <a class="logo-blok" href="index.html"><div class="logo">Talira</div><div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div></a>
+        <a class="logo-blok" href="index.html"><div class="logo"><img src="logo.svg" alt="Talira" width="104" height="50"></div><div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div></a>
         <div class="hlavicka-akcie">
             <a class="odkaz-ui" href="index.html">← Späť na zľavy</a>
             <div id="ucet-nav"></div>

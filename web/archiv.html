@@ -72,7 +72,8 @@
         /* ============ HLAVIČKA ============ */
         .hlavicka { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--farba-hairline); }
         .hlavicka-riadok { display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
-        .logo-blok { text-decoration: none; display: flex; align-items: baseline; gap: 14px; }
+        .logo-blok { text-decoration: none; display: flex; align-items: center; gap: 14px; }
+        .logo img { display: block; height: 50px; width: auto; }
         .logo { font-family: var(--font-logo); font-weight: 500; font-size: 32px; letter-spacing: var(--tracking-logo); line-height: 1; }
         .logo-stitok { font-family: var(--font-ui); font-size: 0.62em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; background: #000; color: #fff; padding: 5px 9px; border-radius: 6px; transform: translateY(-4px); }
         .hladanie { justify-self: center; width: 100%; max-width: 480px; display: flex; align-items: center; gap: 10px; background: var(--farba-plocha); border-radius: var(--radius-tlacidlo); padding: 5px 5px 5px 20px; border: 1.5px solid transparent; transition: border-color .2s, background .2s; }
@@ -327,7 +328,7 @@
             .detail-telo { padding: 26px 20px 28px; }
         }
         @media (max-width: 600px) {
-            .logo { font-size: 27px; }
+            .logo img { height: 44px; }
             .logo-stitok { display: none; }
             .hlavicka-akcie .odkaz-ui span { display: none; }
             .mriezka { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -354,7 +355,7 @@
 <header class="hlavicka" id="hlavicka">
     <div class="obal hlavicka-riadok">
         <a class="logo-blok" href="index.html" aria-label="Talira – aktuálne zľavy">
-            <span class="logo">Talira</span><span class="logo-stitok">Archív</span>
+            <span class="logo"><img src="logo.svg" alt="Talira" width="104" height="50"></span><span class="logo-stitok">Archív</span>
         </a>
         <label class="hladanie">
             <input type="search" id="hladat" placeholder="Hľadaj v archíve produkt, značku alebo e-shop" aria-label="Hľadať v archíve" autocomplete="off">

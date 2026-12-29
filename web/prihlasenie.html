@@ -96,6 +96,7 @@
             padding-top: 22px; padding-bottom: 22px;
         }
         .logo-blok { text-decoration: none; display: block; }
+        .logo img { display: block; height: 56px; width: auto; }
         .logo {
             font-family: var(--font-logo); font-weight: 500;
             font-size: 38px; letter-spacing: var(--tracking-logo); line-height: 1;
@@ -359,8 +360,9 @@
         /* ============ ZÁVER ============ */
         .zaver { text-align: center; padding-top: 120px; padding-bottom: 120px; }
         .zaver-logo {
-            font-family: var(--font-logo); font-weight: 700; letter-spacing: var(--tracking-logo); color: var(--farba-akcent);
-            font-size: clamp(4rem, 14vw, 11rem); line-height: .9; margin: 0 0 18px;
+            /* kreslené logo v magentovej: farbu dáva pozadie, tvar maska */
+            background: var(--farba-akcent); width: min(560px, 82vw); aspect-ratio: 482 / 232; margin: 0 auto 26px;
+            -webkit-mask: url(logo.svg) center / contain no-repeat; mask: url(logo.svg) center / contain no-repeat;
         }
         .zaver p { color: var(--farba-textu-jemny); font-size: 1.1em; margin: 0 auto 32px; max-width: 460px; }
         .zaver .email-pole { margin: 0 auto; }
@@ -458,7 +460,7 @@
             .zaver { padding-top: 80px; padding-bottom: 80px; }
         }
         @media (max-width: 600px) {
-            .logo { font-size: 30px; }
+            .logo img { height: 46px; }
             .tagline { display: none; }
             .hlavicka-akcie { gap: 14px; }
             .btn { padding: 11px 16px; }
@@ -482,6 +484,7 @@
             .zvyraznit { background-size: 100% 38%; }
             .stitok, .notifikacia { opacity: 1; transform: none; }
         }
+        @media (max-width: 360px) { .logo img { height: 36px; } .hlavicka .btn, .hlavicka button, .hlavicka a { white-space: nowrap; } }
     </style>
     <!-- GoatCounter – anonymná návštevnosť (bez cookies) -->
     <script data-goatcounter="https://talira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -494,7 +497,7 @@
 <!-- ===== HLAVIČKA ===== -->
 <header class="obal hlavicka">
     <a class="logo-blok" href="prihlasenie.html">
-        <div class="logo">Talira</div>
+        <div class="logo"><img src="logo.svg" alt="Talira" width="104" height="50"></div>
         <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
     </a>
     <div class="hlavicka-akcie">
@@ -618,7 +621,7 @@
 
     <!-- ===== ZÁVER ===== -->
     <section class="obal zaver">
-        <div class="zaver-logo">Talira</div>
+        <div class="zaver-logo" role="img" aria-label="Talira"></div>
         <p>Stačí účet zadarmo a zľavy máš pred sebou.</p>
         <form class="email-pole" onsubmit="zacniRegistraciu(event, 'zaver-email')">
             <input type="email" id="zaver-email" placeholder="tvoj@email.sk" autocomplete="email" aria-label="E-mail">

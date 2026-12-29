@@ -72,6 +72,7 @@
         .hlavicka { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--farba-hairline); }
         .hlavicka-riadok { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
         .logo-blok { text-decoration: none; }
+        .logo img { display: block; height: 50px; width: auto; }
         .logo { font-family: var(--font-logo); font-weight: 500; font-size: 32px; letter-spacing: var(--tracking-logo); line-height: 1; }
         .tagline { font-size: 0.74em; color: var(--farba-textu-jemny); margin-top: 3px; }
         .hlavicka-akcie { display: flex; align-items: center; gap: 12px; }
@@ -143,7 +144,7 @@
             .uvod { padding-top: 26px; padding-bottom: 20px; }
         }
         @media (max-width: 600px) {
-            .logo { font-size: 28px; }
+            .logo img { height: 44px; }
             .skryt-mobil { display: none; }
             .karta { padding: 8px; }
             .karta-foto { margin-bottom: 9px; }
@@ -161,7 +162,7 @@
 <header class="hlavicka">
     <div class="obal hlavicka-riadok">
         <a class="logo-blok" href="index.html">
-            <div class="logo">Talira</div>
+            <div class="logo"><img src="logo.svg" alt="Talira" width="104" height="50"></div>
             <div class="tagline">Nájdi zľavu, ktorú si zaslúžiš.</div>
         </a>
         <div class="hlavicka-akcie">

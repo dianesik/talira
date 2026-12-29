@@ -330,9 +330,9 @@
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
-    .sb-logo img { height: 36px; object-fit: contain; display: block; }
-    .logo-talira { font-family: 'Playfair Display', serif; font-weight: 600; font-size: 30px; letter-spacing: 0.02em; line-height: 1.1; color: var(--accent); display: block; }
-    .login-box .logo-talira { font-size: 40px; text-align: center; margin-bottom: 8px; }
+    .sb-logo img { height: 44px; object-fit: contain; display: block; }
+    .logo-talira { height: 44px; width: auto; display: block; }
+    .login-box .logo-talira { height: 64px; margin: 0 auto 12px; }
 
     .sb-nav {
       flex: 1; display: flex; flex-direction: column;
@@ -1430,7 +1430,7 @@
 <!-- ═══════════ PRIHLASENIE ═══════════ -->
 <div class="login-wrap" id="login-wrap">
   <div class="login-box" id="login-box" style="display:none;">
-    <span class="logo-talira">Talira</span>
+    <img class="logo-talira" src="logo.svg" alt="Talira">
     <h1>Prihlásenie administrátora</h1>
     <p class="login-sub">Zadaj prihlasovacie údaje pre správu obsahu.</p>
     <div class="form-row">
@@ -1457,7 +1457,7 @@
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="sb-logo">
-        <span class="logo-talira">Talira</span>
+        <img class="logo-talira" src="logo.svg" alt="Talira">
       </div>
 
       <nav class="sb-nav" aria-label="Hlavná navigácia">
