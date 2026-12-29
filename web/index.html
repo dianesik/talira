@@ -498,15 +498,15 @@
         .detail-obal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.42); display: none; align-items: center; justify-content: center; padding: 20px; }
         .detail-obal.otvorene { display: flex; animation: zjavenie .2s; }
         @keyframes zjavenie { from { opacity: 0; } }
-        .detail { background: #fff; width: 100%; max-width: 900px; max-height: calc(100vh - 40px); overflow-y: auto; border-radius: 18px; display: grid; grid-template-columns: 1fr 1fr; position: relative; animation: vyjdi .3s cubic-bezier(.2,.8,.2,1); }
+        .detail { background: #fff; width: 100%; max-width: 1000px; max-height: calc(100vh - 40px); overflow-y: auto; border-radius: 18px; display: grid; grid-template-columns: 300px minmax(0, 1fr); position: relative; animation: vyjdi .3s cubic-bezier(.2,.8,.2,1); }
         .detail.uzky { max-width: 620px; grid-template-columns: 1fr; }
         @keyframes vyjdi { from { transform: translateY(24px); opacity: 0; } }
-        .detail-foto { background: #fff; border-right: 1px solid var(--farba-hairline); display: grid; place-items: center; padding: 40px; position: relative; min-height: 360px; }
-        .detail-foto img { display: block; width: auto; height: auto; max-width: min(100%, 300px); max-height: 320px; object-fit: contain; }
+        .detail-foto { background: #fff; display: grid; place-items: center; padding: 56px 24px 24px; position: relative; min-height: 280px; }
+        .detail-foto img { display: block; width: auto; height: auto; max-width: 100%; max-height: 260px; object-fit: contain; }
         .detail-foto .nalepka { font-size: 1em; left: 20px; top: 20px; padding: 8px 12px; }
-        .detail-telo { padding: 40px 36px 32px; display: flex; flex-direction: column; gap: 14px; }
+        .detail-telo { min-width: 0; padding: 32px 36px 28px; display: flex; flex-direction: column; gap: 14px; }
         .detail-zavri { position: absolute; top: 14px; right: 14px; z-index: 5; width: 42px; height: 42px; border-radius: 50%; border: none; background: #fff; color: #000; cursor: pointer; font-size: 1.4em; line-height: 1; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
-        .detail-rama { position: relative; width: 100%; max-width: 900px; display: flex; }
+        .detail-rama { position: relative; width: 100%; max-width: 1000px; display: flex; }
         .detail-rama.uzky { max-width: 620px; }
         .detail-rama .detail { max-width: none; }
         .detail-cesta { font-family: var(--font-ui); font-size: 0.62em; font-weight: 600; letter-spacing: var(--tracking-stitok); text-transform: uppercase; color: var(--farba-textu-jemny); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -542,13 +542,24 @@
         .bazar-odkazy { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 14px; }
         .bazar-odkazy .chip { text-decoration: none; color: inherit; font-size: 0.66em; padding: 6px 11px; white-space: normal; }
         .karta-koniec { font-size: 0.78em; color: var(--farba-textu-jemny); margin-top: 3px; }
-        .podobne { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-        .podobne button { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; background: none; border: none; cursor: pointer; text-align: left; font: inherit; color: inherit; }
-        .podobne img { width: 100%; aspect-ratio: 1; object-fit: contain; padding: 8px; border: 1px solid var(--farba-hairline); border-radius: 12px; background: #fff; }
-        .podobne span { font-size: 0.78em; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .podobne button:hover span { color: var(--farba-akcent); }
-        .podobne b { font-family: var(--font-ui); font-size: 0.76em; font-weight: 800; margin-top: auto; white-space: nowrap; }
-        @media (max-width: 600px) { .podobne { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        /* Detail produktu: vľavo fotka a pod ňou dátumy, vpravo cena a nákup */
+        .detail:not(.uzky) .detail-telo { grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--farba-hairline); }
+        .detail-info-bok { align-self: end; margin: 0 20px 24px; font-size: 0.82em; }
+        /* Podobné zľavy: celý riadok pod fotkou a textom */
+        .detail-podobne { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--farba-hairline); padding: 22px 36px 30px; }
+        .podobne-hlava { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+        .podobne-hlava h3 { margin: 0; font-weight: 400; font-size: 1.2em; }
+        .podobne { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .podobna { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px; background: #fff; border: 1px solid var(--farba-hairline); border-radius: 14px; cursor: pointer; text-align: left; font: inherit; color: inherit; transition: border-color .2s; }
+        .podobna:hover { border-color: #000; }
+        .podobna img { width: 100%; height: 140px; object-fit: contain; margin-bottom: 6px; }
+        .podobna .nalepka { font-size: 0.68em; left: 8px; top: 8px; padding: 5px 7px; }
+        .podobna-znacka { font-family: var(--font-ui); font-size: 0.6em; font-weight: 700; letter-spacing: var(--tracking-stitok); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .podobna-nazov { font-size: 0.85em; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .podobna-cena { margin-top: auto; padding-top: 6px; display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+        /* Značka, e-shop a kategória v detaile vedú na všetky zľavy s rovnakou hodnotou */
+        .detail-odkaz { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: none; padding: 5px 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--farba-stara-cena); text-underline-offset: 4px; }
+        .detail-odkaz:hover { color: var(--farba-akcent); text-decoration-color: currentColor; }
         .cashback-produkty { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--farba-hairline); }
         .cashback-produkty li { border-bottom: 1px solid var(--farba-hairline); }
         .cashback-produkty button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; background: none; border: none; cursor: pointer; text-align: left; font: inherit; font-size: 0.9em; color: inherit; }
@@ -684,6 +695,10 @@
             .detail-foto { display: flex; align-items: center; justify-content: center; height: 210px; min-height: 0; padding: 20px; border-right: none; border-bottom: 1px solid var(--farba-hairline); }
             .detail-foto img { max-width: 70%; max-height: 100%; }
             .detail-telo { padding: 28px 20px 28px; }
+            .detail:not(.uzky) .detail-telo { border-left: none; padding-bottom: 16px; }
+            .detail-info-bok { align-self: stretch; }
+            .detail-podobne { padding: 22px 20px 28px; }
+            .podobne { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
             .detail-zavri { width: 44px; height: 44px; }
         }
         @media (max-width: 600px) {
@@ -2159,7 +2174,7 @@ function filtrovane() {
         (stav.skup === 'všetky' || z._skup === stav.skup) &&
         (stav.pod === 'všetky' || z._pod === stav.pod) &&
         (stav.typ === 'všetky' || z.typ_parfumu === stav.typ) &&
-        (!stav.znacka || z.znacka === stav.znacka) &&
+        (!stav.znacka || String(z.znacka || '').toLowerCase() === stav.znacka.toLowerCase()) &&
         (!stav.kupon || z.kupon_kod) &&
         (!stav.hladat || TaliraText.zhoda(stav.hladat, z.produkt, z.znacka, z.eshop, z._kat, z.podkategoria, z.typ_parfumu)) &&
         (!stav.eshopFilter || eshopyZlavy(z).includes(stav.eshopFilter)) &&
@@ -2280,6 +2295,7 @@ function vykresli(posunNaVrch) {
 
     const zoznam = maVyber ? vsetky.filter(z => !vyber.includes(z)) : vsetky;
     const nadpis = stav.hladat ? `Výsledky pre „${esc(stav.hladat)}“`
+        : stav.kat === 'všetky' && (stav.znacka || stav.eshopFilter) ? `Zľavy <span class="kurziva">${esc([stav.znacka, stav.eshopFilter].filter(Boolean).join(' · '))}</span>`
         : stav.kat === 'všetky' ? (stav.preMna ? 'Zľavy <span class="kurziva">pre teba</span>' : 'Všetky <span class="kurziva">zľavy</span>')
         : `${esc(KAT.nazov(stav.kat))}${stav.pod !== 'všetky' ? ` <span class="kurziva">› ${esc(velke(stav.pod))}</span>` : stav.skup !== 'všetky' ? ` <span class="kurziva">› ${esc(stav.skup)}</span>` : ''}`;
     document.getElementById('nadpis-produkty').innerHTML = nadpis;
@@ -2372,14 +2388,30 @@ async function prepniSrdce(e, id) {
 // DETAIL PRODUKTU A OKNO
 // ---------------------------------------------------------------
 // Otvorené okno má záznam v histórii: „späť“ na telefóne zavrie okno, nie celú stránku.
-let oknoVHistorii = false;
-window.addEventListener('popstate', () => {
-    if (!oknoVHistorii) return;
-    oknoVHistorii = false;
+let oknoVHistorii = false, cakamNaSpat = false;
+window.addEventListener('popstate', e => {
+    if (cakamNaSpat) {   // okno zavreté krížikom, zoznam sa nemení
+        cakamNaSpat = false;
+        if (oknoVHistorii) history.pushState({ taliraOkno: 1 }, '', location.href);   // medzitým sa otvorilo ďalšie okno
+        return;
+    }
+    if (oknoVHistorii) { oknoVHistorii = false; zavriDetail(); return; }
+    // Návrat zo zoznamu, kam viedol odkaz v detaile: filtre z adresy, miesto na stránke zo záznamu
+    const n = e.state?.navrat;
     zavriDetail();
+    nastavFiltre({});
+    urlDoStav();
+    if (n) { stav.zobrazene = n.zobrazene; stav.kupon = n.kupon; nastavPreMna(n.preMna, n.preMna ? POMOC_PRE_MNA : ''); }
+    zladOvladanie();
+    vykresli();
+    if (n) requestAnimationFrame(() => window.scrollTo({ top: n.y, behavior: 'instant' }));
 });
 function otvorOkno(html, uzke) {
-    if (!oknoVHistorii) { history.pushState({ taliraOkno: 1 }, '', location.href); oknoVHistorii = true; }
+    if (!oknoVHistorii) {
+        history.replaceState({ navrat: { y: window.scrollY, zobrazene: stav.zobrazene, kupon: stav.kupon, preMna: stav.preMna } }, '', location.href);
+        history.pushState({ taliraOkno: 1 }, '', location.href);
+        oknoVHistorii = true;
+    }
     const d = document.getElementById('detail');
     d.className = 'detail' + (uzke ? ' uzky' : '');
     document.getElementById('detail-rama').className = 'detail-rama' + (uzke ? ' uzky' : '');
@@ -2399,8 +2431,52 @@ function podobneZlavy(z) {
         && Number(o.nova_cena) >= c / 2 && Number(o.nova_cena) <= c * 2;
     const p = odporucane(zlavy.filter(hodiSa)).slice(0, 4);
     if (p.length < 2) return '';
-    return `<div class="detail-nadpis-maly">Podobné zľavy</div>
-        <div class="podobne">${p.map(o => `<button type="button" onclick="otvorDetail(${Number(o.id)})"><img src="${esc(o.obrazok_url)}" alt="" loading="lazy"><span>${esc(o.znacka ? o.znacka + ' ' : '')}${esc(o.nazov)}</span><b>${maVarianty(o) ? 'od ' : ''}${cena(o.nova_cena)}</b></button>`).join('')}</div>`;
+    return `<section class="detail-podobne">
+        <div class="podobne-hlava"><h3>Podobné <span class="kurziva">zľavy</span></h3>
+            <button type="button" class="odkaz-ui" onclick="prejdiNa(${Number(z.id)}, 'podobne')">Zobraziť všetky →</button></div>
+        <div class="podobne">${p.map(o => { const st = TaliraCeny.stitky(o); return `<button type="button" class="podobna" onclick="otvorDetail(${Number(o.id)})">
+            ${st.nalepka ? `<span class="nalepka">${esc(st.nalepka)}</span>` : ''}
+            <img src="${esc(o.obrazok_url)}" alt="" loading="lazy">
+            ${o.znacka ? `<span class="podobna-znacka">${esc(o.znacka)}</span>` : ''}
+            <span class="podobna-nazov">${esc(o.nazov)}</span>
+            <span class="podobna-cena"><span class="cena">${maVarianty(o) ? 'od ' : ''}${cena(o.nova_cena)}</span>${o.povodna_cena ? `<span class="cena-stara">${cena(o.povodna_cena)}</span>` : ''}</span>
+        </button>`; }).join('')}</div>
+    </section>`;
+}
+
+// Z detailu na všetky zľavy s rovnakou značkou, e-shopom alebo kategóriou. Ostatné filtre sa zrušia,
+// aby zoznam ukázal naozaj všetko. „Späť“ v prehliadači vráti pôvodný zoznam aj miesto na stránke.
+function prejdiNa(id, kam) {
+    const z = najdiZlavu(id);
+    if (!z) return;
+    const pod = z._pod ? { pod: z._pod, skup: z._skup || 'všetky' } : {};
+    const ciel = {
+        znacka: { znacka: z.znacka },
+        eshop: { eshopFilter: z.eshop },
+        kat: { kat: z._kat },
+        pod: { kat: z._kat, ...pod },
+        podobne: { kat: z._kat, ...pod, druh: z._druh || '', pohlavie: z.pohlavie === 'unisex' ? '' : z.pohlavie || '' },
+    }[kam];
+    // Okno zavrieme bez history.back(): jeho záznam v histórii prevezme nový zoznam
+    oknoVHistorii = false;
+    zavriDetail();
+    nastavFiltre(ciel);
+    vykresli(true);
+}
+function nastavFiltre(ciel) {
+    nastavPreMna(false);
+    Object.assign(stav, { kat: 'všetky', skup: 'všetky', pod: 'všetky', typ: 'všetky', znacka: '', kupon: false, hladat: '', eshopFilter: '', pohlavie: '', velkost: '', ucel: '', druh: '',
+        cenaMin: 0, cenaMax: 0, minZlava: ZLAVA_MIN, maxZlava: ZLAVA_MAX, zorad: 'dna', zobrazene: NA_STRANU }, ciel);
+    document.getElementById('hladat').value = stav.hladat;
+    zladOvladanie();
+}
+// Lišta kategórií, čipy e-shopov, zoradenie a posuvníky podľa stavu
+function zladOvladanie() {
+    vyplnKategorie();
+    vykresliEshopChipy();
+    synchronizujSlidery();
+    document.querySelectorAll('[data-zorad]').forEach(b => b.classList.toggle('aktivny', b.dataset.zorad === stav.zorad));
+    document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('aktivny', !!stav[b.dataset.filter]));
 }
 
 // Hlavné kritériá poradia – musia sedieť s poradie.js
@@ -2428,14 +2504,15 @@ function otvorDetail(id) {
     const usetris = TaliraCeny.uspora(z), stitky = TaliraCeny.stitky(z);
     const koniec = TaliraCeny.koniec(z, akcie);
     const srdceAkt = wishlist.has(z.id);
+    const odkaz = (kam, text, popis) => `<button type="button" class="detail-odkaz" title="${esc(popis)}" onclick="prejdiNa(${Number(z.id)}, '${kam}')">${esc(text)}</button>`;
     otvorOkno(`
         <div class="detail-foto">
             ${stitky.nalepka ? `<span class="nalepka">${esc(stitky.nalepka)}</span>` : ''}
             ${z.obrazok_url ? `<img src="${esc(z.obrazok_url)}" alt="${esc(z.produkt)}" onerror="this.remove()">` : ''}
         </div>
         <div class="detail-telo">
-            <div class="detail-cesta">${logo(z.eshop)}${esc(z.eshop)} · ${esc(KAT.nazov(z._kat) || z.kategoria || '')}${z._pod ? ' · ' + esc(velke(z._pod)) : ''}</div>
-            <h2>${z.znacka ? `<span class="znacka">${esc(z.znacka)}</span>` : ''}${esc(z.nazov)}</h2>
+            <div class="detail-cesta">${logo(z.eshop)}${odkaz('eshop', z.eshop, 'Všetky zľavy z e-shopu ' + z.eshop)} · ${odkaz('kat', KAT.nazov(z._kat) || z.kategoria || '', 'Všetky zľavy v tejto kategórii')}${z._pod ? ' · ' + odkaz('pod', velke(z._pod), 'Všetky zľavy v tejto podkategórii') : ''}</div>
+            <h2>${z.znacka ? `<span class="znacka">${odkaz('znacka', z.znacka, 'Všetky zľavy značky ' + z.znacka)}</span>` : ''}${esc(z.nazov)}</h2>
             <div class="detail-ceny">
                 <span class="cena">${od}${cena(z.nova_cena)}</span>
                 ${z.povodna_cena ? `<span class="cena-stara">${cena(z.povodna_cena)}</span>` : ''}
@@ -2449,25 +2526,25 @@ function otvorDetail(id) {
             ${z._ine ? `<div class="detail-ine"><span class="detail-ine-nadpis">Ten istý produkt aj v iných e-shopoch</span>${z._ine.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${logo(o.eshop)}<span>${esc(o.eshop)}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
             ${z._farby ? `<div class="detail-ine detail-farby"><span class="detail-ine-nadpis">${pocetFarieb(z._farby.length)} – vyber si</span>${z._farby.map(o => `<a href="${esc(o.odkaz_url || '#')}" target="_blank" rel="noopener">${o.obrazok_url ? `<img src="${esc(o.obrazok_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span>${o.farba ? esc(velke(o.farba)) : (o.id === z.id ? 'Na obrázku hore' : 'Iná farba')}${o.zlavnene_percento ? ` <small>−${esc(o.zlavnene_percento)} %</small>` : ''}</span><b>${cena(o.nova_cena)}</b><em>→</em></a>`).join('')}</div>` : ''}
             ${maStavy(z) ? `<div class="detail-ine"><span class="detail-ine-nadpis">Bazárové kusy – vyber si stav</span>${z.varianty.map(v => `<a href="${esc(v.url || z.odkaz_url || '#')}" target="_blank" rel="noopener"><span>${esc(v.nazov)}${v.poznamka ? `<br><small>${esc(v.poznamka)}</small>` : ''}</span><b>${cena(v.nova)}</b><em>→</em></a>`).join('')}</div>` : ''}
-            <div class="detail-info">
-                ${koniec ? `<span>Zľava platí do <b>${new Date(koniec).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
-                ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
-                ${maVarianty(z) && !maStavy(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
-                <span>Cenu si pred nákupom skontroluj v košíku e-shopu.</span>
-            </div>
             <div class="detail-akcie">
                 <a class="btn-tmave" href="${esc(z.odkaz_url || '#')}" target="_blank" rel="noopener">Kúpiť v e-shope →</a>
                 <button class="srdce ${srdceAkt ? 'aktivne' : ''}" data-srdce="${Number(z.id)}" onclick="prepniSrdce(event, ${Number(z.id)})" aria-label="Uložiť do wishlistu">
                     <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.6 1.2 4.6 2.7C12 6.2 13.6 5 15.6 5 19 5 20.7 8.4 19.2 11.4 17 15.6 12 20 12 20z"/></svg>
                 </button>
             </div>
-            ${podobneZlavy(z)}
-        </div>`);
+        </div>
+        <div class="detail-info detail-info-bok">
+            ${koniec ? `<span>Zľava platí do <b>${new Date(koniec).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
+            ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
+            ${maVarianty(z) && !maStavy(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
+            <span>Cenu si pred nákupom skontroluj v košíku e-shopu.</span>
+        </div>
+        ${podobneZlavy(z)}`);
 }
 function zavriDetail() {
     document.getElementById('detail-obal').classList.remove('otvorene');
     document.body.classList.remove('zamknute');
-    if (oknoVHistorii) { oknoVHistorii = false; history.back(); }
+    if (oknoVHistorii) { oknoVHistorii = false; cakamNaSpat = true; history.back(); }
 }
 document.getElementById('detail-obal').addEventListener('mousedown', e => { if (e.target.id === 'detail-obal') zavriDetail(); });
 document.addEventListener('keydown', e => {
