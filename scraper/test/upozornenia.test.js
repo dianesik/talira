@@ -69,6 +69,14 @@ test('pošle sa len so súhlasom, najviac raz denne, náhľad nič nepošle ani 
   assert.deepEqual([nahlad.maily.length, nahlad.zapisy.length, nahlad.v.poslane], [0, 0, 1]);
 });
 
+test('e-mail: tmavý režim nemení plochy a ani plný e-mail Gmail neskráti (limit 102 kB)', () => {
+  const vela = n => Array.from({ length: n }, (_, i) => z(i + 1, { produkt: 'Značka - ' + 'dlhý názov produktu '.repeat(5), obrazok_url: 'https://x.sk/' + 'a'.repeat(150), odkaz_url: 'https://x.sk/' + 'b'.repeat(150) }));
+  const m = zostavUpozornenie({ produkty: vela(5), znacky: vela(12), kategorie: vela(5), dalsieZnacky: 3 }, 'tok');
+  assert.ok(Buffer.byteLength(m.html) < 100000, String(Buffer.byteLength(m.html)));
+  assert.match(m.html, /background-image:linear-gradient\(#ffffff,#ffffff\)/);
+  assert.match(m.html, /mail-hlavicka\.png/);
+});
+
 test('Resend dostane hlavičku na odhlásenie jedným klikom', async () => {
   let o;
   await posliResend({ komu: 'a@b.test', predmet: 'P', html: 'h', text: 't', odhlasit: 'https://talira.sk/x', kluc: 'k', env: { RESEND_API_KEY: 'r' }, posli: async (_, x) => { o = x; return { ok: true }; } });
