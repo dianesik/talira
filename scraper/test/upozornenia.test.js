@@ -40,7 +40,8 @@ test('značka sedí na celý názov, nie na časť slova', () => {
 test('e-mail: bezpečné znaky, kód, odhlásenie, rovnaké pravidlo odporúčanej ceny ako web', () => {
   const m = zostavUpozornenie({ produkty: [], znacky: [z(1, { produkt: '<b>X</b> - y', kupon_kod: 'KOD10', eshop: 'Vivantis', odkaz_url: 'javascript:alert(1)' })], kategorie: [], dalsieZnacky: 0 }, 'tok');
   assert.ok(!m.html.includes('<b>X') && !m.html.includes('javascript:'));
-  assert.match(m.html, /Zadaj kód KOD10/);
+  assert.match(m.html, />KOD10<\/strong>/);
+  assert.match(m.text, /Zadaj kód KOD10/);
   assert.match(m.html, /Oproti odporúčanej cene/);
   assert.match(m.text, /odhlasit\?t=tok/);
   assert.equal(jeOdporucanaCena({ eshop: 'Notino' }), false);

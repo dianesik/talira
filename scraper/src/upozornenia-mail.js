@@ -1,4 +1,5 @@
 // Vzhľad e-mailu s upozornením: ružová hlavička s úvodom, biele okno, magentové štítky, čierne tlačidlá.
+// Aj <body> má bielu plochu a nulovú výšku riadka: Gmail z neho spraví blok a pod tabuľkou by ostal tmavý pás.
 // Koniec je zámerne biely: Gmail pod e-mail pridáva vlastnú medzeru a pod farebnou pätou by svietila.
 //
 // TMAVÝ REŽIM: Gmail v telefóne farby sám prerába. Obrázky a background-image nechá, preto je hlavička
@@ -43,7 +44,7 @@ export function akcia(z) {
 const cenaS = z => eur(z.nova_cena) + (akcia(z).stitok ? ' za kus' : '');
 
 const poznamka = z => [
-  z.dovod === 'zlacnelo' ? `Predtým ${eur(z.predtym)}` : z.dovod === 'vratilo' ? 'Znova v zľave' : null,
+  z.dovod === 'zlacnelo' ? `Zlacnelo z ${eur(z.predtym)}` : z.dovod === 'vratilo' ? 'Znova v zľave' : null,
   z.kupon_kod ? `Zadaj kód ${z.kupon_kod}` : null,
   akcia(z).veta,
   jeOdporucanaCena(z) ? 'Oproti odporúčanej cene' : null,
@@ -68,8 +69,20 @@ export function zostavPredmet({ produkty, znacky, kategorie }) {
 }
 const tlacidlo = (url, text) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr><td style="${plocha('#000000')}border-radius:40px;padding:10px 20px;">${naFarbe(`<a href="${url}" style="${PISMO}font-size:13px;font-weight:bold;color:#ffffff;text-decoration:none;white-space:nowrap;">${text}</a>`)}</td></tr></table>`;
 
+/** Dôležité veci pri produkte výrazne: kód v políčku, suma pri akcii tučne, pokles ceny. */
+function doplnky(z) {
+  const a = akcia(z), male = `${PISMO}font-size:13px;line-height:1.45;`;
+  const tucne = v => esc(v).replace(/(\d+,\d{2} €)/, '<strong class="t" style="color:#000000;">$1</strong>');
+  const riadky = [
+    z.dovod === 'zlacnelo' ? tucne(`Zlacnelo z ${eur(z.predtym)}`) : z.dovod === 'vratilo' ? '<strong class="t" style="color:#000000;">Znova v zľave</strong>' : '',
+    a.veta ? tucne(a.veta) : '', jeOdporucanaCena(z) ? 'Oproti odporúčanej cene' : '',
+  ].filter(Boolean).map(r => naBielej(`<div class="j" style="${male}padding-top:4px;color:#5A5A5A;">${r}</div>`)).join('');
+  const kod = z.kupon_kod ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:9px;"><tr><td style="${plocha('#FFE6F2')}border:1.5px dashed #E4016F;border-radius:8px;padding:7px 10px;white-space:nowrap;">${naBielej(`<span class="j" style="${male}color:#5A5A5A;">Kód </span><strong class="t" style="${PISMO}font-size:14px;color:#000000;">${esc(z.kupon_kod)}</strong>`)}</td></tr></table>` : '';
+  return riadky + kod;
+}
+
 function produkt(z, velky, posledny) {
-  const url = esc(bezpecna(z.odkaz_url) || WEB), img = bezpecna(z.obrazok_url), pozn = poznamka(z);
+  const url = esc(bezpecna(z.odkaz_url) || WEB), img = bezpecna(z.obrazok_url);
   const perc = Math.round(Number(z.zlavnene_percento) || 0), strana = velky ? 220 : 112;
   const stara = Number(z.povodna_cena) > Number(z.nova_cena) ? ` &nbsp;<span class="j" style="${PISMO}font-size:14px;color:#5A5A5A;text-decoration:line-through;">${eur(z.povodna_cena)}</span>` : '';
   const foto = img ? `<a href="${url}"><img src="${esc(img)}" width="${strana}" alt="" style="display:block;border:0;margin:0 auto;width:${strana}px;height:${strana}px;object-fit:contain;"></a>` : '';
@@ -78,8 +91,7 @@ function produkt(z, velky, posledny) {
   const stitok = napis ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:8px;"><tr><td style="${plocha('#E4016F')}border-radius:6px;padding:4px 9px;">${naFarbe(`<span style="${PISMO}font-size:14px;font-weight:bold;color:#ffffff;">${napis}</span>`)}</td></tr></table>` : '';
   const popis = `${stitok}${naBielej(`<div class="j" style="${PISMO}font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A5A5A;">${esc(z.eshop)}</div>
 <a class="t" href="${url}" style="${PISMO}display:block;padding:3px 0 7px;font-size:${velky ? 18 : 15}px;line-height:1.4;color:#000000;text-decoration:none;">${esc(z.produkt)}</a>
-<span class="t" style="${PISMO}font-size:${velky ? 26 : 20}px;font-weight:bold;color:#000000;white-space:nowrap;">${eur(z.nova_cena)}${akcia(z).stitok ? '<span style="font-size:13px;font-weight:normal;"> / kus</span>' : ''}</span>${stara}
-${pozn ? `<div class="j" style="${PISMO}padding-top:4px;font-size:13px;line-height:1.45;color:#5A5A5A;">${esc(pozn)}</div>` : ''}`)}${tlacidlo(url, 'Pozrieť v e-shope')}`;
+<span class="t" style="${PISMO}font-size:${velky ? 26 : 20}px;font-weight:bold;color:#000000;white-space:nowrap;">${eur(z.nova_cena)}${akcia(z).stitok ? '<span style="font-size:13px;font-weight:normal;"> / kus</span>' : ''}</span>${stara}`)}${doplnky(z)}${tlacidlo(url, 'Pozrieť v e-shope')}`;
   return velky
     ? `<tr><td style="padding:18px 0 28px;${ciara}"><div style="padding-bottom:18px;">${foto}</div>${popis}</td></tr>`
     : `<tr><td style="padding:22px 0;${ciara}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="${strana + 18}" valign="top" style="padding-right:18px;">${foto}</td><td valign="top">${popis}</td></tr></table></td></tr>`;
@@ -106,8 +118,8 @@ export function zostavUpozornenie(vyber, token, hlavicka = HLAVICKA) {
   const dalsie = vyber.dalsieZnacky ? `A ešte ${vyber.dalsieZnacky} ďalších zliav tvojich značiek na talira.sk.` : '';
   const preco = 'Tento e-mail ti prišiel, lebo máš v účte zapnuté „Daj mi vedieť“. Ceny platili pri odoslaní, v e-shope sa mohli zmeniť.';
 
-  const html = `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(predmet)}</title><style>${STYL}</style></head><body class="body" style="margin:0;padding:0;background:#ffffff;"><div style="display:none;max-height:0;overflow:hidden;font-size:1px;color:#ffffff;">${esc(ukazka)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${plocha('#ffffff')}"><tr><td align="center">
+  const html = `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(predmet)}</title><style>${STYL}</style></head><body class="body" style="margin:0;padding:0;${plocha('#ffffff')}font-size:0;line-height:0;"><div style="display:none;max-height:0;overflow:hidden;font-size:1px;color:#ffffff;">${esc(ukazka)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${plocha('#ffffff')}font-size:14px;line-height:normal;"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;">
 <tr><td><a href="${WEB}"><img src="${hlavicka}" width="560" alt="Talira – Nájdi zľavu, ktorú si zaslúžiš." style="display:block;border:0;width:100%;height:auto;"></a></td></tr>
 <tr><td class="okraj" align="center" style="${plocha('#FFE6F2')}padding:20px 32px 22px;">${naBielej(`<div class="t" style="${SERIF}font-size:26px;line-height:1.25;color:#000000;">${uvod}</div><div class="j" style="${PISMO}padding-top:4px;font-size:13px;color:#5A5A5A;">${esc(zoznam)}</div>`)}</td></tr>
