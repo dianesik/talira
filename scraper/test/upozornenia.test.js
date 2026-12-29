@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { vyberZlavy, sediZnacka, upozornenia, posliResend, jeOdporucanaCena } from '../src/upozornenia.js';
-import { zostavUpozornenie } from '../src/upozornenia-mail.js';
+import { zostavUpozornenie, zostavPredmet, akcia } from '../src/upozornenia-mail.js';
 
 const teraz = new Date('2026-12-29T08:00:00Z'), od = new Date('2026-12-28T08:00:00Z');
 const NOVA = '2026-12-28T20:00:00Z', STARA = '2026-12-20T20:00:00Z';
@@ -40,7 +40,7 @@ test('značka sedí na celý názov, nie na časť slova', () => {
 test('e-mail: bezpečné znaky, kód, odhlásenie, rovnaké pravidlo odporúčanej ceny ako web', () => {
   const m = zostavUpozornenie({ produkty: [], znacky: [z(1, { produkt: '<b>X</b> - y', kupon_kod: 'KOD10', eshop: 'Vivantis', odkaz_url: 'javascript:alert(1)' })], kategorie: [], dalsieZnacky: 0 }, 'tok');
   assert.ok(!m.html.includes('<b>X') && !m.html.includes('javascript:'));
-  assert.match(m.html, /S kódom KOD10/);
+  assert.match(m.html, /Zadaj kód KOD10/);
   assert.match(m.html, /Oproti odporúčanej cene/);
   assert.match(m.text, /odhlasit\?t=tok/);
   assert.equal(jeOdporucanaCena({ eshop: 'Notino' }), false);
@@ -75,6 +75,26 @@ test('e-mail: tmavý režim nemení plochy a ani plný e-mail Gmail neskráti (l
   assert.ok(Buffer.byteLength(m.html) < 100000, String(Buffer.byteLength(m.html)));
   assert.match(m.html, /background-image:linear-gradient\(#ffffff,#ffffff\)/);
   assert.match(m.html, /mail-hlavicka\.png/);
+});
+
+test('akcia 1+1: štítok a koľko človek spolu zaplatí', () => {
+  const a = (akcia_poznamka, povodna_cena, nova_cena) => akcia({ akcia_poznamka, povodna_cena, nova_cena });
+  assert.deepEqual(a('1+1 zadarmo · cena za kus pri kúpe 2 rôznych v rovnakej cene', 16.9, 8.45), { stitok: '1+1 zadarmo', veta: 'Vyber 2 rôzne kusy v rovnakej cene, spolu zaplatíš 16,90 €' });
+  assert.equal(a('1+1 zadarmo · cena za kus pri kúpe 2 ks', 10.19, 5.1).veta, 'Vezmi 2 kusy, spolu zaplatíš 10,19 €');
+  assert.equal(a('2+1 zadarmo · cena za kus pri kúpe 3 ks', 26.79, 15.65).veta, 'Vezmi 3 kusy, spolu zaplatíš 46,95 €');
+  assert.deepEqual(a('*za kus pri kúpe 2 KS', 8.29, 2.99), { stitok: null, veta: 'Cena za kus pri kúpe 2 ks' });
+  assert.deepEqual(a(null, 2, 1), { stitok: null, veta: null });
+});
+
+test('predmet e-mailu: konkrétny a pravdivý', () => {
+  const p = x => zostavPredmet({ produkty: [], znacky: [], kategorie: [], ...x });
+  const l = z(1, { produkt: 'Lumene - krém', nova_cena: 9.45 }), y = z(2, { produkt: 'Yves Rocher - pena', zlavnene_percento: 55 });
+  assert.equal(p({ produkty: [{ ...l, dovod: 'zlacnelo' }] }), 'Oplatilo sa počkať: Lumene už za 9,45 €');
+  assert.equal(p({ produkty: [{ ...l, dovod: 'vratilo' }] }), 'Je to späť: Lumene znova v zľave za 9,45 €');
+  assert.equal(p({ znacky: [l] }), 'Lumene: nová zľava −50 %');
+  assert.equal(p({ znacky: [l, y] }), 'Lumene a Yves Rocher: nové zľavy až −55 %');
+  assert.equal(p({ kategorie: [y, l, l] }), 'Až −55 %: 3 najlepšie zľavy pre teba');
+  assert.equal(p({ kategorie: [y, l, l, l, l] }), 'Až −55 %: 5 najlepších zliav pre teba');
 });
 
 test('Resend dostane hlavičku na odhlásenie jedným klikom', async () => {
