@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="ceny.js?v=3"></script>
-    <script src="ucet.js?v=2" data-chranena></script>
+    <script src="ucet.js?v=3" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -186,7 +186,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-let polozky = [], loga = {};
+let polozky = [], loga = {}, uroven = 2;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cena = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '' :
@@ -222,12 +222,14 @@ function karta(p, i) {
     const z = p.zlavy || {};           // zľava môže byť zmazaná → máme aspoň uložený názov a odkaz
     const { znacka, nazov } = rozdelNazov(TaliraText.cistyNazov(z.produkt || p.nazov));
     const aktivna = !!p.zlavy && jeAktivna(z);
+    // zľava v databáze je, ale účet zadarmo ju nevidí (aktuálnu cenu má pri 5 najnovších)
+    const skryta = !p.zlavy && !!p.zlava_id;
     const od = maVarianty(z) ? 'od ' : '';
     const stitky = TaliraCeny.stitky(z);
     const zlacnelo = aktivna ? TaliraCeny.zlacneloOd(p.cena_pri_pridani, z.nova_cena) : 0;
     const obr = bezpecnaUrl(z.obrazok_url);
     const odkaz = bezpecnaUrl(z.odkaz_url || p.url);
-    const nalepka = !aktivna ? `<span class="nalepka skoncena">Skončila</span>`
+    const nalepka = skryta ? '' : !aktivna ? `<span class="nalepka skoncena">Skončila</span>`
         : stitky.nalepka ? `<span class="nalepka">${esc(stitky.nalepka)}</span>` : '';
     const obsah = `
             <div class="karta-foto">
@@ -246,13 +248,13 @@ function karta(p, i) {
                         ${stitky.maly ? `<span class="usetris">${esc(stitky.maly)}</span>` : ''}
                     </div>
                     <span class="cena">${od}${cena(z.nova_cena)}</span>`
-                    : `<span class="karta-stav">Zľava už skončila${p.cena_pri_pridani ? ` · pri uložení ${cena(p.cena_pri_pridani)}` : ''}</span>`}
+                    : `<span class="karta-stav">${skryta ? 'Dnešnú cenu vidia členovia' : 'Zľava už skončila'}${p.cena_pri_pridani ? ` · pri uložení ${cena(p.cena_pri_pridani)}` : ''}</span>`}
                 </div>
                 ${zlacnelo ? `<div class="karta-kupon">Od uloženia zlacnelo o ${cena(zlacnelo)}</div>` : ''}
                 ${aktivna ? TaliraCeny.popis(z) : ''}
             </div>`;
     return `
-    <article class="karta zjav${aktivna ? '' : ' skoncena'}" style="--i:${i % 12}" data-id="${Number(p.id)}">
+    <article class="karta zjav${aktivna || skryta ? '' : ' skoncena'}" style="--i:${i % 12}" data-id="${Number(p.id)}">
         ${odkaz ? `<a class="karta-odkaz" href="${esc(odkaz)}" target="_blank" rel="noopener">${obsah}</a>` : `<div class="karta-odkaz">${obsah}</div>`}
         <button type="button" class="btn-odstranit" onclick="odstranit(${Number(p.id)}, this)">Odstrániť z wishlistu</button>
     </article>`;
@@ -264,6 +266,9 @@ function vykresli() {
     document.getElementById('uvod-text').textContent = n
         ? `${n} ${n === 1 ? 'produkt uložený' : n < 5 ? 'produkty uložené' : 'produktov uložených'} srdiečkom.`
         : 'Produkty uložené srdiečkom.';
+    if (n && uroven < 2) document.getElementById('uvod-text').textContent += n < TaliraUcet.WISHLIST_ZADARMO
+        ? ` S účtom zadarmo sa ich sem zmestí ${TaliraUcet.WISHLIST_ZADARMO}.`
+        : ` Viac sa ich s účtom zadarmo nezmestí. Ak chceš pridať ďalší, najprv niektorý odstráň.`;
     if (!n) document.getElementById('uvod-email').hidden = true;
     m.innerHTML = n ? polozky.map(karta).join('') : `
         <div class="prazdne">
@@ -274,12 +279,14 @@ function vykresli() {
 }
 
 async function nacitaj() {
-    const [wl, lg] = await Promise.all([
+    const [wl, lg, u] = await Promise.all([
         _supabase.from('wishlist')
             .select('id, zlava_id, nazov, url, cena_pri_pridani, created_at, zlavy(*)')
             .order('created_at', { ascending: false }),
-        _supabase.from('eshopy').select('nazov, logo_url')
+        _supabase.from('eshopy').select('nazov, logo_url'),
+        TaliraUcet.uroven
     ]);
+    uroven = u;
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     if (wl.error) {
         console.error('wishlist', wl.error.message);
@@ -292,6 +299,7 @@ async function nacitaj() {
 
 // Ponuka zapnúť e-maily: len keď ich nemá zapnuté a niečo uložené má. Bez migrácie 20261230 sa neukáže.
 async function ponukniEmaily(pouzivatel) {
+    if (uroven < 2) return;   // e-maily sú pre členov
     const { data, error } = await _supabase.from('notification_prefs').select('wishlist_zlacnenie').eq('user_id', pouzivatel).maybeSingle();
     document.getElementById('uvod-email').hidden = !!error || !polozky.length || !!(data && data.wishlist_zlacnenie);
 }

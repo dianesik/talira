@@ -16,11 +16,12 @@ const povodnyError = console.error;
 before(() => { console.error = () => {}; });
 after(() => { global.fetch = povodnyFetch; console.error = povodnyError; });
 
-function siet({ rpcStav = 200, rpcData = true, gemini = 200 } = {}) {
+function siet({ rpcStav = 200, rpcData = true, gemini = 200, uroven = 2, urovenStav = 200 } = {}) {
   volania = [];
   global.fetch = async url => {
     volania.push(url);
     const odpoved = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => 'TAJNY DETAIL' });
+    if (url.endsWith('/rpc/moja_uroven')) return odpoved(urovenStav, uroven);
     if (url.includes('/rest/v1/rpc/')) return odpoved(rpcStav, rpcData);
     if (url.includes('generativelanguage')) return odpoved(gemini, { candidates: [{ content: { parts: [{ text: '{"polozky":[]}' }] } }] });
     return odpoved(200, { total: 5, total_events: 2 });
@@ -38,6 +39,15 @@ test('ai-zoznam: bez prihlásenia, prázdny text, zlý token, bez limitu', async
   siet({ rpcStav: 401 }); assert.equal((await ai(poziadavka('zly'))).statusCode, 401); bezAI();
   siet({ rpcStav: 404 }); assert.equal((await ai(poziadavka('t'))).statusCode, 503); bezAI();
   siet({ rpcData: false }); assert.equal((await ai(poziadavka('t'))).statusCode, 429); bezAI();
+});
+
+test('ai-zoznam: len pre členov, limit sa pri účte zadarmo nemíňa', async () => {
+  siet({ uroven: 1 }); const r = await ai(poziadavka('t'));
+  assert.equal(r.statusCode, 403); assert.match(r.body, /členov/); bezAI();
+  assert.ok(!volania.some(u => u.includes('zapocitaj_ai_hladanie')));
+  siet({ urovenStav: 500 }); assert.equal((await ai(poziadavka('t'))).statusCode, 503); bezAI();
+  siet({ urovenStav: 401 }); assert.equal((await ai(poziadavka('t'))).statusCode, 401); bezAI();
+  siet({ urovenStav: 404 }); assert.equal((await ai(poziadavka('t'))).statusCode, 200);   // pred migráciou
 });
 
 test('ai-zoznam: úspech, chyba AI neprezradí detail, vypnutý model → ďalší', async () => {

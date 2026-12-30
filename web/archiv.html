@@ -17,7 +17,7 @@
     <script src="posuv.js?v=1"></script>
     <script src="ceny.js?v=3"></script>
     <script src="spolocne.js?v=1"></script>
-    <script src="ucet.js?v=2" data-chranena></script>
+    <script src="ucet.js?v=3"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -819,7 +819,7 @@ function otvorDetail(id) {
             <div class="opakovanie" id="opakovanie"></div>
             <div class="sledovat-blok">
                 ${tlacidloSledovat(z.id)}
-                <p class="sledovat-pozn">Uloží sa do tvojho <a href="wishlist.html">wishlistu</a>. Keď sa zľava vráti, uvidíš tam jej novú cenu.</p>
+                <p class="sledovat-pozn">${prihlasena ? 'Uloží sa do tvojho <a href="wishlist.html">wishlistu</a>. Keď sa zľava vráti, uvidíš tam jej novú cenu.' : 'Stačí účet zadarmo. Keď sa zľava vráti, uvidíš vo wishliste jej novú cenu.'}</p>
             </div>
             ${z.verdikt ? `<div class="detail-nadpis-maly">Poznámka Taliry</div><div class="detail-info"><p>${esc(z.verdikt)}</p></div>` : ''}
             ${varianty}
@@ -843,7 +843,7 @@ function tlacidloSledovat(id) {
 function toast(text) {
     const el = document.getElementById('toast');
     el.textContent = text; el.classList.add('zobrazeny');
-    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('zobrazeny'), 2200);
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('zobrazeny'), Math.max(2200, text.length * 60));
 }
 async function nacitajWishlist() {
     const { data, error } = await _supabase.from('wishlist').select('zlava_id').not('zlava_id', 'is', null);
@@ -851,7 +851,7 @@ async function nacitajWishlist() {
     wishlist = new Set((data || []).map(r => Number(r.zlava_id)));
 }
 async function prepniSledovanie(btn) {
-    if (!prihlasena) { window.location.href = 'prihlasenie.html'; return; }
+    if (!prihlasena) { window.location.href = 'prihlasenie.html#registracia'; return; }
     if (btn.disabled) return;
     const id = Number(btn.dataset.sledovat);
     const ma = wishlist.has(id);
@@ -865,7 +865,7 @@ async function prepniSledovanie(btn) {
         if (error && error.code === '23505') error = null;   // už tam je – v poriadku
     }
     btn.disabled = false;
-    if (error) { console.error('wishlist', error.message); return toast('Nepodarilo sa uložiť. Skús to znova.'); }
+    if (error) { console.error('wishlist', error.message); return toast(TaliraUcet.chybaWishlistu(ma ? null : error)); }
     ma ? wishlist.delete(id) : wishlist.add(id);
     btn.outerHTML = tlacidloSledovat(id);
     document.querySelector(`[data-sledovat="${id}"]`)?.focus({ preventScroll: true });   // kurzor neostane „nikde“

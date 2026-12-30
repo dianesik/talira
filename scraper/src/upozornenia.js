@@ -5,6 +5,7 @@
 //   kategória           – nové zľavy od 60 %, najviac 5 najlepších.
 // Všetko chodí v jednom spoločnom e-maile. Keď pre človeka nič nie je, nepríde mu nič.
 // Tá istá zľava sa opakuje len pri nižšej cene.
+// E-maily sú pre členov (uroven_uctu = 2, počas bety každý). Databáza to sama nezastaví, skript má servisný kľúč.
 // Bez migrácie 20261230_wishlist_zlacnenie.sql nie je samostatný prepínač a wishlist patrí pod „Daj mi vedieť“.
 //
 //   node src/upozornenia.js            len počty, nič neposiela ani nezapisuje
@@ -125,8 +126,16 @@ async function nacitajLudi(supabase, log) {
   return [];
 }
 
+/** Má účet nárok na e-maily? Bez migrácie 20261231_clenstvo_1_urovne má každý. */
+async function jeClen(supabase, userId) {
+  const { data, error } = await supabase.rpc('uroven_uctu', { p_user: userId });
+  if (error?.code === 'PGRST202') return true;
+  if (error) throw error;
+  return data >= 2;
+}
+
 export async function upozornenia({ supabase, posielat = false, posli = posliResend, teraz = new Date(), log = console.log, pauza = 600 }) {
-  const v = { ludi: 0, poslane: 0, nic: 0, chyby: 0 };
+  const v = { ludi: 0, poslane: 0, nic: 0, bezClenstva: 0, chyby: 0 };
   const ludia = await nacitajLudi(supabase, log);
   v.ludi = ludia.length;
   const naRade = ludia.filter(l => (l.zaujmyOd || l.wishlistOd)
@@ -138,6 +147,7 @@ export async function upozornenia({ supabase, posielat = false, posli = posliRes
   for (const l of naRade) {
     const moje = (t, s) => nacitaj(() => supabase.from(t).select(s).eq('user_id', l.user_id).order(t === 'upozornenia_poslane' ? 'zlava_id' : 'id'));
     try {
+      if (!await jeClen(supabase, l.user_id)) { v.bezClenstva++; continue; }
       const [wishlist, znacky, kategorie, uz] = await Promise.all([
         l.wishlistOd ? moje('wishlist', 'id, zlava_id, cena_pri_pridani, created_at') : [],
         l.zaujmyOd ? moje('user_brands', 'id, znacka') : [],
@@ -166,7 +176,7 @@ export async function upozornenia({ supabase, posielat = false, posli = posliRes
       log(`  chyba pri jednom účte: ${e.message}`);     // do logu nepatrí e-mail ani meno
     }
   }
-  log(`UPOZORNENIA SÚHRN${posielat ? '' : ' [NÁHĽAD]'}: zapnuté ${v.ludi}, ${posielat ? 'poslané' : 'poslalo by sa'} ${v.poslane}, bez novinky ${v.nic}, chyby ${v.chyby}`);
+  log(`UPOZORNENIA SÚHRN${posielat ? '' : ' [NÁHĽAD]'}: zapnuté ${v.ludi}, ${posielat ? 'poslané' : 'poslalo by sa'} ${v.poslane}, bez novinky ${v.nic}, bez členstva ${v.bezClenstva}, chyby ${v.chyby}`);
   return v;
 }
 

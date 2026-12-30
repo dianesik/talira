@@ -8,7 +8,8 @@ const priecinok = new URL('../../supabase/migrations/', import.meta.url);
 const sql = readdirSync(priecinok).filter(f => f.endsWith('.sql')).sort()
   .map(f => readFileSync(new URL(f, priecinok), 'utf8').replace(/--.*$/gm, '')).join('\n');
 
-const ZAMERNE_VEREJNE = ['is_admin', 'get_public_settings', 'planovac_stav', 'odhlasit_upozornenia'];
+const ZAMERNE_VEREJNE = ['is_admin', 'get_public_settings', 'planovac_stav', 'odhlasit_upozornenia',
+  'moja_uroven', 'zlavy_dna', 'zlavy_zadarmo', 'pocty_zliav', 'zlavy_z_wishlistu'];   // členstvo: bez účtu vidí len povolené
 
 test('migrácie: funkcie SECURITY DEFINER nie sú spustiteľné zvonku', () => {
   const definer = new Set();

@@ -49,10 +49,10 @@ test('e-mail: bezpečné znaky, kód, odhlásenie, rovnaké pravidlo odporúčan
 
 // `stlpce`: ktoré stĺpce notification_prefs v databáze sú (bez nich PostgREST vráti chybu 42703)
 const PO_MIGRACII = ['upozornenia', 'wishlist_zlacnenie'];
-function db(prefs, { stlpce = PO_MIGRACII, tabulky = {} } = {}) {
+function db(prefs, { stlpce = PO_MIGRACII, tabulky = {}, rpc = { data: 2 } } = {}) {
   const zapisy = [];
   const data = { notification_prefs: prefs, zlavy: [z(1, { produkt: 'Nivea - Creme' })], user_brands: [{ id: 1, znacka: 'Nivea' }], ...tabulky };
-  return { zapisy, auth: { admin: { getUserById: async () => ({ data: { user: { email: 'a@b.test', email_confirmed_at: STARA } } }) } }, from: t => ({
+  return { zapisy, rpc: async () => rpc, auth: { admin: { getUserById: async () => ({ data: { user: { email: 'a@b.test', email_confirmed_at: STARA } } }) } }, from: t => ({
     select: vyber => {
       let filter = () => true;
       const chyba = t === 'notification_prefs' && PO_MIGRACII.find(s => vyber.split(', ').includes(s) && !stlpce.includes(s));
@@ -79,6 +79,16 @@ test('pošle sa len so súhlasom, najviac raz denne, náhľad nič nepošle ani 
   assert.equal((await spusti(pref({ upozornenia_poslane_at: '2026-12-29T02:00:00Z' }))).maily.length, 0);
   const nahlad = await spusti(pref(), false);
   assert.deepEqual([nahlad.maily.length, nahlad.zapisy.length, nahlad.v.poslane], [0, 0, 1]);
+});
+
+test('e-maily chodia len členom; bez migrácie členstva každému, pri chybe databázy nikomu', async () => {
+  const s = rpc => spusti(pref(), true, { rpc });
+  const zadarmo = await s({ data: 1 });
+  assert.deepEqual([zadarmo.maily.length, zadarmo.zapisy.length, zadarmo.v.bezClenstva], [0, 0, 1]);
+  assert.equal((await s({ data: 2 })).maily.length, 1);
+  assert.equal((await s({ error: { code: 'PGRST202', message: 'x' } })).maily.length, 1);
+  const chyba = await s({ error: { code: '500', message: 'x' } });
+  assert.deepEqual([chyba.maily.length, chyba.v.chyby], [0, 1]);
 });
 
 test('e-mail: tmavý režim nemení plochy a ani plný e-mail Gmail neskráti (limit 102 kB)', () => {

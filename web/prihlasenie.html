@@ -24,7 +24,8 @@
     <script src="kategorie.js?v=17"></script>
     <script src="pas.js?v=4"></script>
     <script src="ceny.js?v=3"></script>
-    <script src="ucet.js?v=2"></script>
+    <script src="spolocne.js?v=1"></script>
+    <script src="ucet.js?v=3"></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
@@ -355,6 +356,36 @@
         .archiv-pata p { margin: 0; font-size: 1.15em; }
         .archiv-pata p .kurziva { font-family: var(--font-kurziva); font-style: italic; }
 
+        /* ============ 10 ZLIAV DŇA A KÓDY E-SHOPOV ============ */
+        #dna-sekcia { padding-bottom: 0; }
+        #dna-sekcia .mriezka { grid-template-columns: repeat(5, 1fr); }
+        .karta-ziva { cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+        .karta-ziva:hover, .karta-ziva:focus-visible { border-color: #000; box-shadow: 0 10px 26px rgba(0,0,0,.07); outline: none; }
+        .karta-ziva .karta-obrazok { filter: none; opacity: 1; }
+        .karta-ziva .karta-percento { display: block; z-index: 2; }
+        .karta-kupon { font-size: 0.8em; margin-top: 6px; }
+        .karta-ziva .karta-ceny { flex-wrap: wrap; gap: 2px 8px; }
+        .karta-ziva .karta-ceny span { white-space: nowrap; }
+        .dna-pata { margin: 28px 0 0; display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; }
+        .dna-pata p { margin: 0; font-size: 1.05em; }
+        .akcie-listky { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+        .akcia { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; background: #fff; border: 1.5px solid var(--farba-textu); border-radius: var(--radius-karta); padding: 15px 18px; font: inherit; color: inherit; cursor: pointer; transition: box-shadow .2s, transform .2s; }
+        .akcia:hover, .akcia:focus-visible { box-shadow: 4px 4px 0 var(--farba-textu); transform: translate(-2px, -2px); outline: none; }
+        .akcia-telo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .akcia .karta-eshop { display: flex; align-items: center; gap: 8px; }
+        .akcia-nazov { font-weight: 600; line-height: 1.3; }
+        .akcia-platnost { font-size: 0.76em; color: var(--farba-textu-jemny); }
+        .akcia-hodnota { font-family: var(--font-ui); font-weight: 800; font-size: 0.9em; color: var(--farba-akcent); text-align: right; flex-shrink: 0; max-width: 92px; }
+        .eshop-logo { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; background: #fff; border: 1px solid var(--farba-hairline); flex-shrink: 0; }
+        .kod { font-family: var(--font-ui); font-weight: 700; font-size: 0.8em; letter-spacing: 0.04em; background: var(--farba-limetka-jemna); border: 1px dashed #6fc22b; border-radius: 6px; padding: 7px 10px; cursor: pointer; color: inherit; }
+        .kod:hover { background: var(--farba-limetka); }
+        .detail-kod { margin: 14px 0 0; font-size: 0.92em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .detail-text { white-space: pre-line; font-size: 0.92em; color: var(--farba-textu-jemny); margin: 16px 0 0; }
+        .detail-tlacidla { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .detail-tlacidla .btn { text-align: center; }
+        .btn-obrys { background: #fff; color: var(--farba-textu); }
+        .btn-obrys:hover { background: var(--farba-plocha); }
+
         /* Skeleton */
         .skeleton { background: linear-gradient(90deg, #f1f1f1 25%, #fafafa 50%, #f1f1f1 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: 8px; }
         @keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -453,6 +484,7 @@
             :root { --odsadenie: 20px; }
             .hero { grid-template-columns: 1fr; padding-top: 24px; padding-bottom: 56px; gap: 24px; }
             .balicek { height: 400px; }
+            #dna-sekcia .mriezka { grid-template-columns: repeat(3, 1fr); }
             .sekcia { padding-top: 72px; padding-bottom: 72px; }
             .sekcia-hlava { grid-template-columns: 1fr; gap: 18px; margin-bottom: 36px; }
             .krok { grid-template-columns: 64px 1fr; gap: 12px 18px; }
@@ -476,7 +508,7 @@
             .demo { box-shadow: 5px 5px 0 #000; padding: 20px; }
             .modal { padding: 40px 22px 28px; }
             .modal-zavri { top: -26px; margin: -26px -8px -14px auto; }
-            .mriezka { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .mriezka, #dna-sekcia .mriezka { grid-template-columns: repeat(2, 1fr); gap: 10px; }
             .karta { padding: 10px; }
             .karta-percento { top: 16px; left: 16px; }
             .archiv-pata { padding: 22px; }
@@ -531,7 +563,7 @@
             <div class="nalepka" aria-hidden="true">
                 <svg viewBox="0 0 128 128">
                     <defs><path id="kruh" d="M64,64 m-48,0 a48,48 0 1,1 96,0 a48,48 0 1,1 -96,0"/></defs>
-                    <text id="nalepka-text"><textPath href="#kruh">len pre členov ✱ len pre členov ✱</textPath></text>
+                    <text id="nalepka-text"><textPath href="#kruh">zľavy dňa ✱ zľavy dňa ✱ zľavy dňa ✱</textPath></text>
                 </svg>
                 <span class="nalepka-cislo" id="nalepka-cislo">−%</span>
             </div>
@@ -557,6 +589,28 @@
                 <div class="cislo-popis">najmenšia zľava, ktorú u nás nájdeš</div>
             </div>
         </div>
+    </section>
+
+    <!-- ===== 10 ZLIAV DŇA (vyberá databáza, funkcia zlavy_dna) ===== -->
+    <section class="obal sekcia" id="dna-sekcia" hidden>
+        <div class="sekcia-hlava">
+            <h2>10 zliav <span class="kurziva">dňa</span></h2>
+            <p class="sekcia-uvod">Každý deň vyberieme desať dobrých zliav z rôznych kategórií. Zajtra tu budú iné.</p>
+        </div>
+        <div class="mriezka" id="dna-mriezka"></div>
+        <div class="dna-pata">
+            <p id="dna-dalsie"></p>
+            <button class="btn btn-tmave" onclick="otvorModal('registracia')">Pridať sa zadarmo</button>
+        </div>
+    </section>
+
+    <!-- ===== KÓDY A AKCIE E-SHOPOV ===== -->
+    <section class="obal sekcia" id="akcie-sekcia" hidden>
+        <div class="sekcia-hlava">
+            <h2>Zľavové kódy a <span class="kurziva">akcie</span></h2>
+            <p class="sekcia-uvod">Kódy do košíka a výpredaje e-shopov. Ťukni na lístok a ukážeme ti, ako zľavu získať.</p>
+        </div>
+        <div class="akcie-listky" id="akcie-listky"></div>
     </section>
 
     <!-- ===== AKO TO FUNGUJE ===== -->
@@ -617,7 +671,7 @@
         </div>
         <div class="archiv-pata">
             <p>Ďalšie pribúdajú priebežne. <span class="kurziva">Buď pri tom.</span></p>
-            <button class="btn btn-tmave" onclick="otvorModal('registracia')">Pridať sa zadarmo</button>
+            <a class="btn btn-tmave" href="archiv.html">Otvoriť celý archív</a>
         </div>
     </section>
 
@@ -726,20 +780,9 @@
 // ---------------------------------------------------------------
 // POMOCNÉ
 // ---------------------------------------------------------------
-const tichyPohyb = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-function cena(v) {
-    const n = Number(v);
-    if (!v || isNaN(n)) return '';
-    return n.toLocaleString('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-}
-function dnes() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
+// esc, cena, dnes, tichyPohyb, logo a rozdelZlavu sú v spolocne.js
+let loga = {};
+const bezpecnaUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 function obrazok(z, trieda) {
     const url = String(z.obrazok_url || '').trim();
     const produkt = String(z.produkt || '');
@@ -793,10 +836,19 @@ function zacniRegistraciu(e, poleId) {
     otvorModal('registracia');
 }
 
-// Detail zľavy z bežiaceho pásu – otvorí sa aj bez prihlásenia
-function otvorDetailZlavy(id) {
-    const z = pasZlavy[id];
+const tlacidloKod = kod => `<button type="button" class="kod" data-kod="${esc(kod)}">${esc(kod)}</button>`;
+document.getElementById('detail-telo').addEventListener('click', async e => {
+    const b = e.target.closest('[data-kod]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.kod); b.textContent = 'Skopírované'; } catch (err) {}
+    setTimeout(() => { b.textContent = b.dataset.kod; }, 1500);
+});
+
+// Detail zľavy – otvorí sa aj bez prihlásenia. Z bežiaceho pásu skončená, z 10 zliav dňa platná.
+function otvorDetailZlavy(id, platna) {
+    const z = platna ? zlavyDna.find(x => Number(x.id) === id) : pasZlavy[id];
     if (!z) return;
+    const url = platna && bezpecnaUrl(z.odkaz_url);
     const pred = z.produkt.split(' - ')[0].trim();
     const znacka = z.znacka || (pred && pred !== z.produkt ? pred : '');
     const nazov = znacka && z.produkt.startsWith(znacka) ? z.produkt.slice(znacka.length).replace(/^\s*[-–]\s*/, '').trim() : z.produkt;
@@ -808,12 +860,36 @@ function otvorDetailZlavy(id) {
                 <h2 id="detail-nadpis">${esc(nazov || z.produkt)}</h2>
                 <div class="detail-ceny">${z.nova_cena ? `<span class="detail-nova">${cena(z.nova_cena)}</span>` : ''}${z.povodna_cena ? `<span class="detail-stara">${cena(z.povodna_cena)}</span>` : ''}</div>
                 ${TaliraCeny.popis(z)}
-                <p class="detail-skoncilo">Táto zľava už <b>skončila</b>. Zaregistruj sa a o ďalších sa dozvieš medzi prvými.</p>
-                <button class="btn btn-tmave" onclick="otvorModal('registracia')">Chcem vedieť o ďalších</button>
+                ${platna ? `${z.kupon_kod ? `<div class="detail-kod">Zadaj kód v košíku ${tlacidloKod(z.kupon_kod)}</div>` : ''}
+                <div class="detail-tlacidla">
+                    ${url ? `<a class="btn btn-tmave" href="${esc(url)}" target="_blank" rel="noopener">Kúpiť v e-shope ${esc(z.eshop)}</a>` : ''}
+                    <button class="btn btn-obrys" onclick="otvorModal('registracia')">Odložiť do wishlistu</button>
+                </div>`
+                : `<p class="detail-skoncilo">Táto zľava už <b>skončila</b>. Zaregistruj sa a o ďalších sa dozvieš medzi prvými.</p>
+                <button class="btn btn-tmave" onclick="otvorModal('registracia')">Chcem vedieť o ďalších</button>`}
             </div>
         </div>`;
     otvorModal('detail');
 }
+// Návod k akcii alebo kódu e-shopu
+function otvorAkciu(id) {
+    const a = akcie.find(x => Number(x.id) === id);
+    if (!a) return;
+    const url = bezpecnaUrl(a.odkaz_url);
+    document.getElementById('detail-telo').innerHTML = `
+        <div class="karta-eshop">${esc(a.eshop)}</div>
+        <h2 id="detail-nadpis">${esc(a.nazov_akcie)}</h2>
+        ${a.zlava_text && a.zlava_text !== a.nazov_akcie ? `<p style="margin:0"><b>${esc(a.zlava_text)}</b></p>` : ''}
+        ${a.kod ? `<div class="detail-kod">Kód do košíka ${tlacidloKod(a.kod)}</div>` : ''}
+        ${a.info ? `<p class="detail-text">${esc(a.info)}</p>` : ''}
+        <p class="detail-text">${platnostAkcie(a)}. Pred zaplatením si skontroluj cenu v košíku.</p>
+        ${url ? `<div class="detail-tlacidla"><a class="btn btn-tmave" href="${esc(url)}" target="_blank" rel="noopener">Prejsť do e-shopu ${esc(a.eshop)}</a></div>` : ''}`;
+    otvorModal('detail');
+}
+// Karty a lístky: klik aj Enter
+document.getElementById('dna-mriezka').addEventListener('click', e => { const k = e.target.closest('[data-id]'); if (k) otvorDetailZlavy(Number(k.dataset.id), true); });
+document.getElementById('dna-mriezka').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-id]')) { e.preventDefault(); e.target.click(); } });
+document.getElementById('akcie-listky').addEventListener('click', e => { const k = e.target.closest('[data-akcia]'); if (k) otvorAkciu(Number(k.dataset.akcia)); });
 document.getElementById('pas-stopa').addEventListener('click', e => {
     const b = e.target.closest('[data-pas-typ="zlavy"]');
     if (b) otvorDetailZlavy(Number(b.dataset.id));
@@ -922,7 +998,8 @@ _supabase.auth.onAuthStateChange(udalost => {
     if (obnovaHesla) return otvorModal('nove-heslo');
     const { data: { session } } = await _supabase.auth.getSession();
     // prihlásený úvod pre nových nepotrebuje – ide rovno na zľavy
-    if (session && !obnovaHesla) window.location.replace('index.html');
+    if (session && !obnovaHesla) return window.location.replace('index.html');
+    if (window.location.hash === '#registracia') otvorModal('registracia');   // srdiečko v archíve bez účtu
 })();
 
 // ---------------------------------------------------------------
@@ -935,49 +1012,76 @@ const jePanske = z => /^pánsk/i.test(String(z.podkategoria || '').trim()) ||
 
 async function nacitajData() {
     const d = dnes();
-    const [aktivne, archiv, pocetZliav, eshopyZliav, akcieEshopy, nast] = await Promise.all([
-        _supabase.from('zlavy').select('*')
-            .or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true').in('kategoria', BEAUTY)
-            .not('obrazok_url', 'is', null).order('zlavnene_percento', { ascending: false }).limit(40),
+    // čísla a 10 zliav dňa dáva databáza (migrácia 20261231_clenstvo_1_urovne), všetky zľavy bez účtu nevydá
+    const [dna, archiv, pocty, ak, lg, nast] = await Promise.all([
+        _supabase.rpc('zlavy_dna'),
         _supabase.from('zlavy').select('*')
             .or(`je_aktivna.eq.false,platna_do.lt.${d}`).in('kategoria', BEAUTY)
             .not('obrazok_url', 'is', null).order('created_at', { ascending: false }).limit(120),
-        _supabase.from('zlavy').select('*', { count: 'exact', head: true })
-            .or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true'),
-        // e-shopy, z ktorých práve máme zľavy alebo akcie (tabuľka eshopy obsahuje len logá)
-        // Supabase vráti max. 1000 riadkov na dotaz – stránkujeme
-        (async () => {
-            const riadky = [];
-            for (let p = 0; p < 10; p++) {
-                const { data, error } = await _supabase.from('zlavy').select('eshop').or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true').range(p * 1000, p * 1000 + 999);
-                if (error || !data) break;
-                riadky.push(...data);
-                if (data.length < 1000) break;
-            }
-            return { data: riadky };
-        })(),
-        _supabase.from('eshop_akcie').select('eshop').or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true'),
+        _supabase.rpc('pocty_zliav'),
+        _supabase.from('eshop_akcie').select('*').or(`platna_do.is.null,platna_do.gte.${d}`).or('je_aktivna.is.null,je_aktivna.eq.true')
+            .order('created_at', { ascending: false }),
+        _supabase.from('eshopy').select('nazov, logo_url'),
         _supabase.rpc('get_public_settings')
     ]);
-    const pocetEshopov = new Set((eshopyZliav.data || []).map(r => String(r.eshop || '').trim().toLowerCase()).filter(Boolean)).size;
+    const { zliav = 0, eshopov = 0 } = pocty.data || {};
+    (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
 
-    [aktivne, archiv].forEach(o => (o.data || []).forEach(z => { if (z.produkt) z.produkt = TaliraText.cistyNazov(z.produkt); }));
-    const akt = (aktivne.data || []).filter(z => z.produkt && z.nova_cena && !jePanske(z));
+    [dna, archiv].forEach(o => (o.data || []).forEach(z => { if (z.produkt) z.produkt = TaliraText.cistyNazov(z.produkt); }));
+    zlavyDna = (dna.data || []).filter(z => z.produkt && z.nova_cena);
+    akcie = (ak.data || []).map(a => ({ ...a, ...rozdelZlavu(a.zlava_text) }));
+    vyplnDna(zliav);
+    vyplnAkcie();
     const arch = (archiv.data || []).filter(z => z.produkt && z.nova_cena && z.zlavnene_percento && !jePanske(z));
 
     // Ak sa už na tomto zariadení prihlásila a vybrala si kategórie/značky, ukážeme najprv tie
     const moje = pole => { const m = mojeZlavy(pole); return m.length >= 3 ? m : null; };
-    // Do hero najprv zľavy z reálnej predajnej ceny; „oproti odporúčanej cene“ (napr. Vivantis) až keď iné nie sú
-    const realneNavrch = pole => [...pole.filter(z => !TaliraCeny.jeOdporucana(z)), ...pole.filter(z => TaliraCeny.jeOdporucana(z))];
-    vyplnBalicek(realneNavrch(akt.length >= 3 ? (moje(akt) || akt) : (moje(arch) || arch)));
+    vyplnBalicek(zlavyDna.length >= 3 ? zlavyDna : (moje(arch) || arch));
+    if (zlavyDna.length < 3) {   // záloha ukazuje skončené zľavy, nálepka nesmie tvrdiť, že sú dnešné
+        document.querySelector('#nalepka-text textPath').textContent = 'už skončilo ✱ už skončilo ✱ ';
+        prisposobNalepku();
+    }
     // Vstupný pás = skončené zľavy (bod 1). Podľa jej výberu; inak tie, ktoré admin označil hviezdičkou.
     const oznacene = arch.filter(z => z.banner_entry);
     vyplnPas(moje(arch) || (oznacene.length ? oznacene : arch), nastavenia);
     vyplnArchiv(arch);
-    if (pocetZliav.count) pocitadlo('cislo-zlavy', pocetZliav.count);
-    if (pocetEshopov) pocitadlo('cislo-eshopy', pocetEshopov);
-    if (pocetZliav.count) document.getElementById('nadstitok-text').textContent = `Práve teraz ${pocetZliav.count} zliav`;
+    if (eshopov) pocitadlo('cislo-eshopy', eshopov);
+    if (!zliav) return;
+    pocitadlo('cislo-zlavy', zliav);
+    document.getElementById('nadstitok-text').textContent = `Práve teraz ${zliav.toLocaleString('sk-SK')} zliav`;
+}
+
+let zlavyDna = [], akcie = [];
+function vyplnDna(vsetkych) {
+    if (!zlavyDna.length) return;
+    document.getElementById('dna-mriezka').innerHTML = zlavyDna.map(z => `
+        <div class="karta karta-ziva" data-id="${Number(z.id)}" tabindex="0" role="button" aria-label="${esc(z.produkt)}">
+            ${z.zlavnene_percento ? `<span class="karta-percento">−${esc(z.zlavnene_percento)} %</span>` : ''}
+            ${obrazok(z, 'karta-obrazok')}
+            <div class="karta-eshop">${esc(z.eshop)}</div>
+            <div class="karta-nazov">${esc(z.produkt)}</div>
+            <div class="karta-ceny"><span class="karta-nova">${cena(z.nova_cena)}</span><span class="karta-stara">${cena(z.povodna_cena)}</span></div>
+            ${z.kupon_kod ? `<div class="karta-kupon">s kódom ${esc(z.kupon_kod)}</div>` : ''}
+        </div>`).join('');
+    const dalsich = vsetkych - zlavyDna.length;
+    document.getElementById('dna-dalsie').textContent = dalsich > 0
+        ? `Ďalších ${dalsich.toLocaleString('sk-SK')} zliav uvidíš po prihlásení.` : 'Ďalšie zľavy uvidíš po prihlásení.';
+    document.getElementById('dna-sekcia').hidden = false;
+}
+const platnostAkcie = a => a.platna_do ? `Platí do ${new Date(a.platna_do).toLocaleDateString('sk-SK')}` : 'Platí do odvolania';
+function vyplnAkcie() {
+    if (!akcie.length) return;
+    document.getElementById('akcie-listky').innerHTML = akcie.map(a => `
+        <button type="button" class="akcia" data-akcia="${Number(a.id)}">
+            <span class="akcia-telo">
+                <span class="karta-eshop">${logo(a.eshop)}${esc(a.eshop)}</span>
+                <span class="akcia-nazov">${esc(a.nazov_akcie)}</span>
+                <span class="akcia-platnost">${a.kod ? `Kód ${esc(a.kod)} · ` : ''}${platnostAkcie(a)}</span>
+            </span>
+            ${a.hodnota ? `<span class="akcia-hodnota">${esc(a.hodnota)}</span>` : ''}
+        </button>`).join('');
+    document.getElementById('akcie-sekcia').hidden = false;
 }
 
 // Výber kategórií a značiek, ktorý si prehliadač zapamätal pri poslednom prihlásení (index.html)

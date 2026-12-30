@@ -26,6 +26,13 @@ exports.handler = async function (event) {
   const text = String(body.text || '').slice(0, 2000).trim();
   if (!text) return json(400, { error: 'Napíš, čo potrebuješ.' });
 
+  // Nákupný zoznam je pre členov (úroveň 2, počas bety každý s účtom). Overuje sa pred limitom,
+  // aby hláška povedala pravý dôvod. 404 = migrácia 20261231_clenstvo_1_urovne ešte nebežala.
+  const uroven = await rpc('moja_uroven', token);
+  if (uroven.stav === 401 || uroven.stav === 403) return json(401, { error: 'Prihlásenie vypršalo. Prihlás sa znova.' });
+  if (uroven.stav !== 200 && uroven.stav !== 404) return json(503, { error: 'Hľadanie teraz nie je dostupné.' });
+  if (uroven.stav === 200 && !(uroven.data >= 2)) return json(403, { error: 'Nákupný zoznam je pre členov Taliry.' });
+
   // Overenie prihlásenia a denný limit (migrácia 20261202_ai_limit). Bez nej sa AI nevolá.
   const lim = await rpc('zapocitaj_ai_hladanie', token);
   if (lim.stav === 401 || lim.stav === 403) return json(401, { error: 'Prihlásenie vypršalo. Prihlás sa znova.' });

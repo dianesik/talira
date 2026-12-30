@@ -80,11 +80,22 @@ window.TaliraData = (function () {
         return riadky;
     }
 
+    // Účet zadarmo: 10 zliav dňa namiesto všetkých. Zvyšok by mu databáza aj tak nedala.
+    async function podlaUctu() {
+        const vsetky = zlavy();                  // sťahujeme hneď, člen na úroveň nečaká
+        if (await TaliraUcet.uroven >= 2) return vsetky;
+        const { data, error } = await _supabase.rpc('zlavy_dna').select(STLPCE);
+        if (error) console.error('zlavy_dna', error.message);
+        return data || [];
+    }
+
     return Promise.all([
         _supabase.from('eshopy').select('nazov, logo_url'),
-        zlavy(),
+        podlaUctu(),
         aktivne('eshop_akcie', '*').then(v => v.riadky),
         _supabase.from('zlavy').select('id', { count: 'exact', head: true }).or(`je_aktivna.eq.false,platna_do.lt.${d}`),
-        _supabase.rpc('get_public_settings')
+        _supabase.rpc('get_public_settings'),
+        TaliraUcet.uroven,
+        TaliraUcet.uroven.then(u => u < 2 ? _supabase.rpc('pocty_zliav') : null)
     ]);
 })();

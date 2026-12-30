@@ -9,6 +9,7 @@ let stav = { preMna: false, kat: 'všetky', skup: 'všetky', pod: 'všetky', typ
 let akcieStav = { eshop: 'všetky', hladat: '', vsetky: false };
 let wishlist = new Set();   // id zliav (zlavy.id, BIGINT) uložených v tabuľke wishlist
 let prihlasena = false;
+let zadarmo = false;        // účet zadarmo: 10 zliav dňa, bez filtrov a hľadania (TaliraUcet.uroven = 1)
 
 // ---------------------------------------------------------------
 // POMOCNÉ
@@ -51,7 +52,7 @@ function rozdelNazov(produkt) {
 function toast(text) {
     const el = document.getElementById('toast');
     el.textContent = text; el.classList.add('zobrazeny');
-    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('zobrazeny'), 1900);
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('zobrazeny'), Math.max(1900, text.length * 60));
 }
 
 async function kopirujKod(e, kod) {
@@ -194,7 +195,8 @@ document.getElementById('detail').addEventListener('click', async e => {
 });
 
 async function nacitaj() {
-    const [lg, zl, ak, arch, nast] = await TaliraData;   // sťahuje index-data.js
+    const [lg, zl, ak, arch, nast, uroven, pocty] = await TaliraData;   // sťahuje index-data.js
+    zadarmo = uroven < 2;
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
         .sort((a, b) => b.length - a.length);
@@ -205,7 +207,8 @@ async function nacitaj() {
     const nastavenia = Object.fromEntries((nast.data || []).map(r => [r.kluc, r.hodnota]));
     nastaveniaWebu = nastavenia;
     vyplnPas(nastavenia);
-    vyplnPozdrav();
+    vyplnPozdrav(pocty && pocty.data);
+    if (zadarmo) ukazUcetZadarmo(pocty && pocty.data);
     vyplnAkcie();
     urlDoStav();              // obnova filtrov zo zdieľaného odkazu pred vykreslením
     vyplnKategorie();
@@ -239,7 +242,7 @@ function znackyDoPasu() {
         const zn = String(z.znacka || '').trim();
         if (!zn || !(z.zlavnene_percento > 0)) continue;
         const k = zn.toLowerCase();
-        if (!skupiny.has(k)) skupiny.set(k, { znacka: zn, perc: [], ceny: [], moje: 0, hviezda: false });
+        if (!skupiny.has(k)) skupiny.set(k, { znacka: zn, id: z.id, perc: [], ceny: [], moje: 0, hviezda: false });
         const s = skupiny.get(k);
         s.perc.push(Number(z.zlavnene_percento));
         s.ceny.push(Number(z.povodna_cena) || 0);
@@ -253,7 +256,8 @@ function znackyDoPasu() {
         .sort((a, b) => (b.moje - a.moje) || (b.hviezda - a.hviezda) || (skore(b) - skore(a)))
         .map(s => {
             const max = Math.max(...s.perc), min = Math.min(...s.perc);
-            return { id: 'zn:' + s.znacka, text: `${max !== min ? 'až ' : ''}−${max} % ${s.znacka}` };
+            // účet zadarmo nemá filter podľa značky, klik mu otvorí priamo zľavu
+            return { id: zadarmo ? s.id : 'zn:' + s.znacka, text: `${max !== min ? 'až ' : ''}−${max} % ${s.znacka}` };
         });
 }
 
@@ -281,10 +285,46 @@ document.getElementById('pas-stopa').addEventListener('click', e => {
 // ---------------------------------------------------------------
 // POZDRAV
 // ---------------------------------------------------------------
-function vyplnPozdrav() {
-    pocitadlo('c-zlavy', zlavy.length);
-    pocitadlo('c-eshopy', new Set(zlavy.map(x => String(x.eshop || '').toLowerCase()).filter(Boolean)).size);
-    pocitadlo('c-max', Math.max(0, ...zlavy.map(z => Number(z.zlavnene_percento) || 0)), n => `−${n} %`);
+function vyplnPozdrav(pocty) {
+    pocitadlo('c-zlavy', pocty ? pocty.zliav : zlavy.length);
+    pocitadlo('c-eshopy', pocty ? pocty.eshopov : new Set(zlavy.map(x => String(x.eshop || '').toLowerCase()).filter(Boolean)).size);
+    pocitadlo('c-max', pocty ? Number(pocty.najviac) || 0 : Math.max(0, ...zlavy.map(z => Number(z.zlavnene_percento) || 0)), n => `−${n} %`);
+}
+
+// ---------------------------------------------------------------
+// ÚČET ZADARMO – filtre, hľadanie, „Pre mňa“ a nákupný zoznam sú pre členov.
+// Skrýva ich trieda ucet-zadarmo v index.css; naozaj ich zamyká databáza.
+// ---------------------------------------------------------------
+const PRE_CLENOV = [
+    ['Všetky zľavy', 'Všetko, čo dnes v e-shopoch nájdeme, nielen desať vybraných zliav.'],
+    ['Hľadanie a filtre', 'Nájdeš konkrétny produkt, značku, veľkosť alebo cenu.'],
+    ['Pre mňa', 'Zľavy len z kategórií a značiek, ktoré ťa bavia.'],
+    ['Nákupný zoznam', 'Vlastnými slovami napíšeš, čo potrebuješ, a my to nájdeme v zľavách.'],
+    ['E-maily o zlacnení', 'Napíšeme ti, keď zlacnie niečo z tvojho wishlistu.'],
+    ['Wishlist bez limitu', `S účtom zadarmo sa doň zmestí ${TaliraUcet.WISHLIST_ZADARMO} vecí.`],
+];
+const IKONA_ZAMOK = '<svg class="znak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function ukazUcetZadarmo(pocty) {
+    document.body.classList.add('ucet-zadarmo');
+    document.getElementById('zadarmo-popis').hidden = false;
+    const dalsich = pocty ? pocty.zliav - zlavy.length : 0;
+    const el = document.getElementById('clenstvo');
+    el.innerHTML = `<h3>${dalsich > 0 ? `Ďalších <span class="kurziva">${dalsich.toLocaleString('sk-SK')} zliav</span> je pre členov` : 'Ďalšie zľavy sú <span class="kurziva">pre členov</span>'}</h3>
+        <p>Ťukni na to, čo ťa zaujíma.</p>
+        <div class="clenstvo-zamky">${PRE_CLENOV.map(([n], i) => `<button type="button" class="chip" onclick="otvorClenstvo(${i})">${IKONA_ZAMOK} ${n}</button>`).join('')}</div>`;
+    el.hidden = false;
+    document.querySelector('#ai-sekcia .ai-popis').textContent = 'Napíšeš, čo hľadáš, a nájdeme ti to v zľavách. Je to pre členov.';
+}
+function otvorClenstvo(i = 0) {
+    const [nazov, text] = PRE_CLENOV[i];
+    otvorOkno(`
+        <div class="detail-telo">
+            <h2>${nazov} <span class="kurziva">pre členov</span></h2>
+            <p>${text}</p>
+            <div class="detail-nadpis-maly">Členovia majú aj</div>
+            <ul class="clenstvo-zoznam">${PRE_CLENOV.filter((_, j) => j !== i).map(([n]) => `<li>${n}</li>`).join('')}</ul>
+            <div class="detail-info"><span>Tvoj účet ostáva zadarmo. Sám sa na platený nezmení.</span></div>
+        </div>`, true);
 }
 
 
@@ -822,6 +862,7 @@ function stavDoURL() {
 }
 // Obnova filtrov z adresy pri načítaní (zdieľaný odkaz)
 function urlDoStav() {
+    if (zadarmo) return;   // zdieľaný odkaz s filtrami: účet zadarmo filtre nemá
     const p = new URLSearchParams(location.search);
     const cislo = k => Math.max(0, Number(p.get(k)) || 0);
     if (p.get('kat')) stav.kat = p.get('kat');
@@ -1064,6 +1105,7 @@ function ulozPrefLokalne() {
 
 // Po prihlásení: načítaj jej výber; ak ešte nič nevybrala a úvod nevidela, ukáž okno s výberom
 async function personalizuj(s) {
+    if (zadarmo) return;   // „Pre mňa“ je pre členov
     try { await nacitajPreferencie(); } catch (e) { return; }
     ulozPrefLokalne();
     if (maPreferencie()) { vyplnPas(nastaveniaWebu); zapniPreMna(); vykresli(); return; }
@@ -1200,6 +1242,7 @@ function filtrovane() {
         (stav.maxZlava >= ZLAVA_MAX || Number(z.zlavnene_percento) <= stav.maxZlava) &&
         (!stav.cenaMin || Number(z.nova_cena) >= stav.cenaMin) &&
         (!stav.cenaMax || Number(z.nova_cena) <= stav.cenaMax));
+    if (zadarmo) return v;   // poradie určila databáza
     if (stav.zorad === 'dna') v = !stav.preMna && maPreferencie()
         ? odporucane(v.filter(jeMoje)).concat(odporucane(v.filter(z => !jeMoje(z))))
         : odporucane(v);
@@ -1276,7 +1319,7 @@ function vykresli(posunNaVrch) {
     // inak zľavy, ktoré označil admin (hero_vyber), v jeho poradí;
     // inak automaticky 4 dámske beauty produkty s veľkou zľavou z rôznych e-shopov.
     let vyber = [], heroPouzite = false;
-    if (bezFiltra) {
+    if (bezFiltra && !zadarmo) {
         const hero = zlavy.filter(z => z.hero_vyber && z.obrazok_url)
             .sort((a, b) => (a.hero_poradie || 0) - (b.hero_poradie || 0)).slice(0, 4);
         const osobne = [];
@@ -1311,7 +1354,7 @@ function vykresli(posunNaVrch) {
     if (maVyber) document.getElementById('vyber').innerHTML = vyber.map((z, i) => karta(z, i)).join('');
 
     const zoznam = maVyber ? vsetky.filter(z => !vyber.includes(z)) : vsetky;
-    const nadpis = stav.hladat ? `Výsledky pre „${esc(stav.hladat)}“`
+    const nadpis = zadarmo ? '10 zliav <span class="kurziva">dňa</span>' : stav.hladat ? `Výsledky pre „${esc(stav.hladat)}“`
         : stav.kat === 'všetky' && (stav.znacka || stav.eshopFilter) ? `Zľavy <span class="kurziva">${esc([stav.znacka, stav.eshopFilter].filter(Boolean).join(' · '))}</span>`
         : stav.kat === 'všetky' ? (stav.preMna ? 'Zľavy <span class="kurziva">pre teba</span>' : 'Všetky <span class="kurziva">zľavy</span>')
         : `${esc(KAT.nazov(stav.kat))}${stav.pod !== 'všetky' ? ` <span class="kurziva">› ${esc(velke(stav.pod))}</span>` : stav.skup !== 'všetky' ? ` <span class="kurziva">› ${esc(stav.skup)}</span>` : ''}`;
@@ -1397,7 +1440,7 @@ async function prepniSrdce(e, id) {
         console.error('wishlist', error.message);
         ma ? wishlist.add(id) : wishlist.delete(id);
         oznacSrdcia(id, ma);
-        return toast('Nepodarilo sa uložiť. Skús to znova.');
+        return toast(TaliraUcet.chybaWishlistu(error));
     }
     if (!ma) zmeraj('ulozene-do-wishlistu');
     toast(ma ? 'Odstránené z wishlistu' : 'Uložené do wishlistu');
@@ -1466,6 +1509,7 @@ function podobneZlavy(z) {
 // Z detailu na všetky zľavy s rovnakou značkou, e-shopom alebo kategóriou. Ostatné filtre sa zrušia,
 // aby zoznam ukázal naozaj všetko. „Späť“ v prehliadači vráti pôvodný zoznam aj miesto na stránke.
 function prejdiNa(id, kam) {
+    if (zadarmo) return otvorClenstvo(1);
     const z = najdiZlavu(id);
     if (!z) return;
     const pod = z._pod ? { pod: z._pod, skup: z._skup || 'všetky' } : {};
@@ -1597,8 +1641,8 @@ async function aiHladat() {
             body: JSON.stringify({ text, katalog })
         });
         const data = await r.json().catch(() => ({}));
-        // prihlásenie / denný limit – hlášku zo servera ukážeme priamo
-        if (r.status === 401 || r.status === 429) { vys.innerHTML = `<p class="ai-stav">${esc(data.error || 'Skús to neskôr.')}</p>`; return; }
+        // prihlásenie / členstvo / denný limit – hlášku zo servera ukážeme priamo
+        if (r.status === 401 || r.status === 403 || r.status === 429) { vys.innerHTML = `<p class="ai-stav">${esc(data.error || 'Skús to neskôr.')}</p>`; return; }
         if (!r.ok) throw new Error(data.error || ('Chyba ' + r.status));
         aiVykresliVysledky(data.polozky || []);
     } catch (e) {
