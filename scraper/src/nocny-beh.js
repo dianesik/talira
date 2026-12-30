@@ -1,6 +1,6 @@
 // Spúšťač nočných úloh (volá ho Plánovač úloh Windows).
 //
-//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|douglas|viplekaren|recheck|zaloha   ostrý beh
+//   node src/nocny-beh.js teta|notino|alza|vivantis|sport|pilulka|douglas|viplekaren|medikament|recheck|zaloha   ostrý beh
 //   node src/nocny-beh.js teta --test                skúška: --dry-run + malé limity, bez git pull
 //   node src/nocny-beh.js teta --beh-id 42           (volá planovac.js) výsledok zapíše do nocny_behy #42
 //
@@ -71,6 +71,10 @@ export const JOBY = {
   viplekaren: {
     nazov: 'VIP lekáreň', eshop: 'VIP Lekáreň',   // akcie sú nárazové: 0 zliav nie je chyba, zlyhanie hlási sám scraper kódom 1
     kroky: [{ args: ['src/viplekaren-scraper.js'], nula: null, testArgs: ['--max-stran', '1', '--limit', '3'] }],
+  },
+  medikament: {
+    nazov: 'Medikament', eshop: 'Medikament',   // akcie sú nárazové: 0 zliav nie je chyba, zlyhanie hlási sám scraper kódom 1
+    kroky: [{ args: ['src/medikament-scraper.js'], nula: null, testArgs: ['--max-stran', '1', '--limit', '3'] }],
   },
   recheck: {
     nazov: 'Recheck zliav',
