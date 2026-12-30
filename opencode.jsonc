@@ -1,0 +1,20 @@
+{
+  // Poistky pre OpenCode. Pravidlá práce sú v AGENTS.md. Platí posledné vyhovujúce pravidlo.
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    // kľúče a heslá
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "shell", "resource": "*.env*", "effect": "deny" },
+    // priečinok, ktorý sa rieši inde
+    { "action": "edit", "resource": "scraper/*", "effect": "ask" },
+    // push = nasadenie webu, vždy sa opýta
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git * push *", "effect": "ask" },
+    // príkazy, ktoré by zahodili neuloženú prácu
+    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git checkout *", "effect": "ask" },
+    { "action": "shell", "resource": "git restore *", "effect": "ask" }
+  ]
+}
