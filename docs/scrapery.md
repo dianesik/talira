@@ -6,7 +6,6 @@ Platí pre **všetky** scrapery Talira, aj pre každý nový. Rozhodla Diana 13.
 
 1. Nájde produkty so zľavou **od 40 %** (`MIN_ZLAVA_PERC` v `review-auto.js`, nikdy nie vlastný prah, žiadnych 50 %).
    - Douglas: zľava sa počíta voči **najnižšej cene za 30 dní**, nie voči „pôvodnej cene“ (tá je odporúčaná cena výrobcu).
-   - Brasty: prečiarknutá cena je najnižšia cena za 30 dní pred akciou. Keď pri cene toto vysvetlenie chýba, zľava sa neuzná.
 2. Uloží ich do Skenera (`scraper_produkty`):
    - nový produkt → `status: 'new'`
    - produkt, ktorý už v Skeneri je → **len obnoví** ceny, platnosť, veľkosti a `naposledy_scrapnute`. Stav nemení: už skontrolovaný produkt nikdy nevracia do „Nové".
