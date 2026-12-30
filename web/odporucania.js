@@ -7,7 +7,9 @@
    Potrebuje poradie.js (TaliraPoradie): to boduje samotné zľavy a strieda
    e-shopy a kategórie. Tu sa iba vyberá, KTORÉ zľavy idú do každej desiatky.
 
-   const odp = TaliraOdporucania.vytvor({ kto: idUctu });
+   Ukladá sa až po súhlase: existujúci uložený profil = človek súhlasil.
+   const odp = TaliraOdporucania.preUcet(idUctu);   // číta uložený profil, bez súhlasu len pamäť stránky
+   odp.zapamataj();                                // po súhlase
    odp.nastavVybrane({ kategorie, znacky });       // výslovný výber z účtu
    odp.zaznamenaj('preklik' | 'wishlist' | 'detail', zlava);
    odp.zaznamenaj('hladanie', { text, vysledky });
@@ -71,11 +73,15 @@
         // x = skryté produkty { id: deň }, vyp = učenie je vypnuté. Hľadaný text sa neukladá nikdy.
         const prazdne = () => ({ v: 1, s: [], x: {}, vyp: false });
         let pamat = prazdne();   // záloha, keď prehliadač ukladanie nedovolí
+        let bolUlozeny = false;
         function nacitaj() {
             let d = pamat;
             try {
                 const t = ulozisko && ulozisko.getItem(KLUC);
-                if (t) d = JSON.parse(t); else if (ulozisko && pamat.ulozene) d = prazdne();   // zmazané v inej karte
+                if (t) { bolUlozeny = true; d = JSON.parse(t); }
+                else if (ulozisko && bolUlozeny) {   // zmazané v inej karte = koniec súhlasu, nič sa nesmie znova uložiť
+                    ulozisko = null; bolUlozeny = false; pamat = d = prazdne();
+                }
             } catch (e) { /* poškodené alebo zakázané úložisko */ }
             if (!d || d.v !== 1 || !Array.isArray(d.s) || !d.x || typeof d.x !== 'object') d = prazdne();
             const den = dnesok(), plati = n => Number.isFinite(n) && den - n <= VAHY.zabudni;
@@ -90,7 +96,7 @@
             try {
                 if (!ulozisko) return;
                 ulozisko.setItem(KLUC, JSON.stringify(d));
-                Object.defineProperty(pamat, 'ulozene', { value: true });
+                bolUlozeny = true;
             } catch (e) { /* ostane aspoň do zatvorenia stránky */ }
         }
 
@@ -98,7 +104,8 @@
         // Po súhlase človeka zapamataj() prenesie doterajšie signály do prehliadača.
         function zapamataj(kam = window.localStorage) {
             const teraz = nacitaj();
-            ulozisko = kam;
+            ulozisko = kam; bolUlozeny = false;
+            skus(() => window.localStorage.removeItem(KLUC_NEPYTAT));   // súhlas ruší skoršie odmietnutie
             let stare = null;
             try { stare = kam.getItem(KLUC); } catch (e) { /* nič */ }
             if (!stare) return uloz(teraz);
@@ -216,15 +223,17 @@
             const znacky = plati(temy.z), pod = plati(temy.p), kat = plati(temy.k);
             const maTemu = vybrane.kategorie.size || vybrane.znacky.length ? 'vybrane' : kat.size || znacky.size ? 'naucene' : '';
             return { kat, pod, znacky, eshopy: plati(temy.e), ceny: stred, pohlavie, vybrane,
-                nechceZnacky: nechce(temy.z), nechcePod: nechce(temy.p), skryte: Object.keys(d.x).length, signalov: d.s.length, vypnute: d.vyp,
+                nechceZnacky: nechce(temy.z), nechcePod: nechce(temy.p), skryte: d.x, signalov: d.s.length, vypnute: d.vyp,
                 istota: maTemu === 'vybrane' ? 1 : maTemu ? Math.min(1, body / VAHY.plnaIstota) : 0 };
         }
 
         // Poradie používa odfotený profil, aby sa karty pod rukami nepreskupovali.
-        // obnov() treba zavolať pri načítaní stránky a keď človek zmení filter alebo zoradenie.
+        // obnov() treba zavolať, keď človek zmení filter alebo zoradenie. Vráti novú fotku;
+        // so starou fotkou (návrat tlačidlom „späť“) dá presne to poradie, ktoré človek videl.
         let foto = null;
         const profil = () => foto || (foto = vypocitaj());
-        function obnov() { foto = null; }
+        function obnov(stara) { foto = stara || null; return profil(); }
+        const jeSkryta = z => z.id in nacitaj().x;
 
         // ---------------- BODOVANIE JEDNEJ ZĽAVY ----------------
         const nazvy = new WeakMap();   // produkt → názov a značka upravené na porovnávanie, citlivosť
@@ -265,8 +274,14 @@
         // Každú desiatku kariet poskladáme takto: najviac 8 z tém človeka (podľa toho, ako silné sú),
         // zvyšok z dnešného poradia mimo jeho tém. Zoradenie a striedanie v oboch častiach robí TaliraPoradie.
         function zorad(zlavy, nastavenie) {
-            const P = window.TaliraPoradie, p = profil(), skryte = nacitaj().x;
-            const vidno = Object.keys(skryte).length ? zlavy.filter(z => !(z.id in skryte)) : zlavy;
+            const p = profil(), skryte = nacitaj().x;
+            // skryté pred odfotením sa do desiatok nerátajú; práve skrytá iba vypadne a ostatné sa nepohnú
+            const vidno = Object.keys(p.skryte).length ? zlavy.filter(z => !(z.id in p.skryte)) : zlavy;
+            const r = poskladaj(vidno, nastavenie, p);
+            return Object.keys(skryte).some(id => !(id in p.skryte)) ? r.filter(z => !(z.id in skryte)) : r;
+        }
+        function poskladaj(vidno, nastavenie, p) {
+            const P = window.TaliraPoradie;
             if (!p.istota && !p.nechceZnacky.size && !p.nechcePod.size) return P.zorad(vidno, nastavenie);   // nový človek = dnešné poradie
 
             const temy = new Map(), ine = [], nakoniec = [], bezObrazka = [];
@@ -341,11 +356,12 @@
             return von.concat(zvysok, mimo.slice(im), koniec);
         }
 
-        // Krátky dôvod na kartu; '' = zľava je mimo profilu alebo profil ešte nie je
-        function dovod(z) {
+        // Krátky dôvod; '' = zľava je mimo profilu alebo profil ešte nie je.
+        // lenPresny = true (na kartu): iba naučená značka alebo podkategória, aby sa neopakovalo to isté na každej karte
+        function dovod(z, lenPresny = false) {
             const n = posud(z, profil());
             const kat = () => { const K = window.TaliraKategorie; return K ? K.nazov(z._kat) : velke(z._kat); };
-            if (!n.tema) return '';
+            if (!n.tema || lenPresny && (n.mojaZnacka || !n.znacka && !n.pod)) return '';
             if (n.mojaZnacka) return `${z.znacka || 'Túto značku'} máš medzi obľúbenými`;
             if (n.znacka) return `Lebo pozeráš ${n.znacka.nazov}`;
             if (n.pod) return `Často pozeráš: ${z._kat === 'parfémy' ? z._pod + ' parfémy' : z._pod}`;
@@ -357,7 +373,7 @@
         // Všetko, čo sa z profilu používa, v podobe na zobrazenie
         function zobraz() {
             const p = vypocitaj(), zoz = m => [...m.values()].map(t => ({ nazov: t.nazov, body: Math.round(t.body * 10) / 10 }));
-            return { ucenie: !p.vypnute, istota: Math.round(p.istota * 100), signalov: p.signalov, skrytych: p.skryte,
+            return { ucenie: !p.vypnute, istota: Math.round(p.istota * 100), signalov: p.signalov, skrytych: Object.keys(p.skryte).length,
                 vybraneKategorie: [...p.vybrane.kategorie], vybraneZnacky: p.vybrane.znacky.map(z => z.trim()),
                 kategorie: zoz(p.kat), znacky: zoz(p.znacky),
                 podkategorie: [...p.pod].map(([k, t]) => ({ kategoria: k.split('|')[0], nazov: t.nazov, body: Math.round(t.body * 10) / 10 })),
@@ -377,9 +393,11 @@
             d.s = d.s.filter(o => o.k || o.z || o.e);
             uloz(d); obnov();
         }
+        // Vymaže všetko a prestane ukladať, kým človek znova nesúhlasí (zapamataj)
         function vymaz() {
-            pamat = prazdne();
+            pamat = prazdne(); bolUlozeny = false;
             try { if (ulozisko) ulozisko.removeItem(KLUC); } catch (e) { /* nič */ }
+            ulozisko = null;
             obnov();
         }
         // Vypnutie zároveň zmaže, čo sa web naučil; skryté produkty a výslovný výber ostanú
@@ -390,8 +408,26 @@
             uloz(d); obnov();
         }
 
-        return { zapamataj, zaznamenaj, odober, nezaujimaMa, vratSpat, nastavVybrane, obnov, zorad, dovod, zobraz, zabudni, vymaz, nastavUcenie };
+        // Záznamy staršie ako 90 dní nielen nepoužijeme, ale aj zmažeme z prehliadača
+        if (ulozisko) { const d = nacitaj(); if (bolUlozeny) uloz(d); }
+
+        return { zapamataj, zaznamenaj, odober, nezaujimaMa, vratSpat, jeSkryta, nastavVybrane, obnov, zorad, dovod, zobraz, zabudni, vymaz, nastavUcenie };
     }
 
-    window.TaliraOdporucania = { vytvor, VAHY, jeCitlive };
+    // ---------------- SÚHLAS S PAMÄTANÍM ----------------
+    // Súhlas = uložený profil účtu existuje. Pri odmietnutí si prehliadač uloží iba dátum, dokedy sa nepýtať
+    // (bez účtu a bez záujmov), inak by sa otázka vracala pri každom otvorení. Po termíne sa zmaže.
+    const KLUC_NEPYTAT = 'talira_zaujmy_nepytat', NEPYTAT_DNI = 90;
+    const skus = f => { try { return f(); } catch (e) { return null; } };
+    const suhlasil = kto => !!skus(() => window.localStorage.getItem('talira_zaujmy_' + kto));
+    const preUcet = kto => vytvor(suhlasil(kto) ? { kto } : { kto, ulozisko: null });
+    const nepytat = () => skus(() => window.localStorage.setItem(KLUC_NEPYTAT, new Date(Date.now() + NEPYTAT_DNI * 864e5).toISOString().slice(0, 10)));
+    const smiemSaPytat = kto => {
+        const doKedy = skus(() => window.localStorage.getItem(KLUC_NEPYTAT));
+        if (doKedy && doKedy > new Date().toISOString().slice(0, 10)) return false;
+        if (doKedy) skus(() => window.localStorage.removeItem(KLUC_NEPYTAT));
+        return !suhlasil(kto);
+    };
+
+    window.TaliraOdporucania = { vytvor, preUcet, suhlasil, smiemSaPytat, nepytat, VAHY, jeCitlive };
 })();

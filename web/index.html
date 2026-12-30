@@ -27,6 +27,7 @@
     <script src="pas.js?v=4"></script>
     <script src="posuv.js?v=1"></script>
     <script src="poradie.js?v=2"></script>
+    <script src="odporucania.js?v=1"></script>
     <script src="uvod.js?v=3"></script>
     <script src="ceny.js?v=3"></script>
     <script src="spolocne.js?v=1"></script>
@@ -38,7 +39,7 @@
     </script>
     <script src="index-data.js?v=2"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&amp;family=Figtree:wght@300;400;500;600;700&amp;family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap">
-    <link rel="stylesheet" href="index.css?v=2">
+    <link rel="stylesheet" href="index.css?v=3">
     <!-- GoatCounter – anonymná návštevnosť (bez cookies) -->
     <script data-goatcounter="https://talira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -253,8 +254,14 @@
     <div class="detail-rama" id="detail-rama"><button class="detail-zavri" onclick="zavriDetail()" aria-label="Zavrieť">×</button><div class="detail" id="detail"></div></div>
 </div>
 
+<!-- Ukáže sa raz, keď sa web niečo naučil (opytajSaNaPamatanie v index.js) -->
+<section class="pamatanie" id="pamatanie" aria-label="Zapamätanie záujmov" aria-live="polite" hidden>
+    <p>Zapamätať si v tomto prehliadači, čo ťa zaujíma? Nabudúce ti hneď ukážeme zľavy pre teba. Nič neposielame na server a kedykoľvek to vymažeš.</p>
+    <div><button type="button" class="odkaz-ui" onclick="odpovedzNaPamatanie(true)">Zapamätať</button><button type="button" class="odkaz-ui" onclick="odpovedzNaPamatanie(false)">Nie, ďakujem</button></div>
+</section>
+
 <div class="toast" id="toast"></div>
 
-<script src="index.js?v=2"></script>
+<script src="index.js?v=3"></script>
 </body>
 </html>

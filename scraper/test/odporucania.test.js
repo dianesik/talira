@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const okno = {};
+const okno = { localStorage: sklad() };
 const ctx = vm.createContext({ window: okno });
 for (const s of ['poradie.js', 'odporucania.js']) vm.runInContext(readFileSync(new URL('../../web/' + s, import.meta.url), 'utf8'), ctx);
 const { TaliraPoradie, TaliraOdporucania } = okno;
@@ -38,7 +38,7 @@ function ponuka(n) {
 }
 const ZLAVY = ponuka(1000);
 
-const sklad = (d = {}) => ({ d, getItem: k => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); }, removeItem: k => { delete d[k]; } });
+function sklad(d = {}) { return { d, getItem: k => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); }, removeItem: k => { delete d[k]; } }; }
 let cas = new Date('2026-12-30T12:00:00');
 const clovek = (o = {}) => TaliraOdporucania.vytvor({ ulozisko: sklad(), teraz: () => cas, ...o });
 const najdi = (f, n = 1) => ZLAVY.filter(f).slice(0, n);
@@ -217,6 +217,60 @@ test('vymazanie, vypnutie, zabudnutie jednej temy, odobratie z wishlistu', () =>
   assert.equal(odp.zaznamenaj('preklik', z[0]), true);
   odp.vymaz();
   assert.equal(JSON.stringify(s.d), '{}');
+  odp.zaznamenaj('preklik', z[0]);
+  assert.equal(JSON.stringify(s.d), '{}', 'po vymazani sa bez noveho suhlasu nic neulozi');
+});
+
+test('vymazanie v inej karte plati aj tu', () => {
+  const s = sklad(), z = najdi(tenisky, 3);
+  urob(clovek({ ulozisko: s, kto: 'a' }), 'preklik', z.slice(0, 2));
+  const tu = clovek({ ulozisko: s, kto: 'a' });
+  clovek({ ulozisko: s, kto: 'a' }).vymaz();
+  tu.zaznamenaj('preklik', z[2]);
+  assert.equal(JSON.stringify(s.d), '{}');
+});
+
+test('suhlas: pyta sa raz, odmietnutie uklada iba datum a po 90 dnoch prestane platit', () => {
+  const s = okno.localStorage, T = TaliraOdporucania;
+  assert.equal(T.smiemSaPytat('u1'), true);
+  urob(T.preUcet('u1'), 'preklik', najdi(tenisky, 3));
+  assert.equal(JSON.stringify(s.d), '{}', 'pred suhlasom nic');
+  T.nepytat();
+  assert.deepEqual(Object.keys(s.d), ['talira_zaujmy_nepytat']);
+  assert.match(s.d.talira_zaujmy_nepytat, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(T.smiemSaPytat('u1'), false);
+  s.d.talira_zaujmy_nepytat = '2020-01-01';
+  assert.equal(T.smiemSaPytat('u1'), true);
+  assert.equal(JSON.stringify(s.d), '{}');
+  const odp = T.preUcet('u1');
+  T.nepytat();
+  odp.zapamataj(s);
+  assert.equal('talira_zaujmy_nepytat' in s.d, false, 'suhlas rusi odmietnutie');
+  assert.equal(T.suhlasil('u1'), true);
+  assert.equal(T.suhlasil('u2'), false);
+  assert.equal(T.smiemSaPytat('u1'), false);
+  T.preUcet('u1').vymaz();
+  assert.equal(JSON.stringify(s.d), '{}');
+});
+
+test('skrytie zlavy nepreusporiada ostatne, spat vrati povodne poradie', () => {
+  const odp = sportovec(), foto = odp.obnov(), pred = odp.zorad(ZLAVY, N);
+  odp.nezaujimaMa(pred[3]);
+  assert.equal(ids(odp.zorad(ZLAVY, N)), ids(pred.filter(z => z !== pred[3])));
+  odp.vratSpat(pred[3]);
+  urob(odp, 'preklik', najdi(z => z._kat === 'technika', 8));
+  assert.notEqual(ids(odp.zorad(ZLAVY, N)), ids(pred));
+  odp.obnov(foto);
+  assert.equal(ids(odp.zorad(ZLAVY, N)), ids(pred));
+});
+
+test('stare zaznamy sa zmazu aj z prehliadaca', () => {
+  const s = sklad();
+  urob(clovek({ ulozisko: s }), 'preklik', najdi(tenisky, 3));
+  cas = new Date('2027-04-15T12:00:00');
+  clovek({ ulozisko: s });
+  assert.equal(JSON.parse(s.d.talira_zaujmy).s.length, 0);
+  cas = new Date('2026-12-30T12:00:00');
 });
 
 test('profil prezije znovunacitanie a kazdy ucet ma svoj', () => {

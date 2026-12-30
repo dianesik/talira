@@ -8,6 +8,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+    <script src="odporucania.js?v=1"></script>
     <script src="ucet.js?v=3" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
@@ -130,6 +131,13 @@
         <div class="znacky-obal"><div class="pref-chipy" id="znacky"><span class="pref-prazdne">Načítavam…</span></div></div>
     </section>
 
+    <section class="sekcia" id="pamat-sekcia" hidden>
+        <h2>Čo si o mne web <span class="kurziva">pamätá</span></h2>
+        <p class="sekcia-popis" id="pamat-popis"></p>
+        <div class="pref-chipy" id="pamat-temy" style="margin-bottom:16px"></div>
+        <div class="udaje"><button type="button" id="pamat-tlacidlo"></button></div>
+    </section>
+
     <section class="sekcia" id="upozornenia-sekcia" hidden>
         <h2>Daj mi <span class="kurziva">vedieť</span></h2>
         <p class="sekcia-popis" id="upozornenia-popis">Najviac raz denne ti pošleme e-mail, keď zlacnie niečo z tvojho wishlistu, keď je nová zľava značky, ktorú sleduješ, alebo keď je v tvojich kategóriách zľava od 60 %. Keď nič nie je, nepríde nič.</p>
@@ -223,6 +231,47 @@ async function nacitajClenstvo() {
     if (uroven < 2) document.getElementById('upozornenia-clen').hidden = false;
 }
 
+// ---- ČO SI O MNE WEB PAMÄTÁ ----
+// Záujmy naučené zo správania (odporucania.js). Sú len v tomto prehliadači, nie v databáze.
+let odp = null;
+async function nacitajPamat() {
+    if (!TaliraOdporucania.suhlasil(pouzivatel) && await TaliraUcet.uroven < 2) return;   // odporúčania sú pre členov
+    odp = TaliraOdporucania.preUcet(pouzivatel);
+    vykresliPamat();
+    document.getElementById('pamat-sekcia').hidden = false;
+}
+function vykresliPamat() {
+    const ano = TaliraOdporucania.suhlasil(pouzivatel), p = odp.zobraz(), H = window.TaliraKategorie;
+    const kat = k => H ? H.nazov(k) : k;
+    const temy = !ano ? [] : [
+        ...p.kategorie.map(t => ['kategoria', t.nazov, kat(t.nazov)]),
+        ...p.podkategorie.map(t => ['podkategoria', t.nazov, `${kat(t.kategoria)}: ${t.nazov}`]),
+        ...p.znacky.map(t => ['znacka', t.nazov, t.nazov]),
+        ...p.eshopy.map(t => ['eshop', t.nazov, `E-shop ${t.nazov}`]),
+        ...p.ceny.map(t => ['cena', t.kategoria, `${kat(t.kategoria)} okolo ${t.cena} €`]),
+        ...(p.preKoho ? [['preKoho', p.preKoho, `Produkty pre: ${p.preKoho}`]] : []),
+    ];
+    document.getElementById('pamat-popis').textContent = !ano
+        ? 'V tomto prehliadači nič. Ak chceš, bude si pamätať, čo ťa zaujíma, a nabudúce ti hneď ukážeme zľavy pre teba. Nič neposielame na server a kedykoľvek to vymažeš.'
+        : (temy.length ? 'Podľa toho, čo pozeráš, ti vyberáme zľavy. Ťuknutím tému odstrániš.' : 'Zatiaľ nemáme dosť na to, aby sme vedeli, čo ťa zaujíma.')
+            + ` Uložené je to len v tomto prehliadači: témy, podľa ktorých vyberáme, a zľavy, ktoré skryješ. Po 90 dňoch záznam prestane platiť.`;
+    document.getElementById('pamat-temy').innerHTML = temy.map(([co, h, text]) =>
+        `<button type="button" class="pref-chip" data-zabudni="${co}" data-hodnota="${esc(h)}" aria-label="Odstrániť: ${esc(text)}">${esc(text)} <span aria-hidden="true">×</span></button>`).join('');
+    document.getElementById('pamat-tlacidlo').textContent = ano ? 'Vymazať a nepamätať si' : 'Zapamätať';
+}
+document.getElementById('pamat-temy').addEventListener('click', e => {
+    const b = e.target.closest('[data-zabudni]');
+    if (!b) return;
+    odp.zabudni(b.dataset.zabudni, b.dataset.hodnota);
+    vykresliPamat();
+});
+document.getElementById('pamat-tlacidlo').addEventListener('click', () => {
+    const mazem = TaliraOdporucania.suhlasil(pouzivatel);
+    if (mazem) { odp.vymaz(); TaliraOdporucania.nepytat(); } else odp.zapamataj();
+    vykresliPamat();
+    toast(mazem ? 'Vymazané. Web si už nič nepamätá.' : TaliraOdporucania.suhlasil(pouzivatel) ? 'Hotovo.' : 'Prehliadač ukladanie nedovolil.');
+});
+
 // ---- UPOZORNENIA „DAJ MI VEDIEŤ“ ----
 // Bez migrácie 20261229_upozornenia sa sekcia neukáže. Bez 20261230_wishlist_zlacnenie je len jeden
 // prepínač, ktorý zahŕňa aj wishlist (rovnako sa vtedy správa scraper/src/upozornenia.js).
@@ -276,6 +325,7 @@ document.getElementById('zrusit-forma').addEventListener('submit', async e => {
     const { error } = await _supabase.rpc('zrusit_moj_ucet');
     if (error) { btn.disabled = false; toast('Účet sa nepodarilo zrušiť.'); return; }
     try { localStorage.removeItem('talira_pref'); } catch (e) {}
+    TaliraOdporucania.preUcet(pouzivatel).vymaz();
     await _supabase.auth.signOut({ scope: 'local' });
     window.location.href = 'prihlasenie.html';
 });
@@ -289,6 +339,7 @@ TaliraUcet.relacia.then(async s => {
     nacitajUdaje();
     nacitajUpozornenia();
     nacitajClenstvo();
+    nacitajPamat();
     try {
         const { data: prof } = await _supabase.from('profiles').select('meno').eq('id', pouzivatel).maybeSingle();
         if (prof && prof.meno) document.getElementById('pozdrav').textContent = `${prof.meno}, vyber si značky a kategórie, ktoré ťa bavia, a ulož si ich k účtu.`;
