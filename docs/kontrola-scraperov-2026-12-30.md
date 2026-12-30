@@ -8,7 +8,7 @@ Vzorka živých zliav z webu bola porovnaná so stránkami e-shopov (cena, pôvo
 |---|---|---|---|---|
 | Alza | 21 | 20 | 1 produkt je už nedostupný (10361), 1 zdražel o 0,50 € po zbere (3009) | nič, chyba v scraperi sa nenašla |
 | A3 Sport | 10 | 10 | 2 topánky majú na webe aj vypredané veľkosti; mimo vzorky zle spojené rôzne produkty (3 isté) | nič, príčina je v spoločnom kóde |
-| Teta | 10 | 10 | **dátum platnosti nesedí ani raz** (web má o 1 až 6 dní viac) | nič, príčina je v `recheck.js` |
+| Teta | 10 | 10 | **dátum platnosti nesedí ani raz** (web má o 1 až 6 dní viac) | dátum platnosti (oprava v `recheck.js`) |
 | Douglas | 7 (všetky) | 7 | drobnosti v percente pri 3 produktoch | nič |
 | Notino | 18 | 11 úplne v poriadku | 1 zlá cena, 1 ukončený predaj, 5 odkazov otvorí iný odtieň s inou cenou | zlá cena a duplicity odtieňov |
 | Pilulka | 0 | nedá sa povedať | stránka nás zablokovala (Cloudflare), neobchádzali sme to | nič |
@@ -35,11 +35,16 @@ Alza: z 21 stránok bolo 19 úplne v poriadku. Cena sedela aj pri nedostupnom pr
 - Overenie prehliadača alebo úplne prázdny výsledok teraz končí riadkom `STOP: NAY` a kódom 2.
 - Zber tým nezačal fungovať. Na webe je teraz 0 produktov z NAY a scraper nie je v nočnom behu. Cesta je [pasívny DOM zberač](pasivny-dom-zberac.md).
 
-Testy: 267 prešlo, 0 zlyhalo (z toho 8 nových).
+**Dátum platnosti** (`scraper/src/recheck.js`, test `scraper/test/recheck-platnost.test.js`)
+- Denná kontrola prepisovala zľavám bez kódu koniec na dnes + 7 dní, aj keď ho e-shop uviedol. Teta: skutočný koniec 31. 12. 2026 (9×) a 3. 1. 2027 (7952), web mal 4. až 6. 1. 2027.
+- Teraz platí dátum z e-shopu (Teta, Pilulka, Alza), ktorý si scraper uložil do Skenera. Pri Pilulke a Alze sa verí len záznamom od 15. 12. 2026, staršie mohli mať vymyslený dátum. Ostatné e-shopy sa predlžujú ako doteraz.
+- Riadky na webe sa opravia samy pri prvej dennej kontrole po nasadení. Overené testami, ostrý beh sa nespúšťal.
 
-## Chyby v spoločnom kóde (len popis, nemenené)
+Testy: 271 prešlo, 0 zlyhalo (z toho 12 nových).
 
-1. **`recheck.js` r. 427–436, dátum platnosti.** Zľavám bez kódu prepíše `platna_do` na dnes + 7 dní, aj keď e-shop uviedol skutočný koniec. `po-behu.js` (r. 90) potom dátum posúva už len dopredu. Teta: skutočný koniec 31. 12. 2026 (9×) a 3. 1. 2027 (7952), web má 4. až 6. 1. 2027. Návrh: dátum z e-shopu neprepisovať.
+## Chyby v spoločnom kóde (okrem bodu 1 len popis)
+
+1. **Dátum platnosti v `recheck.js`:** opravené, pozri vyššie.
 2. **Odkaz na odtieň, `web/index.html` r. 2531.** Karta ukazuje cenu najlacnejšieho odtieňa, tlačidlo „Kúpiť v e-shope“ však vedie na `odkaz_url` iného. Návrh: použiť adresu variantu, ktorého cena sa ukazuje. `odkaz_url` v scraperi nemeniť, páruje sa podľa neho s existujúcimi riadkami. Týka sa 41 riadkov Notina s odkazom mimo variantov a k tomu 8419, 8516, 8558, 8593, 8954.
 3. **`po-behu.js`, varianty.** Neobnovuje varianty na webe (preto vypredané veľkosti) a `cenaNaWeb` prepíše cenu vlastného variantu najnižšou.
 4. **Spájanie rôznych produktov** (`zluc-staging`): spojí napríklad kraťasy s tielkom.
