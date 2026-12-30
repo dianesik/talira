@@ -6,7 +6,7 @@
    značku; malá denná obmena mieša podobne dobré zľavy. Potom sa karty
    striedajú, aby za sebou nebolo priveľa z jedného e-shopu, kategórie
    či značky. Za poradie nikto neplatí.
-   Pri zmene kritérií uprav aj vysvetlenie otvorPoradie() v index.html
+   Pri zmene kritérií uprav aj vysvetlenie otvorPoradie() v index.js
    (zákon 108/2024 žiada, aby hlavné kritériá boli zverejnené).
    ===================================================================== */
 (function () {
@@ -63,7 +63,7 @@
             let naj = null, najBody = -Infinity;
             for (const rad of rady) {
                 const x = rad.r[rad.i];
-                if (!x) continue;
+                if (!x || x.b <= najBody) continue;   // zrážky body len znižujú, takže už nevyhrá
                 const b = x.b - 0.25 * pocet('_kat', x.z._kat) - 0.25 * pocet('eshop', x.z.eshop)
                     - (x.z.znacka ? 0.8 * pocet('znacka', x.z.znacka) : 0)
                     - (plnaKat !== null && x.z._kat === plnaKat ? 100 : 0) - (plnyEshop !== null && x.z.eshop === plnyEshop ? 100 : 0);

@@ -8,23 +8,26 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="canonical" href="https://talira.sk/archiv.html">
+    <link rel="preconnect" href="https://qqwxldgfhtnzkmcbdyfs.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="kategorie.js?v=17"></script>
     <script src="pas.js?v=4"></script>
     <script src="posuv.js?v=1"></script>
     <script src="ceny.js?v=3"></script>
+    <script src="spolocne.js?v=1"></script>
     <script src="ucet.js?v=2" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
       const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&amp;family=Figtree:wght@300;400;500;600;700&amp;family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap">
     <style>
         /* ==================== DIZAJN TALIRA – ZAČIATOK ====================
            Archív (archiv.html). Rovnaké tokeny ako index.html – archív je časť toho istého webu.
            =================================================================== */
-        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap');
-
         :root {
             --farba-akcent: #E4016F;
             --farba-akcent-text: #FFFFFF;
@@ -468,7 +471,6 @@ function akcieNajprv() {
     const sirka = document.getElementById('listky').clientWidth || document.querySelector('.obal').clientWidth;
     return Math.max(1, Math.floor((sirka + 12) / (300 + 12)));
 }
-const tichyPohyb = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let zlavy = [], akcie = [], loga = {};
 let stav = { kat: 'všetky', pod: 'všetky', hladat: '', zorad: 'najnovsie', zobrazene: NA_STRANU, akcieVsetky: false };
@@ -476,14 +478,9 @@ let stav = { kat: 'všetky', pod: 'všetky', hladat: '', zorad: 'najnovsie', zob
 // ---------------------------------------------------------------
 // POMOCNÉ
 // ---------------------------------------------------------------
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const eur = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '' :
-    Number(v).toLocaleString('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const eur = cena;
 const eurCele = v => Math.round(Number(v) || 0).toLocaleString('sk-SK') + ' €';
 const isoDen = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const dnes = () => isoDen(new Date());
-const velke = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
-const maVarianty = z => Array.isArray(z.varianty) && z.varianty.length > 0;
 const sklon = (n, a, b, c) => n === 1 ? a : n > 1 && n < 5 ? b : c;
 // Deň skončenia: platna_do (ak už uplynul), inak kedy sync zľavu vypol (zlavy_historia → _koniecH)
 const koniecIso = x => x.platna_do && x.platna_do < dnes() ? x.platna_do : (x._koniecH || '');
@@ -503,26 +500,6 @@ function rozdelNazov(produkt) {
     }
     return { znacka: '', nazov: t };
 }
-// Text zľavy akcie → hodnota (%, €) a kód
-function rozdelZlavu(text) {
-    const t = String(text || '').trim();
-    let hodnota = '', kod = '';
-    const mPerc = t.match(/(až\s*)?-?\s*\d{1,3}\s*%/i);
-    if (mPerc) hodnota = mPerc[0].replace(/až/i, 'Až').replace(/\s+/g, ' ').trim();
-    else {
-        const m = t.match(/(až\s*)?(-?\s*\d{1,4}(?:[.,]\d{1,2})?)\s*(€|eur|euro)/i);
-        if (m) hodnota = (m[1] ? 'Až ' : '') + m[2].replace(/\s+/g, '') + ' €';
-    }
-    const vynechat = ['KÓD', 'KOD', 'PLATÍ', 'CENY', 'VŠETKO', 'KUPÓN', 'KUPON', 'AKCIA', 'NA', 'AŽ', 'AZ'];
-    for (const w of t.replace(/[()]/g, ' ').split(/[\s,;/|—–:]+/)) {
-        if (w.length >= 4 && /^(?=[0-9]*[A-Z])[A-Z0-9]+$/.test(w) && !vynechat.includes(w.toUpperCase())) { kod = w.toUpperCase(); break; }
-    }
-    return { hodnota, kod };
-}
-function logo(eshop) {
-    const url = loga[String(eshop || '').toLowerCase()];
-    return url ? `<img class="eshop-logo" src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
-}
 function peciatka() {
     return '<span class="peciatka"><b>Skončilo</b></span>';
 }
@@ -532,17 +509,6 @@ function koniecStitok(z) {
     const k = koniecIso(z);
     const kedy = k === dnes() ? 'dnes' : k === isoDen(vcera) ? 'včera' : datumKonca(z);
     return `<span class="koniec-stitok">Skončilo${kedy ? ' ' + esc(kedy) : ''}</span>`;
-}
-function pocitadlo(id, cielove, format = n => String(n)) {
-    const el = document.getElementById(id);
-    if (tichyPohyb || !cielove) { el.textContent = format(cielove); return; }
-    const start = performance.now();
-    const krok = t => {
-        const p = Math.min((t - start) / 1100, 1);
-        el.textContent = format(Math.round(cielove * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) requestAnimationFrame(krok);
-    };
-    requestAnimationFrame(krok);
 }
 
 // ---------------------------------------------------------------
