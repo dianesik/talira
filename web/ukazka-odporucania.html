@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<!-- LOKÁLNA UKÁŽKA algoritmu odporúčaní (docs/algoritmus.md). Nie je v zozname scripts/build-web.mjs, na web sa nenasadí.
+     Spustenie: node scripts/server.mjs 5505 → http://127.0.0.1:5505/ukazka-odporucania
+     Zľavy len číta verejným kľúčom, nič nikam neukladá. -->
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ukážka algoritmu | Talira</title>
+<link rel="icon" href="favicon.svg">
+<script src="kategorie.js"></script>
+<script src="druhy.js"></script>
+<script src="ceny.js"></script>
+<script src="poradie.js"></script>
+<script src="odporucania.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;600;700&family=Figtree:wght@400;500;600&family=Playfair+Display:ital@1&display=swap');
+:root { --akcent: #E4016F; --limetka: #A8FD63; --limetka-jemna: #F1FFE5; --limetka-tmava: #2d5a0b; --plocha: #F4F4F4; --text: #1E1E1E; --jemny: #5A5A5A; --ciara: rgba(0,0,0,.11); --ui: 'Unbounded', sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--text); font: 16px/1.5 'Figtree', sans-serif; }
+main { max-width: 1320px; margin: 0 auto; padding: 32px 40px 80px; }
+h1 { font: 300 2em/1.15 var(--ui); letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+h1 i { font-family: 'Playfair Display', serif; color: var(--akcent); }
+h2 { font: 500 .95em/1.3 var(--ui); margin: 0 0 10px; }
+p { margin: 0 0 10px; max-width: 70ch; }
+.jemne { color: var(--jemny); font-size: .92em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; }
+.ludia { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0; }
+.chip { font: 600 .74em var(--ui); min-height: 42px; padding: 9px 16px; border: 1.5px solid var(--ciara); border-radius: 40px; background: #fff; }
+.chip:hover { border-color: #000; }
+.chip[aria-pressed="true"] { background: #000; border-color: #000; color: #fff; }
+.prehlad { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 20px 0; border-top: 1px solid var(--ciara); }
+.prehlad ul { margin: 0; padding-left: 20px; }
+.riadok { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; margin-bottom: 7px; font-size: .92em; }
+.pas { height: 10px; background: var(--plocha); border-radius: 5px; }
+.pas b { display: block; height: 100%; background: var(--akcent); border-radius: 5px; }
+.ovladanie { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.stlpce { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; border-top: 1px solid var(--ciara); padding-top: 22px; }
+.stlpce section { min-width: 0; }
+.mriezka { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 22px 14px; margin-top: 14px; }
+.karta { display: flex; flex-direction: column; min-width: 0; font-size: .9em; }
+.foto { position: relative; aspect-ratio: 1; border: 1px solid var(--ciara); border-radius: 10px; margin-bottom: 9px; }
+.foto img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; }
+.nalepka { position: absolute; z-index: 1; left: 8px; top: 8px; background: var(--akcent); color: #fff; font: 700 .74em var(--ui); padding: 5px 8px; border-radius: 6px; transform: rotate(-6deg); }
+.eshop { color: var(--jemny); font-size: .85em; }
+.znacka { font-weight: 600; }
+.nazov { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cena { font: 700 1em var(--ui); margin-top: 4px; }
+.dovod { align-self: flex-start; margin: 6px 0; padding: 2px 8px; border-radius: 5px; font-size: .84em; background: var(--limetka-jemna); border: 1px solid var(--limetka); color: var(--limetka-tmava); }
+.dovod.mimo { background: #fff; border: 1px dashed #8A8A8A; color: var(--jemny); }
+.akcie { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 6px; }
+.akcie button { font-size: .84em; min-height: 32px; padding: 3px 9px; border: 1px solid var(--ciara); border-radius: 20px; background: #fff; }
+.akcie button:hover { border-color: #000; }
+.akcie button[aria-pressed="true"] { background: var(--limetka); border-color: var(--limetka); }
+.prepinac { display: none; }
+@media (max-width: 860px) {
+    main { padding: 22px 18px 60px; }
+    .prehlad, .stlpce { grid-template-columns: 1fr; }
+    .prepinac { display: flex; gap: 9px; margin-bottom: 14px; }
+    .stlpce[data-vidno="po"] #sekcia-pred, .stlpce[data-vidno="pred"] #sekcia-po { display: none; }
+    .mriezka { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+    <h1>Ako by Talira vyzerala <i>pre teba</i></h1>
+    <p>Vyber si vymysleného človeka. Vľavo sú skutočné zľavy v dnešnom poradí, vpravo tie isté zľavy po tom, ako sa web naučil, čo daného človeka zaujíma. Na mobile medzi nimi prepínaš.</p>
+    <p class="jemne">Vpravo môžeš klikať aj ty: Pozrieť, Uložiť, Do e-shopu alebo Nezaujíma ma. Poradie sa hneď prepočíta. Je to len skúška, nič sa neukladá a e-shop sa neotvorí.</p>
+    <div class="ludia" id="ludia" role="group" aria-label="Vymyslení ľudia"></div>
+    <div class="prehlad">
+        <div><h2>Čo tento človek urobil</h2><div id="urobil"></div></div>
+        <div><h2>Čo si z toho web odvodil</h2><div id="profil" aria-live="polite"></div>
+            <div class="ovladanie"><button type="button" class="chip" id="cas">Posunúť čas o 3 týždne</button><button type="button" class="chip" id="vymaz">Vymazať profil</button></div></div>
+    </div>
+    <div class="prepinac"><button type="button" class="chip" data-vidno="pred" aria-pressed="false">Dnes</button><button type="button" class="chip" data-vidno="po" aria-pressed="true">S algoritmom</button></div>
+    <div class="stlpce" id="stlpce" data-vidno="po">
+        <section id="sekcia-pred"><h2>Dnes</h2><p class="jemne" id="popis-pred"></p><div class="mriezka" id="pred"></div></section>
+        <section id="sekcia-po"><h2>S algoritmom</h2><p class="jemne" id="popis-po"></p><div class="mriezka" id="po"></div></section>
+    </div>
+    <p id="stav" role="status">Načítavam zľavy…</p>
+</main>
+<script>
+const URL_DB = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co', KLUC = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';   // verejný kľúč, rovnaký ako v index.html
+const KAT = TaliraKategorie, KARIET = 20;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eura = v => Number(v).toLocaleString('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const den = new Date().toLocaleDateString('sv-SE');
+let zlavy = [], odp, clovek, posun = 0, zaznam = [], ulozene = new Set();
+
+// Rovnaké nastavenie, aké má index.html
+const NASTAVENIE = { den, znamaZnacka: z => KAT.poradieZnacky(z.znacka, z._kat) !== Infinity,
+    istaUspora: z => !(Array.isArray(z.varianty) && z.varianty.length), odporucana: TaliraCeny.jeOdporucana };
+
+// ---- Vymyslení ľudia: čo urobili na skutočných zľavách ----
+const daj = (n, f) => zlavy.filter(z => z.obrazok_url && f(z)).slice(0, n);
+const hladaj = text => { const v = zlavy.filter(z => TaliraText.zhoda(text, z.produkt, z.znacka, z.eshop, z._kat, z.podkategoria)); return { text, vysledky: v }; };
+const LUDIA = {
+    novy: { meno: 'Nový človek', kroky: () => [] },
+    klik: { meno: 'Jeden náhodný klik', kroky: () => [['preklik', daj(1, z => z._kat === 'parfémy')]] },
+    sport: { meno: 'Športovec', kroky: () => [
+        ['preklik', daj(3, z => z.znacka === 'Nike' && z._pod === 'tenisky' && z.pohlavie !== 'ženy')], ['wishlist', daj(2, z => z.znacka === 'Nike' && z._pod !== 'tenisky' && z._kat === 'šport' && z.pohlavie !== 'ženy')],
+        ['detail', daj(3, z => z._pod === 'tepláky' && z.pohlavie !== 'ženy')], ['hladanie', hladaj('nike')]] },
+    parfemy: { meno: 'Milovníčka parfémov', kroky: () => [
+        ['preklik', daj(3, z => z._kat === 'parfémy' && z._pod === 'dámske')], ['wishlist', daj(3, z => z._kat === 'parfémy' && z._pod !== 'pánske').slice(1)], ['detail', daj(3, z => z._kat === 'líčenie' && z._pod === 'rúže a lesky')]] },
+    viac: { meno: 'Viac záujmov', kroky: () => [
+        ['preklik', daj(2, z => z._pod === 'slúchadlá a audio')], ['detail', daj(3, z => z._kat === 'technika')], ['wishlist', daj(3, z => z._pod === 'kávovary')], ['detail', daj(4, z => z._pod === 'stolné hry')]] },
+    vybrane: { meno: 'Vybraté v účte: Pleť a Nike', vybrane: { kategorie: ['pleť'], znacky: ['Nike'] }, kroky: () => [['detail', daj(3, z => z._kat === 'technika')]] },
+    citlive: { meno: 'Pozerá zdravie a detské veci', kroky: () => [['preklik', daj(4, z => z._kat === 'zdravie')], ['wishlist', daj(4, z => z._kat === 'deti')]] },
+};
+const SLOVESA = { preklik: 'Preklik do e-shopu', wishlist: 'Uložené do wishlistu', detail: 'Pozretý detail', hladanie: 'Hľadanie', nezaujima: '„Toto ma nezaujíma“' };
+
+function pamat() { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } }; }
+
+function nastavCloveka(k) {
+    clovek = k; posun = 0; zaznam = []; ulozene = new Set();
+    odp = TaliraOdporucania.vytvor({ ulozisko: pamat(), teraz: () => new Date(Date.now() + posun * 864e5) });
+    if (LUDIA[k].vybrane) odp.nastavVybrane(LUDIA[k].vybrane);
+    LUDIA[k].kroky().forEach(([typ, co]) => (Array.isArray(co) ? co : [co]).forEach(x => signal(typ, x)));
+    vykresli();
+}
+function signal(typ, co) {
+    if (typ === 'nezaujima') { odp.nezaujimaMa(co); zaznam.push([typ, co.produkt, true]); return; }
+    zaznam.push([typ, co.text ?? co.produkt, odp.zaznamenaj(typ, co)]);
+}
+
+function karta(z, osobna) {
+    const st = TaliraCeny.stitky(z), d = osobna && odp.dovod(z), id = Number(z.id);
+    const btn = (typ, text) => `<button type="button" data-typ="${typ}" data-id="${id}"${typ === 'wishlist' ? ` aria-pressed="${ulozene.has(id)}"` : ''}>${text}</button>`;
+    return `<article class="karta"><div class="foto">${st.nalepka ? `<span class="nalepka">${esc(st.nalepka)}</span>` : ''}<img src="${esc(z.obrazok_url)}" alt="" loading="lazy" onerror="this.remove()"></div>
+        <span class="eshop">${esc(z.eshop)}</span><span class="znacka">${esc(z.znacka)}</span><span class="nazov">${esc(z.nazov)}</span><span class="cena">${eura(z.nova_cena)}</span>
+        ${osobna && maProfil() ? `<span class="dovod${d ? '' : ' mimo'}">${esc(d || 'Aj niečo iné')}</span>` : ''}
+        ${osobna ? `<div class="akcie">${btn('detail', 'Pozrieť')}${btn('wishlist', ulozene.has(id) ? 'Uložené' : 'Uložiť')}${btn('preklik', 'Do e-shopu')}${btn('nezaujima', 'Nezaujíma ma')}</div>` : ''}</article>`;
+}
+const maProfil = () => odp.zobraz().istota > 0;
+const zlozenie = pole => { const m = {}; pole.forEach(z => { m[z._kat] = (m[z._kat] || 0) + 1; }); return `Prvých ${pole.length}: ` + Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${KAT.nazov(k)} ${n}`).join(', ') + '.'; };
+
+function vykresli() {
+    document.querySelectorAll('[data-clovek]').forEach(b => b.setAttribute('aria-pressed', b.dataset.clovek === clovek));
+    odp.obnov();
+    const pred = TaliraPoradie.zorad(zlavy, NASTAVENIE).slice(0, KARIET), po = odp.zorad(zlavy, NASTAVENIE).slice(0, KARIET);
+    $('pred').innerHTML = pred.map(z => karta(z)).join('');
+    $('po').innerHTML = po.map(z => karta(z, true)).join('');
+    $('popis-pred').textContent = zlozenie(pred);
+    $('popis-po').textContent = zlozenie(po);
+
+    const v = LUDIA[clovek].vybrane;
+    $('urobil').innerHTML = (v ? `<p>V účte sú vybraté ${esc(v.kategorie.map(KAT.nazov).concat(v.znacky).join(' a '))}.</p>` : '')
+        + (zaznam.length ? `<ul>${zaznam.slice(-12).map(([t, n, ok]) => `<li>${SLOVESA[t]}: ${esc(n)}${ok ? '' : ' <span class="jemne">(citlivá vec, web si ju nezapamätal)</span>'}</li>`).join('')}</ul>` : v ? '' : '<p class="jemne">Zatiaľ nič. Preto je poradie rovnaké ako dnes.</p>')
+        + (posun ? `<p class="jemne">Od poslednej návštevy prešlo ${posun} dní.</p>` : '');
+    const p = odp.zobraz(), rady = [...p.kategorie.map(t => [KAT.nazov(t.nazov), t.body]), ...p.podkategorie.map(t => [KAT.nazov(t.kategoria) + ': ' + t.nazov, t.body]), ...p.znacky.map(t => [t.nazov, t.body])];
+    const max = Math.max(1, ...rady.map(r => r[1]));
+    $('profil').innerHTML = (rady.length ? rady.map(([n, b]) => `<div class="riadok"><span>${esc(n)}</span><span class="pas"><b style="width:${b / max * 100}%"></b></span></div>`).join('')
+            : `<p class="jemne">${p.signalov ? 'Zatiaľ nič, na záver je to primálo.' : 'Nič.'}</p>`)
+        + (p.ceny.length ? `<p class="jemne">Obvyklá cena: ${p.ceny.map(c => `${esc(KAT.nazov(c.kategoria))} okolo ${c.cena} €`).join(', ')}.</p>` : '')
+        + (p.preKoho ? `<p class="jemne">Väčšinou produkty pre: ${esc(p.preKoho)}.</p>` : '')
+        + (p.nechce.length ? `<p class="jemne">Nezaujíma: ${esc(p.nechce.join(', '))}.</p>` : '')
+        + (p.istota ? `<p class="jemne">${p.istota < 100 ? `Istota ${p.istota} %, preto sa web zatiaľ mení len čiastočne.` : 'Osem z desiatich kariet je podľa profilu, dve sú schválne z iného súdka.'}</p>` : '');
+}
+
+document.addEventListener('click', e => {
+    const c = e.target.closest('[data-clovek]'), a = e.target.closest('[data-typ]'), v = e.target.closest('.prepinac [data-vidno]');
+    if (c) nastavCloveka(c.dataset.clovek);
+    if (v) { $('stlpce').dataset.vidno = v.dataset.vidno; document.querySelectorAll('.prepinac button').forEach(b => b.setAttribute('aria-pressed', b === v)); }
+    if (a) {
+        const z = zlavy.find(x => x.id === Number(a.dataset.id));
+        if (a.dataset.typ === 'wishlist' && ulozene.has(z.id)) {
+            ulozene.delete(z.id); odp.odober('wishlist', z);
+            zaznam = zaznam.filter(r => !(r[0] === 'wishlist' && r[1] === z.produkt));
+        } else { if (a.dataset.typ === 'wishlist') ulozene.add(z.id); signal(a.dataset.typ, z); }
+        vykresli();
+    }
+});
+$('cas').onclick = () => { posun += 21; vykresli(); };
+$('vymaz').onclick = () => { odp.vymaz(); zaznam = []; ulozene = new Set(); vykresli(); };
+
+// ---- Načítanie zliav, zjednodušene podľa nacitaj() v index.html ----
+async function davka(od) {
+    const r = await fetch(`${URL_DB}/rest/v1/zlavy?select=*&and=(or(platna_do.is.null,platna_do.gte.${den}),or(je_aktivna.is.null,je_aktivna.eq.true))&order=created_at.desc,id.desc&limit=1000&offset=${od}`, { headers: { apikey: KLUC } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+}
+(async () => {
+    try {
+        const v = [];
+        for (let i = 0; ; i++) { const d = await davka(i * 1000); v.push(...d); if (d.length < 1000) break; }
+        const raz = new Map();   // farby toho istého modelu a ten istý produkt vo viacerých e-shopoch = jedna karta
+        v.forEach(z => {
+            const produkt = TaliraText.cistyNazov(z.produkt), i = produkt.indexOf(' - '), lava = i > 0 ? produkt.slice(0, i).trim() : '';
+            const kratka = lava && lava.length <= 24 && !/\d/.test(lava);
+            const _kat = KAT.hlavna(z.kategoria) || 'ostatné', _pod = KAT.podkat(z.podkategoria);
+            const x = { ...z, produkt, _kat, _pod, znacka: kratka ? lava : lava.split(' ')[0], nazov: kratka ? produkt.slice(i + 3) : produkt, pohlavie: TaliraDruhy.pohlavie(_pod, produkt, z.pohlavie) };
+            const k = z.skupina_id ? 's' + z.skupina_id : ['A3 Sport', 'Sport Vision'].includes(z.eshop) ? [z.eshop, produkt.toLowerCase(), _pod, z.pohlavie].join('|') : 'i' + z.id;
+            if (!raz.has(k) || Number(x.nova_cena) < Number(raz.get(k).nova_cena)) raz.set(k, x);
+        });
+        zlavy = [...raz.values()];
+        $('ludia').innerHTML = Object.entries(LUDIA).map(([k, c]) => `<button type="button" class="chip" data-clovek="${k}">${esc(c.meno)}</button>`).join('');
+        $('stav').textContent = `Ukážka počíta zo ${zlavy.length.toLocaleString('sk-SK')} skutočných zliav.`;
+        nastavCloveka('sport');
+    } catch (e) { console.error(e); $('stav').textContent = 'Zľavy sa nepodarilo načítať. Skontroluj internet a obnov stránku.'; }
+})();
+</script>
+</body>
+</html>
