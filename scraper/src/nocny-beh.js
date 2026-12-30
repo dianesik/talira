@@ -69,11 +69,11 @@ export const JOBY = {
     kroky: [{ args: ['src/douglas-scraper.js'], nula: /Spracovaných 0,/, testArgs: ['--max-stran', '2', '--limit', '5'] }],
   },
   viplekaren: {
-    nazov: 'VIP lekáreň', eshop: 'VIP Lekáreň',   // akcie sú nárazové: 0 zliav nie je chyba, zlyhanie hlási sám scraper kódom 1
+    nazov: 'VIP lekáreň', eshop: 'VIP Lekáreň', plan: { cas: '09:30' },   // akcie sú nárazové: 0 zliav nie je chyba, zlyhanie hlási sám scraper kódom 1
     kroky: [{ args: ['src/viplekaren-scraper.js'], nula: null, testArgs: ['--max-stran', '1', '--limit', '3'] }],
   },
   medikament: {
-    nazov: 'Medikament', eshop: 'Medikament',   // akcie sú nárazové: 0 zliav nie je chyba, zlyhanie hlási sám scraper kódom 1
+    nazov: 'Medikament', eshop: 'Medikament', plan: { cas: '09:45' },   // akcie sú nárazové: 0 zliav nie je chyba, zlyhanie hlási sám scraper kódom 1
     kroky: [{ args: ['src/medikament-scraper.js'], nula: null, testArgs: ['--max-stran', '1', '--limit', '3'] }],
   },
   recheck: {

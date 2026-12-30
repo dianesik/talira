@@ -58,6 +58,16 @@ export function naRade(plan, behy, teraz = new Date()) {
   return vysledok;
 }
 
+/**
+ * Riadky do nocny_plan pre úlohy, ktoré v pláne ešte nie sú. Nová úloha je vypnutá; zapnutá len vtedy,
+ * keď má v JOBY `plan: { cas }` (schválila Diana). Úlohy, ktoré už v pláne sú, sa nikdy nemenia.
+ */
+export function noveUlohy(joby, plan) {
+  return Object.entries(joby).filter(([k]) => !plan.some(p => p.uloha === k)).map(([k, j], i) => ({
+    uloha: k, nazov: j.nazov, zapnute: !!j.plan, dni: [1, 2, 3, 4, 5, 6, 7], cas: j.plan?.cas || '09:00', poradie: 100 + i,
+  }));
+}
+
 // ── Beh ──────────────────────────────────────────────────────────────────────
 
 const cas = () => new Date().toLocaleString('sk-SK');
@@ -74,13 +84,12 @@ export async function planovac({ nahlad = false, log = console.log } = {}) {
   let { data: plan, error } = await sb.from('nocny_plan').select('*').order('poradie');
   if (error) throw new Error(`nocny_plan: ${error.message} (spustila si migráciu 20261213_nocny_plan.sql?)`);
 
-  // nové úlohy z nocny-beh.js sa v admine objavia vypnuté
-  const chybaju = Object.entries(JOBY).filter(([k]) => !plan.some(p => p.uloha === k));
-  if (chybaju.length && !nahlad) {
-    const nove = chybaju.map(([k, j], i) => ({ uloha: k, nazov: j.nazov, zapnute: false, poradie: 100 + i }));
+  // nové úlohy z nocny-beh.js sa doplnia do admina
+  const nove = noveUlohy(JOBY, plan);
+  if (nove.length && !nahlad) {
     const { error: e2 } = await sb.from('nocny_plan').upsert(nove, { onConflict: 'uloha', ignoreDuplicates: true });
     if (e2) log(`WARN doplnenie úloh: ${e2.message}`);
-    else log(`doplnené vypnuté úlohy: ${nove.map(n => n.uloha).join(', ')}`);
+    else log(`doplnené úlohy: ${nove.map(n => `${n.uloha} (${n.zapnute ? `zapnutá, denne ${n.cas}` : 'vypnutá'})`).join(', ')}`);
   }
 
   const od = new Date(Date.now() - (DOBEHNUT_HODIN + 24) * 3600 * 1000).toISOString();
