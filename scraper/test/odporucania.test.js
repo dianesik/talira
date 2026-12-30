@@ -243,7 +243,9 @@ test('suhlas: pyta sa raz, odmietnutie uklada iba datum a po 90 dnoch prestane p
   assert.equal(T.smiemSaPytat('u1'), true);
   assert.equal(JSON.stringify(s.d), '{}');
   const odp = T.preUcet('u1');
+  T.nepytat();
   odp.zapamataj(s);
+  assert.equal('talira_zaujmy_nepytat' in s.d, false, 'suhlas rusi odmietnutie');
   assert.equal(T.suhlasil('u1'), true);
   assert.equal(T.suhlasil('u2'), false);
   assert.equal(T.smiemSaPytat('u1'), false);

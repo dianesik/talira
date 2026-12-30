@@ -254,7 +254,7 @@ function vykresliPamat() {
     document.getElementById('pamat-popis').textContent = !ano
         ? 'V tomto prehliadači nič. Ak chceš, bude si pamätať, čo ťa zaujíma, a nabudúce ti hneď ukážeme zľavy pre teba. Nič neposielame na server a kedykoľvek to vymažeš.'
         : (temy.length ? 'Podľa toho, čo pozeráš, ti vyberáme zľavy. Ťuknutím tému odstrániš.' : 'Zatiaľ nemáme dosť na to, aby sme vedeli, čo ťa zaujíma.')
-            + ` Uložené je to len v tomto prehliadači: záznamov ${p.signalov}, skrytých zliav ${p.skrytych}. Po 90 dňoch záznam prestane platiť.`;
+            + ` Uložené je to len v tomto prehliadači: témy, podľa ktorých vyberáme, a zľavy, ktoré skryješ. Po 90 dňoch záznam prestane platiť.`;
     document.getElementById('pamat-temy').innerHTML = temy.map(([co, h, text]) =>
         `<button type="button" class="pref-chip" data-zabudni="${co}" data-hodnota="${esc(h)}" aria-label="Odstrániť: ${esc(text)}">${esc(text)} <span aria-hidden="true">×</span></button>`).join('');
     document.getElementById('pamat-tlacidlo').textContent = ano ? 'Vymazať a nepamätať si' : 'Zapamätať';

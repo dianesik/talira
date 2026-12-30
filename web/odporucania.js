@@ -105,6 +105,7 @@
         function zapamataj(kam = window.localStorage) {
             const teraz = nacitaj();
             ulozisko = kam; bolUlozeny = false;
+            skus(() => window.localStorage.removeItem(KLUC_NEPYTAT));   // súhlas ruší skoršie odmietnutie
             let stare = null;
             try { stare = kam.getItem(KLUC); } catch (e) { /* nič */ }
             if (!stare) return uloz(teraz);
