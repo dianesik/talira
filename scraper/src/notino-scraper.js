@@ -31,7 +31,7 @@ import { odtieneZNotina, percentoZlavy } from './odtiene.js';
 import {
   extrahujCenyZDetailu,
   extrahujMetaZDetailu,
-  signalNedostupnostiNotino, objemZNotina } from './adapters/notino.js';
+  signalNedostupnostiNotino, objemZNotina, zlavaZHtmlNotino } from './adapters/notino.js';
 import { jeVyluceny, priradPodkategoriu } from './filters.js';
 import { pevnePravidlo } from './pevne-pravidla.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
@@ -276,9 +276,30 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
 }
 
 // Zľava len podľa toho, čo ukazuje stránka. Bez nej null (produkt sa neuloží).
+// Pôvodná cena musí byť známa a percento k nej sedieť: „Ušetríte 48 %“ pri 48,90 € a pôvodnej 32,80 €
+// znamená, že cena patrí inému odtieňu (Rodial Glass Tint, 30. 12. 2026).
+const MAX_ROZDIEL_PCT = 2;
 export function zlavaPodlaStranky(cena, { orig = null, pct = null } = {}) {
-  const bolo = orig && orig > cena ? orig : null;
-  return { orig: bolo, pct: pct ?? (bolo ? Math.round((1 - cena / bolo) * 100) : null) };
+  if (!(orig > cena)) return { orig: null, pct: null };
+  const vypocet = (1 - cena / orig) * 100;
+  if (pct != null && Math.abs(vypocet - pct) > MAX_ROZDIEL_PCT) return { orig: null, pct: null };
+  return { orig, pct: pct ?? Math.round(vypocet) };
+}
+
+/** Preškrtnutá cena a percento: prednosť majú označené prvky v HTML, inak to, čo sa vyčítalo z textu stránky. */
+export function zlavaZoZdrojov(html, dom = {}) {
+  const h = zlavaZHtmlNotino(html);
+  return h.pct != null && h.povodna ? { orig: h.povodna, pct: h.pct } : { orig: dom.orig ?? null, pct: dom.pct ?? null };
+}
+
+/** Stránka produktu bez čísla odtieňa: /znacka/produkt/p-123/ → /znacka/produkt/ */
+export const zakladProduktu = url => String(url).replace(BASE, '').replace(/p-\d+\/?$/, '');
+
+/** Patrí adresa k produktu s odtieňmi, ktorý už tento beh spracoval? (výpis má každý odtieň zvlášť → vznikali duplicity) */
+export function jeSpracovanyOdtien(url, spracovane) {
+  const cesta = String(url).replace(BASE, '');
+  const odtiene = spracovane.get(zakladProduktu(cesta));
+  return !!odtiene && (cesta === zakladProduktu(cesta) || odtiene.has(cesta));
 }
 
 // "Bolo X €" a "Ušetríte X %" presne tak, ako ich vidí zákazník na otvorenej stránke.
@@ -328,7 +349,7 @@ async function detailData(page, url) {
   // DOM extrakcia — najspolahlivejsia: priamo ta cena a percento ktore vidi pouzivatel.
   // Apollo cache uklada "originalPrice" ako RRP (odporucana malo. cena), ktora sa LISI
   // od "bolo X€" zobrazeneho na stranke. DOM extrakcia tu ma prednost pred Apollo cache.
-  const { orig: domOrig, pct: domPct } = await zlavaZoStranky(page);
+  const { orig: domOrig, pct: domPct } = zlavaZoZdrojov(html, await zlavaZoStranky(page));
 
   const ceny = extrahujCenyZDetailu(html, url);
   if (!ceny || !ceny.price) return { err: 'žiadne cenové údaje' };
@@ -359,7 +380,7 @@ async function detailData(page, url) {
     if (n.url && n.url !== BASE + url) {
       try {
         const htmlOdtiena = await fetchHtml(page, n.url, { nazev: n.url, maxRetries: 2 });
-        zlava = zlavaPodlaStranky(n.nova, htmlOdtiena ? await zlavaZoStranky(page) : {});
+        zlava = zlavaPodlaStranky(n.nova, htmlOdtiena ? zlavaZoZdrojov(htmlOdtiena, await zlavaZoStranky(page)) : {});
       } catch {
         zlava = { orig: null, pct: null };
       }
@@ -440,10 +461,16 @@ async function main() {
 
     const vysledky = [];
     let sken = 0, najd = 0, uloz = 0, chyby = 0;
+    const spracovaneOdtiene = new Map();   // základ produktu → adresy jeho odtieňov
 
     for (const url of urls) {
       sken++;
+      if (jeSpracovanyOdtien(url, spracovaneOdtiene)) {
+        console.log(`  Preskočený (odtieň už spracovaného produktu): ${url}`);
+        continue;
+      }
       const d = await detailData(page, url);
+      if (d.varianty) spracovaneOdtiene.set(zakladProduktu(url), new Set(d.varianty.map(v => String(v.url || '').replace(BASE, ''))));
       if (d.err) {
         if (!/HTTP 404/.test(d.err)) chyby++; // 404 = nie je produkt (recenzie, app), nie blokovanie
         console.warn(`  Chyba ${url}: ${d.err}`);

@@ -352,6 +352,46 @@ async function kontrolujPilulka(zlavy, log) {
 
 const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas };
 
+// ── Platnosť zľavy ───────────────────────────────────────────────────────────
+
+// E-shopy, ktoré samy uvádzajú koniec zľavy: ten sa nesmie prepísať na „dnes + 7 dní“ (docs/scrapery.md, bod 4).
+// Do 14. 12. 2026 sa do Skenera dopĺňal vymyslený dátum, preto sa verí len novším záznamom.
+// Teta má dátum na každej stránke a scraper ho pri každom behu obnoví, tam to neprekáža.
+const DATUM_Z_ESHOPU_OD = { 'Teta Drogéria': '', Pilulka: '2026-12-15', Alza: '2026-12-15' };
+const PREDLZENIE_DNI = 7;
+const den = (dni, teraz) => new Date(teraz + dni * 86400000).toISOString().slice(0, 10);
+
+/**
+ * Čistá funkcia: nový dátum platnosti overenej zľavy bez kupónu, alebo null = nemeniť.
+ * @param konce  Map odkaz_url → koniec zľavy uvedený e-shopom; null = nepodarilo sa ho zistiť (vtedy sa nemení nič)
+ */
+export function novaPlatnost(z, konce, teraz = Date.now()) {
+  if (z.kupon_kod || !konce) return null;
+  const terajsia = z.platna_do ? String(z.platna_do).slice(0, 10) : null;
+  const koniec = konce.get(z.odkaz_url);
+  if (koniec) return koniec >= den(0, teraz) && koniec !== terajsia ? koniec : null;
+  return terajsia && terajsia > den(3, teraz) ? null : den(PREDLZENIE_DNI, teraz);
+}
+
+/** Konce zliav podľa e-shopu zo Skenera. E-shop, ktorý ich neuvádza → prázdna mapa. Chyba čítania → null. */
+export async function nacitajKonce(supabase, eshop, zlavy, log = console.log) {
+  const konce = new Map();
+  const od = DATUM_Z_ESHOPU_OD[eshop];
+  if (od === undefined) return konce;
+  const urls = [...new Set(zlavy.filter(z => !z.kupon_kod && z.odkaz_url).map(z => z.odkaz_url))];
+  for (let i = 0; i < urls.length; i += 40) {
+    const { data, error } = await supabase.from('scraper_produkty').select('odkaz_url, platna_do, created_at')
+      .eq('eshop', eshop).in('odkaz_url', urls.slice(i, i + 40));
+    if (error) { log(`    WARN platnosť zo Skenera: ${error.message} (dátumy sa nemenia)`); return null; }
+    for (const r of data || []) {
+      if (!r.platna_do || String(r.created_at || '') < od) continue;
+      const d = String(r.platna_do).slice(0, 10);
+      if (!konce.has(r.odkaz_url) || konce.get(r.odkaz_url) < d) konce.set(r.odkaz_url, d);
+    }
+  }
+  return konce;
+}
+
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
 async function nacitajAktivne(supabase, eshop, limit, znovuOverit = false) {
@@ -425,12 +465,13 @@ export async function recheck({ supabase, eshop, dryRun = false, limit = null, p
     log(`\n  STOP: ${dovodStopu} — nemení sa nič, skontroluj ručne.`);
   } else if (!dryRun) {
     const teraz = new Date().toISOString();
-    // Overená (dostupná) zľava bez kupónu: predĺž platnosť, aby zmizla len keď ju recheck stiahne
-    // (inak by po 30 dňoch od publikovania zmizla aj živá zľava, ktorú scraper už nevidí).
-    const platnaDo = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    // Overená (dostupná) zľava bez kupónu: platí do dátumu, ktorý uvádza e-shop. Ak ho neuvádza, predĺži sa,
+    // aby zmizla, len keď ju recheck stiahne.
+    const konce = await nacitajKonce(supabase, eshop, zlavy, log);
     for (const { z, v } of rozhodnutia) {
       if (v.akcia === 'neznamy' || v.akcia === 'stiahni' || z.kupon_kod) continue;
-      if (z.platna_do && z.platna_do > new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)) continue;
+      const platnaDo = novaPlatnost(z, konce);
+      if (!platnaDo) continue;
       if (v.akcia === 'bez_zmeny' || v.akcia === 'aktualizuj') v.patch = { ...(v.patch || {}), platna_do: platnaDo };
       if (v.akcia === 'bez_zmeny') v.akcia = 'aktualizuj_platnost';
     }
