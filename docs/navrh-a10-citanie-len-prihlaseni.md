@@ -1,6 +1,6 @@
 # A10: čo je zadarmo a čo platené
 
-Stav k 30. 12. 2026. **Naprogramované, ale nenasadené a nezapnuté.** Migrácie ešte nikde nebežali, ani na skúšobnej databáze. Testy a stránky sú overené s náhradnými odpoveďami databázy.
+Stav k 30. 12. 2026. **Naprogramované, ale nenasadené a nezapnuté.** Obe migrácie, koniec bety aj návrat späť prešli na skúšobnej databáze v počítači (PGlite) s dnešnými zľavami. V ostrej databáze ešte nebežali. Stránky sú overené s náhradnými odpoveďami databázy.
 
 ## Ako to spustiť (poradie je dôležité)
 
@@ -145,4 +145,4 @@ commit;
 | Testovací účet `expired` | To isté, plus wishlist: piata vec prejde, šiesta nie. Zľavu mimo výberu nepridá. |
 | Bežný účet v bete | Všetko ako dnes. |
 | Admin | Rovnaké počty ako pred zmenou. |
-| Rýchlosť | Archív číta históriu cien po riadkoch cez pravidlo zliav, treba odmerať, či sa nespomalil. |
+| Rýchlosť | Archív číta históriu cien po riadkoch cez pravidlo zliav, v skúšobnej databáze bez spomalenia, na ostrej ho ešte pozrieť. |
