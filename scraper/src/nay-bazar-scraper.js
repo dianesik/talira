@@ -122,15 +122,24 @@ const cenaZTextu = s => {
   return m ? Number(m[1].replace(/\s/g, '').replace(',', '.')) : null;
 };
 
+/** NAY namiesto stránky poslal overenie prehliadača (HTTP 200, ale bez obsahu). */
+export function jeOverenieRobota(html) {
+  return /bobcmn|\/TSPD\//.test(String(html || '')) && !/data-product-price|application\/ld\+json/.test(html);
+}
+
+class Blokovane extends Error {}
+
 async function stiahni(url) {
   for (let pokus = 1; pokus <= 4; pokus++) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'sk-SK,sk;q=0.9' } });
       if (r.status === 404) return null;
       if (r.status === 429 || r.status >= 500 || r.status === 403) throw new Error('HTTP ' + r.status);
-      return await r.text();
+      const html = await r.text();
+      if (jeOverenieRobota(html)) throw new Blokovane('NAY žiada overenie prehliadača (ochrana proti robotom)');
+      return html;
     } catch (e) {
-      if (pokus === 4) throw e;
+      if (pokus === 4 || e instanceof Blokovane) throw e;
       await sleep(2000 * pokus);
     }
   }
@@ -275,6 +284,12 @@ function naRiadok(p, platnaDo, akciaId = null) {
   };
 }
 
+// Riadok „STOP:“ a kód 2 = nočný beh to nahlási ako problém, nie ako prázdny výsledok.
+function zastav(dovod) {
+  console.error(`STOP: NAY — ${dovod}`);
+  process.exitCode = 2;
+}
+
 async function main() {
   const kategorie = JEDNA ? [JEDNA] : Object.keys(KATEGORIE);
   for (const k of kategorie) if (!KATEGORIE[k]) { console.error(`Neznáma podkategória: ${k} (pridaj ju do KATEGORIE)`); process.exit(1); }
@@ -288,10 +303,12 @@ async function main() {
       for (const p of produkty) if (!vsetky.has(p.url)) { vsetky.set(p.url, p); nove++; }
       console.log(`  ${kat}: ${produkty.length} s bazárom, nových ${nove}`);
     } catch (e) {
+      if (e instanceof Blokovane) return zastav(e.message);
       console.warn(`  WARN ${kat}: ${e.message}`);
     }
     await sleep(1200);
   }
+  if (!vsetky.size) return zastav('nenájdený žiadny bazárový kus (blokovanie alebo zmena webu)');
   // Detail: len pre produkty, ktorým výpis ukazuje aspoň 25 % (cena „od“ v zozname sa môže líšiť od detailu)
   const kandidati = [...vsetky.values()].filter(p => Math.round((1 - p.bazar_cena / p.nova_cena_noveho) * 100) >= 25);
   console.log(`
@@ -311,6 +328,7 @@ Detail ${kandidati.length} produktov (správne fotky, stav a ceny kusov, odkazy 
       vyp.push({ ...p, obrazok_url: d.obrazok_url || p.obrazok_url, bezna_cena: bezna, bazar_cena: najlacnejsi, varianty,
         zlavnene_percento: Math.round((1 - najlacnejsi / bezna) * 100) });
     } catch (e) {
+      if (e instanceof Blokovane) return zastav(e.message);
       console.warn(`  WARN detail ${p.url}: ${e.message}`);
     }
     if (n % 25 === 0) console.log(`  detail ${n}/${kandidati.length}`);
