@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Talira – zľavy od 40 % zo slovenských e-shopov na jednom mieste.">
+    <meta name="robots" content="noindex">
+    <title>Karta | Talira</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Talira">
+    <meta property="og:title" content="Talira | Zľavy, ktoré by ti inak unikli">
+    <meta property="og:description" content="Zľavy od 40 % zo slovenských e-shopov na jednom mieste.">
+    <meta property="og:url" content="https://talira.sk/karta">
+    <meta property="og:image" content="https://talira.sk/og-obrazok.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="sk_SK">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;600&family=Figtree:wght@400;600&family=Playfair+Display:ital,wght@1,400&display=swap');
+
+        /* Rovnaké názvy tokenov ako blok DIZAJN TALIRA v index.html */
+        :root {
+            --farba-akcent: #E4016F;
+            --farba-limetka: #A8FD63;
+            --farba-pozadia: #FFFFFF;
+            --farba-textu: #1E1E1E;
+            --farba-textu-jemny: #5A5A5A;
+            --farba-tmava: #000000;
+            --font-text: 'Figtree', sans-serif;
+            --font-ui: 'Unbounded', sans-serif;
+            --font-kurziva: 'Playfair Display', serif;
+            --radius-tlacidlo: 40px;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--farba-pozadia); color: var(--farba-textu); font-family: var(--font-text); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+        a { color: inherit; }
+        :focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+        .karta { min-height: 100vh; min-height: 100svh; width: min(100%, 420px); margin: 0 auto; padding: 22px 24px 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; text-align: center; }
+        .logo img { display: block; width: 150px; height: auto; }
+        h1 { font-family: var(--font-ui); font-weight: 300; font-size: 1.12rem; line-height: 1.35; margin: 0; }
+        .kurziva { font-family: var(--font-kurziva); font-style: italic; font-weight: 400; font-size: 1.12em; }
+        .zvyraznit { background: var(--farba-limetka); padding: 0 5px; font-weight: 600; white-space: nowrap; }
+        /* Miesto na Dianine vlastnou rukou napísané slová; prázdne sa nezobrazí */
+        .rukou:empty { display: none; }
+        .rukou img { display: block; max-width: 220px; max-height: 64px; }
+        .qr { width: min(76vw, 300px, 46svh); margin: 0; }
+        .qr svg { display: block; width: 100%; height: auto; }
+        .qr figcaption { color: var(--farba-textu-jemny); font-size: 0.92rem; margin-top: 4px; }
+        .popis { margin: 0; text-wrap: balance; }
+        .tlacidla { width: 100%; display: grid; gap: 10px; }
+        .btn { font-family: var(--font-ui); font-weight: 600; font-size: 0.82rem; min-height: 50px; padding: 12px 20px; border-radius: var(--radius-tlacidlo); border: 1.5px solid var(--farba-tmava); background: #fff; color: var(--farba-tmava); cursor: pointer; }
+        .btn-tmave { background: var(--farba-tmava); color: #fff; }
+        .btn[hidden] { display: none; }
+        .hlaska { min-height: 1.45em; margin: 0; font-size: 0.92rem; overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+<main class="karta">
+    <a class="logo" href="prihlasenie.html"><img src="logo.svg" alt="Talira" width="150" height="74"></a>
+    <h1>Zľavy, ktoré by ti inak <span class="kurziva">unikli.</span></h1>
+    <div class="rukou"></div>
+    <figure class="qr">
+        <div id="qr" role="img" aria-label="QR kód s odkazom na talira.sk"></div>
+        <figcaption>Naskenuj ma fotoaparátom</figcaption>
+    </figure>
+    <p class="popis"><span class="zvyraznit">Od 40 %</span> zo slovenských e-shopov na jednom mieste.</p>
+    <div class="tlacidla">
+        <button class="btn btn-tmave" id="zdielat" type="button" hidden>Zdieľať</button>
+        <button class="btn" id="kopirovat" type="button">Skopírovať odkaz</button>
+        <p class="hlaska" id="hlaska" role="status"></p>
+    </div>
+</main>
+
+<script>
+/* ---------------- Odkaz karty ----------------
+   ref = odkiaľ človek prišiel, GoatCounter ho ukáže medzi zdrojmi. Vedie na prihlasenie, lebo z hlavnej stránky
+   sa neprihlásený presmeruje skôr, než sa návšteva započíta.
+   Karty členov (neskôr): zapnúť CLENSKE_KARTY a členovi dať adresu karta#clen=KOD. Kód ide za #, takže sa neposiela
+   na server ani do GoatCountera. Najprv ho musí vedieť uložiť registrácia. */
+const CLENSKE_KARTY = false;
+const kodClena = CLENSKE_KARTY ? (location.hash.match(/^#clen=([A-Za-z0-9]{4,16})$/) || [])[1] : null;
+const odkaz = zdroj => 'https://talira.sk/prihlasenie?ref=' + zdroj + (kodClena ? '#clen=' + kodClena : '');
+
+/* ---------------- QR kód (bez cudzej služby) ----------------
+   Bajtový režim, oprava chýb M, verzie 1 – 6 (do 106 znakov bez diakritiky). Vráti pole riadkov s 0/1. */
+function qrKod(text) {
+    const data = [...new TextEncoder().encode(text)];
+    // [dátové bajty v bloku, opravné bajty v bloku, počet blokov]
+    const VERZIE = [[16, 10, 1], [28, 16, 1], [44, 26, 1], [32, 18, 2], [43, 24, 2], [27, 16, 4]];
+    const v = VERZIE.findIndex(([d, , b]) => d * b >= data.length + 2);
+    if (v < 0) throw new Error('Odkaz je na QR kód pridlhý.');
+    const [dlzka, oprav, blokov] = VERZIE[v], n = 21 + 4 * v, spolu = dlzka * blokov;
+
+    // Dáta: režim 4, dĺžka, obsah, ukončenie, výplň
+    const hex = '4' + data.length.toString(16).padStart(2, '0') + data.map(b => b.toString(16).padStart(2, '0')).join('') + '0';
+    const bajty = hex.match(/../g).map(h => parseInt(h, 16));
+    for (let i = 0; bajty.length < spolu; i++) bajty.push(i % 2 ? 0x11 : 0xEC);
+
+    // Reedov-Solomonov kód nad GF(256)
+    const krat = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = a << 1 ^ (a & 128 ? 0x11D : 0); } return r; };
+    let gen = [1];
+    for (let i = 0, k = 1; i < oprav; i++, k = krat(k, 2)) {
+        const g = [...gen, 0];
+        gen.forEach((c, j) => { g[j + 1] ^= krat(c, k); });
+        gen = g;
+    }
+    const bloky = [], opravy = [];
+    for (let b = 0; b < blokov; b++) {
+        const blok = bajty.slice(b * dlzka, (b + 1) * dlzka), z = [...blok, ...Array(oprav).fill(0)];
+        for (let i = 0; i < dlzka; i++) { const q = z[i]; gen.forEach((c, j) => { z[i + j] ^= krat(c, q); }); }
+        bloky.push(blok); opravy.push(z.slice(dlzka));
+    }
+    const kod = [];
+    for (let i = 0; i < dlzka; i++) bloky.forEach(b => kod.push(b[i]));
+    for (let i = 0; i < oprav; i++) opravy.forEach(b => kod.push(b[i]));
+
+    // Pevné vzory
+    const m = Array.from({ length: n }, () => Array(n).fill(null));
+    const daj = (r, s, h) => { if (r >= 0 && s >= 0 && r < n && s < n) m[r][s] = h; };
+    for (const [r0, s0] of [[3, 3], [3, n - 4], [n - 4, 3]])
+        for (let r = -4; r <= 4; r++) for (let s = -4; s <= 4; s++) { const d = Math.max(Math.abs(r), Math.abs(s)); daj(r0 + r, s0 + s, d === 2 || d === 4 ? 0 : 1); }
+    if (v) for (let r = -2; r <= 2; r++) for (let s = -2; s <= 2; s++) daj(n - 7 + r, n - 7 + s, Math.max(Math.abs(r), Math.abs(s)) === 1 ? 0 : 1);
+    for (let i = 8; i < n - 8; i++) m[6][i] = m[i][6] = 1 - i % 2;
+
+    // Informácia o formáte (oprava M = 00) pre danú masku
+    const format = (mriezka, maska) => {
+        let z = maska << 10;
+        for (let i = 14; i >= 10; i--) if (z >> i & 1) z ^= 0x537 << (i - 10);
+        const f = (maska << 10 | z) ^ 0x5412, bit = i => f >> i & 1;
+        for (let i = 0; i <= 5; i++) mriezka[i][8] = bit(i);
+        mriezka[7][8] = bit(6); mriezka[8][8] = bit(7); mriezka[8][7] = bit(8);
+        for (let i = 9; i < 15; i++) mriezka[8][14 - i] = bit(i);
+        for (let i = 0; i < 8; i++) mriezka[8][n - 1 - i] = bit(i);
+        for (let i = 8; i < 15; i++) mriezka[n - 15 + i][8] = bit(i);
+        mriezka[n - 8][8] = 1;
+    };
+    format(m, 0);   // zatiaľ len obsadí miesto
+
+    // Uloženie dát cik-cak po dvoch stĺpcoch sprava
+    const datove = [];
+    for (let s = n - 1, hore = true; s > 0; s -= 2, hore = !hore) {
+        if (s === 6) s--;
+        for (let i = 0; i < n; i++) for (const sl of [s, s - 1]) { const r = hore ? n - 1 - i : i; if (m[r][sl] === null) datove.push([r, sl]); }
+    }
+    const MASKY = [(r, s) => (r + s) % 2, r => r % 2, (r, s) => s % 3, (r, s) => (r + s) % 3, (r, s) => ((r >> 1) + Math.floor(s / 3)) % 2,
+        (r, s) => r * s % 2 + r * s % 3, (r, s) => (r * s % 2 + r * s % 3) % 2, (r, s) => ((r + s) % 2 + r * s % 3) % 2];
+
+    // Maska s najmenším počtom rušivých miest
+    const trest = q => {
+        let t = 0;
+        for (const smer of [q, q[0].map((_, i) => q.map(r => r[i]))]) for (const r of smer) {
+            const text = r.join('');
+            for (const [beh] of text.matchAll(/0{5,}|1{5,}/g)) t += beh.length - 2;
+            t += 40 * [...text.matchAll(/(?=10111010000|00001011101)/g)].length;
+        }
+        for (let r = 1; r < n; r++) for (let s = 1; s < n; s++) if (q[r][s] === q[r - 1][s] && q[r][s] === q[r][s - 1] && q[r][s] === q[r - 1][s - 1]) t += 3;
+        return t + 10 * Math.floor(Math.abs(q.flat().reduce((a, b) => a + b, 0) / (n * n) * 20 - 10));
+    };
+    return MASKY.map((maska, i) => {
+        const q = m.map(r => [...r]);
+        datove.forEach(([r, s], j) => { q[r][s] = ((kod[j >> 3] ?? 0) >> (7 - j % 8) & 1) ^ (maska(r, s) === 0 ? 1 : 0); });
+        format(q, i);
+        return { q, t: trest(q) };
+    }).sort((a, b) => a.t - b.t)[0].q;
+}
+
+function qrSvg(text) {
+    const q = qrKod(text), okraj = 4, v = q.length + 2 * okraj;
+    let d = '';
+    q.forEach((riadok, r) => { for (const m of riadok.join('').matchAll(/1+/g)) d += `M${m.index + okraj} ${r + okraj}h${m[0].length}v1h-${m[0].length}z`; });
+    return `<svg viewBox="0 0 ${v} ${v}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${v}" height="${v}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/* ---------------- Stránka ---------------- */
+const hlaska = text => { document.getElementById('hlaska').textContent = text; };
+const pocitaj = krok => { try { window.goatcounter?.count?.({ path: krok, title: krok, event: true }); } catch (e) {} };
+
+document.getElementById('qr').innerHTML = qrSvg(odkaz('karta'));
+
+const naZdielanie = { title: 'Talira', text: 'Talira zbiera zľavy od 40 % zo slovenských e-shopov na jedno miesto.', url: odkaz('karta-odkaz') };
+const btnZdielat = document.getElementById('zdielat'), btnKopirovat = document.getElementById('kopirovat');
+if (navigator.share) btnZdielat.hidden = false;
+else btnKopirovat.classList.add('btn-tmave');
+
+btnZdielat.addEventListener('click', async () => {
+    hlaska('');
+    try { await navigator.share(naZdielanie); pocitaj('karta-zdielanie'); }
+    catch (e) { if (e.name !== 'AbortError') hlaska('Zdieľanie sa nepodarilo. Skús odkaz skopírovať.'); }
+});
+btnKopirovat.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(naZdielanie.url); hlaska('Odkaz je skopírovaný.'); pocitaj('karta-kopirovanie'); }
+    catch (e) { hlaska('Kopírovanie sa nepodarilo. Odkaz: ' + naZdielanie.url); }
+});
+</script>
+<!-- GoatCounter – anonymná návštevnosť (bez cookies) -->
+<script data-goatcounter="https://talira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
