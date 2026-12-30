@@ -54,6 +54,8 @@ Zoznam nie je dokonalý, slová treba dopĺňať. Údaj „pre koho“ môže ne
 
 ### Treba súhlas s ukladaním (na overenie s právnikom)
 
+**Rozhodnuté 30. 12. 2026:** web sa pred zapamätaním záujmov raz opýta. Kým človek nesúhlasí, neuloží sa nič.
+
 Uloženie iba v prehliadači znamená, že Talira profil nevidí. **Samo osebe však nestačí.** Podľa § 109 ods. 8 zákona 452/2021 treba súhlas na ukladanie do zariadenia, ak nie je nevyhnutné pre službu, o ktorú človek požiadal ([stanovisko úradu](https://www.teleoff.gov.sk/files/urad/odbory-oddelenia/odbor-statneho-dohladu-elektronickych-komunikacii/problematika-cookies/stanovisko-uradu-k-ziskavaniu-suhlasu/cookies-stanovisko_12-11-2025.pdf)). Naše podklady v `docs/pravne/` to vzťahujú aj na `localStorage`. Web by fungoval aj bez profilu, preto je bezpečnejšie predpokladať, že súhlas treba.
 
 Kód to podporuje:
