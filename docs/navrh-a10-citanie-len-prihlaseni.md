@@ -1,10 +1,10 @@
 # A10: čo je zadarmo a čo platené
 
-Stav k 30. 12. 2026. **Naprogramované, ale nenasadené a nezapnuté.** Obe migrácie, koniec bety aj návrat späť prešli na skúšobnej databáze v počítači (PGlite) s dnešnými zľavami. V ostrej databáze ešte nebežali. Stránky sú overené s náhradnými odpoveďami databázy.
+Stav k 30. 12. 2026. **Naprogramované, ale nenasadené a nezapnuté.** Obe migrácie, koniec bety aj návrat späť prešli na skúšobnej databáze v počítači (PGlite) s dnešnými zľavami. **V ostrej databáze už beží migrácia 1** (Diana, 30. 12. 2026, overené). Migrácia 2 čaká na nasadenie webu. Stránky sú overené s náhradnými odpoveďami databázy.
 
 ## Ako to spustiť (poradie je dôležité)
 
-1. V Supabase spustiť `supabase/migrations/20261231_clenstvo_1_urovne.sql`. Nič nezamyká. Na konci ukáže dnešných 10 zliav.
+1. ✓ Hotovo 30. 12.: v Supabase spustiť `supabase/migrations/20261231_clenstvo_1_urovne.sql`. Nič nezamyká. Na konci ukáže dnešných 10 zliav.
 2. Nasadiť web.
 3. Až potom spustiť `20261231_clenstvo_2_zamknutie.sql`. Na konci má ukázať 0 riadkov.
 4. Prejsť tabuľku „Kontrola po zamknutí“ dole.
