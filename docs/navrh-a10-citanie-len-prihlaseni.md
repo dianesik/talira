@@ -24,7 +24,7 @@ Keby sa niečo pokazilo, SQL v časti „Návrat časti 2“ vráti čítanie do
 | E-maily o zlacnení | – | – | áno |
 | Nákupný zoznam | – | – | áno |
 
-**Počas bety má každý s účtom všetko.** Bez účtu platí prvý stĺpec. Cena určená nie je.
+**Počas bety má každý s účtom všetko.** Bez účtu platí prvý stĺpec. Predbežná cena členstva je 5 € mesačne (Diana, 30. 12. 2026), na web zatiaľ nepatrí.
 
 **Mesiac zadarmo** (rozhodnuté 30. 12. 2026): kto má účet už počas bety, tomu začne plynúť koncom bety. Kto sa zaregistruje až po nej, tomu začne registráciou. Ešte nie je naprogramovaný, treba ho mať hotový pred prepnutím na `platene`.
 
@@ -100,7 +100,7 @@ Kým migrácia 1 nebeží, stránky, e-maily aj nákupný zoznam sa správajú a
 
 Spustenie to nebrzdí.
 
-- Cena členstva.
+- Konečná cena členstva (predbežne 5 € mesačne). Potvrdiť podľa ohlasov z bety, najneskôr pred oznámením jej konca, a prepočítať náklady, poplatky a dane.
 
 ---
 
