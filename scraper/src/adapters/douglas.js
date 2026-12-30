@@ -71,6 +71,10 @@ export function nazovProduktu(p) {
   return znacka ? (zvysok ? `${znacka} - ${zvysok}` : znacka) : zvysok;
 }
 
+// Douglas občas uvádza nezmyselnú pôvodnú aj najnižšiu cenu naraz (make-up Clinique 30 ml: 48,94 € „z 210 €“).
+// Bežné zľavy tu majú 40 až 55 %, vyššiu než toto preto neberieme.
+export const MAX_VEROHODNA_ZLAVA = 70;
+
 const zaokruhli = x => Math.round(x * 100) / 100;
 
 /**
@@ -86,7 +90,7 @@ export function spracujProdukt(p) {
   // preto sa porovnáva s nižšou z oboch cien.
   const povodna = Number(p.price.originalValue);
   const zaklad = povodna > 0 ? Math.min(najnizsia, povodna) : najnizsia;
-  const maZlavu = Number.isFinite(zaklad) && zaklad > cena;
+  const maZlavu = Number.isFinite(zaklad) && zaklad > cena && (1 - cena / zaklad) * 100 <= MAX_VEROHODNA_ZLAVA;
   const druh = String(p.classifications?.[0]?.name || '').trim();
   const typ = (TYP_PARFUMU.find(([re]) => re.test(druh)) || [])[1] || null;
   const pohlavie = pohlavieZAltu(p.imagesAltText);

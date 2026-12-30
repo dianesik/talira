@@ -48,6 +48,12 @@ test('parfum: zľava len voči najnižšej cene za 30 dní, kategória, typ, poh
   assert.equal(p.dostupny, true);
 });
 
+test('nezmyselná pôvodná cena od Douglasu sa neberie ako zľava', () => {
+  const p = spracujProdukt({ ...parfum, price: { value: 48.94, originalValue: 210, lowestValue: 210 } });
+  assert.deepEqual([p.zlavnene_percento, p.povodna_cena], [0, null]);
+  assert.equal(spracujProdukt({ ...parfum, price: { value: 30, originalValue: 100, lowestValue: 100 } }).zlavnene_percento, 70);
+});
+
 test('vypredané, bez zľavy a iný sortiment', () => {
   assert.equal(spracujProdukt({ ...parfum, availability: { code: 'AVAILABLE_IN_FUTURE' } }).dostupny, false);
   assert.equal(spracujProdukt({ ...parfum, availability: { code: 'SOLD_OUT' } }).dostupny, false);
