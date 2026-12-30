@@ -28,7 +28,7 @@ Keby sa niečo pokazilo, SQL v časti „Návrat časti 2“ vráti čítanie do
 
 **Mesiac zadarmo** (rozhodnuté 30. 12. 2026): kto má účet už počas bety, tomu začne plynúť koncom bety. Kto sa zaregistruje až po nej, tomu začne registráciou. Ešte nie je naprogramovaný, treba ho mať hotový pred prepnutím na `platene`.
 
-**Názov** je „10 zliav dňa“ (rozhodnuté 30. 12. 2026). „Výber dňa“ je iná vec, označuje sa ručne v admine (◆) a vidia ho len členovia.
+**Názov** je „10 zliav dňa“ (rozhodnuté 30. 12. 2026). „Výber dňa“ je iná vec, označuje sa ručne v admine (◆) a vidia ho len členovia. Platená časť sa volá „Členstvo“, človek je „člen“.
 
 ## Prečo to treba riešiť v databáze
 
@@ -100,7 +100,7 @@ Kým migrácia 1 nebeží, stránky, e-maily aj nákupný zoznam sa správajú a
 
 Spustenie to nebrzdí.
 
-- Cena a názov členstva.
+- Cena členstva.
 
 ---
 
