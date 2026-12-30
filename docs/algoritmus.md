@@ -79,7 +79,7 @@ Odporúčanie: zatiaľ nie, najprv overiť, či algoritmus ľuďom pomáha.
 
 ### Právne texty
 
-Okno „Ako zoraďujeme zľavy“ je upravené. Zákon 108/2024 žiada zverejniť hlavné parametre poradia a ich vzájomný význam ([dôvodová správa](https://www.najpravo.sk/dovodove-spravy/rok-2024/dovodova-sprava-k-zakonu-c-108-2024-z-z.html)). Zásady ochrany údajov sú na vetve ako verzia 1.4 (časti 2, 4 a 6) a **čakajú na schválenie**. Nasadiť ich treba naraz s algoritmom.
+Okno „Ako zoraďujeme zľavy“ je upravené. Zákon 108/2024 žiada zverejniť hlavné parametre poradia a ich vzájomný význam ([dôvodová správa](https://www.najpravo.sk/dovodove-spravy/rok-2024/dovodova-sprava-k-zakonu-c-108-2024-z-z.html)). Zásady ochrany údajov sú na vetve ako verzia 1.4 (časti 2, 4 a 6) a Diana ich 30. 12. 2026 **schválila**. Nasadiť ich treba naraz s algoritmom.
 
 ## Ako je zapojený
 
