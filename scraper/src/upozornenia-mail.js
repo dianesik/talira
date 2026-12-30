@@ -41,10 +41,14 @@ export function akcia(z) {
   return { stitok: `${m[1]}+${m[2]} zadarmo`, veta: `${rozne ? `Vyber ${ks} rôzne kusy v rovnakej cene` : `Vezmi ${ks} kusy`}, spolu zaplatíš ${eur(spolu)}` };
 }
 
-const cenaS = z => eur(z.nova_cena) + (akcia(z).stitok ? ' za kus' : '');
+/** Varianty s vlastnými cenami: nova_cena je najnižšia z nich, preto „od“. */
+const odCeny = z => (Array.isArray(z.varianty) && new Set(z.varianty.map(v => Number(v?.nova)).filter(n => n > 0)).size > 1 ? 'od ' : '');
+const zlacnelo = z => (odCeny(z) ? `Najnižšia cena klesla z ${eur(z.predtym)}` : `Zlacnelo z ${eur(z.predtym)}`);
+const cenaS = z => odCeny(z) + eur(z.nova_cena) + (akcia(z).stitok ? ' za kus' : '');
+const zaCenu = z => (odCeny(z) ? '' : 'za ') + cenaS(z);
 
 const poznamka = z => [
-  z.dovod === 'zlacnelo' ? `Zlacnelo z ${eur(z.predtym)}` : z.dovod === 'vratilo' ? 'Znova v zľave' : null,
+  z.dovod === 'zlacnelo' ? zlacnelo(z) : z.dovod === 'vratilo' ? 'Znova v zľave' : null,
   z.kupon_kod ? `Zadaj kód ${z.kupon_kod}` : null,
   akcia(z).veta,
   jeOdporucanaCena(z) ? 'Oproti odporúčanej cene' : null,
@@ -58,7 +62,7 @@ export function zostavPredmet({ produkty, znacky, kategorie }) {
   const naj = z => Math.max(0, ...z.map(x => Math.round(Number(x.zlavnene_percento) || 0)));
   if (produkty.length) {
     const z = produkty[0], co = znackaZ(z) || skrat(String(z.produkt), 32);
-    return z.dovod === 'zlacnelo' ? `Oplatilo sa počkať: ${co} už za ${cenaS(z)}` : `Je to späť: ${co} znova v zľave za ${cenaS(z)}`;
+    return z.dovod === 'zlacnelo' ? `Oplatilo sa počkať: ${co} už ${zaCenu(z)}` : `Je to späť: ${co} znova v zľave ${zaCenu(z)}`;
   }
   if (znacky.length) {
     const mena = [...new Set(znacky.map(znackaZ).filter(Boolean))], p = naj(znacky);
@@ -74,7 +78,7 @@ function doplnky(z) {
   const a = akcia(z), male = `${PISMO}font-size:13px;line-height:1.45;`;
   const tucne = v => esc(v).replace(/(\d+,\d{2} €)/, '<strong class="t" style="color:#000000;">$1</strong>');
   const riadky = [
-    z.dovod === 'zlacnelo' ? tucne(`Zlacnelo z ${eur(z.predtym)}`) : z.dovod === 'vratilo' ? '<strong class="t" style="color:#000000;">Znova v zľave</strong>' : '',
+    z.dovod === 'zlacnelo' ? tucne(zlacnelo(z)) : z.dovod === 'vratilo' ? '<strong class="t" style="color:#000000;">Znova v zľave</strong>' : '',
     a.veta ? tucne(a.veta) : '', jeOdporucanaCena(z) ? 'Oproti odporúčanej cene' : '',
   ].filter(Boolean).map(r => naBielej(`<div class="j" style="${male}padding-top:4px;color:#5A5A5A;">${r}</div>`)).join('');
   const kod = z.kupon_kod ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:9px;"><tr><td style="${plocha('#FFE6F2')}border:1.5px dashed #E4016F;border-radius:8px;padding:7px 10px;white-space:nowrap;">${naBielej(`<span class="j" style="${male}color:#5A5A5A;">Kód </span><strong class="t" style="${PISMO}font-size:14px;color:#000000;">${esc(z.kupon_kod)}</strong>`)}</td></tr></table>` : '';
@@ -91,7 +95,7 @@ function produkt(z, velky, posledny) {
   const stitok = napis ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:8px;"><tr><td style="${plocha('#E4016F')}border-radius:6px;padding:4px 9px;">${naFarbe(`<span style="${PISMO}font-size:14px;font-weight:bold;color:#ffffff;">${napis}</span>`)}</td></tr></table>` : '';
   const popis = `${stitok}${naBielej(`<div class="j" style="${PISMO}font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A5A5A;">${esc(z.eshop)}</div>
 <a class="t" href="${url}" style="${PISMO}display:block;padding:3px 0 7px;font-size:${velky ? 18 : 15}px;line-height:1.4;color:#000000;text-decoration:none;">${esc(z.produkt)}</a>
-<span class="t" style="${PISMO}font-size:${velky ? 26 : 20}px;font-weight:bold;color:#000000;white-space:nowrap;">${eur(z.nova_cena)}${akcia(z).stitok ? '<span style="font-size:13px;font-weight:normal;"> / kus</span>' : ''}</span>${stara}`)}${doplnky(z)}${tlacidlo(url, 'Pozrieť v e-shope')}`;
+<span class="t" style="${PISMO}font-size:${velky ? 26 : 20}px;font-weight:bold;color:#000000;white-space:nowrap;">${odCeny(z)}${eur(z.nova_cena)}${akcia(z).stitok ? '<span style="font-size:13px;font-weight:normal;"> / kus</span>' : ''}</span>${stara}`)}${doplnky(z)}${tlacidlo(url, 'Pozrieť v e-shope')}`;
   return velky
     ? `<tr><td style="padding:18px 0 28px;${ciara}"><div style="padding-bottom:18px;">${foto}</div>${popis}</td></tr>`
     : `<tr><td style="padding:22px 0;${ciara}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="${strana + 18}" valign="top" style="padding-right:18px;">${foto}</td><td valign="top">${popis}</td></tr></table></td></tr>`;
@@ -112,10 +116,13 @@ export function zostavUpozornenie(vyber, token, hlavicka = HLAVICKA) {
   const uvod = pocet === 1 ? 'Máme pre teba jednu zľavu' : `Máme pre teba ${pocet} ${pocet < 5 ? 'zľavy' : 'zliav'}`;
   const zoznam = [[vyber.produkty, 'z wishlistu'], [vyber.znacky, 'od tvojich značiek'], [vyber.kategorie, 'z tvojich kategórií']]
     .filter(([z]) => z.length).map(([z, n]) => `${z.length} ${n}`).join(' · ');
-  const ukazka = casti.flatMap(([, z]) => z).slice(0, 3).map(z => `${skrat(String(z.produkt), 40)} za ${cenaS(z)}`).join(' · ');
+  const ukazka = casti.flatMap(([, z]) => z).slice(0, 3).map(z => `${skrat(String(z.produkt), 40)} ${zaCenu(z)}`).join(' · ');
   const pata = [['Zmeniť, čo ma zaujíma', WEB + '/ucet.html'], ['Odhlásiť sa', odhlasit], ['talira.sk', WEB], ['Podmienky', WEB + '/podmienky.html'], ['Ochrana údajov', WEB + '/ochrana-udajov.html']]
     .map(([n, u]) => `<a class="t" href="${esc(u)}" style="${PISMO}font-size:13px;color:#000000;white-space:nowrap;">${n}</a>`).join(' &nbsp;&nbsp; ');
-  const dalsie = vyber.dalsieZnacky ? `A ešte ${vyber.dalsieZnacky} ďalších zliav tvojich značiek na talira.sk.` : '';
+  const dalsie = [
+    [vyber.dalsieProdukty, `Ďalšie novinky z tvojho wishlistu: ${vyber.dalsieProdukty}. Nájdeš ich vo wishliste.`, WEB + '/wishlist.html'],
+    [vyber.dalsieZnacky, `A ešte ${vyber.dalsieZnacky} ďalších zliav tvojich značiek na talira.sk.`, WEB],
+  ].filter(([n]) => n > 0);
   const preco = 'Tento e-mail ti prišiel, lebo máš v účte zapnuté „Daj mi vedieť“. Ceny platili pri odoslaní, v e-shope sa mohli zmeniť.';
 
   const html = `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(predmet)}</title><style>${STYL}</style></head><body class="body" style="margin:0;padding:0;${plocha('#ffffff')}font-size:0;line-height:0;"><div style="display:none;max-height:0;overflow:hidden;font-size:1px;color:#ffffff;">${esc(ukazka)}</div>
@@ -124,13 +131,13 @@ export function zostavUpozornenie(vyber, token, hlavicka = HLAVICKA) {
 <tr><td><a href="${WEB}"><img src="${hlavicka}" width="560" alt="Talira – Nájdi zľavu, ktorú si zaslúžiš." style="display:block;border:0;width:100%;height:auto;"></a></td></tr>
 <tr><td class="okraj" align="center" style="${plocha('#FFE6F2')}padding:20px 32px 22px;">${naBielej(`<div class="t" style="${SERIF}font-size:26px;line-height:1.25;color:#000000;">${uvod}</div><div class="j" style="${PISMO}padding-top:4px;font-size:13px;color:#5A5A5A;">${esc(zoznam)}</div>`)}</td></tr>
 ${casti.map(([n, z], i) => `<tr><td class="okraj" style="padding:26px 32px 0;${i ? 'border-top:2px solid #FF80BD;' : ''}">${naBielej(`<div class="t" style="${SERIF}font-style:italic;font-size:22px;color:#000000;">${esc(n)}</div>`)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${z.map((x, j) => produkt(x, i === 0 && j === 0, j === z.length - 1)).join('\n')}</table></td></tr>`).join('\n')}
-${dalsie ? `<tr><td class="okraj" style="padding:22px 32px 0;">${naBielej(`<a class="t" href="${WEB}" style="${PISMO}font-size:14px;color:#000000;">${esc(dalsie)}</a>`)}</td></tr>` : ''}
+${dalsie.map(([, veta, url]) => `<tr><td class="okraj" style="padding:22px 32px 0;">${naBielej(`<a class="t" href="${url}" style="${PISMO}font-size:14px;color:#000000;">${esc(veta)}</a>`)}</td></tr>`).join('')}
 <tr><td class="okraj" style="padding:20px 32px 8px;border-top:2px solid #FF80BD;">${naBielej(`<div class="j" style="${PISMO}font-size:12px;line-height:1.6;color:#5A5A5A;">${esc(preco)}</div><div style="padding-top:8px;line-height:2;">${pata}</div>`)}</td></tr>
 </table></td></tr></table></body></html>`;
 
   const text = [
     ...casti.flatMap(([n, z]) => [n.toUpperCase(), ...z.map(x => `- ${x.produkt} (${x.eshop}): ${cenaS(x)}${Number(x.zlavnene_percento) > 0 ? `, −${Math.round(x.zlavnene_percento)} %` : ''}${poznamka(x) ? `, ${poznamka(x)}` : ''}\n  ${bezpecna(x.odkaz_url) || WEB}`), '']),
-    ...(dalsie ? [dalsie, ''] : []), preco, `Odhlásiť sa: ${odhlasit}`,
+    ...dalsie.flatMap(([, veta, url]) => [veta, url, '']), preco, `Odhlásiť sa: ${odhlasit}`,
   ].join('\n');
   return { predmet, html, text, odhlasit };
 }

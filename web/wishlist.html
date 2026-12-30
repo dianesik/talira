@@ -176,6 +176,7 @@
     <section class="uvod">
         <h1>Môj <span class="kurziva">wishlist</span></h1>
         <p id="uvod-text">Produkty uložené srdiečkom.</p>
+        <p id="uvod-email" hidden>Keď niečo z nich zlacnie, môžeme ti napísať. <a href="ucet.html#upozornenia-sekcia">Zapnúť e-maily</a></p>
     </section>
     <section class="mriezka" id="mriezka" aria-live="polite">
         <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
@@ -263,6 +264,7 @@ function vykresli() {
     document.getElementById('uvod-text').textContent = n
         ? `${n} ${n === 1 ? 'produkt uložený' : n < 5 ? 'produkty uložené' : 'produktov uložených'} srdiečkom.`
         : 'Produkty uložené srdiečkom.';
+    if (!n) document.getElementById('uvod-email').hidden = true;
     m.innerHTML = n ? polozky.map(karta).join('') : `
         <div class="prazdne">
             <strong>Zatiaľ tu nič nie je.</strong>
@@ -288,6 +290,12 @@ async function nacitaj() {
     vykresli();
 }
 
+// Ponuka zapnúť e-maily: len keď ich nemá zapnuté a niečo uložené má. Bez migrácie 20261230 sa neukáže.
+async function ponukniEmaily(pouzivatel) {
+    const { data, error } = await _supabase.from('notification_prefs').select('wishlist_zlacnenie').eq('user_id', pouzivatel).maybeSingle();
+    document.getElementById('uvod-email').hidden = !!error || !polozky.length || !!(data && data.wishlist_zlacnenie);
+}
+
 async function odstranit(id, btn) {
     btn.disabled = true;
     const { error } = await _supabase.from('wishlist').delete().eq('id', id);
@@ -302,7 +310,7 @@ async function odstranit(id, btn) {
     toast('Odstránené z wishlistu');
 }
 
-TaliraUcet.relacia.then(s => { if (s) nacitaj(); });
+TaliraUcet.relacia.then(s => { if (s) nacitaj().then(() => ponukniEmaily(s.user.id)); });
 </script>
 </body>
 </html>
