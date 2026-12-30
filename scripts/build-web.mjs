@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 export const SUBORY = [
   'index.html', 'prihlasenie.html', 'archiv.html', 'ucet.html', 'wishlist.html',
   'overene-eshopy.html', 'o-mne.html', 'podmienky.html', 'ochrana-udajov.html', 'admin.html', 'karta.html',
-  'kategorie.js', 'druhy.js', 'pas.js', 'posuv.js', 'poradie.js', 'uvod.js', 'ucet.js', 'ceny.js',
+  'kategorie.js', 'druhy.js', 'pas.js', 'posuv.js', 'poradie.js', 'odporucania.js', 'uvod.js', 'ucet.js', 'ceny.js',
   'index.css', 'index.js', 'index-data.js', 'spolocne.js',
   'robots.txt', 'sitemap.xml', '_headers', '_redirects',
   'tip-tastetown-bg.png', 'tip-tastetown-pin.png', 'tip-munch.png', 'tip-vinted.webp', 'tip-magenta.webp', 'tip-tipli.png',

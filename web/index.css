@@ -517,6 +517,7 @@ body:not(.prihlasena) .srdce { display: none; }
 .bazar-odkazy { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 14px; }
 .bazar-odkazy .chip { text-decoration: none; color: inherit; font-size: 0.66em; padding: 6px 11px; white-space: normal; }
 .karta-koniec { font-size: 0.78em; color: var(--farba-textu-jemny); margin-top: 3px; }
+.karta-dovod { font-size: 0.78em; color: var(--farba-textu-jemny); margin-top: 3px; }
 /* Detail produktu: vľavo fotka a pod ňou dátumy, vpravo cena a nákup */
 .detail:not(.uzky) .detail-telo { grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--farba-hairline); }
 .detail-info-bok { align-self: end; margin: 0 20px 24px; font-size: 0.82em; }
@@ -552,6 +553,13 @@ body:not(.prihlasena) .srdce { display: none; }
 .prototyp:hover { background: var(--farba-akcent); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 120; background: #000; color: #fff; font-size: 0.88em; padding: 12px 18px; border-radius: 40px; transition: opacity .25s, transform .25s; pointer-events: none; }
 .toast.zobrazeny { opacity: 1; transform: translate(-50%, 0); }
+
+/* Otázka pred zapamätaním záujmov: nízky pás dole, nič nezakrýva natrvalo, obe odpovede rovnako výrazné */
+.pamatanie { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; width: min(560px, calc(100vw - 24px)); background: #fff; border: 1px solid #000; border-radius: 18px; padding: 18px 20px; box-shadow: 0 14px 30px rgba(0,0,0,.14); }
+.pamatanie[hidden] { display: none; }
+.pamatanie p { margin: 0 0 14px; font-size: 0.95em; line-height: 1.5; }
+.pamatanie div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pamatanie .odkaz-ui { min-height: 44px; border-color: #000; color: #000; }
 
 .skeleton { background: linear-gradient(90deg, #f1f1f1 25%, #fafafa 50%, #f1f1f1 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: var(--radius-karta); }
 @keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }

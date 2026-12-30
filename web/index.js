@@ -130,14 +130,68 @@ const aktivneCashbacky = () => CASHBACKY.filter(c => c.od <= dnes() && c.do >= d
     .map(c => ({ ...c, platna_do: c.do, kod: '', cashback: true }));
 // Akcie e-shopu pri produkte (viac naraz: eshop_akcie_ids, staršie záznamy len eshop_akcia_id)
 // Poradie „Odporúčané“ (poradie.js): dobré zľavy hore, e-shopy a kategórie sa striedajú
-const odporucane = pole => TaliraPoradie.zorad(pole, {
+const nastaveniePoradia = () => ({
     den: dnes(),
     znamaZnacka: z => KAT.poradieZnacky(z.znacka, z._kat) !== Infinity,
     istaUspora: z => !maVarianty(z),
     odporucana: TaliraCeny.jeOdporucana
 });
+const odporucane = pole => TaliraPoradie.zorad(pole, nastaveniePoradia());
 // Výber dňa: každý deň iné z najlepších (nie stále tie isté 4)
-const vyberDna = pole => premiesajDna(odporucane(pole).slice(0, 60));
+const vyberDna = pole => premiesajDna(odporucane(pole).slice(0, 60)).filter(z => !odp?.jeSkryta(z));
+
+// ---------------------------------------------------------------
+// ODPORÚČANIA PODĽA SPRÁVANIA (odporucania.js, docs/algoritmus.md) – len pre členov.
+// Bez súhlasu sa web učí iba do zatvorenia stránky a do prehliadača nič neuloží.
+// ---------------------------------------------------------------
+let odp = null, ucetId = '', otvorenaZlava = null;
+let poslednyFilter = '', spat = false, filterCas;
+const fotky = new Map();   // filter → profil, s ktorým sa zoradil (tlačidlo „späť“ vráti rovnaké poradie)
+function spustiOdporucania(kto) {
+    ucetId = kto;
+    odp = TaliraOdporucania.preUcet(kto);
+}
+// Poradie sa prepočíta len pri zmene filtra, nie pri „Zobraziť ďalšie“ ani po zavretí detailu
+function obnovOdporucania() {
+    const filter = JSON.stringify({ ...stav, zobrazene: 0 });
+    if (!odp || filter === poslednyFilter) return;
+    poslednyFilter = filter;
+    fotky.set(filter, odp.obnov(spat ? fotky.get(filter) : null));
+}
+// Hľadanie alebo filter sa počíta, až keď pri ňom človek aspoň 3 sekundy ostane
+function naucSaZFiltra(vysledky) {
+    clearTimeout(filterCas);
+    const s = { ...stav }, hodnota = h => h === 'všetky' ? '' : h;
+    if (!odp || !s.hladat && !hodnota(s.kat) && !s.znacka && !s.eshopFilter) return;
+    filterCas = setTimeout(() => s.hladat
+        ? odp.zaznamenaj('hladanie', { text: s.hladat, vysledky })
+        : odp.zaznamenaj('filter', { kat: hodnota(s.kat), pod: hodnota(s.pod), znacka: s.znacka, eshop: s.eshopFilter, pohlavie: s.pohlavie, vysledky }), 3000);
+}
+// Detail: skryť zľavu alebo to vrátiť. Karty zmiznú hneď, ostatné ostanú na svojom mieste.
+function nezaujimaMa(id, skryt) {
+    const z = najdiZlavu(id);
+    if (!z || !odp) return;
+    skryt ? odp.nezaujimaMa(z) : odp.vratSpat(z);
+    document.querySelectorAll(`.karta [data-srdce="${Number(z.id)}"]`).forEach(b => { b.closest('.karta').style.display = skryt ? 'none' : ''; });
+    document.getElementById('nezaujima').innerHTML = nezaujimaHtml(z);
+    document.querySelector('#nezaujima button').focus();
+}
+const nezaujimaHtml = z => odp.jeSkryta(z)
+    ? `Túto zľavu ti už v odporúčaných neukážeme. <button type="button" class="detail-odkaz" onclick="nezaujimaMa(${Number(z.id)}, false)">Vrátiť späť</button>`
+    : `<button type="button" class="detail-odkaz" onclick="nezaujimaMa(${Number(z.id)}, true)">Toto ma nezaujíma</button>`;
+// Otázka pred zapamätaním: raz, až keď sa web niečo naučil, a nikdy cez otvorené okno
+function opytajSaNaPamatanie() {
+    const el = document.getElementById('pamatanie');
+    if (!odp || !el.hidden || document.body.classList.contains('zamknute')) return;
+    if (!odp.zobraz().kategorie.length && !odp.zobraz().znacky.length) return;
+    if (TaliraOdporucania.smiemSaPytat(ucetId)) el.hidden = false;
+}
+function odpovedzNaPamatanie(ano) {
+    document.getElementById('pamatanie').hidden = true;
+    if (!ano) { TaliraOdporucania.nepytat(); return; }
+    odp.zapamataj();
+    toast(TaliraOdporucania.suhlasil(ucetId) ? 'Hotovo. Vymažeš to v sekcii Môj účet.' : 'Prehliadač ukladanie nedovolil.');
+}
 
 // Anonymné počítanie krokov cez GoatCounter (bez cookies, bez účtu a bez toho, ktorý produkt to bol)
 function zmeraj(krok) {
@@ -145,6 +199,7 @@ function zmeraj(krok) {
 }
 document.addEventListener('click', e => {
     if (e.target.closest('#detail a[target="_blank"], #listky a[target="_blank"]')) zmeraj('klik-do-eshopu');
+    if (otvorenaZlava && e.target.closest('#detail .detail-akcie a, #detail .detail-ine a')) odp?.zaznamenaj('preklik', otvorenaZlava);
 });
 
 function akciePre(z) {
@@ -197,6 +252,8 @@ document.getElementById('detail').addEventListener('click', async e => {
 async function nacitaj() {
     const [lg, zl, ak, arch, nast, uroven, pocty] = await TaliraData;   // sťahuje index-data.js
     zadarmo = uroven < 2;
+    const relacia = await TaliraUcet.relacia;
+    if (!zadarmo && relacia) spustiOdporucania(relacia.user.id);   // pred prvým vykreslením, aby sa karty potom nepreskupili
     (lg.data || []).forEach(e => { if (e.nazov) loga[e.nazov.toLowerCase()] = e.logo_url; });
     znameZnacky = [...new Set(PEVNE_ZNACKY.concat(zl.map(z => { const t = String(z.produkt || ''); const i = t.indexOf(' - '); return i > 0 ? t.slice(0, i).trim() : ''; }).filter(s => s && jeKratkaZnacka(s))))]
         .sort((a, b) => b.length - a.length);
@@ -1093,6 +1150,7 @@ async function nacitajPreferencie() {
     if (k.error || b.error) throw (k.error || b.error);
     mojeKategorie = new Set((k.data || []).map(r => r.kategoria));
     mojeZnacky = (b.data || []).map(r => lenSlova(r.znacka)).filter(z => z.trim());
+    odp?.nastavVybrane({ kategorie: [...mojeKategorie], znacky: mojeZnacky });
 }
 
 const maPreferencie = () => mojeKategorie.size > 0 || mojeZnacky.length > 0;
@@ -1243,9 +1301,7 @@ function filtrovane() {
         (!stav.cenaMin || Number(z.nova_cena) >= stav.cenaMin) &&
         (!stav.cenaMax || Number(z.nova_cena) <= stav.cenaMax));
     if (zadarmo) return v;   // poradie určila databáza
-    if (stav.zorad === 'dna') v = !stav.preMna && maPreferencie()
-        ? odporucane(v.filter(jeMoje)).concat(odporucane(v.filter(z => !jeMoje(z))))
-        : odporucane(v);
+    if (stav.zorad === 'dna') v = odp ? odp.zorad(v, nastaveniePoradia()) : odporucane(v);
     if (stav.zorad === 'zlava') v.sort((a, b) => (b.zlavnene_percento || 0) - (a.zlavnene_percento || 0));
     if (stav.zorad === 'nove') v.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     if (stav.zorad === 'lacne') v.sort((a, b) => (a.nova_cena || 0) - (b.nova_cena || 0));
@@ -1271,7 +1327,7 @@ function klubText(z) {
     return '';
 }
 
-function karta(z, i = 0) {
+function karta(z, i = 0, dovod = '') {
     const od = maVarianty(z) ? 'od ' : '';
     const stitky = TaliraCeny.stitky(z);
     const koniec = TaliraCeny.koniec(z, akcie);
@@ -1305,12 +1361,15 @@ function karta(z, i = 0) {
             </div>
             ${TaliraCeny.popis(z)}
             ${konciCoskoro ? `<div class="karta-koniec">Platí do ${datum(koniec)}</div>` : ''}
+            ${dovod ? `<div class="karta-dovod">${esc(dovod)}</div>` : ''}
         </div>
     </article>`;
 }
 
 function vykresli(posunNaVrch) {
+    obnovOdporucania();
     const vsetky = filtrovane();
+    naucSaZFiltra(vsetky);
     vyplnDetailneFiltre(vsetky);
     const bezFiltra = stav.kat === 'všetky' && !stav.hladat && !stav.kupon && !stav.znacka && !stav.cenaMin && !stav.cenaMax
         && stav.minZlava <= ZLAVA_MIN && stav.maxZlava >= ZLAVA_MAX && !stav.eshopFilter && !stav.pohlavie && !stav.velkost && !stav.ucel && !stav.druh;
@@ -1367,7 +1426,7 @@ function vykresli(posunNaVrch) {
 
     const mriezka = document.getElementById('mriezka');
     mriezka.innerHTML = zoznam.length
-        ? zoznam.slice(0, stav.zobrazene).map((z, i) => karta(z, i)).join('')
+        ? zoznam.slice(0, stav.zobrazene).map((z, i) => karta(z, i, odp && stav.zorad === 'dna' ? odp.dovod(z, true) : '')).join('')
         : `<div class="prazdne"><strong>Nič sme nenašli.</strong>Skús iné slovo alebo uvoľni filtre.<br><button type="button" class="odkaz-ui" style="margin-top:16px" onclick="stav.hladat='';document.getElementById('hladat').value='';zrusVsetkyFiltre()">Zrušiť filtre</button></div>`;
 
     const ukazane = Math.min(stav.zobrazene, zoznam.length);
@@ -1442,6 +1501,8 @@ async function prepniSrdce(e, id) {
         oznacSrdcia(id, ma);
         return toast(TaliraUcet.chybaWishlistu(error));
     }
+    const ulozena = najdiZlavu(id);
+    if (odp && ulozena) { ma ? odp.odober('wishlist', ulozena) : odp.zaznamenaj('wishlist', ulozena); opytajSaNaPamatanie(); }
     if (!ma) zmeraj('ulozene-do-wishlistu');
     toast(ma ? 'Odstránené z wishlistu' : 'Uložené do wishlistu');
 }
@@ -1465,10 +1526,11 @@ window.addEventListener('popstate', e => {
     urlDoStav();
     if (n) { stav.zobrazene = n.zobrazene; stav.kupon = n.kupon; nastavPreMna(n.preMna, n.preMna ? POMOC_PRE_MNA : ''); }
     zladOvladanie();
-    vykresli();
+    spat = true; vykresli(); spat = false;
     if (n) requestAnimationFrame(() => window.scrollTo({ top: n.y, behavior: 'instant' }));
 });
 function otvorOkno(html, uzke) {
+    otvorenaZlava = null;
     if (!oknoVHistorii) {
         history.replaceState({ navrat: { y: window.scrollY, zobrazene: stav.zobrazene, kupon: stav.kupon, preMna: stav.preMna } }, '', location.href);
         history.pushState({ taliraOkno: 1 }, '', location.href);
@@ -1491,7 +1553,7 @@ function podobneZlavy(z) {
         && (!z._druh || o._druh === z._druh)
         && (!z.pohlavie || !o.pohlavie || z.pohlavie === 'unisex' || o.pohlavie === 'unisex' || z.pohlavie === o.pohlavie)
         && Number(o.nova_cena) >= c / 2 && Number(o.nova_cena) <= c * 2;
-    const p = odporucane(zlavy.filter(hodiSa)).slice(0, 4);
+    const p = odporucane(zlavy.filter(o => hodiSa(o) && !odp?.jeSkryta(o))).slice(0, 4);
     if (p.length < 2) return '';
     return `<section class="detail-podobne">
         <div class="podobne-hlava"><h3>Podobné <span class="kurziva">zľavy</span></h3>
@@ -1542,19 +1604,22 @@ function zladOvladanie() {
     document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('aktivny', !!stav[b.dataset.filter]));
 }
 
-// Hlavné kritériá poradia – musia sedieť s poradie.js
+// Hlavné kritériá poradia – musia sedieť s poradie.js a odporucania.js
 function otvorPoradie() {
     otvorOkno(`
         <div class="detail-telo">
             <h2>Ako zoraďujeme <span class="kurziva">zľavy</span></h2>
             <p>V poradí „Odporúčané“ sú vyššie zľavy, ktoré:</p>
             <ol class="kroky">
-                <li><span>patria do tvojich obľúbených kategórií a značiek, ak ich máš vybrané,</span></li>
+                <li><span>patria do kategórií a značiek, ktoré máš vybrané v účte,</span></li>
+                <li><span>podobajú sa na to, čo na Talire pozeráš, ukladáš, hľadáš a filtruješ: značkou, druhom, cenou, e-shopom a tým, pre koho sú,</span></li>
                 <li><span>majú veľkú zľavu a ušetria veľa eur,</span></li>
                 <li><span>pribudli nedávno,</span></li>
                 <li><span>sú od známej značky.</span></li>
             </ol>
-            <p>Najväčšiu váhu majú obľúbené kategórie a značky, potom výška zľavy a ušetrené eurá. E-shopy a kategórie striedame a každý deň poradie trochu obmeníme.</p>
+            <p>Najväčšiu váhu má tvoj výber, potom to, čo pozeráš, a potom výška zľavy a ušetrené eurá. Kým o tebe nič nevieme, rozhoduje len samotná zľava.</p>
+            <p>Aspoň dve z desiatich zliav sú schválne mimo tvojich tém, pokiaľ si nezapneš „Pre mňa“ alebo filter. E-shopy a kategórie striedame a každý deň poradie trochu obmeníme.</p>
+            <p>Zo zdravotných a detských vecí sa neučíme. Čo si web pamätá, uvidíš a vymažeš v sekcii ${UCET}.</p>
             <div class="detail-info"><span>E-shopy si u nás <b>nemôžu zaplatiť</b> vyššie miesto.</span></div>
         </div>`, true);
 }
@@ -1567,6 +1632,7 @@ function otvorDetail(id) {
     const usetris = TaliraCeny.uspora(z), stitky = TaliraCeny.stitky(z);
     const koniec = TaliraCeny.koniec(z, akcie);
     const srdceAkt = wishlist.has(z.id);
+    const dovod = odp && stav.zorad === 'dna' ? odp.dovod(z) : '';
     const odkaz = (kam, text, popis) => `<button type="button" class="detail-odkaz" title="${esc(popis)}" onclick="prejdiNa(${Number(z.id)}, '${kam}')">${esc(text)}</button>`;
     otvorOkno(`
         <div class="detail-foto">
@@ -1601,13 +1667,19 @@ function otvorDetail(id) {
             ${z.created_at ? `<span>Zľavu sme pridali <b>${new Date(z.created_at).toLocaleDateString('sk-SK')}</b>.</span>` : ''}
             ${maVarianty(z) && !maStavy(z) ? `<span>Dostupné v <b>${z.varianty.length}</b> variantoch – vyberieš si v e-shope.</span>` : ''}
             <span>Cenu si pred nákupom skontroluj v košíku e-shopu.</span>
+            ${dovod ? `<span>Prečo to vidíš: ${esc(dovod)}.</span>` : ''}
+            ${odp ? `<span id="nezaujima" role="status">${nezaujimaHtml(z)}</span>` : ''}
         </div>
         ${podobneZlavy(z)}`);
+    otvorenaZlava = z;
+    odp?.zaznamenaj('detail', z);
     doplnOdkazy();
 }
 function zavriDetail() {
     document.getElementById('detail-obal').classList.remove('otvorene');
     document.body.classList.remove('zamknute');
+    otvorenaZlava = null;
+    setTimeout(opytajSaNaPamatanie, 600);
     if (oknoVHistorii) { oknoVHistorii = false; cakamNaSpat = true; history.back(); }
 }
 document.getElementById('detail-obal').addEventListener('mousedown', e => { if (e.target.id === 'detail-obal') zavriDetail(); });
