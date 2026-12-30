@@ -343,6 +343,9 @@ async function kontrolujVivantis(zlavy, log) {
 // Douglas: Product JSON-LD na stránke variantu (InStock / OutOfStock, cena); zmazaný produkt = 404
 const kontrolujDouglas = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
 
+// VIP lekáreň: Product JSON-LD na stránke produktu
+const kontrolujViplekaren = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1200);
+
 // Pilulka: Product JSON-LD. Pri akciách typu 1+1 sa cena za kus nedá porovnať → len dostupnosť.
 async function kontrolujPilulka(zlavy, log) {
   const v = await kontrolujHttpJsonLd(zlavy, log, 1000);
@@ -350,7 +353,7 @@ async function kontrolujPilulka(zlavy, log) {
   return v;
 }
 
-const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas };
+const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas, 'VIP Lekáreň': kontrolujViplekaren };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
