@@ -60,11 +60,11 @@ test('jeden nahodny klik nic nezmeni, ani ked sa opakuje na tom istom produkte',
   assert.equal(ids(odp.zorad(ZLAVY, N)), ids(TaliraPoradie.zorad(ZLAVY, N)));
 });
 
-test('sportovec: hore su jeho veci, patina kariet je mimo sportu', () => {
-  const p = prve(sportovec());
-  assert.equal(podiel(p, z => z._kat === 'šport'), 0.8);
-  for (let i = 0; i < 50; i += 10) assert.equal(p.slice(i, i + 10).filter(z => z._kat !== 'šport').length, 2, 'kazda desiatka');
-  assert.deepEqual([...p.slice(0, 20).map((z, i) => z._kat === 'šport' ? 0 : i + 1).filter(Boolean)], [5, 10, 15, 20], 'cudzie karty su rovnomerne a neotvaraju zoznam');
+test('sportovec: zaciatok je cely jeho, potom jeho veci pomaly ubudaju', () => {
+  const p = prve(sportovec()), v = prve(sportovec(), 120);
+  const vDesiatkach = Array.from({ length: 12 }, (_, i) => v.slice(i * 10, i * 10 + 10).filter(z => z._kat === 'šport').length);
+  assert.deepEqual(vDesiatkach, [10, 10, 9, 8, 8, 7, 6, 5, 4, 3, 2, 2]);
+  assert.deepEqual([...v.slice(30, 50).map((z, i) => z._kat === 'šport' ? 0 : i + 1).filter(Boolean)], [5, 10, 15, 20], 'cudzie karty su rovnomerne');
   const dnes = TaliraPoradie.zorad(ZLAVY, N).slice(0, 50);
   assert.ok(podiel(p, z => z.znacka === 'Nike') > podiel(dnes, z => z.znacka === 'Nike'));
   assert.ok(podiel(p, z => z.znacka === 'Nike') <= 0.3, 'jedna znacka nezabera vsetko');
@@ -75,7 +75,7 @@ test('milovnicka parfemov: parfemy hore, dovod je zrozumitelny', () => {
   urob(odp, 'wishlist', najdi(z => z._pod === 'dámske', 5));
   urob(odp, 'preklik', najdi(z => z._pod === 'dámske' && z.znacka === 'Dior', 2));
   const p = prve(odp);
-  assert.equal(podiel(p, z => z._kat === 'parfémy'), 0.8);
+  assert.equal(podiel(p, z => z._kat === 'parfémy'), 0.9);
   assert.ok(podiel(p, z => z._pod === 'dámske') > podiel(p, z => z._pod === 'pánske'));
   assert.equal(odp.dovod(najdi(z => z._pod === 'dámske' && z.znacka === 'Dior')[0]), 'Lebo pozeráš Dior');
   assert.equal(odp.dovod(najdi(z => z._kat === 'technika')[0]), '');
@@ -102,7 +102,7 @@ test('vyslovny vyber ma prednost pred naucenym a plati hned', () => {
   assert.ok(podiel(p, z => z._kat === 'parfémy') >= podiel(p, z => z._kat === 'šport'));
   const znacka = clovek();
   znacka.nastavVybrane({ znacky: ['Hugo Boss'] });
-  assert.ok(podiel(prve(znacka, 10), z => z.znacka === 'Hugo Boss') === 0.8);
+  assert.ok(podiel(prve(znacka, 10), z => z.znacka === 'Hugo Boss') === 1);
   assert.equal(znacka.dovod(najdi(z => z.znacka === 'Hugo Boss')[0]), 'Hugo Boss máš medzi obľúbenými');
 });
 

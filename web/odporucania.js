@@ -29,7 +29,9 @@
         minBody: 3, minZdroje: 2,
         odmietnute: -5,       // značka alebo podkategória s takýmto súčtom ide na koniec
         // zloženie každej desiatky kariet
-        davka: 10, najviacMojich: 8, najmenejMojich: 2,   // 8 z 10 = pätina je vždy mimo profilu
+        // Koľko z nich je pri istom profile z tém človeka: začiatok je celý jeho, potom ich pomaly ubúda.
+        // Od 11. desiatky ďalej platí najmenejMojich.
+        davka: 10, mojich: [10, 10, 9, 8, 8, 7, 6, 5, 4, 3], najmenejMojich: 2,
         plnaIstota: 25,       // pri toľkých bodoch si je profil istý; dovtedy je mojich kariet menej
         strop: { znacka: 3, _pod: 4 },   // najviac kariet jednej značky / podkategórie v desiatke
         // koľko bodov pridá zhoda pri výbere kariet (samotná zľava má v poradie.js najviac okolo 8,7)
@@ -271,8 +273,8 @@
         }
 
         // ---------------- PORADIE ----------------
-        // Každú desiatku kariet poskladáme takto: najviac 8 z tém človeka (podľa toho, ako silné sú),
-        // zvyšok z dnešného poradia mimo jeho tém. Zoradenie a striedanie v oboch častiach robí TaliraPoradie.
+        // Každú desiatku kariet poskladáme takto: časť z tém človeka (podľa toho, ako silné sú; na začiatku
+        // najviac, postupne menej – VAHY.mojich), zvyšok z dnešného poradia mimo jeho tém. Zoradenie a striedanie v oboch častiach robí TaliraPoradie.
         function zorad(zlavy, nastavenie) {
             const p = profil(), skryte = nacitaj().x;
             // skryté pred odfotením sa do desiatok nerátajú; práve skrytá iba vypadne a ostatné sa nepohnú
@@ -308,9 +310,10 @@
                 });
                 t.kopky = [...kopky.values()]; t.ostava = t.zlavy.length;
                 const { mojaZnacka, mojaKat, kat, znacka } = t.n;
+                t.vybrana = mojaZnacka || mojaKat ? 1 : 0;   // pri rovnosti má výslovný výber prednosť
                 t.vaha = mojaZnacka ? najsilnejsi : (mojaKat ? najsilnejsi : 0) + (kat ? kat.body : mojaKat ? 0 : znacka.body);
             });
-            const mojich = Math.max(VAHY.najmenejMojich, Math.round(VAHY.najviacMojich * p.istota));
+            const mojich = i => Math.max(VAHY.najmenejMojich, Math.round((VAHY.mojich[i] || 0) * p.istota));
             const von = [], rady = [...temy.values()];
             let im = 0;
             while (von.length < OSOBNYCH) {
@@ -333,14 +336,15 @@
                     t.ma++; t.ostava--; desiatka.push(k.o[k.i++].z);
                 };
                 // na rade je téma, ktorá má oproti svojej sile najmenej kariet
-                const vPoradi = () => rady.filter(t => t.ostava).sort((a, b) => b.vaha / (b.ma + 1) - a.vaha / (a.ma + 1));
+                const vPoradi = () => rady.filter(t => t.ostava).sort((a, b) => b.vaha / (b.ma + 1) - a.vaha / (a.ma + 1) || b.vybrana - a.vybrana);
                 const pridajMoju = () => {
                     const poradie = vPoradi();
                     for (const t of poradie) { const k = najdi(t); if (k) { vezmi(t, k); return true; } }
                     if (poradie.length) vezmi(poradie[0], najdi(poradie[0], true));   // nič pestrejšie nezostalo
                     return poradie.length > 0;
                 };
-                while (desiatka.length < mojich && pridajMoju());
+                const kolko = mojich(von.length / VAHY.davka);
+                while (desiatka.length < kolko && pridajMoju());
                 const cudzie = mimo.slice(im, im + VAHY.davka - desiatka.length);
                 im += cudzie.length;
                 while (desiatka.length + cudzie.length < VAHY.davka && pridajMoju());   // mimo už nič nie je: doplníme z tém človeka
@@ -352,8 +356,9 @@
                     else von.push(moje.shift());
                 }
             }
-            const zvysok = rady.flatMap(t => t.kopky.flatMap(k => k.o.slice(k.i))).sort((a, b) => b.b - a.b).map(o => o.z);
-            return von.concat(zvysok, mimo.slice(im), koniec);
+            // ďalej už bežné poradie, aby sa zvyšné zľavy z tém človeka nenahrnuli naraz
+            const zvysok = rady.flatMap(t => t.kopky.flatMap(k => k.o.slice(k.i).map(o => o.z)));
+            return von.concat(P.zorad(zvysok.concat(mimo.slice(im)), nastavenie), koniec);
         }
 
         // Krátky dôvod; '' = zľava je mimo profilu alebo profil ešte nie je.

@@ -1618,7 +1618,7 @@ function otvorPoradie() {
                 <li><span>sú od známej značky.</span></li>
             </ol>
             <p>Najväčšiu váhu má tvoj výber, potom to, čo pozeráš, a potom výška zľavy a ušetrené eurá. Kým o tebe nič nevieme, rozhoduje len samotná zľava.</p>
-            <p>Aspoň dve z desiatich zliav sú schválne mimo tvojich tém, pokiaľ si nezapneš „Pre mňa“ alebo filter. E-shopy a kategórie striedame a každý deň poradie trochu obmeníme.</p>
+            <p>Keď už vieme, čo ťa zaujíma, na začiatku je najviac zliav pre teba. Čím ideš nižšie, tým viac pribúda ostatných. E-shopy a kategórie striedame a každý deň poradie trochu obmeníme.</p>
             <p>Zo zdravotných a detských vecí sa neučíme. Čo si web pamätá, uvidíš a vymažeš v sekcii ${UCET}.</p>
             <div class="detail-info"><span>E-shopy si u nás <b>nemôžu zaplatiť</b> vyššie miesto.</span></div>
         </div>`, true);

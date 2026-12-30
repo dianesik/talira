@@ -9,8 +9,8 @@ Zapojené do hlavnej stránky na vetve `claude/algoritmus-1f46e4`, **zatiaľ nen
 1. **Všíma si, čo človek robí.** Preklik do e-shopu znamená väčší záujem než otvorený detail, detail väčší než hľadanie alebo filter.
 2. **Z toho odvodí témy:** kategóriu, podkategóriu, značku, e-shop, obvyklú cenu a pre koho produkty sú.
 3. **Nezľakne sa jedného kliknutia.** Téma začne platiť, až keď má aspoň 3 body z aspoň 2 rôznych produktov alebo hľadaní. Opakované otváranie jedného produktu nepomôže.
-4. **Mení web postupne.** Pri slabom profile sú z 10 kariet osobné 2, pri istom 8.
-5. **Dve z desiatich kariet sú vždy mimo profilu**, na 5. a 10. mieste, aby človek neostal zatvorený v jednej téme.
+4. **Mení web postupne.** Pri slabom profile sú z 10 kariet osobné 2, pri istom je celý začiatok osobný.
+5. **Začiatok je osobný, potom to slabne** (na želanie Diany, 31. 12. 2026). Pri istom profile je z tém človeka prvých 20 kariet, potom z každej desiatky 9, 8, 8, 7, 6, 5, 4, 3 a od 101. karty 2. Pomer je vo `VAHY.mojich`.
 6. **Zabúda.** Po 3 týždňoch má signál polovičnú silu, po 90 dňoch sa zmaže.
 
 Nový človek má presne dnešné poradie. Kto má viac záujmov, dostane z každého toľko kariet, aký je silný. Výslovne vybrané kategórie a značky platia hneď a majú aspoň takú váhu ako najsilnejší naučený záujem.
@@ -90,4 +90,4 @@ Okno „Ako zoraďujeme zľavy“ je upravené. Zákon 108/2024 žiada zverejni�
 - **„Toto ma nezaujíma“** je v detaile a dá sa hneď vrátiť.
 - **Hľadanie a filter** sa počítajú, až keď pri nich človek ostane 3 sekundy.
 - **„Pre mňa“** ostáva ako predtým: ukáže len vybrané kategórie a značky, ľuďom s výberom sa zapína samo. Karty mimo profilu sa vtedy neukážu.
-- **Vybrané záujmy bez zapnutého „Pre mňa“:** predtým išli najprv všetky vybrané zľavy, teraz najviac 8 z 10.
+- **Vybrané záujmy bez zapnutého „Pre mňa“:** predtým išli najprv všetky vybrané zľavy, teraz ich ubúda podľa bodu 5 vyššie.
