@@ -46,3 +46,12 @@ test('stavBehu: ok / upozornenie / problém', () => {
   assert.equal(stavBehu(['upozornenie: git pull zlyhal']).stav, 'upozornenie');
   assert.equal(stavBehu(['upozornenie: x', 'proces skončil s chybou (kód 1)']).stav, 'problem');
 });
+
+test('nové úlohy: vypnuté, len lekárne zapnuté denne; existujúce sa nemenia', async () => {
+  const { noveUlohy } = await import('../src/planovac.js');
+  const { JOBY } = await import('../src/nocny-beh.js');
+  const nove = noveUlohy(JOBY, [{ uloha: 'alza' }]);
+  assert.ok(!nove.some(n => n.uloha === 'alza'));
+  assert.deepEqual(nove.filter(n => n.zapnute).map(n => [n.uloha, n.cas]), [['viplekaren', '09:30'], ['medikament', '09:45']]);
+  assert.deepEqual(noveUlohy(JOBY, [{ uloha: 'viplekaren', zapnute: false }]).filter(n => n.zapnute).map(n => n.uloha), ['medikament']);
+});
