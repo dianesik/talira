@@ -34,7 +34,7 @@
 | ✓ | # | Problém | Záv. | Práca |
 |---|---|---|---|---|
 | ☑ | A0–A9, A12 | Zápisy a čítanie v DB (RLS), AI zoznam s limitom, na web ide len `dist/`, kontrola admina, zafixovaný `supabase-js`. | 🔴 | hotovo |
-| ☐ | A10 | „Len pre členov“ je iba presmerovanie vo frontende; zľavy, archív, história cien a katalóg sú verejne čitateľné. Treba najneskôr pred predplatným. | ⚪ | M |
+| ☐ | A10 | Zľavy, história cien a katalóg sú čitateľné bez účtu. Zámok s bezplatnou a platenou časťou je naprogramovaný, ostáva spustiť: `docs/navrh-a10-citanie-len-prihlaseni.md`. | ⚪ | S |
 | ☐ | A11 | GitHub repo je verejné (odložené 2. 12.; pri audite sa v ňom kľúče nenašli). | ⚪ | S |
 
 ## B. Dáta a scrapery

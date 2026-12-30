@@ -39,7 +39,8 @@ Návštevy e-shopov sa delia na štyri typy: idem kúpiť konkrétnu vec, porovn
 - **Dnes:** cena pri uložení sa ukladá (`cena_pri_pridani`), ale ukáže sa až po skončení zľavy.
 - **Výskum:** pripomenutie vecí v košíku zvýšilo mieru nákupu o 29,9 % oproti zacieleniu bez košíka, no príliš skoré pripomenutie môže uškodiť ([Luo a kol.](https://ximarketing.github.io/class/papers/retargeting.pdf), [Li a kol.](https://pubsonline.informs.org/doi/pdf/10.1287/isre.2019.0859)). Wishlist priamo netestovali.
 - **Návrh:** „Od uloženia zlacnelo o 8 €“. E-mail až neskôr, len so súhlasom a len pri skutočnej zmene ceny.
-- **Hotové 29. 12.:** text vo wishliste, len pri poklese aspoň o 0,50 €. E-maily ostávajú (M).
+- **Hotové 29. 12.:** text vo wishliste, len pri poklese aspoň o 0,50 €.
+- **E-mail pripravený 30. 12.:** samostatný prepínač v Môj účet, spoločný e-mail s „Daj mi vedieť“ najviac raz denne. Pokles aspoň 5 % (najmenej 0,50 €, od 200 € stačí 10 €) oproti cene pri uložení alebo poslednej oznámenej cene. Treba migráciu `20261230_wishlist_zlacnenie.sql`.
 
 ### 4. Pri drahých veciach ukázať najprv eurá
 

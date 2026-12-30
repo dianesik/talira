@@ -7,6 +7,8 @@
 
    - data-chranena  → bez prihlásenia presmeruje na prihlasenie.html
    - element #ucet-nav v hlavičke → avatar s menu / tlačidlo „Prihlásiť sa"
+   - TaliraUcet.uroven → Promise: 0 bez účtu, 1 účet zadarmo, 2 všetko
+     (rozhoduje databáza, funkcia moja_uroven; stránka podľa toho len ukáže správny obsah)
    - „Zapamätaj si ma": session v localStorage (prežije zatvorenie
      prehliadača) alebo v sessionStorage (len do zatvorenia okna)
    - admin.html tento skript NEPOUŽÍVA (má vlastnú autentifikáciu)
@@ -198,9 +200,28 @@
     }
     relacia.then(s => poDome(() => { if (s) pridajSpatnuVazbu(); }));
 
+    // ---------------- Úroveň účtu ----------------
+    // Pri chybe (aj bez migrácie 20261231_clenstvo_1_urovne) 2: stránka neskryje nič navyše
+    // a databáza aj tak vydá len to, na čo má účet právo.
+    const uroven = relacia.then(async s => {
+        if (!s) return 0;
+        try {
+            const { data, error } = await klient.rpc('moja_uroven');
+            return error || typeof data !== 'number' ? 2 : data;
+        } catch (e) { return 2; }
+    });
+    const WISHLIST_ZADARMO = 5;   // rovnaké číslo stráži databáza (wishlist_limit)
+    // Hláška k chybe pri ukladaní do wishlistu
+    const chybaWishlistu = error => /WISHLIST_LIMIT/.test(error && error.message || '')
+        ? `S účtom zadarmo sa do wishlistu zmestí ${WISHLIST_ZADARMO} vecí. Najprv niektorú odstráň.`
+        : 'Nepodarilo sa uložiť. Skús to znova.';
+
     window.TaliraUcet = {
         klient: vytvorKlienta,
         relacia,                                   // Promise<session | null>
+        uroven,                                    // Promise<0 | 1 | 2>
+        WISHLIST_ZADARMO,
+        chybaWishlistu,
         odhlasit,
         nastavZapamataj: ano => bezpecne(() => localStorage.setItem(KLUC_ZAPAMATAJ, ano ? '1' : '0')),
         zapamataj

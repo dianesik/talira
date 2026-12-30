@@ -402,6 +402,16 @@ body:not(.prihlasena) .srdce { display: none; }
 .prazdne strong { display: block; font-family: var(--font-kurziva); font-style: italic; font-weight: 400; font-size: 1.8em; color: var(--farba-textu); margin-bottom: 6px; }
 
 /* Odkaz do archívu – „pečiatka" ako v archíve */
+/* ============ ÚČET ZADARMO (ukazUcetZadarmo v index.js) ============ */
+.ucet-zadarmo :is(.hladanie, .kat-nav, .pod-lista, .vybrane, .pre-mna-riadok, .filtre-tlacidlo, .filter-riadky, .ai-vstup) { display: none; }
+.ucet-zadarmo .hlavicka-riadok { grid-template-columns: auto auto; }
+.ucet-zadarmo .hlavicka-akcie { justify-self: end; }
+.clenstvo { margin-top: 28px; padding: 28px 30px; background: var(--farba-limetka-jemna); border: 1px solid var(--farba-limetka); border-radius: var(--radius-karta); }
+.clenstvo h3 { margin: 0 0 4px; font-weight: var(--hrubka-nadpis); font-size: 1.45em; letter-spacing: -0.02em; line-height: 1.2; }
+.clenstvo p { margin: 0 0 16px; color: var(--farba-textu-jemny); }
+.clenstvo-zamky { display: flex; flex-wrap: wrap; gap: 8px; }
+.clenstvo-zoznam { margin: 0; padding-left: 20px; line-height: 1.8; }
+
 .archiv-pas { display: flex; align-items: center; gap: 22px 28px; flex-wrap: wrap; margin: 56px 0 0; padding: 26px 30px; border-radius: var(--radius-karta); border: 1px solid var(--farba-hairline); text-decoration: none; transition: border-color .2s, box-shadow .2s; }
 .archiv-pas:hover { border-color: #000; box-shadow: 0 10px 26px rgba(0,0,0,.06); }
 .archiv-pas-peciatka { flex-shrink: 0; font-family: var(--font-ui); font-weight: 800; font-size: 1.05em; letter-spacing: .01em; line-height: 1; text-transform: uppercase; color: #fff;

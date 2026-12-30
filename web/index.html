@@ -30,15 +30,15 @@
     <script src="uvod.js?v=3"></script>
     <script src="ceny.js?v=3"></script>
     <script src="spolocne.js?v=1"></script>
-    <script src="ucet.js?v=2" data-chranena></script>
+    <script src="ucet.js?v=3" data-chranena></script>
     <script>
       const supabaseUrl = 'https://qqwxldgfhtnzkmcbdyfs.supabase.co';
       const supabaseKey = 'sb_publishable_2U5pzkT_FCnFefhWO1HePQ_YMsZ_toZ';
       const _supabase = TaliraUcet.klient(supabaseUrl, supabaseKey);
     </script>
-    <script src="index-data.js?v=1"></script>
+    <script src="index-data.js?v=2"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700;800&amp;family=Figtree:wght@300;400;500;600;700&amp;family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap">
-    <link rel="stylesheet" href="index.css?v=1">
+    <link rel="stylesheet" href="index.css?v=2">
     <!-- GoatCounter – anonymná návštevnosť (bez cookies) -->
     <script data-goatcounter="https://talira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -159,6 +159,7 @@
                 <button type="button" class="btn-tmave" id="filtre-zobraz" onclick="prepniFiltre(false)">Zobraziť zľavy</button>
             </div>
         </div>
+        <p class="sekcia-popis" id="zadarmo-popis" hidden>Každý deň vyberieme 10 dobrých zliav z rôznych kategórií. Zajtra tu budú iné.</p>
         <div class="mriezka" id="mriezka">
             <div class="skeleton" style="aspect-ratio:.72"></div><div class="skeleton" style="aspect-ratio:.72"></div><div class="skeleton" style="aspect-ratio:.72"></div><div class="skeleton" style="aspect-ratio:.72"></div>
         </div>
@@ -167,6 +168,7 @@
             <div class="viac-text" id="viac-text"></div>
             <button class="btn-tmave" id="viac-btn" onclick="ukazViac()">Zobraziť ďalšie</button>
         </div>
+        <div class="clenstvo" id="clenstvo" hidden></div>
 
     </section>
 
@@ -253,6 +255,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="index.js?v=1"></script>
+<script src="index.js?v=2"></script>
 </body>
 </html>

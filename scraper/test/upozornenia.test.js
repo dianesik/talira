@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { vyberZlavy, sediZnacka, upozornenia, posliResend, jeOdporucanaCena } from '../src/upozornenia.js';
+import { vyberZlavy, hranicaPoklesu, MAX_WISHLIST, sediZnacka, upozornenia, posliResend, jeOdporucanaCena } from '../src/upozornenia.js';
 import { zostavUpozornenie, zostavPredmet, akcia } from '../src/upozornenia-mail.js';
 
 const teraz = new Date('2026-12-29T08:00:00Z'), od = new Date('2026-12-28T08:00:00Z');
@@ -47,17 +47,28 @@ test('e-mail: bezpečné znaky, kód, odhlásenie, rovnaké pravidlo odporúčan
   assert.equal(jeOdporucanaCena({ eshop: 'Notino' }), false);
 });
 
-function db(prefs) {
+// `stlpce`: ktoré stĺpce notification_prefs v databáze sú (bez nich PostgREST vráti chybu 42703)
+const PO_MIGRACII = ['upozornenia', 'wishlist_zlacnenie'];
+function db(prefs, { stlpce = PO_MIGRACII, tabulky = {}, rpc = { data: 2 } } = {}) {
   const zapisy = [];
-  const data = { notification_prefs: prefs, zlavy: [z(1, { produkt: 'Nivea - Creme' })], user_brands: [{ id: 1, znacka: 'Nivea' }] };
-  return { zapisy, auth: { admin: { getUserById: async () => ({ data: { user: { email: 'a@b.test', email_confirmed_at: STARA } } }) } }, from: t => ({
-    select: () => { const filtre = []; const q = { eq: (k, v) => { if (t === 'notification_prefs') filtre.push([k, v]); return q; }, order: () => q, range: async () => ({ data: (data[t] || []).filter(r => filtre.every(([k, v]) => r[k] === v)) }) }; return q; },
+  const data = { notification_prefs: prefs, zlavy: [z(1, { produkt: 'Nivea - Creme' })], user_brands: [{ id: 1, znacka: 'Nivea' }], ...tabulky };
+  return { zapisy, rpc: async () => rpc, auth: { admin: { getUserById: async () => ({ data: { user: { email: 'a@b.test', email_confirmed_at: STARA } } }) } }, from: t => ({
+    select: vyber => {
+      let filter = () => true;
+      const chyba = t === 'notification_prefs' && PO_MIGRACII.find(s => vyber.split(', ').includes(s) && !stlpce.includes(s));
+      const q = {
+        eq: (k, v) => { if (t === 'notification_prefs') filter = r => r[k] === v; return q; },
+        or: v => { const k = v.split(',').map(x => x.split('.')[0]); filter = r => k.some(x => r[x] === true); return q; },
+        order: () => q, range: async () => (chyba ? { error: { code: '42703', message: 'column does not exist' } } : { data: (data[t] || []).filter(filter) }),
+      };
+      return q;
+    },
     upsert: async p => { zapisy.push([t, p]); return {}; },
     update: p => ({ eq: async () => { zapisy.push([t, p]); return {}; } }),
   }) };
 }
-const pref = x => ({ user_id: 'u', upozornenia: true, upozornenia_suhlas_at: od.toISOString(), upozornenia_poslane_at: null, odhlasit_token: 'tok', ...x });
-const spusti = async (p, posielat = true) => { const s = db([p]), maily = []; const v = await upozornenia({ supabase: s, posielat, posli: async m => { maily.push(m); }, teraz, pauza: 0, log: () => {} }); return { v, maily, zapisy: s.zapisy }; };
+const pref = x => ({ user_id: 'u', upozornenia: true, upozornenia_suhlas_at: od.toISOString(), upozornenia_poslane_at: null, wishlist_zlacnenie: false, wishlist_zlacnenie_suhlas_at: null, odhlasit_token: 'tok', ...x });
+const spusti = async (p, posielat = true, nastav = {}) => { const s = db([p], nastav), maily = []; const v = await upozornenia({ supabase: s, posielat, posli: async m => { maily.push(m); }, teraz, pauza: 0, log: () => {} }); return { v, maily, zapisy: s.zapisy }; };
 
 test('pošle sa len so súhlasom, najviac raz denne, náhľad nič nepošle ani nezapíše', async () => {
   const ok = await spusti(pref());
@@ -68,6 +79,16 @@ test('pošle sa len so súhlasom, najviac raz denne, náhľad nič nepošle ani 
   assert.equal((await spusti(pref({ upozornenia_poslane_at: '2026-12-29T02:00:00Z' }))).maily.length, 0);
   const nahlad = await spusti(pref(), false);
   assert.deepEqual([nahlad.maily.length, nahlad.zapisy.length, nahlad.v.poslane], [0, 0, 1]);
+});
+
+test('e-maily chodia len členom; bez migrácie členstva každému, pri chybe databázy nikomu', async () => {
+  const s = rpc => spusti(pref(), true, { rpc });
+  const zadarmo = await s({ data: 1 });
+  assert.deepEqual([zadarmo.maily.length, zadarmo.zapisy.length, zadarmo.v.bezClenstva], [0, 0, 1]);
+  assert.equal((await s({ data: 2 })).maily.length, 1);
+  assert.equal((await s({ error: { code: 'PGRST202', message: 'x' } })).maily.length, 1);
+  const chyba = await s({ error: { code: '500', message: 'x' } });
+  assert.deepEqual([chyba.maily.length, chyba.v.chyby], [0, 1]);
 });
 
 test('e-mail: tmavý režim nemení plochy a ani plný e-mail Gmail neskráti (limit 102 kB)', () => {
@@ -117,4 +138,62 @@ test('odhlásenie: otvorenie odkazu nič nemení, odhlási až potvrdenie', asyn
     assert.match((await handler({ httpMethod: 'POST', queryStringParameters: q })).body, /Hotovo/);
     assert.equal(volania, 1);
   } finally { global.fetch = f; }
+});
+
+test('wishlist: hranica poklesu 5 %, najmenej 0,50 €, pri drahých veciach stačí 10 €', () => {
+  assert.deepEqual([4, 10, 40, 200, 900].map(hranicaPoklesu), [0.5, 0.5, 2, 10, 10]);
+  const pokles = (pred, po) => vyberZlavy(clovek({ wishlist: [{ zlava_id: 1, cena_pri_pridani: pred, created_at: STARA }] }), [z(1, { nova_cena: po, aktivna_od: STARA })], new Map(), teraz).produkty.length;
+  assert.deepEqual([[10, 9.51], [10, 9.5], [40, 38.5], [40, 38], [900, 891], [900, 890], [null, 5], [10, 12]].map(([a, b]) => pokles(a, b)), [0, 1, 0, 1, 0, 1, 0, 0]);
+});
+
+test('wishlist: tá istá cena sa neoznámi dvakrát, ani keď sa zľava vráti', () => {
+  const w = clovek({ wishlist: [{ zlava_id: 1, cena_pri_pridani: 20, created_at: STARA }] });
+  const v = (nova_cena, oznamena, kedy = '2026-12-25T08:00:00Z') => vyberZlavy(w, [z(1, { nova_cena })], new Map([[1, oznamena]]), teraz, new Map([[1, kedy]])).produkty.map(p => [p.dovod, p.predtym]);
+  assert.deepEqual(v(10, 10), []);          // rovnaká cena, vrátená z archívu
+  assert.deepEqual(v(9.8, 10), []);         // pár centov
+  assert.deepEqual(v(12, 10), []);          // zdraželo
+  assert.deepEqual(v(9, 10), [['zlacnelo', 10]]);
+  assert.deepEqual(v(10, 10, '2026-12-01T08:00:00Z'), [['zlacnelo', 20]]);   // oznámené ešte pred uložením
+});
+
+test('wishlist: najviac 10 vecí, najväčší pokles prvý, plný e-mail Gmail neskráti', () => {
+  const dlhy = { produkt: 'Značka - ' + 'dlhý názov produktu '.repeat(5), obrazok_url: 'https://x.sk/' + 'a'.repeat(150), odkaz_url: 'https://x.sk/' + 'b'.repeat(150) };
+  const zl = Array.from({ length: 13 }, (_, i) => z(i + 1, { ...dlhy, nova_cena: 20 - i }));
+  const v = vyberZlavy(clovek({ wishlist: zl.map(x => ({ zlava_id: x.id, cena_pri_pridani: 30, created_at: STARA })) }), zl, new Map(), teraz);
+  assert.deepEqual([v.produkty.length, v.dalsieProdukty, v.produkty[0].id], [MAX_WISHLIST, 3, 13]);
+  const plny = Array.from({ length: 12 }, (_, i) => z(100 + i, dlhy));
+  const m = zostavUpozornenie({ ...v, znacky: plny, kategorie: plny.slice(0, 5), dalsieZnacky: 3 }, 'tok');
+  assert.ok(Buffer.byteLength(m.html) < 100000, String(Buffer.byteLength(m.html)));
+  assert.match(m.text, /Ďalšie novinky z tvojho wishlistu: 3\./);
+});
+
+const LACNEJSIE = { zlavy: [z(1, { produkt: 'Nivea - Creme' }), z(2, { aktivna_od: STARA })], wishlist: [{ id: 1, zlava_id: 2, cena_pri_pridani: 15, created_at: STARA }] };
+const WISHLIST = { wishlist_zlacnenie: true, wishlist_zlacnenie_suhlas_at: od.toISOString() };
+
+test('samostatné prepínače: každý posiela len svoju časť, oba spolu jeden e-mail', async () => {
+  const maily = async p => (await spusti(pref(p), true, { tabulky: LACNEJSIE })).maily.map(m => [/Z TVOJHO WISHLISTU/.test(m.text), /ZNAČKY, KTORÉ SLEDUJEŠ/.test(m.text)]);
+  assert.deepEqual(await maily({ ...WISHLIST, upozornenia: false }), [[true, false]]);
+  assert.deepEqual(await maily({}), [[false, true]]);
+  assert.deepEqual(await maily(WISHLIST), [[true, true]]);
+  assert.deepEqual(await maily({ upozornenia: false }), []);
+  assert.deepEqual(await maily({ upozornenia: false, wishlist_zlacnenie: true }), []);   // bez dátumu súhlasu nič
+  assert.deepEqual(await maily({ ...WISHLIST, upozornenia_poslane_at: '2026-12-29T02:00:00Z' }), []);
+});
+
+test('bez migrácie nič nespadne: starý prepínač funguje ako doteraz, bez stĺpcov sa nepošle nič', async () => {
+  const stary = await spusti(pref(), true, { stlpce: ['upozornenia'], tabulky: LACNEJSIE });
+  assert.equal(stary.maily.length, 1);
+  assert.match(stary.maily[0].text, /Z TVOJHO WISHLISTU/);
+  const len = await spusti(pref({ ...WISHLIST, upozornenia: false }), true, { stlpce: ['upozornenia'], tabulky: LACNEJSIE });
+  assert.equal(len.maily.length, 0);
+  const nic = await spusti(pref(WISHLIST), true, { stlpce: [], tabulky: LACNEJSIE });
+  assert.deepEqual([nic.maily.length, nic.zapisy.length, nic.v.chyby], [0, 0, 0]);
+});
+
+test('e-mail: pri variantoch s rôznymi cenami je cena „od“', () => {
+  const x = { ...z(1, { varianty: [{ nova: 10 }, { nova: 14 }] }), dovod: 'zlacnelo', predtym: 15 };
+  const t = y => zostavUpozornenie({ produkty: [y], znacky: [], kategorie: [] }, 'tok').text;
+  assert.match(t(x), /od 10,00 €.*Najnižšia cena klesla z 15,00 €/);
+  assert.equal(zostavPredmet({ produkty: [x], znacky: [], kategorie: [] }), 'Oplatilo sa počkať: Značka1 už od 10,00 €');
+  assert.match(t({ ...x, varianty: [{ nova: 10 }, { nova: 10 }] }), /: 10,00 €.*Zlacnelo z 15,00 €/);
 });
