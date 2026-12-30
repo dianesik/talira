@@ -50,6 +50,23 @@ test('ai-zoznam: úspech, chyba AI neprezradí detail, vypnutý model → ďalš
   assert.equal((await ai(poziadavka('t'))).statusCode, 200); assert.equal(pokus, 2);
 });
 
+test('ai-zoznam: dlhé polia sa skrátia, zlý katalóg nespadne, von idú len známe id', async () => {
+  siet();
+  const zaklad = global.fetch; let prompt = '';
+  global.fetch = async (url, o) => {
+    if (!url.includes('generativelanguage')) return zaklad(url);
+    prompt = JSON.parse(o.body).contents[0].parts[0].text;
+    const text = JSON.stringify({ polozky: [{ hladane: 'x'.repeat(500), navrhy: [7, 999, '7', 8, 9, 10, 11], ine: 'von' }, null] });
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) };
+  };
+  const dlhe = 'A'.repeat(100000);
+  const katalog = [null, 5, { id: 'zle' }, { id: 7, z: dlhe, n: dlhe, k: dlhe, c: dlhe, p: dlhe }, { id: 8 }, { id: 9 }, { id: 10 }, { id: 11 }];
+  const r = await ai({ httpMethod: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify({ text: 'krém', katalog }) });
+  assert.equal(r.statusCode, 200);
+  assert.ok(prompt.length < 2000, 'prompt má ' + prompt.length + ' znakov');
+  assert.deepEqual(JSON.parse(r.body), { polozky: [{ hladane: 'x'.repeat(120), navrhy: [7, 8, 9, 10] }] });
+});
+
 test('navstevy: len pre admina', async () => {
   siet(); assert.equal((await nav({ headers: {} })).statusCode, 401); assert.equal(volania.length, 0);
   siet({ rpcData: false }); assert.equal((await nav({ headers: { authorization: 'Bearer t' } })).statusCode, 403); assert.equal(volania.length, 1);

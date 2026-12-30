@@ -25,7 +25,7 @@ exports.handler = async function (event) {
 
   async function suma(start) {
     const url = base + '?start=' + iso(start) + '&end=' + iso(now);
-    const r = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } });
+    const r = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) { const t = await r.text().catch(function () { return ''; }); throw new Error('GoatCounter ' + r.status + ' ' + t.slice(0, 120)); }
     const d = await r.json();
     // total obsahuje aj udalosti (otvorený detail, klik do e-shopu) – do návštevnosti nepatria
