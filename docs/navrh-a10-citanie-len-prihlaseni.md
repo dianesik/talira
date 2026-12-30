@@ -26,6 +26,8 @@ Keby sa niečo pokazilo, SQL v časti „Návrat časti 2“ vráti čítanie do
 
 **Počas bety má každý s účtom všetko.** Bez účtu platí prvý stĺpec. Cena určená nie je.
 
+**Mesiac zadarmo** (rozhodnuté 30. 12. 2026): kto má účet už počas bety, tomu začne plynúť koncom bety. Kto sa zaregistruje až po nej, tomu začne registráciou. Ešte nie je naprogramovaný, treba ho mať hotový pred prepnutím na `platene`.
+
 ## Prečo to treba riešiť v databáze
 
 Dnes neprihláseného iba presmeruje stránka. Databáza vydá všetky zľavy každému, kto sa jej opýta priamo. Platená časť bude naozaj zamknutá, až keď ju bude strážiť databáza.
@@ -97,7 +99,6 @@ Kým migrácia 1 nebeží, stránky, e-maily aj nákupný zoznam sa správajú a
 Spustenie to nebrzdí.
 
 - Cena a názov členstva.
-- Či je mesiac zadarmo na skúšku pre každého a či začne registráciou, alebo koncom bety. Odporúčam koncom bety, aby o neho terajší ľudia neprišli.
 - Ako sa bude volať 10 zliav dňa, aby sa neplietli s „Výberom dňa“, ktorý označuješ v admine (◆). Zatiaľ sa volajú „10 zliav dňa“ a nikto nevidí oboje naraz.
 
 ---
