@@ -6,7 +6,7 @@
 //   cena sa zmenila, zľava stále ≥ MIN_ZLAVA_PERC     → aktualizuje cenu a percento
 //   inak                                              → bez zmeny
 //
-// Spustenie:  node src/recheck.js --eshop Notino|Alza|Teta Drogéria|A3 Sport|Sport Vision|Vivantis|Douglas|Pilulka|vsetky [--dry-run] [--limit 20]
+// Spustenie:  node src/recheck.js --eshop Notino|Alza|Teta Drogéria|A3 Sport|Sport Vision|Vivantis|Douglas|Pilulka|Brasty|vsetky [--dry-run] [--limit 20]
 //             npm run recheck / npm run recheck:dry
 //
 // Poistka: ak sa nepodarí prečítať viac ako 30 % stránok (výpadok webu, zmena vzhľadu) alebo by sa
@@ -343,6 +343,9 @@ async function kontrolujVivantis(zlavy, log) {
 // Douglas: Product JSON-LD na stránke variantu (InStock / OutOfStock, cena); zmazaný produkt = 404
 const kontrolujDouglas = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
 
+// Brasty: Product JSON-LD na stránke produktu (InStock / OutOfStock, cena); zmazaný produkt = 404
+const kontrolujBrasty = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1200);
+
 // Pilulka: Product JSON-LD. Pri akciách typu 1+1 sa cena za kus nedá porovnať → len dostupnosť.
 async function kontrolujPilulka(zlavy, log) {
   const v = await kontrolujHttpJsonLd(zlavy, log, 1000);
@@ -350,7 +353,7 @@ async function kontrolujPilulka(zlavy, log) {
   return v;
 }
 
-const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas };
+const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas, Brasty: kontrolujBrasty };
 
 // ── Hlavná funkcia ───────────────────────────────────────────────────────────
 
