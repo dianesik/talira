@@ -9,11 +9,12 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 - Rýchlejšia hlavná stránka, úrovne prístupu a 10 zliav dňa pre ľudí bez účtu
 - Osobné odporúčania vrátane zásad ochrany údajov 1.4
 - Všetky zľavy začínajú osobnými, smerom nadol ich ubúda
+- Admin: záložka „Denník scraperov“ sa dá otvoriť
+- Návod pre AI (`AGENTS.md`) a nastavenie OpenCode
 
 ## Uložené lokálne, čaká na nasadenie
 
-- Návod pre AI (`AGENTS.md`), nastavenie OpenCode a menšia oprava mimo webu
-- Admin: záložka „Denník scraperov“ sa už otvorí (predtým ostal panel skrytý)
+- Nič, čo mení web.
 
 ## Čaká na majiteľku
 
