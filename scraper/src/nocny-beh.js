@@ -30,6 +30,10 @@ const TICHO_MS = Number(process.env.NOC_TICHO_MINUT || 20) * 60 * 1000;   // zas
 
 // Každý krok = jeden príkaz; `nula` = regex, ktorý v logu znamená "scraper nenašiel nič".
 export const JOBY = {
+  allegro: {
+    nazov: 'Allegro.sk (MALLShop-sk)', eshop: 'Allegro',
+    kroky: [{ args: ['src/allegro-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] }],
+  },
   teta: {
     nazov: 'Teta Drogéria', eshop: 'Teta Drogéria',
     kroky: [{ args: ['src/tetadrogeria-scraper.js', '--min-zlava', '40'], nula: /Po filtrácii: \d+ produktov \(z 0 celkom\)/, testArgs: ['--limit', '20'] }],

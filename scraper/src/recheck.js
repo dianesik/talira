@@ -339,6 +339,34 @@ async function kontrolujVivantis(zlavy, log) {
   return vysledky;
 }
 
+// Allegro.sk: rovnaké čítanie ako allegro-scraper.js. Keď Allegro automatický prístup odmietne,
+// kontrola hneď skončí a zvyšné zľavy ostanú neoverené (nič sa nearchivuje).
+async function kontrolujAllegro(zlavy, log) {
+  const { chromium: prehliadac } = await import('playwright');
+  const { fetchHtml, citajProduktZDom, zlavaPodlaStranky, AllegroBlok } = await import('./allegro-scraper.js');
+  const vysledky = new Map(zlavy.map(z => [z.id, { dostupne: null, cena: null }]));
+  const browser = await prehliadac.launch({ headless: false });
+  try {
+    const page = await (await browser.newContext({ locale: 'sk-SK', timezoneId: 'Europe/Bratislava' })).newPage();
+    for (const z of zlavy) {
+      try {
+        const html = await fetchHtml(page, z.odkaz_url);
+        if (html === null) { vysledky.set(z.id, { dostupne: false, cena: null }); continue; }
+        const v = await page.evaluate(citajProduktZDom);
+        const { orig, pct } = zlavaPodlaStranky(v.price, v);
+        vysledky.set(z.id, { dostupne: v.dostupne, cena: v.price, zlavaStranky: pct ? { pct, povodna: orig } : null });
+      } catch (e) {
+        log(`    chyba ${z.odkaz_url}: ${e.message}`);
+        if (e instanceof AllegroBlok) { log('  Allegro odmietlo automatický prístup, kontrola Allegra končí.'); break; }
+      }
+      await spi(2500);
+    }
+  } finally {
+    await browser.close();
+  }
+  return vysledky;
+}
+
 // Alza je posledná: je najpomalšia, ostatné e-shopy sa tak vždy stihnú skontrolovať.
 // Douglas: Product JSON-LD na stránke variantu (InStock / OutOfStock, cena); zmazaný produkt = 404
 const kontrolujDouglas = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
@@ -364,7 +392,7 @@ async function kontrolujPilulka(zlavy, log) {
   return v;
 }
 
-const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas, 'Medikament': kontrolujMedikament, 'VIP Lekáreň': kontrolujViplekaren };
+const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas, 'Medikament': kontrolujMedikament, 'VIP Lekáreň': kontrolujViplekaren, Allegro: kontrolujAllegro };
 
 // ── Platnosť zľavy ───────────────────────────────────────────────────────────
 
