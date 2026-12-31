@@ -4,19 +4,21 @@
 //   --min-zlava 40                     (default, minimalna zlavka v %)
 //   --dry-run                          (bez ukladania do DB)
 //   --limit 10                         (test prveho N produktov)
-//   --dump-html                        (HTML dump straniek do dump-allegro-*.html)
+//   --dump                             (HTML dump straniek do dump-allegro-*.html)
 //
 // ARCHITEKTURA:
-//   Allegro.sk je obchodne miesto (marketplace) s klientsky renderovanou strankou (React).
-//   Stranky sa nacitavaju v obycajnom viditelnom prehliadaci (Playwright Chromium).
-//   Allegro automaticky pristup casto odmieta (HTTP 403, kontrola DataDome). Scraper to NEOBCHADZA:
-//   pri prvom odmietnuti skonci so STOP a kodom 2. Nahrada: prehliadac/allegro-zberac.js + import-csv.js.
+//   Allegro.sk je chránené pred botmi (DataDome). Priamy fetch ani obyčajný
+//   Playwright Chromium dostanú HTTP 403. Skript preto beží v HEADED režime
+//   s playwright-extra + stealth pluginom, rovnako ako notino-scraper.js.
+//   V CI prostredi bez displeja je potrebný xvfb (alebo podobný virtualný display).
 //
-// Extrahuje data z DOM stranky produktu (nazov, znacka, ceny, zlavu, obrazok).
+// Extrahuje data z DOM produktu (JSON-LD + fallback na DOM).
 // Vystup sa kladi do staging tabulky scraper_produkty (eshop 'Allegro').
 
 import 'dotenv/config';
-import { chromium } from 'playwright';
+import { chromium } from 'playwright-extra';
+import StealthPlugin from 'puppeteer-extra-plugin-stealth';
+chromium.use(StealthPlugin());
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
@@ -29,11 +31,15 @@ export const BASE = 'https://allegro.sk';
 // Odkaz na ponuku (detail produktu) vo vypise obchodu.
 export const RE_PONUKA = /^\/(ponuka|produkt|oferta|i)\/[^/]*\d/;
 
-/** Pauza pred kazdou strankou v ms (test si ju skrati). */
+/** Pauza pred kazdou strankou v ms. */
 export const PAUZA = { min: 1000, max: 2500 };
 
-/** Allegro odmietlo automaticky pristup. Dalsie poziadavky nemaju zmysel, beh sa ma zastavit. */
+/** Allegro odmietlo automaticky pristup. Dalsie poziadavky nemaju zmysel. */
 export class AllegroBlok extends Error {}
+
+// Realny profil uzivatela (SK lokalita, Windows, Chrome 131).
+export const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 function parseArgs(argv) {
   const a = { listingUrl: '/obchod/MALLShop-sk/ponuky', minZlava: MIN_ZLAVA_PERC, limit: Infinity, dryRun: false, dump: false };
@@ -51,11 +57,59 @@ function nahodneZdrzanie(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+export function nahodnyViewport() {
+  return { width: 1280 + Math.floor(Math.random() * 400), height: 720 + Math.floor(Math.random() * 400) };
+}
+
 async function zpomal(minMs = 800, maxMs = 1800) {
   await new Promise(r => setTimeout(r, nahodneZdrzanie(minMs, maxMs)));
 }
 
-/** Nacita stranku. 404/410 = null, odmietnutie = AllegroBlok (bez opakovania), ina chyba sa raz zopakuje. */
+// Odklikne suhlas s cookies / odstrani CMP overlay, ktory by mohol blokovat kliknutia.
+export async function odklikniSuhlas(page) {
+  const selectors = [
+    'button:has-text("Súhlasím")', 'button:has-text("Suhlasím")',
+    'button:has-text("Rozumiem")', 'button:has-text("Prijať všetko")',
+    'button:has-text("Prijat vsetko")', 'button:has-text("Accept all")',
+    'button:has-text("Potvrdím")', 'button:has-text("Prijať")',
+  ];
+  for (let pokus = 0; pokus < 2; pokus++) {
+    try {
+      await page.evaluate(() => {
+        document.querySelectorAll('[id*="cookie"], [class*="cookie"], [id*="cmp"], [class*="cmp"]').forEach(el => el.remove());
+      });
+    } catch {}
+    for (const sel of selectors) {
+      try {
+        const btn = page.locator(sel).first();
+        if (await btn.isVisible({ timeout: 800 }).catch(() => false)) {
+          await btn.click({ force: true });
+          await page.waitForTimeout(700);
+          console.log(`  Súhlas s cookies odkliknutý: ${sel}`);
+          return true;
+        }
+      } catch {}
+    }
+    await page.waitForTimeout(1000);
+  }
+  return false;
+}
+
+// Caka kym sa stranka opravdu nacita (nie len kostra / spinner / challenge).
+// Notino pouziva rovnaky pristup: kontroluje len titulku na challenge.
+async function pockejNaObsah(page) {
+  const challenged = /Just a moment|Len chv.il|cf-browser-verification|blocked by Cloudflare|captcha-delivery|prístup je dočasne/i;
+  for (let i = 0; i < 15; i++) {
+    try {
+      const title = await page.title();
+      if (!challenged.test(title)) return true;
+    } catch {}
+    await page.waitForTimeout(2000);
+  }
+  return false;
+}
+
+/** Nacita stranku. 404/410 = null, 403/429 = AllegroBlok (bez opakovania), ina chyba sa raz zopakuje. */
 export async function fetchHtml(page, url, { maxRetries = 1, dumpTo, nazev = url } = {}) {
   let lastErr;
   for (let pokus = 0; pokus <= maxRetries; pokus++) {
@@ -67,9 +121,11 @@ export async function fetchHtml(page, url, { maxRetries = 1, dumpTo, nazev = url
       if (status === 404 || status === 410) { console.log(`  ${nazev}: HTTP ${status} (preskakujem)`); return null; }
       if (status === 403 || status === 429) throw new AllegroBlok(`HTTP ${status}`);
       if (status >= 400) throw new Error(`HTTP ${status}`);
-      await page.waitForSelector('h1, article', { state: 'attached', timeout: 15000 }).catch(() => {});
+      const ok = await pockejNaObsah(page);
+      if (!ok) throw new Error('stránka sa nenacítala (bot-ochrana alebo prázdny obsah)');
+      await page.waitForTimeout(800);
       const html = await page.content();
-      if (/captcha-delivery\.com/.test(html) && !(await page.$('h1, article'))) throw new AllegroBlok('kontrola proti robotom');
+      if (/captcha-delivery\.com/.test(html) && !(await page.locator('h1, article').first().isVisible({ timeout: 1000 }).catch(() => false))) throw new AllegroBlok('kontrola proti robotom');
       if (dumpTo) {
         await writeFile(dumpTo, html);
         console.log(`  HTML dump uložený: ${dumpTo}`);
@@ -85,15 +141,13 @@ export async function fetchHtml(page, url, { maxRetries = 1, dumpTo, nazev = url
   throw lastErr;
 }
 
-// Parsuje cenu v eurách z textu ("12,99 €", "1299 €", "12.990 €").
+// Parsuje cenu v eurách z textu ("12,99 €", "1299 €", "1.299,00 €").
 export function parsePriceEur(text) {
   if (!text) return null;
   const s = String(text).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-  // "12,99 €" -> 12.99 ; "1 299 €" -> 1299
   const m = s.match(/(\d[\d\s\u00a0]*[,.]\d{1,2})\s*€|(\d[\d\s\u00a0]*(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*€/);
   if (!m) return null;
   let raw = (m[1] || m[2]).replace(/\s/g, '');
-  // Slovensko: bodka = tisicodielna ciarka, ciarka = desatinna ("1.299,00 €").
   if (raw.includes('.') && raw.includes(',')) raw = raw.replace(/\./g, '').replace(',', '.');
   else raw = raw.replace(',', '.');
   const p = parseFloat(raw);
@@ -107,7 +161,7 @@ export function parseDiscountPct(text) {
   return m ? Math.min(parseInt(m[1], 10), 100) : null;
 }
 
-// Zber produktovych URL z vypisu obchodu. Dalsie strany maju ?p=2, ?p=3... (ako prehliadac/allegro-zberac.js).
+// Zber produktovych URL z vypisu obchodu. Stranky maju ?p=2, ?p=3...
 export async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
   const urls = new Set();
   for (let strana = 1; strana <= 100 && urls.size < limit; strana++) {
@@ -140,7 +194,7 @@ export function zlavaPodlaStranky(cena, { orig = null, pct = null } = {}) {
 /**
  * Precita produkt z otvorenej stranky. Bezi v prehliadaci, preto nesmie pouzivat nic zvonka.
  * Cena len z udajov pre vyhladavace (JSON-LD, itemprop), nie podla nazvov tried: tie chytia aj dopravu a splatky.
- * Prečiarknuta cena len vtedy, ked je v tom istom bloku aj aktualna cena, inak moze patrit inemu produktu.
+ * Prečiarknuta cena len vtedy, ked je v tom istom bloku aj aktualna cena.
  */
 export function citajProduktZDom() {
   const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -222,8 +276,22 @@ async function main() {
   const vyluceneZnacky = await nacitajVyluceneZnacky('Allegro');
   if (vyluceneZnacky.length) console.log(`Vylúčené značky (${vyluceneZnacky.length}): ${vyluceneZnacky.join(', ')}`);
 
-  const browser = await chromium.launch({ headless: false });
-  const ctx = await browser.newContext({ locale: 'sk-SK', timezoneId: 'Europe/Bratislava' });
+  const browser = await chromium.launch({
+    headless: false,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--lang=sk-SK,sk',
+      '--accept-lang=sk-SK,sk',
+      '--disable-blink-features=AutomationControlled',
+    ],
+  });
+  const ctx = await browser.newContext({
+    userAgent: UA,
+    locale: 'sk-SK',
+    timezoneId: 'Europe/Bratislava',
+    viewport: nahodnyViewport(),
+  });
   await ctx.route('**/*', route => {
     if (['image', 'font', 'media', 'websocket'].includes(route.request().resourceType())) {
       route.abort();
@@ -234,6 +302,12 @@ async function main() {
   const page = await ctx.newPage();
 
   try {
+    // Najprv najstranka + cookies, aby sa DataDome pytal na realny prehliadac.
+    console.log(`\nNajstranka: ${BASE}/`);
+    await page.goto(BASE + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+    await zpomal(1000, 2000);
+    await odklikniSuhlas(page);
+
     console.log(`\nNačítavam: ${BASE + args.listingUrl}`);
     const allUrls = await zberUrls(page, args.listingUrl, args.limit < Infinity ? args.limit : 99999, { dump: args.dump });
     const urls = args.limit < Infinity ? allUrls.slice(0, args.limit) : allUrls;
@@ -268,7 +342,6 @@ async function main() {
       }
 
       najd++;
-      const prirad = null; // Allegro bez pevnych pravidiel; AI zaradi v po-behu
       const row = {
         eshop: 'Allegro',
         produkt: d.brand ? `${d.brand} - ${d.name}` : d.name,
@@ -311,7 +384,7 @@ async function main() {
 
   } catch (e) {
     if (!(e instanceof AllegroBlok)) throw e;
-    console.error(`STOP: Allegro odmietlo automatický prístup (${e.message}). Použi zberač v prehliadači: prehliadac/allegro-zberac.js`);
+    console.error(`STOP: Allegro odmietlo automatický prístup (${e.message}). Použi zberač: prehliadac/allegro-zberac.js + node src/import-csv.js`);
     process.exitCode = 2;
   } finally {
     await browser.close();
