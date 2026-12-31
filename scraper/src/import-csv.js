@@ -93,6 +93,9 @@ export function naRiadok(zaznam, eshop) {
     nova_cena: nova,
     povodna_cena: povodna && povodna > nova ? povodna : null,
     zlavnene_percento: perc,
+    // Multi-buy akcie (1+1, 2+1, 3+1…) – akcia_typ = 'bonus', poznamka popisuje akciu
+    ...(zaznam['Akcia_typ'] ? { akcia_typ: zaznam['Akcia_typ'].trim() } : {}),
+    ...(zaznam['Akcia_poznamka'] ? { akcia_poznamka: zaznam['Akcia_poznamka'].trim() } : {}),
     status: 'new',
   };
 }

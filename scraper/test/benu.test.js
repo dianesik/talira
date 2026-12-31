@@ -48,6 +48,97 @@ test('extrahujVypis: stranka bez produktov vrati null', () => {
   assert.equal(extrahujVypis('<html><body>žiadne produkty</body></html>'), null);
 });
 
+test('extrahujVypis: detekuje 1+1 ZADARMO akciu v nazve produktu', () => {
+  const html = `
+    <html><body>
+    <div class="product-box product-box--main product-box--base relative">
+      <a href="/produkt/medpharma-vitamin-c-1000-mg-100-7-zdarma-123456">
+        MEDPHARMA Vitamín C 1000 mg 100 + 7 tabliet ZADARMO
+      </a>
+      <span>10,00 €</span>
+      <img src="https://www.benulekaren.sk/data/images/img-large/1/1_123456.jpg" />
+    </div>
+    <div class="product-box product-box--main product-box--base relative">
+      <a href="/produkt/test-produkt-1+1-789012">
+        TEST Produkt 1+1 ZADARMO
+      </a>
+      <span>20,00 €</span>
+    </div>
+    </body></html>
+  `;
+  const result = extrahujVypis(html);
+  assert.ok(result, 'vypis sa mal najst');
+  assert.equal(result.karty.length, 2);
+
+  // Prvy produkt: 100+7 ZADARMO => 7/107 = 6.5% => zlava 6% (pod 40%, ale akcia sa zaznamena)
+  assert.equal(result.karty[0].akcia_typ, 'bonus');
+  assert.equal(result.karty[0].akcia_poznamka, '100+7 ZADARMO');
+  assert.equal(result.karty[0].zlavnene_percento, 6);
+
+  // Druhy produkt: 1+1 ZADARMO => 1/2 = 50%
+  assert.equal(result.karty[1].akcia_typ, 'bonus');
+  assert.equal(result.karty[1].akcia_poznamka, '1+1 ZADARMO');
+  assert.equal(result.karty[1].zlavnene_percento, 50);
+  // Efektívna cena za kus: 20 * 1/2 = 10
+  assert.equal(result.karty[1].nova, 10);
+});
+
+test('spracujProdukt: detekuje 1+1 ZADARMO z textu detailnej stranky', async () => {
+  const karta = { url: 'https://www.benulekaren.sk/produkt/test-123', nazov: 'Test Produkt', nova: 20, povodna: 20 };
+  const html = `<html><body>
+    <h1>TEST Produkt 1+1 ZADARMO</h1>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "TEST Produkt 1+1 ZADARMO",
+      "brand": { "@type": "Brand", "name": "TESTBRAND" },
+      "offers": {
+        "@type": "Offer",
+        "price": 20,
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock"
+      }
+    }
+    </script>
+    <div class="product-description">Produkt v akcii 1+1 ZADARMO</div>
+    </body></html>`;
+  const result = spracujProdukt(karta, html);
+  assert.ok(result, 'produkt sa mal spracovat');
+  assert.equal(result.akcia_typ, 'bonus');
+  assert.equal(result.akcia_poznamka, '1+1 ZADARMO');
+  assert.equal(result.zlavnene_percento, 50);
+  // Efektívna cena za kus: 20 * 1/2 = 10
+  assert.equal(result.nova_cena, 10);
+});
+
+test('spracujProdukt: detekuje 2+1 ZADARMO z textu detailnej stranky', async () => {
+  const karta = { url: 'https://www.benulekaren.sk/produkt/test-456', nazov: 'Test Produkt', nova: 30, povodna: 30 };
+  const html = `<html><body>
+    <h1>TEST Produkt 2+1 ZADARMO</h1>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "TEST Produkt 2+1 ZADARMO",
+      "offers": {
+        "@type": "Offer",
+        "price": 30,
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock"
+      }
+    }
+    </script>
+    </body></html>`;
+  const result = spracujProdukt(karta, html);
+  assert.ok(result);
+  assert.equal(result.akcia_typ, 'bonus');
+  assert.equal(result.akcia_poznamka, '2+1 ZADARMO');
+  assert.equal(result.zlavnene_percento, 33);
+  // Efektívna cena za kus: 30 * 2/3 = 20
+  assert.equal(result.nova_cena, 20);
+});
+
 test('jeZostupne: zostupne zoradenie prejde', () => {
   // zlavy: 50%, 50%, 24% (v zostupnom poradi)
   assert.equal(jeZostupne([{ nova: 10, povodna: 20 }, { nova: 15, povodna: 30 }, { nova: 13.12, povodna: 17.49 }]), true);

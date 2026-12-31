@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Benu Lekáreň Zberač zliav (Talira)
 // @namespace    talira-benu
-// @version      1.0
-// @description  Zber zliav priamo z načítanej stránky (bez fetch), export benu_*.csv pre Taliru
+// @version      1.1
+// @description  Zber zliav aj 1+1, 2+1, 3+1 akcií priamo z načítanej stránky (bez fetch), export benu_*.csv pre Taliru
 // @match        https://www.benulekaren.sk/*
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -53,6 +53,22 @@
   const betterImage = (src) =>
     (src || '').replace(/\/s(128|180|200|240)\//, '/s360/').split(' ')[0];
 
+  // Detekuje viacnásobné akcie typu "1+1 ZADARMO", "2+1 ZADARMO", "100 + 7 tabliet ZADARMO"
+  // Vracia { typ, poznamka, pct } kde pct je efektívna zľava v % (voľné / (kúpené + voľné)).
+  function detectMultiBuy(text) {
+    const m = text.match(/(\d+)\s*\+\s*(\d+)\s*(?:kusov?|tabliet?|ks|ks\.)?\s*ZADARMO/i);
+    if (!m) return null;
+    const buy = parseInt(m[1], 10);
+    const free = parseInt(m[2], 10);
+    if (!buy || !free) return null;
+    const pct = Math.floor((free / (buy + free)) * 100);
+    return {
+      typ: 'bonus',
+      poznamka: `${buy}+${free} ZADARMO`,
+      pct,
+    };
+  }
+
   function extractFromDOM(doc) {
     const found = [];
     for (const box of doc.querySelectorAll('.product-box.product-box--main.product-box--base')) {
@@ -71,10 +87,28 @@
       const povodna = ceny.length > 1 ? Math.max(...ceny) : null; // najviac = pvodna
 
       let discountPct = 0;
-      const discMatch = text.match(/Zľava\s+(\d{1,2})\s*%/i);
-      if (discMatch) discountPct = parseInt(discMatch[1], 10);
-      else if (nova && povodna && povodna > nova) {
-        discountPct = Math.round(((povodna - nova) / povodna) * 100);
+      let akciaTyp = null;
+      let akciaPoznamka = null;
+
+      // Najskús Multi-buy akciu (1+1, 2+1, 3+1…)
+      const mb = detectMultiBuy(text);
+      if (mb) {
+        akciaTyp = mb.typ;
+        akciaPoznamka = mb.poznamka;
+        discountPct = mb.pct;
+        // Efektívna cena za kus pri n+1 akcii: cena * n / (n+1)
+        if (nova) {
+          const buy = parseInt(akciaPoznamka.split('+')[0], 10);
+          const free = parseInt(akciaPoznamka.split('+')[1].split(' ')[0], 10);
+          nova = Math.round(nova * buy / (buy + free) * 100) / 100;
+        }
+      } else {
+        // Bežná percentová zľava
+        const discMatch = text.match(/Zľava\s+(\d{1,2})\s*%/i);
+        if (discMatch) discountPct = parseInt(discMatch[1], 10);
+        else if (nova && povodna && povodna > nova) {
+          discountPct = Math.round(((povodna - nova) / povodna) * 100);
+        }
       }
 
       const img = box.querySelector('img');
@@ -95,6 +129,8 @@
         discountPct,
         url: fullUrl,
         image: betterImage(imgSrc),
+        akciaTyp,
+        akciaPoznamka,
       });
     }
     return found;
@@ -111,7 +147,7 @@
       .filter((x) => x.discountPct >= MIN_DISCOUNT && x.oldPrice)
       .sort((a, b) => b.discountPct - a.discountPct || ((b.oldPrice || 0) - b.currentPrice) - ((a.oldPrice || 0) - a.currentPrice));
 
-    const header = ['Zlava_%', 'Povodna_cena_EUR', 'Nova_cena_EUR', 'Usetris_EUR', 'Nazov', 'URL', 'Obrazok_URL'];
+    const header = ['Zlava_%', 'Povodna_cena_EUR', 'Nova_cena_EUR', 'Usetris_EUR', 'Nazov', 'URL', 'Obrazok_URL', 'Akcia_typ', 'Akcia_poznamka'];
     const rows = list.map((x) => [
       x.discountPct,
       String(x.oldPrice).replace('.', ','),
@@ -120,6 +156,8 @@
       `"${x.title.replace(/"/g, '""')}"`,
       x.url,
       x.image || '',
+      x.akciaTyp || '',
+      x.akciaPoznamka || '',
     ]);
 
     const csv = '\uFEFF' + [header.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
