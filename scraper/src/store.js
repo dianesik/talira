@@ -23,6 +23,9 @@ function splnaMinimumZlavy(r) {
   return efektivnaZlava(r) >= MIN_ZLAVA_PERC;
 }
 
+// Notino: 'odporucana' = zľava je len oproti odporúčanej cene; null staré označenie zmaže.
+const lenNotinoTyp = r => (r.eshop === 'Notino' && 'akcia_typ' in r ? { akcia_typ: r.akcia_typ } : {});
+
 // Parfumy len pod 1 € za 1 ml (parfum-cena.js). Vynechaný sa nepočíta ani ako videný, takže zverejnený
 // parfum, ktorý zdražel, prejde do archívu (deaktivuj-nevidene.js). objem_ml nie je stĺpec v databáze.
 function ohranicParfumy(rows) {
@@ -318,6 +321,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
           nova_cena:         r.nova_cena,
           povodna_cena:      r.povodna_cena,
           zlavnene_percento: efektivnaZlava(r),
+          ...lenNotinoTyp(r),
           kategoria:         r.kategoria,
           podkategoria:      r.podkategoria    || null,
           typ_parfumu:       r.typ_parfumu     || null,
@@ -359,6 +363,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             for (const k of ['nova_cena', 'povodna_cena', 'zlavnene_percento']) {
               if (r[k] != null) upd[k] = r[k];
             }
+            Object.assign(upd, lenNotinoTyp(r));
             const { error: errU } = await obnovCeny(upd, 'notino_url', r.notino_url);
             if (errU) console.warn(`  WARN obnova cien ${r.notino_url}: ${errU.message}`);
           }
@@ -457,6 +462,7 @@ export function createStore({ zlucitNaKonci = !BEZ_REVIEW, kontrolovatNaKonci = 
             nova_cena:         r.cena_po_kupone || r.nova_cena,
             povodna_cena:      r.povodna_cena,
             zlavnene_percento: efektivnaZlava,
+            ...lenNotinoTyp(r),
             kategoria:         r.kategoria,
             podkategoria:      r.podkategoria    || null,
             typ_parfumu:       r.typ_parfumu     || null,

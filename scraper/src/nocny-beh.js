@@ -43,6 +43,8 @@ export const JOBY = {
     kroky: [
       { args: ['src/notino-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
       { args: ['src/notino-scraper.js', '--url', '/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
+      // celé stránky značiek z config.notino.js, aj produkty bez štítku Výpredaj
+      { args: ['src/notino-scraper.js', '--znacky', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
     ],
   },
   alza: {

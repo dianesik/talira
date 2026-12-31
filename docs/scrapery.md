@@ -6,6 +6,7 @@ Platí pre **všetky** scrapery Talira, aj pre každý nový. Rozhodla Diana 13.
 
 1. Nájde produkty so zľavou **od 40 %** (`MIN_ZLAVA_PERC` v `review-auto.js`, nikdy nie vlastný prah, žiadnych 50 %).
    - Douglas: zľava sa počíta voči **najnižšej cene za 30 dní**, nie voči „pôvodnej cene“ (tá je odporúčaná cena výrobcu).
+   - Notino: „Ušetríte X %“ je skutočná zľava. „O X % výhodnejšie“ je rozdiel oproti odporúčanej cene; ukladá sa tiež (Diana 31. 12. 2026), ale s `akcia_typ = odporucana`, aby web ukázal „oproti odporúčanej cene“. Porovnanie s najvyššou cenou za dva roky sa neukladá. Produkty bez štítku Výpredaj sa hľadajú na stránkach značiek zo `src/config.notino.js`.
    - VIP lekáreň: zľava sa počíta z „najnižšej ceny za 30 dní pred zľavou“ na stránke produktu, prečiarknutá cena býva nadsadená. Lieky sa neukladajú, len vypíšu (`lekaren-liek.js`).
    - Medikament: „najnižšia cena za posledných 30 dní“ zahŕňa už aj terajšiu zľavu, zľava sa preto počíta z pôvodnej ceny e-shopu, prípadne z 30-dňovej, keď je vyššia než terajšia. Keď bol produkt za 30 dní lacnejší než teraz, zľava sa neuzná. Medzi požiadavkami minúta (robots.txt).
 2. Uloží ich do Skenera (`scraper_produkty`):

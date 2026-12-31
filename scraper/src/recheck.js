@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { Fetcher } from './fetch-browser.js';
-import { extrahujCenyZDetailu, signalNedostupnostiNotino, zlavaZHtmlNotino } from './adapters/notino.js';
+import { extrahujCenyZDetailu, signalNedostupnostiNotino, zlavaZHtmlNotino, odporucanaZHtmlNotino } from './adapters/notino.js';
 import { updateZlavy } from './archiv-dovod.js';
 // import notino-scraper.js zároveň zapne stealth plugin pre playwright-extra chromium
 import { BASE as NOTINO_BASE, UA as NOTINO_UA, nahodnyViewport, odklikniSuhlas, fetchHtml as notinoFetchHtml } from './notino-scraper.js';
@@ -98,7 +98,7 @@ export function parseNotinoDetail(html, cesta) {
   const ceny = extrahujCenyZDetailu(html, cesta);
   const cena = ceny && ceny.price > 0 ? ceny.price : null;
   const signal = signalNedostupnostiNotino(html);
-  return { dostupne: signal ? false : (cena ? true : null), cena, signal, zlavaStranky: zlavaZHtmlNotino(html) };
+  return { dostupne: signal ? false : (cena ? true : null), cena, signal, zlavaStranky: zlavaZHtmlNotino(html), odporucana: odporucanaZHtmlNotino(html) };
 }
 
 /**
@@ -147,10 +147,13 @@ export function vyhodnotNevidenu(z, aktualne, minZlava = MIN_ZLAVA_PERC) {
   if (!aktualne || (aktualne.dostupne == null && aktualne.cena == null)) return { akcia: 'neoverene' };
   if (aktualne.dostupne === false) return { akcia: 'archivuj' };
   if (aktualne.zlavaStranky) {   // Notino píše zľavu priamo na stránke
-    const { pct, povodna } = aktualne.zlavaStranky;
+    // označená „oproti odporúčanej cene“ ostáva, kým ju stránka tak ukazuje
+    const rrp = z.akcia_typ === 'odporucana' && aktualne.zlavaStranky.pct == null;
+    const { pct, povodna } = rrp ? (aktualne.odporucana || {}) : aktualne.zlavaStranky;
     if (!(pct >= minZlava)) return { akcia: 'archivuj' };
     if (z.kupon_kod || aktualne.cena == null) return { akcia: 'nechaj' };   // na webe je cena po kóde, neprepisujeme ju
-    const patch = { nova_cena: aktualne.cena, zlavnene_percento: pct, ...(povodna ? { povodna_cena: povodna } : {}) };
+    const patch = { nova_cena: aktualne.cena, zlavnene_percento: pct, ...(povodna ? { povodna_cena: povodna } : {}),
+      ...(z.akcia_typ === 'odporucana' && !rrp ? { akcia_typ: null } : {}) };
     return { akcia: 'nechaj', patch };
   }
   if (z.akcia_typ && aktualne.lenDostupnost) return { akcia: 'nechaj' };   // 1+1: akcia na stránke stále je

@@ -371,7 +371,8 @@ export async function publikujJeden(supabase, sp, patchStaging) {
     const { error } = await supabase.from('zlavy')
       .update({ je_aktivna: true, archiv_dovod: null, platna_do: zlavaRow.platna_do, nova_cena: zlavaRow.nova_cena,
                 povodna_cena: zlavaRow.povodna_cena, zlavnene_percento: zlavaRow.zlavnene_percento,
-                kategoria: zlavaRow.kategoria, podkategoria: zlavaRow.podkategoria })
+                kategoria: zlavaRow.kategoria, podkategoria: zlavaRow.podkategoria,
+                ...(sp.eshop === 'Notino' ? { akcia_typ: sp.akcia_typ || null } : {}) })
       .eq('odkaz_url', sp.odkaz_url);
     if (error) throw error;
   } else {

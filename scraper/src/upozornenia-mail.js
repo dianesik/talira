@@ -27,7 +27,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const eur = c => `${Number(c).toFixed(2).replace('.', ',')} €`;
 const bezpecna = u => (/^https:\/\//i.test(String(u || '')) ? String(u) : null);
 /** Rovnaké pravidlo ako web/ceny.js: pôvodná cena je len odporúčaná. */
-export const jeOdporucanaCena = z => String(z.eshop || '').trim().toLowerCase() === 'vivantis';
+export const jeOdporucanaCena = z => z.akcia_typ === 'odporucana' || String(z.eshop || '').trim().toLowerCase() === 'vivantis';
 
 const cislo2 = n => Math.round(n * 100) / 100;
 /** „1+1 zadarmo · cena za kus pri kúpe 2 rôznych v rovnakej cene“ → štítok a veta, koľko človek naozaj zaplatí. */

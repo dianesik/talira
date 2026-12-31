@@ -205,6 +205,25 @@ export function zlavaZHtmlNotino(html) {
 }
 
 /**
+ * „O X % výhodnejšie“: porovnanie s cenou, ktorú odporúča dodávateľ (Diana 31. 12. 2026: chce aj tieto).
+ * Na webe musí byť pri nich „oproti odporúčanej cene“ (akcia_typ = 'odporucana').
+ * Rovnaká veta pri najvyššej cene za dva roky (HistoricalMax) sa neuznáva, ten popis by nebol pravdivý.
+ * @returns {{ pct: number|null, povodna: number|null }}
+ */
+export function odporucanaZHtmlNotino(html) {
+  const nic = { pct: null, povodna: null };
+  const s = String(html || '');
+  const obal = cheerio.load(s)('[data-testid="originalPriceDiscountWrapper"]').first();
+  const m = obal.text().match(/O\s*(\d+)\s*%\s*výhodnejšie/i);
+  const povodna = m && cenaZTextu(obal.find('[data-testid="originalPriceWrapper"]').first().text());
+  if (!povodna) return nic;
+  const typy = [...s.matchAll(/"originalPrice":\{"__typename":"OriginalPrice","value":(\d+(?:\.\d+)?)[^}]*"type":"(\w+)"/g)]
+    .filter(t => Math.abs(Number(t[1]) - povodna) < 0.005).map(t => t[2]);
+  if (!typy.length || !typy.every(t => t === 'Recommended' || t === 'Converted')) return nic;
+  return { pct: parseInt(m[1], 10), povodna };
+}
+
+/**
  * Vráti signál nedostupnosti produktu alebo null, ak je produkt dostupný.
  * Text "Predaj bol ukončený" je v prekladovom slovníku KAŽDEJ stránky Notina
  * ("pd.availability.disabled"), preto sa hľadá len VIDITEĽNÝ element (>text<)

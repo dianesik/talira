@@ -1,6 +1,7 @@
 // Notino.sk scraper - spusta sa: node src/notino-scraper.js [moznosti]
 // Moznosti:
 //   --url /kozmetika/vypredaj/   (default kategoria vypredaj)
+//   --znacky olaplex,redken      (celé stránky značiek; bez mien zoznam ZNACKY z config.notino.js)
 //   --min-zlava 40               (default, minimalna zlavka v %)
 //   --dry-run                    (bez ukladania do DB)
 //   --limit 10                   (test prveho N produktov)
@@ -31,7 +32,8 @@ import { odtieneZNotina, percentoZlavy } from './odtiene.js';
 import {
   extrahujCenyZDetailu,
   extrahujMetaZDetailu,
-  signalNedostupnostiNotino, objemZNotina, zlavaZHtmlNotino } from './adapters/notino.js';
+  signalNedostupnostiNotino, objemZNotina, zlavaZHtmlNotino, odporucanaZHtmlNotino } from './adapters/notino.js';
+import { ZNACKY } from './config.notino.js';
 import { jeVyluceny, priradPodkategoriu } from './filters.js';
 import { pevnePravidlo } from './pevne-pravidla.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
@@ -76,14 +78,18 @@ const KATEGORIE_Z_URL = {
   zena: 'Ženy',
 };
 
-function parseArgs(argv) {
-  const a = { listingUrl: '/kozmetika/vypredaj/', minZlava: 40, limit: Infinity, dryRun: false, dump: false };
+export function parseArgs(argv) {
+  const a = { znacky: null, listingUrl: '/kozmetika/vypredaj/', minZlava: 40, limit: Infinity, dryRun: false, dump: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--min-zlava' && argv[i + 1]) a.minZlava = parseInt(argv[i + 1], 10);
     if (argv[i] === '--limit' && argv[i + 1]) a.limit = parseInt(argv[i + 1], 10);
     if (argv[i] === '--dry-run') a.dryRun = true;
     if (argv[i] === '--dump') a.dump = true;
     if (argv[i] === '--url' && argv[i + 1]) a.listingUrl = argv[++i];
+    if (argv[i] === '--znacky') {
+      const mena = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i].split(',') : ZNACKY;
+      a.znacky = mena.map(z => z.trim().toLowerCase().replace(/^\/|\/$/g, '')).filter(Boolean);
+    }
   }
   return a;
 }
@@ -292,6 +298,19 @@ export function zlavaZoZdrojov(html, dom = {}) {
   return h.pct != null && h.povodna ? { orig: h.povodna, pct: h.pct } : { orig: dom.orig ?? null, pct: dom.pct ?? null };
 }
 
+/**
+ * Zľava produktu. Keď stránka píše „O X % výhodnejšie“, je to rozdiel oproti odporúčanej cene (odporucana = true),
+ * inak platí skutočná zľava „Ušetríte X %“.
+ */
+export function zlavaProduktu(cena, html, dom = {}) {
+  const o = odporucanaZHtmlNotino(html);
+  const odporucana = o.pct != null;
+  return { ...zlavaPodlaStranky(cena, odporucana ? { orig: o.povodna, pct: o.pct } : zlavaZoZdrojov(html, dom)), odporucana };
+}
+
+/** Zo stránky značky len jej vlastné produkty (nie odporúčané a odkazy z menu). */
+export const lenZnacka = (urls, znacka) => urls.filter(u => u.startsWith(`/${znacka}/`));
+
 /** Stránka produktu bez čísla odtieňa: /znacka/produkt/p-123/ → /znacka/produkt/ */
 export const zakladProduktu = url => String(url).replace(BASE, '').replace(/p-\d+\/?$/, '');
 
@@ -349,15 +368,17 @@ async function detailData(page, url) {
   // DOM extrakcia — najspolahlivejsia: priamo ta cena a percento ktore vidi pouzivatel.
   // Apollo cache uklada "originalPrice" ako RRP (odporucana malo. cena), ktora sa LISI
   // od "bolo X€" zobrazeneho na stranke. DOM extrakcia tu ma prednost pred Apollo cache.
-  const { orig: domOrig, pct: domPct } = zlavaZoZdrojov(html, await zlavaZoStranky(page));
+  const dom = await zlavaZoStranky(page);
+  const { orig: domOrig, pct: domPct } = zlavaZoZdrojov(html, dom);
 
   const ceny = extrahujCenyZDetailu(html, url);
   if (!ceny || !ceny.price) return { err: 'žiadne cenové údaje' };
   const meta = extrahujMetaZDetailu(html, url) || {};
 
   // DOM ma prednost: ukazuje "bolo" cenu a "Ušetríte X%" ktore vidi pouzivatel
-  // Apollo "originalPrice" (odporúčaná cena výrobcu) sa nepoužíva: nafukovala zľavu.
-  const { orig: finalOrig, pct } = zlavaPodlaStranky(ceny.price, { orig: domOrig, pct: domPct });
+  // Odporúčaná cena sa berie len keď ju stránka sama ukazuje, a produkt sa tak aj označí.
+  const { orig: finalOrig, pct, odporucana } = zlavaProduktu(ceny.price, html, dom);
+  if (odporucana) console.log(`    O ${pct}% výhodnejšie ako odporúčaná cena ${finalOrig}€`);
 
   if (domPct !== null) {
     console.log(`    DOM: Ušetríte ${domPct}% (bolo ${domOrig ?? '?'}€) | Apollo orig: ${ceny.originalPrice ?? 'null'}€`);
@@ -376,11 +397,11 @@ async function detailData(page, url) {
   if (odtiene) {
     const n = odtiene.najlacnejsi;
     // Pôvodná cena odtieňa v Apollo je odporúčaná cena výrobcu → číta sa zo stránky najlacnejšieho odtieňa.
-    let zlava = { orig: finalOrig, pct };
+    let zlava = { orig: finalOrig, pct, odporucana };
     if (n.url && n.url !== BASE + url) {
       try {
         const htmlOdtiena = await fetchHtml(page, n.url, { nazev: n.url, maxRetries: 2 });
-        zlava = zlavaPodlaStranky(n.nova, htmlOdtiena ? zlavaZoZdrojov(htmlOdtiena, await zlavaZoStranky(page)) : {});
+        zlava = htmlOdtiena ? zlavaProduktu(n.nova, htmlOdtiena, await zlavaZoStranky(page)) : { orig: null, pct: null };
       } catch {
         zlava = { orig: null, pct: null };
       }
@@ -392,6 +413,7 @@ async function detailData(page, url) {
       price: n.nova,
       orig: zlava.orig,
       pct: zlava.pct,
+      odporucana: !!zlava.odporucana,
       brand: meta.brandName || '',
       name: meta.name || '',
       img: meta.imageUrl || '',
@@ -405,6 +427,7 @@ async function detailData(page, url) {
     price: ceny.price,
     orig: finalOrig,
     pct,
+    odporucana,
     brand: meta.brandName || '',
     name: meta.name || '',
     img: meta.imageUrl || '',
@@ -420,7 +443,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`Notino | ${args.listingUrl} | min ${args.minZlava}% | dry-run: ${args.dryRun} | headed: ANO`);
+  console.log(`Notino | ${args.znacky ? 'značky: ' + args.znacky.join(', ') : args.listingUrl} | min ${args.minZlava}% | dry-run: ${args.dryRun} | headed: ANO`);
   const podkatPravidla = args.dryRun ? null : await nacitajPodkatPravidlaZDB();
   const store = args.dryRun ? null : createStore();
   // Brand blocklist (eshop_vylucene_znacky, eshop = 'Notino') — načíta sa aj pri --dry-run
@@ -454,8 +477,21 @@ async function main() {
   const page = await ctx.newPage();
 
   try {
-    console.log(`\nNačítavam: ${BASE + args.listingUrl}`);
-    const allUrls = await zberUrls(page, args.listingUrl, args.limit < Infinity ? args.limit : 99999, { dump: args.dump });
+    const limit = args.limit < Infinity ? args.limit : 99999;
+    let allUrls = [];
+    for (const znacka of args.znacky || [null]) {
+      const cesta = znacka ? `/${znacka}/` : args.listingUrl;
+      console.log(`\nNačítavam: ${BASE + cesta}`);
+      try {
+        const najdene = await zberUrls(page, cesta, limit, { dump: args.dump });
+        allUrls.push(...(znacka ? lenZnacka(najdene, znacka) : najdene));
+      } catch (e) {
+        if (!znacka) throw e;   // jedna nefunkčná značka nezastaví ostatné, ale beh sa označí ako neúplný
+        console.error(`STOP: Notino — značka ${znacka} sa nenačítala: ${e.message}`);
+        process.exitCode = 2;
+      }
+    }
+    allUrls = [...new Set(allUrls)];
     const urls = args.limit < Infinity ? allUrls.slice(0, args.limit) : allUrls;
     console.log(`\nSpracovávam ${urls.length} produktov...`);
 
@@ -499,7 +535,7 @@ async function main() {
       }
 
       najd++;
-      const kategoriaZUrl_ = kategoriaZUrl(args.listingUrl);
+      const kategoriaZUrl_ = args.znacky ? 'Kozmetika' : kategoriaZUrl(args.listingUrl);   // značka kategóriu neurčuje
       // len pevné pravidlá (celé slová); tip podľa kúska slova robil z „tyčinky s SPF“ sladkosť. Zvyšok zaradí AI.
       const prirad = pevnePravidlo(d.name, podkatPravidla) || {};
       const row = {
@@ -514,6 +550,7 @@ async function main() {
         povodna_cena: d.orig,
         nova_cena: d.price,
         zlavnene_percento: d.pct,
+        akcia_typ: d.odporucana ? 'odporucana' : null,   // web: „oproti odporúčanej cene“
         kupon_kod: null,
         kupon_zlava_perc: null,
         pocet_kusov: d.pocetKusov,

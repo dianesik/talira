@@ -7,10 +7,11 @@
    Dočasné riešenie, kým nebude porovnanie cien z viacerých e-shopov.
    ===================================================================== */
 (function () {
+    // Pri iných e-shopoch (Notino) to má označené priamo zľava: akcia_typ = 'odporucana'.
     const ESHOPY_S_ODPORUCANOU = ['vivantis'];
 
     const jeOdporucana = z => !!z && Number(z.povodna_cena) > 0
-        && ESHOPY_S_ODPORUCANOU.includes(String(z.eshop || '').trim().toLowerCase());
+        && (z.akcia_typ === 'odporucana' || ESHOPY_S_ODPORUCANOU.includes(String(z.eshop || '').trim().toLowerCase()));
 
     const popis = z => jeOdporucana(z) ? '<div class="ceny-popis">oproti odporúčanej cene</div>' : '';
 

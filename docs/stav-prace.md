@@ -14,10 +14,11 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 
 ## Uložené lokálne, čaká na nasadenie
 
-- Nič, čo mení web.
+- Notino: ukladajú sa aj produkty „o X % výhodnejšie“ s popisom „oproti odporúčanej cene“ a prechádzajú sa celé stránky značiek (`scraper/src/config.notino.js`, zatiaľ len Olaplex). Web a scraper nasadiť naraz, inak by popis pri zľave chýbal. Ostrý beh ešte nebol.
 
 ## Čaká na majiteľku
 
+- Zoznam ďalších značiek pre Notino
 - Fotky ručne písaných slov, ktoré sa použijú na webe. Najprv ukázať náhľad.
 - Výber kartičky na odporúčanie: Podpis, Nálepka alebo Odkaz (`marketing/karticky/`)
 
@@ -27,4 +28,4 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 
 ## Cudzie neuložené súbory, nechať tak
 
-- `scraper/package-lock.json`, `marketing/video-01-alza-1plus1/`, `marketing/video-02-alza-kamera/`, `tests/`
+- `scraper/package-lock.json`, `marketing/video-01-alza-1plus1/`, `marketing/video-02-alza-kamera/`, `tests/`, `scraper/temp_probe*`

@@ -87,6 +87,8 @@ export function vyhodnotPreWeb(sp, z) {
   if (Math.abs(Number(z.povodna_cena) - c.povodna) > 0.005) patch.povodna_cena = c.povodna;
   if (Number(z.zlavnene_percento) !== c.zlava) patch.zlavnene_percento = c.zlava;
   if ((z.kupon_kod || null) !== (sp.kupon_kod || null)) patch.kupon_kod = sp.kupon_kod || null;
+  // zľava oproti odporúčanej cene musí byť na webe označená (a skutočná nie)
+  if ((sp.akcia_typ === 'odporucana') !== (z.akcia_typ === 'odporucana')) patch.akcia_typ = sp.akcia_typ || null;
   if (sp.platna_do && (!z.platna_do || String(z.platna_do).slice(0, 10) < String(sp.platna_do).slice(0, 10))) patch.platna_do = sp.platna_do;
   if (!z.je_aktivna) {
     if (z.archiv_dovod === 'rucne') return { akcia: 'nic' };   // ručne archivovanú nevraciame
@@ -108,7 +110,7 @@ async function nacitajVsetko(q) {
 /** Krok 6: zverejnené produkty, ktoré scraper videl od `od`, prenesie na web (cena, platnosť, návrat z archívu). */
 export async function obnovWeb({ supabase, eshop, od, dryRun = false, log = console.log }) {
   const sp = await nacitajVsetko(() => supabase.from('scraper_produkty')
-    .select('id, odkaz_url, nova_cena, povodna_cena, cena_po_kupone, kupon_kod, platna_do, varianty')
+    .select('id, odkaz_url, nova_cena, povodna_cena, cena_po_kupone, kupon_kod, akcia_typ, platna_do, varianty')
     .eq('eshop', eshop).eq('status', 'published').gte('naposledy_scrapnute', od).not('odkaz_url', 'is', null).order('id'));
   const vysl = { videnych: sp.length, obnovene: 0, vratene: 0, stiahnute: 0 };
   if (!sp.length) { log(`obnova webu (${eshop}): žiadne zverejnené produkty z tohto behu.`); return vysl; }
@@ -117,10 +119,10 @@ export async function obnovWeb({ supabase, eshop, od, dryRun = false, log = cons
   const zlavy = new Map();
   for (let i = 0; i < sp.length; i += 40) {   // dlhé URL e-shopov: viac naraz by prekročilo limit dĺžky požiadavky
     const urls = sp.slice(i, i + 40).map(r => r.odkaz_url);
-    let res = await supabase.from('zlavy').select('id, odkaz_url, produkt_id, je_aktivna, nova_cena, povodna_cena, zlavnene_percento, kupon_kod, platna_do, archiv_dovod').eq('eshop', eshop).in('odkaz_url', urls);
+    let res = await supabase.from('zlavy').select('id, odkaz_url, produkt_id, je_aktivna, nova_cena, povodna_cena, zlavnene_percento, kupon_kod, akcia_typ, platna_do, archiv_dovod').eq('eshop', eshop).in('odkaz_url', urls);
     if (res.error && /archiv_dovod/.test(res.error.message)) {
       sDovodom = false;
-      res = await supabase.from('zlavy').select('id, odkaz_url, produkt_id, je_aktivna, nova_cena, povodna_cena, zlavnene_percento, kupon_kod, platna_do').eq('eshop', eshop).in('odkaz_url', urls);
+      res = await supabase.from('zlavy').select('id, odkaz_url, produkt_id, je_aktivna, nova_cena, povodna_cena, zlavnene_percento, kupon_kod, akcia_typ, platna_do').eq('eshop', eshop).in('odkaz_url', urls);
     }
     if (res.error) throw res.error;
     (res.data || []).forEach(z => zlavy.set(z.odkaz_url, z));

@@ -141,7 +141,7 @@ export async function upozornenia({ supabase, posielat = false, posli = posliRes
   const naRade = ludia.filter(l => (l.zaujmyOd || l.wishlistOd)
     && (!l.upozornenia_poslane_at || teraz - new Date(l.upozornenia_poslane_at) >= MIN_ODSTUP));
   const zlavy = naRade.length ? await nacitaj(() => supabase.from('zlavy')
-    .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, odkaz_url, kupon_kod, akcia_poznamka, varianty, platna_do, je_aktivna, aktivna_od')
+    .select('id, produkt, eshop, kategoria, podkategoria, nova_cena, povodna_cena, zlavnene_percento, obrazok_url, odkaz_url, kupon_kod, akcia_typ, akcia_poznamka, varianty, platna_do, je_aktivna, aktivna_od')
     .eq('je_aktivna', true).order('id')) : [];
 
   for (const l of naRade) {
