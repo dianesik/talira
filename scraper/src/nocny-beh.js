@@ -82,6 +82,10 @@ export const JOBY = {
     nazov: 'Medikament', eshop: 'Medikament', plan: { cas: '09:45' },   // akcie sú nárazové: 0 zliav nie je chyba, zlyhanie hlási sám scraper kódom 1
     kroky: [{ args: ['src/medikament-scraper.js'], nula: null, testArgs: ['--max-stran', '1', '--limit', '3'] }],
   },
+  benu: {
+    nazov: 'Benu Lekáreň', eshop: 'Benu Lekáreň', plan: { cas: '10:00' },   // akcie sú nárazové: 0 zliav nie je chyba
+    kroky: [{ args: ['src/benu-scraper.js'], nula: null, testArgs: ['--max-stran', '1', '--limit', '3'] }],
+  },
   recheck: {
     nazov: 'Recheck zliav',
     kroky: [

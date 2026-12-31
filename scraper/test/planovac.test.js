@@ -52,6 +52,6 @@ test('nové úlohy: vypnuté, len lekárne zapnuté denne; existujúce sa nemeni
   const { JOBY } = await import('../src/nocny-beh.js');
   const nove = noveUlohy(JOBY, [{ uloha: 'alza' }]);
   assert.ok(!nove.some(n => n.uloha === 'alza'));
-  assert.deepEqual(nove.filter(n => n.zapnute).map(n => [n.uloha, n.cas]), [['viplekaren', '09:30'], ['medikament', '09:45']]);
-  assert.deepEqual(noveUlohy(JOBY, [{ uloha: 'viplekaren', zapnute: false }]).filter(n => n.zapnute).map(n => n.uloha), ['medikament']);
+  assert.deepEqual(nove.filter(n => n.zapnute).map(n => [n.uloha, n.cas]), [['viplekaren', '09:30'], ['medikament', '09:45'], ['benu', '10:00']]);
+  assert.deepEqual(noveUlohy(JOBY, [{ uloha: 'viplekaren', zapnute: false }]).filter(n => n.zapnute).map(n => n.uloha), ['medikament', 'benu']);
 });
