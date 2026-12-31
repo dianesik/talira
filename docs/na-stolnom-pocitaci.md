@@ -21,6 +21,7 @@ Nočné úlohy bežia z `C:\Users\Dia\Projekty\talira-prevadzka` (vetva `prevadz
 
 - [ ] Pozrieť, či počítač beží a plánovač sa ozýva (admin → Nastavenia → Nočný beh).
 - [ ] Stiahnuť nový kód do `talira-prevadzka`: najprv `git status` (nič cudzie neprepísať), potom `git pull --ff-only origin master`. Zistiť, prečo sa nestiahol sám (`scraper/logs/`, `NOC_BEZ_PULL`).
+  - Zistené 31. 12. z denníka: od 29. 12. každé stiahnutie padá na „Not possible to fast-forward“. Vo vetve `prevadzka` sú teda commity, ktoré nie sú v `master`. Najprv `git fetch` a `git log origin/master..HEAD`, pozrieť, čo v nich je, a až potom zlúčiť. Nič nezahadzovať bez Dianinho súhlasu. Dovtedy tam beží starší kód.
 - [ ] Ak sa zmenil `scraper/package-lock.json`, spustiť v `scraper/` `npm ci`.
 - [ ] Diana sama vloží `RESEND_API_KEY=…` do `talira-prevadzka/scraper/.env`. Kľúč má v `scraper/.env` na notebooku. Neposielať ho do chatu ani na GitHub.
 - [ ] Do 15 minút sa má v Nočnom behu objaviť vypnutá úloha „Upozornenia pre ľudí“.

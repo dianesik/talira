@@ -13,6 +13,7 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 ## Uložené lokálne, čaká na nasadenie
 
 - Návod pre AI (`AGENTS.md`), nastavenie OpenCode a menšia oprava mimo webu
+- Admin: záložka „Denník scraperov“ sa už otvorí (predtým ostal panel skrytý)
 
 ## Čaká na majiteľku
 

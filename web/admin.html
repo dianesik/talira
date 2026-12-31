@@ -6610,7 +6610,7 @@
     document.querySelectorAll('#sekcia-nastavenia .nav-tab').forEach(function(b) {
       b.classList.toggle('aktivny', b.dataset.tab === tab);
     });
-    ['banner','vyber-dna','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky','nocny-beh'].forEach(function(t) {
+    ['banner','vyber-dna','loga','overene','kategorie','podkategorie','znacky','vylucene-znacky','nocny-beh','dennik'].forEach(function(t) {
       var el = document.getElementById('nas-tab-' + t);
       if (el) el.classList.toggle('aktivny', t === tab);
     });
@@ -6693,6 +6693,7 @@
     nbVykresliPc(r[2].data && r[2].data.hodnota);
     nbVykresliPlan();
     nbVykresliHistoriu();
+    if (r[1].error) document.getElementById('nb-historia').innerHTML = '<p style="margin:0">Denník sa nepodarilo načítať: ' + _escHtml(r[1].error.message) + '</p>';
     // kým je záložka otvorená, stav behov sa obnovuje každú minútu
     clearInterval(_nbObnova);
     _nbObnova = setInterval(function() {
