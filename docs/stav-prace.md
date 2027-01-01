@@ -14,7 +14,7 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 
 ## Uložené lokálne, čaká na nasadenie
 
-- Notino: ukladajú sa aj produkty „o X % výhodnejšie“ s popisom „oproti odporúčanej cene“ a prechádzajú sa celé stránky značiek (`scraper/src/config.notino.js`, Olaplex, Clinique, Shiseido, Redken, Wella Professionals, Estée Lauder). Web a scraper nasadiť naraz, inak by popis pri zľave chýbal. Ostrý beh ešte nebol.
+- Notino: ukladajú sa aj produkty „o X % výhodnejšie“ s popisom „oproti odporúčanej cene“ a prechádzajú sa celé stránky značiek (`scraper/src/config.notino.js`, 12 značiek). Web a scraper nasadiť naraz, inak by popis pri zľave chýbal. Ostrý beh ešte nebol.
 
 ## Čaká na majiteľku
 

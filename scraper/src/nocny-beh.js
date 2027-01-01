@@ -39,7 +39,7 @@ export const JOBY = {
     kroky: [{ args: ['src/tetadrogeria-scraper.js', '--min-zlava', '40'], nula: /Po filtrácii: \d+ produktov \(z 0 celkom\)/, testArgs: ['--limit', '20'] }],
   },
   notino: {
-    nazov: 'Notino', eshop: 'Notino',
+    nazov: 'Notino', eshop: 'Notino', limitHodin: 6,   // stránky značiek: asi 1 500 produktov, pri odtieňoch dve strany
     kroky: [
       { args: ['src/notino-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
       { args: ['src/notino-scraper.js', '--url', '/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
