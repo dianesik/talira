@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { odporucanaZHtmlNotino } from '../src/adapters/notino.js';
-import { zlavaProduktu, lenZnacka, parseArgs } from '../src/notino-scraper.js';
+import { zlavaProduktu, parseArgs } from '../src/notino-scraper.js';
 import { ZNACKY } from '../src/config.notino.js';
 import { parseNotinoDetail, vyhodnotNevidenu } from '../src/recheck.js';
 import { vyhodnotPreWeb } from '../src/po-behu.js';
@@ -59,10 +59,9 @@ test('web aj e-mail napíšu „oproti odporúčanej cene“', () => {
   assert.equal(jeOdporucanaCena({ ...z, akcia_typ: 'odporucana' }), true);
 });
 
-test('značky: zoznam z nastavenia alebo z príkazu, len vlastné produkty', () => {
+test('značky: zoznam z nastavenia alebo z príkazu', () => {
   assert.deepEqual(parseArgs(['--znacky', '--min-zlava', '40']).znacky, ZNACKY);
   assert.deepEqual(parseArgs(['--znacky', 'olaplex, Redken']).znacky, ['olaplex', 'redken']);
   assert.equal(parseArgs([]).znacky, null);
-  assert.deepEqual(lenZnacka(['/olaplex/a/', '/panska-kozmetika/b/'], 'olaplex'), ['/olaplex/a/']);
-  assert.deepEqual(lenZnacka(['/mac/a/', '/mac-cosmetics/b/', '/macadamia/c/'], 'mac'), ['/mac/a/', '/mac-cosmetics/b/']);
+  assert.equal(new Set(ZNACKY).size, ZNACKY.length);
 });

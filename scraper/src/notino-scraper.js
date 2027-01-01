@@ -1,7 +1,7 @@
 // Notino.sk scraper - spusta sa: node src/notino-scraper.js [moznosti]
 // Moznosti:
 //   --url /kozmetika/vypredaj/   (default kategoria vypredaj)
-//   --znacky olaplex,redken      (celé stránky značiek; bez mien zoznam ZNACKY z config.notino.js)
+//   --znacky olaplex,redken      (celé stránky značiek; bez mien sa striedajú ZNACKY z config.notino.js)
 //   --min-zlava 40               (default, minimalna zlavka v %)
 //   --dry-run                    (bez ukladania do DB)
 //   --limit 10                   (test prveho N produktov)
@@ -33,7 +33,8 @@ import {
   extrahujCenyZDetailu,
   extrahujMetaZDetailu,
   signalNedostupnostiNotino, objemZNotina, zlavaZHtmlNotino, odporucanaZHtmlNotino } from './adapters/notino.js';
-import { ZNACKY, INE_ADRESY } from './config.notino.js';
+import { ZNACKY, MAX_PRODUKTOV } from './config.notino.js';
+import { nacitajStav, zoradZnacky, oznacHotovu } from './notino-poradie.js';
 import { jeVyluceny, priradPodkategoriu } from './filters.js';
 import { pevnePravidlo } from './pevne-pravidla.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
@@ -206,7 +207,9 @@ function kategoriaZUrl(listingUrl) {
 }
 
 // Zber produktovych URL z listing stranky po kliknuti na "Zobraziť ďalšie".
-async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
+// karty = len odkazy z kariet produktov (stránka značky), nie z menu. Podľa adresy sa filtrovať nedá:
+// Mugler má produkty aj pod /thierry-mugler/, Rabanne pod /paco-rabanne/, MAC pod /mac-cosmetics/.
+async function zberUrls(page, listingPath, limit, { dump = false, karty = false } = {}) {
   const html = await fetchHtml(page, BASE + listingPath, {
     nazev: 'listing',
     dumpTo: dump ? 'dump-notino-listing-first.html' : undefined,
@@ -228,9 +231,10 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
     'notino-sk', 'app',
   ]);
 
-  const ziskajUrls = () => page.evaluate((skip) => {
+  const ziskajUrls = () => page.evaluate(({ skip, odkazy }) => {
     return [...new Set(
-      [...document.querySelectorAll('a[href]')]
+      [...document.querySelectorAll(odkazy)]
+        .filter(a => a.hostname === location.hostname)
         .map(a => { try { return new URL(a.href).pathname; } catch { return ''; } })
         .filter(p => {
           const parts = p.split('/').filter(Boolean);
@@ -238,7 +242,7 @@ async function zberUrls(page, listingPath, limit, { dump = false } = {}) {
           return (parts.length === 2 || (parts.length === 3 && /^p-\d+$/.test(parts[2]))) && !skip.includes(parts[0]);
         })
     )];
-  }, [...SKIP]);
+  }, { skip: [...SKIP], odkazy: karty ? '[data-testid="product-container"] a[href]' : 'a[href]' });
 
   const allUrls = new Set(await ziskajUrls());
   console.log(`  Listing: ${allUrls.size} produktových URL po prvom načítaní.`);
@@ -307,9 +311,6 @@ export function zlavaProduktu(cena, html, dom = {}) {
   const odporucana = o.pct != null;
   return { ...zlavaPodlaStranky(cena, odporucana ? { orig: o.povodna, pct: o.pct } : zlavaZoZdrojov(html, dom)), odporucana };
 }
-
-/** Zo stránky značky len jej vlastné produkty (nie odporúčané a odkazy z menu). */
-export const lenZnacka = (urls, znacka) => urls.filter(u => [znacka, ...(INE_ADRESY[znacka] || [])].includes(u.split('/')[1]));
 
 /** Stránka produktu bez čísla odtieňa: /znacka/produkt/p-123/ → /znacka/produkt/ */
 export const zakladProduktu = url => String(url).replace(BASE, '').replace(/p-\d+\/?$/, '');
@@ -479,19 +480,28 @@ async function main() {
   try {
     const limit = args.limit < Infinity ? args.limit : 99999;
     let allUrls = [];
-    for (const znacka of args.znacky || [null]) {
+    const poslednaUrl = new Map();   // posledný produkt značky → čo zapísať, keď je celá prejdená
+    for (const znacka of args.znacky ? zoradZnacky(args.znacky, nacitajStav()) : [null]) {
+      if (znacka && allUrls.length >= Math.min(limit, MAX_PRODUKTOV)) {
+        console.log(`Na tento beh stačí (${allUrls.length} produktov), značky od „${znacka}“ prídu na rad nabudúce.`);
+        break;
+      }
       const cesta = znacka ? `/${znacka}/` : args.listingUrl;
       console.log(`\nNačítavam: ${BASE + cesta}`);
       try {
-        const najdene = await zberUrls(page, cesta, limit, { dump: args.dump });
-        allUrls.push(...(znacka ? lenZnacka(najdene, znacka) : najdene));
+        const uz = new Set(allUrls);
+        const najdene = await zberUrls(page, cesta, limit, { dump: args.dump, karty: !!znacka });
+        const nove = najdene.filter(u => !uz.has(u));
+        allUrls.push(...nove);
+        if (znacka && !nove.length) console.warn(`  WARN: značka ${znacka} nemá na stránke žiadne nové produkty`);
+        if (znacka && nove.length) poslednaUrl.set(nove[nove.length - 1], { znacka, urls: najdene });
+        else if (znacka && !args.dryRun && args.limit === Infinity) oznacHotovu(znacka, najdene);
       } catch (e) {
         if (!znacka) throw e;   // jedna nefunkčná značka nezastaví ostatné, ale beh sa označí ako neúplný
         console.error(`STOP: Notino — značka ${znacka} sa nenačítala: ${e.message}`);
         process.exitCode = 2;
       }
     }
-    allUrls = [...new Set(allUrls)];
     const urls = args.limit < Infinity ? allUrls.slice(0, args.limit) : allUrls;
     console.log(`\nSpracovávam ${urls.length} produktov...`);
 
@@ -499,7 +509,15 @@ async function main() {
     let sken = 0, najd = 0, uloz = 0, chyby = 0;
     const spracovaneOdtiene = new Map();   // základ produktu → adresy jeho odtieňov
 
+    let predosla = null;
+    // Striedanie: značka je hotová až po poslednom produkte. Skúšobný a skrátený beh sa neráta.
+    const zapisHotovu = url => {
+      const h = poslednaUrl.get(url);
+      if (h && !args.dryRun && args.limit === Infinity && !(chyby / sken > 0.5)) oznacHotovu(h.znacka, h.urls);
+    };
     for (const url of urls) {
+      if (predosla) zapisHotovu(predosla);
+      predosla = url;
       sken++;
       if (jeSpracovanyOdtien(url, spracovaneOdtiene)) {
         console.log(`  Preskočený (odtieň už spracovaného produktu): ${url}`);
@@ -570,6 +588,8 @@ async function main() {
         }
       }
     }
+
+    if (predosla) zapisHotovu(predosla);
 
     if (args.dryRun) {
       console.log(`(dry-run: ${vysledky.length} produktov by sa uložilo do DB)`);

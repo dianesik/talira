@@ -11,11 +11,12 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 - Všetky zľavy začínajú osobnými, smerom nadol ich ubúda
 - Admin: záložka „Denník scraperov“ sa dá otvoriť
 - Návod pre AI (`AGENTS.md`) a nastavenie OpenCode
-- Notino: aj produkty „o X % výhodnejšie“ s popisom „oproti odporúčanej cene“, celé stránky 13 značiek (`scraper/src/config.notino.js`). Ostrý beh ešte nebol overený.
+- Notino: aj produkty „o X % výhodnejšie“ s popisom „oproti odporúčanej cene“, celé stránky značiek (`scraper/src/config.notino.js`). Ostrý beh ešte nebol overený.
 
 ## Uložené lokálne, čaká na nasadenie
 
 - Nič, čo mení web.
+- Notino scraper: pribudlo 44 značiek parfumov (spolu 57) a značky sa medzi behmi striedajú.
 
 ## Čaká na majiteľku
 

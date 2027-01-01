@@ -21,6 +21,7 @@ import { posliEmail, posliPush } from './notify.js';
 import { ziskajZamok } from './zamok.js';
 import { ZNAK, zhrnutieRechecku, zhrnutieZberu } from './dennik.js';
 import { nacitajVidene, deaktivujNevidene, zmazSubor } from './deaktivuj-nevidene.js';
+import { mimoPoradia } from './notino-poradie.js';
 
 const KOREN = resolve(dirname(fileURLToPath(import.meta.url)), '..');   // scraper/
 const REPO = resolve(KOREN, '..');
@@ -40,6 +41,7 @@ export const JOBY = {
   },
   notino: {
     nazov: 'Notino', eshop: 'Notino', limitHodin: 6,   // stránky značiek: asi 1 500 produktov, pri odtieňoch dve strany
+    mimo: od => mimoPoradia(od),   // značky, ktoré dnes neboli na rade, sa nearchivujú
     kroky: [
       { args: ['src/notino-scraper.js', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
       { args: ['src/notino-scraper.js', '--url', '/vypredaj/', '--min-zlava', '40'], nula: /Spracovávam 0 produktov/, testArgs: ['--limit', '5'] },
@@ -257,7 +259,7 @@ export async function spustiJob(nazovJobu, { test = false, behId = null } = {}) 
           const { createClient } = await import('@supabase/supabase-js');
           const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
           const v = await deaktivujNevidene(sb, job.eshop, nacitajVidene(videneSubor, job.eshop), {
-            lenKod: job.lenKod, ajTyp: job.ajTyp,
+            lenKod: job.lenKod, ajTyp: job.ajTyp, ...(job.mimo ? { mimo: job.mimo(odZberu) } : {}),
             over: async zlavy => {
               log(`overujem ${zlavy.length} nevidených zliav priamo na stránke produktu`);
               const { overNevidene } = await import('./recheck.js');
