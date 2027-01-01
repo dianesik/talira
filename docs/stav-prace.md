@@ -15,7 +15,7 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 
 ## Uložené lokálne, čaká na nasadenie
 
-- Nič, čo mení web.
+- Nový scraper Lookfantastic (`scraper/src/lookfantastic-scraper.js`). Skúška bez zápisu našla 44 produktov, ostrý beh ešte nebol. V admine bude úloha vypnutá. Pridáva aj riadok do filtra značiek v `web/admin.html`.
 - Notino scraper: pribudlo 44 značiek parfumov (spolu 57) a značky sa medzi behmi striedajú.
 
 ## Čaká na majiteľku

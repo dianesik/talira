@@ -18,6 +18,7 @@ import { createClient } from '@supabase/supabase-js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { Fetcher } from './fetch-browser.js';
 import { extrahujCenyZDetailu, signalNedostupnostiNotino, zlavaZHtmlNotino, odporucanaZHtmlNotino } from './adapters/notino.js';
+import { stavDetailu as stavLookfantastic } from './adapters/lookfantastic.js';
 import { updateZlavy } from './archiv-dovod.js';
 // import notino-scraper.js zároveň zapne stealth plugin pre playwright-extra chromium
 import { BASE as NOTINO_BASE, UA as NOTINO_UA, nahodnyViewport, odklikniSuhlas, fetchHtml as notinoFetchHtml } from './notino-scraper.js';
@@ -377,6 +378,9 @@ const kontrolujDouglas = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1000);
 // VIP lekáreň: Product JSON-LD na stránke produktu
 const kontrolujViplekaren = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1200);
 
+// Lookfantastic: cena zobrazeného variantu (ostatné varianty môžu byť za plnú cenu)
+const kontrolujLookfantastic = (zlavy, log) => kontrolujHttpJsonLd(zlavy, log, 1200, (_, html) => stavLookfantastic(html));
+
 // Medikament: Product JSON-LD. robots.txt žiada minútu medzi požiadavkami; výpis po každom produkte,
 // aby nočný beh po 20 minútach ticha proces neukončil
 async function kontrolujMedikament(zlavy, log) {
@@ -395,7 +399,7 @@ async function kontrolujPilulka(zlavy, log) {
   return v;
 }
 
-const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas, 'Medikament': kontrolujMedikament, 'VIP Lekáreň': kontrolujViplekaren, Allegro: kontrolujAllegro };
+const KONTROLORI = { Pilulka: kontrolujPilulka, Notino: kontrolujNotino, 'Teta Drogéria': kontrolujTeta, 'A3 Sport': kontrolujSport, 'Sport Vision': kontrolujSport, Vivantis: kontrolujVivantis, Alza: kontrolujAlza, Douglas: kontrolujDouglas, 'Medikament': kontrolujMedikament, 'VIP Lekáreň': kontrolujViplekaren, Allegro: kontrolujAllegro, Lookfantastic: kontrolujLookfantastic };
 
 // ── Platnosť zľavy ───────────────────────────────────────────────────────────
 

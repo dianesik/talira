@@ -9,6 +9,7 @@ Platí pre **všetky** scrapery Talira, aj pre každý nový. Rozhodla Diana 13.
    - Notino: „Ušetríte X %“ je skutočná zľava. „O X % výhodnejšie“ je rozdiel oproti odporúčanej cene; ukladá sa tiež (Diana 31. 12. 2026), ale s `akcia_typ = odporucana`, aby web ukázal „oproti odporúčanej cene“. Porovnanie s najvyššou cenou za dva roky sa neukladá. Produkty bez štítku Výpredaj sa hľadajú na stránkach značiek zo `src/config.notino.js`. Za beh sa prejde asi 1 500 produktov, značky sa striedajú (`src/notino-poradie.js`, stav v `logs/notino-znacky.json`) a tie, čo neboli na rade, sa ako nevidené nearchivujú.
    - VIP lekáreň: zľava sa počíta z „najnižšej ceny za 30 dní pred zľavou“ na stránke produktu, prečiarknutá cena býva nadsadená. Lieky sa neukladajú, len vypíšu (`lekaren-liek.js`).
    - Medikament: „najnižšia cena za posledných 30 dní“ zahŕňa už aj terajšiu zľavu, zľava sa preto počíta z pôvodnej ceny e-shopu, prípadne z 30-dňovej, keď je vyššia než terajšia. Keď bol produkt za 30 dní lacnejší než teraz, zľava sa neuzná. Medzi požiadavkami minúta (robots.txt).
+   - Lookfantastic: číta sa verzia pre EÚ (`eu.lookfantastic.com`, eurá, doručuje na Slovensko). Prečiarknutá je odporúčaná cena výrobcu, preto sa ukladá s `akcia_typ = odporucana`. Triedenie a filtre zakazuje robots.txt, číta sa celý výpredaj.
 2. Uloží ich do Skenera (`scraper_produkty`):
    - nový produkt → `status: 'new'`
    - produkt, ktorý už v Skeneri je → **len obnoví** ceny, platnosť, veľkosti a `naposledy_scrapnute`. Stav nemení: už skontrolovaný produkt nikdy nevracia do „Nové".

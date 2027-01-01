@@ -6,7 +6,7 @@ import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
 import { MIN_ZLAVA_PERC } from './review-auto.js';
 import { jeVeterinarne, zlavaPerc } from './lekaren-liek.js';
 
-// Spoločný beh lekární (VIP lekáreň, Medikament): výpis zliav → detail len pri kandidátoch od 40 % → uloženie.
+// Spoločný beh lekární a Lookfantastic (VIP lekáreň, Medikament, Benu…): výpis zliav → detail len pri kandidátoch od 40 % → uloženie.
 // Čítanie stránok má každá lekáreň vlastné (adapters/viplekaren.js, adapters/medikament.js).
 //
 // Lieky: na predpis sa nezbierajú. Voľnopredajné a nejasné sa len vypíšu a spočítajú, do Skenera sa
@@ -79,7 +79,7 @@ export function toRow(p, eshop) {
     podkategoria: p.podkategoria,
     potrebuje_kategoriu: !p.kategoria || !p.podkategoria,
     // stĺpec ean ani označenie lieku v databáze nie je, preto sú v popise (na webe sa popis neukazuje)
-    popis: [p.liek === 'liek' ? 'VOĽNOPREDAJNÝ LIEK' : p.liek ? 'MOŽNO LIEK' : null, p.ean ? `EAN ${p.ean}` : null, p.exspiracia ? `exspirácia ${p.exspiracia}` : null].filter(Boolean).join(' | ') || null,
+    popis: [p.liek === 'liek' ? 'VOĽNOPREDAJNÝ LIEK' : p.liek ? 'MOŽNO LIEK' : null, p.ean ? `EAN ${p.ean}` : null, p.exspiracia ? `exspirácia ${p.exspiracia}` : null, p.popis].filter(Boolean).join(' | ') || null,
     povodna_cena: p.povodna_cena,
     nova_cena: p.nova_cena,
     zlavnene_percento: p.zlavnene_percento,
@@ -88,6 +88,7 @@ export function toRow(p, eshop) {
     kupon_zlava_perc: null,
     cena_po_kupone: null,
     pocet_kusov: null,
+    ...(p.akcia_typ ? { akcia_typ: p.akcia_typ, akcia_poznamka: p.akcia_poznamka || null } : {}),   // 1+1, odporúčaná cena: web to musí napísať
     status: 'new',
   };
 }

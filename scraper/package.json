@@ -48,6 +48,8 @@
     "medikament:dry": "node src/medikament-scraper.js --dry-run",
     "benu": "node src/benu-scraper.js",
     "benu:dry": "node src/benu-scraper.js --dry-run",
+    "lookfantastic": "node src/lookfantastic-scraper.js",
+    "lookfantastic:dry": "node src/lookfantastic-scraper.js --dry-run",
     "nay-bazar": "node src/nay-bazar-scraper.js",
     "nay-bazar:dry": "node src/nay-bazar-scraper.js --dry-run",
     "sport": "node src/sport-scraper.js",
