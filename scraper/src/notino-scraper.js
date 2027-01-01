@@ -33,7 +33,7 @@ import {
   extrahujCenyZDetailu,
   extrahujMetaZDetailu,
   signalNedostupnostiNotino, objemZNotina, zlavaZHtmlNotino, odporucanaZHtmlNotino } from './adapters/notino.js';
-import { ZNACKY } from './config.notino.js';
+import { ZNACKY, INE_ADRESY } from './config.notino.js';
 import { jeVyluceny, priradPodkategoriu } from './filters.js';
 import { pevnePravidlo } from './pevne-pravidla.js';
 import { nacitajVyluceneZnacky, jeVylucenaZnacka } from './znacky-blocklist.js';
@@ -309,7 +309,7 @@ export function zlavaProduktu(cena, html, dom = {}) {
 }
 
 /** Zo stránky značky len jej vlastné produkty (nie odporúčané a odkazy z menu). */
-export const lenZnacka = (urls, znacka) => urls.filter(u => u.startsWith(`/${znacka}/`));
+export const lenZnacka = (urls, znacka) => urls.filter(u => [znacka, ...(INE_ADRESY[znacka] || [])].includes(u.split('/')[1]));
 
 /** Stránka produktu bez čísla odtieňa: /znacka/produkt/p-123/ → /znacka/produkt/ */
 export const zakladProduktu = url => String(url).replace(BASE, '').replace(/p-\d+\/?$/, '');

@@ -64,4 +64,5 @@ test('značky: zoznam z nastavenia alebo z príkazu, len vlastné produkty', () 
   assert.deepEqual(parseArgs(['--znacky', 'olaplex, Redken']).znacky, ['olaplex', 'redken']);
   assert.equal(parseArgs([]).znacky, null);
   assert.deepEqual(lenZnacka(['/olaplex/a/', '/panska-kozmetika/b/'], 'olaplex'), ['/olaplex/a/']);
+  assert.deepEqual(lenZnacka(['/mac/a/', '/mac-cosmetics/b/', '/macadamia/c/'], 'mac'), ['/mac/a/', '/mac-cosmetics/b/']);
 });

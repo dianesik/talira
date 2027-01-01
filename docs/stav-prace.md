@@ -2,7 +2,7 @@
 
 Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je verejný, nič osobné sem nepatrí.
 
-**Aktualizované:** 31. 12. 2026
+**Aktualizované:** 1. 1. 2027
 
 ## Hotové a na webe
 
@@ -11,10 +11,11 @@ Odovzdávka medzi AI. Kto končí, súbor prepíše (nie dopisuje). Súbor je ve
 - Všetky zľavy začínajú osobnými, smerom nadol ich ubúda
 - Admin: záložka „Denník scraperov“ sa dá otvoriť
 - Návod pre AI (`AGENTS.md`) a nastavenie OpenCode
+- Notino: aj produkty „o X % výhodnejšie“ s popisom „oproti odporúčanej cene“, celé stránky 13 značiek (`scraper/src/config.notino.js`). Ostrý beh ešte nebol overený.
 
 ## Uložené lokálne, čaká na nasadenie
 
-- Notino: ukladajú sa aj produkty „o X % výhodnejšie“ s popisom „oproti odporúčanej cene“ a prechádzajú sa celé stránky značiek (`scraper/src/config.notino.js`, 12 značiek). Web a scraper nasadiť naraz, inak by popis pri zľave chýbal. Ostrý beh ešte nebol.
+- Nič, čo mení web.
 
 ## Čaká na majiteľku
 
