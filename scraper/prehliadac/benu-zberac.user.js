@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Benu Lekáreň Zberač zliav (Talira)
 // @namespace    talira-benu
-// @version      1.1
+// @version      1.2
 // @description  Zber zliav aj 1+1, 2+1, 3+1 akcií priamo z načítanej stránky (bez fetch), export benu_*.csv pre Taliru
 // @match        https://www.benulekaren.sk/*
 // @grant        GM_getValue
@@ -40,6 +40,13 @@
   const getCurrentPage = () => {
     const p = parseInt(new URL(location.href).searchParams.get('page') || '1', 10);
     return Number.isFinite(p) && p > 0 ? p : 1;
+  };
+
+  const buildUrlWithPage = (page) => {
+    const u = new URL(location.href);
+    if (page === 1) u.searchParams.delete('page');
+    else u.searchParams.set('page', String(page));
+    return u.href;
   };
 
   const parsePrice = (str) => {
@@ -185,13 +192,13 @@
   }
 
   async function humanScroll() {
-    const steps = rand(3, 5);
+    const steps = rand(2, 4);
     const totalH = document.documentElement.scrollHeight - window.innerHeight;
     for (let i = 1; i <= steps; i++) {
       if (!isRunning()) return;
-      const targetY = Math.min(totalH, Math.round((totalH / steps) * i) + rand(-120, 120));
+      const targetY = Math.min(totalH, Math.round((totalH / steps) * i) + rand(-80, 80));
       window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
-      await sleep(rand(600, 1300));
+      await sleep(rand(500, 1000));
     }
   }
 
@@ -276,8 +283,8 @@
         return;
       }
 
-      updateUI(`Scrollujem str. ${page}...`);
-      await sleep(rand(1200, 2200));
+      updateUI(`Načítavam str. ${page}...`);
+      await sleep(rand(1500, 2500));
       await humanScroll();
       if (!isRunning()) return;
 
@@ -302,46 +309,71 @@
         return;
       }
 
+      const nextPage = page + 1;
       const nextBtn = findNextButton(page);
-      if (!nextBtn) {
-        setRunning(false);
-        updateUI('Koniec výpisu — sťahujem CSV');
-        downloadCSV('_komplet');
-        return;
+
+      // Skús kliknutie na "ďalšiu stránku"
+      if (nextBtn) {
+        const waitMs = (count % LONG_BREAK_EVERY === 0)
+          ? rand(LONG_BREAK_MIN, LONG_BREAK_MAX)
+          : rand(DELAY_MIN, DELAY_MAX);
+
+        updateUI(count % LONG_BREAK_EVERY === 0
+          ? `Dlhšia pauza ${Math.round(waitMs / 1000)}s → str. ${nextPage}`
+          : `Čakám ${(waitMs / 1000).toFixed(1)}s → str. ${nextPage}`);
+        await sleep(waitMs);
+        if (!isRunning()) return;
+
+        const beforeUrl = location.href;
+        try {
+          nextBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch {}
+        await sleep(rand(500, 1000));
+        if (!isRunning()) return;
+
+        nextBtn.click();
+
+        // Čakaj na zmenu URL (SPA preklad)
+        for (let i = 0; i < 16; i++) {
+          await sleep(500);
+          if (!isRunning()) return;
+          if (location.href !== beforeUrl) {
+            await sleep(rand(1500, 2500));
+            stepBusy = false;
+            runStep();
+            return;
+          }
+        }
+
+        // Klik nezmenil URL – skús priamu navigáciu
+        updateUI(`Klik nezabral, idem priamo na str. ${nextPage}...`);
+      } else {
+        updateUI(`Žiadne tlačidlo ďalej, idem priamo na str. ${nextPage}...`);
       }
 
-      const waitMs = (count % LONG_BREAK_EVERY === 0)
-        ? rand(LONG_BREAK_MIN, LONG_BREAK_MAX)
-        : rand(DELAY_MIN, DELAY_MAX);
-
-      updateUI(count % LONG_BREAK_EVERY === 0
-        ? `Dlhšia pauza ${Math.round(waitMs / 1000)}s...`
-        : `Čakám ${(waitMs / 1000).toFixed(1)}s → str. ${page + 1}`);
-      await sleep(waitMs);
+      // Priama navigácia na ďalšiu stranu
+      await sleep(rand(1000, 2000));
       if (!isRunning()) return;
+      location.href = buildUrlWithPage(nextPage);
 
-      const beforeUrl = location.href;
-      nextBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      await sleep(rand(500, 1100));
-      if (!isRunning()) return;
-
-      nextBtn.click();
-
-      // Ak Benu prepne stranu cez SPA bez reloadu, pokračuj po zmene URL
+      // Čakaj na načítanie novej stránky
       for (let i = 0; i < 20; i++) {
         await sleep(500);
         if (!isRunning()) return;
-        if (location.href !== beforeUrl) {
-          await sleep(rand(1800, 3000));
+        if (getCurrentPage() === nextPage) {
+          await sleep(rand(1500, 2500));
           stepBusy = false;
           runStep();
           return;
         }
       }
 
-      // Ak klik nezmenil URL, zastav bez slučky
       setRunning(false);
-      updateUI('Klik na ďalšiu stranu nezabral — klikni ručne');
+      updateUI('Stránka sa nenačítala — zastavené');
+    } catch (e) {
+      console.error('Benu zberač chyba:', e);
+      setRunning(false);
+      updateUI(`Chyba: ${e.message}`);
     } finally {
       stepBusy = false;
     }
